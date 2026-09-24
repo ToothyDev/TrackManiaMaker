@@ -1,0 +1,61 @@
+# TrackManiaMaker
+
+Procedural track generator for **TrackMania Nations Forever (TMNF)**. It stitches
+preset track elements (prefabs) into valid, drivable tracks and writes real `.Gbx`
+map files. Every track must pass deterministic, codified validators (geometry +
+physics) before it is built.
+
+Full brief: `docs/brief.md` · Roadmap: `docs/plan.md` · Decisions: `docs/decisions.md`
+Spec format: `docs/spec-format.md` (once written) · Catalog: `data/` (once created)
+
+## Architecture (one pipeline, everything flows through the track spec)
+
+```
+generator (random now, AI agent later) → track spec (JSON) → validator → builder (GBX.NET) → .Gbx
+```
+
+- `src/TrackManiaMaker.Core` – spec model, catalog loading, prefabs, validator, physics, generator, builder.
+- `src/TrackManiaMaker.Cli` – commands `generate`, `validate`, `build`.
+- `tests/TrackManiaMaker.Tests` – xUnit tests.
+- `data/` – block catalog, prefab definitions, physics table (JSON). Data, not code.
+
+Language: C# / .NET 10 (LTS). Map I/O: GBX.NET (NuGet).
+
+## Build / test (once the scaffold exists)
+
+```
+dotnet build
+dotnet test
+dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
+```
+
+If `dotnet` is missing in the cloud container, see the "Environment" task in `docs/plan.md`.
+
+## Workflow for every session
+
+1. Open `docs/plan.md`, take the **first unchecked task** (skip tasks marked 👤 that
+   are waiting on the user; tell the user they are pending).
+2. Do only that task. Keep changes small.
+3. Make sure `dotnet build` and `dotnet test` pass. "Done" = builds + all tests pass.
+4. Tick the task in `docs/plan.md`. If something was learned, update the plan
+   (add/split/reorder tasks, add open questions).
+5. Record any non-obvious design decision in `docs/decisions.md`.
+6. Commit and push. Summarize for the user in plain language (they review plans and
+   results, not C# idioms), including anything they need to test in-game.
+
+## Hard rules
+
+- **Never invent TrackMania block names, sizes, or behavior.** Only use what is in the
+  catalog. If something is missing, add it to "Open questions" in `docs/plan.md` and ask.
+- **Don't change the spec format or the catalog schema** unless the task says so.
+- **"Done" means the solution builds and all tests pass.**
+- **If a task is ambiguous, stop and ask** instead of guessing.
+- **Record non-obvious design decisions** and their reasons in `docs/decisions.md`
+  so they don't get undone later.
+- Everything must be deterministic: same seed + same inputs → identical spec and map.
+  No `System.Random` without an explicit seed, no dictionary-order or time dependence.
+- Validator output is structured JSON: piece index, check id, what failed, by how much.
+- Environment (Stadium, …) is a data dimension. Never hardcode "Stadium" in logic.
+- Budget is limited: don't read large dependency sources or big files unless needed;
+  prefer focused tasks. No speculative abstractions beyond `docs/brief.md`.
+- Non-goals: TM2020 (never), GUI/website, machine learning.
