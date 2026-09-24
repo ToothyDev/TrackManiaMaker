@@ -1,7 +1,10 @@
 using System.CommandLine;
 using TrackManiaMaker.Core;
+using TrackManiaMaker.Core.Building;
+using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.GameData;
 using TrackManiaMaker.Core.Maps;
+using TrackManiaMaker.Core.Specs;
 
 namespace TrackManiaMaker.Cli;
 
@@ -97,12 +100,12 @@ public static class CliApp
         {
             if (!parseResult.GetValue(demo))
             {
-                if (parseResult.GetValue(spec) is null)
+                if (parseResult.GetValue(spec) is not { } specFile)
                 {
                     parseResult.InvocationConfiguration.Error.WriteLine("Give a spec file to build, or use --demo.");
                     return UsageErrorExitCode;
                 }
-                return NotImplemented(parseResult);
+                return BuildSpec(parseResult, specFile, parseResult.GetRequiredValue(output));
             }
 
             var outputFile = parseResult.GetRequiredValue(output);
@@ -113,6 +116,52 @@ public static class CliApp
         });
         return command;
     }
+
+    /// <summary>
+    /// Builds a spec into a map. Not validated yet: the validator (Phase 4) will be run here
+    /// first, and invalid specs refused (decision 51).
+    /// </summary>
+    private static int BuildSpec(ParseResult parseResult, FileInfo specFile, FileInfo outputFile)
+    {
+        var error = parseResult.InvocationConfiguration.Error;
+        try
+        {
+            var trackSpec = SpecJson.Read(File.ReadAllBytes(specFile.FullName));
+            var catalog = CatalogJson.LoadForEnvironment(CatalogDirectory, trackSpec.Environment);
+            var blocks = TrackBuilder.ToBlocks(trackSpec, catalog);
+            var name = trackSpec.Name ?? MapNameFromFile(specFile.Name);
+            MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec));
+            parseResult.InvocationConfiguration.Output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks) to {outputFile.FullName}");
+            return 0;
+        }
+        catch (SpecFormatException e)
+        {
+            error.WriteLine($"Spec error {e.CheckId} at '{e.Path}': {e.Message}");
+        }
+        catch (CatalogFormatException e)
+        {
+            error.WriteLine($"Catalog error {e.CheckId} at '{e.Path}': {e.Message}");
+        }
+        catch (BuildException e)
+        {
+            error.WriteLine($"Build error {e.CheckId}: {e.Message}");
+        }
+        catch (IOException e)
+        {
+            error.WriteLine(e.Message);
+        }
+        return ErrorExitCode;
+    }
+
+    /// <summary>"my-track.spec.json" or "my-track.json" → "my-track".</summary>
+    public static string MapNameFromFile(string fileName)
+    {
+        var name = fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? fileName[..^5] : fileName;
+        return name.EndsWith(".spec", StringComparison.OrdinalIgnoreCase) ? name[..^5] : name;
+    }
+
+    /// <summary>Block catalogs, shipped in <c>data/catalog/</c> next to the executable.</summary>
+    public static string CatalogDirectory => Path.Combine(AppContext.BaseDirectory, "data", "catalog");
 
     /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
     public static string TemplatePath(string environment) =>

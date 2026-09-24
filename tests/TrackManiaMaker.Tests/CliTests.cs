@@ -40,7 +40,6 @@ public class CliTests
     [Theory]
     [InlineData("generate", "--environment", "Stadium", "--seed", "42", "--output", "track.json")]
     [InlineData("validate", "track.json")]
-    [InlineData("build", "track.json", "--output", "track.Gbx")]
     public void Commands_ParseArgs_AndReportNotImplemented(params string[] args)
     {
         var (exitCode, _, error) = Run(args);

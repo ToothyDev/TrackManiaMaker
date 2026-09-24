@@ -24,15 +24,15 @@ for the roadmap.
   size and connectors, taken from the game data
   ([docs/catalog-format.md](docs/catalog-format.md), `data/catalog/Stadium.json`). So far:
   start, finish, checkpoint, straight road, GT curve 2 and two slope blocks.
-- ✅ **Track spec format** (internally): a track is described as a JSON file listing
-  every piece with its position ([docs/spec-format.md](docs/spec-format.md)). The tool
-  can read and write these files; the commands don't use them yet.
+- ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
+  every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
+  the blocks in the catalog. Not checked against the rules yet (that's `validate`,
+  coming next), so a wrong spec gives a broken map.
 
 **Not yet** (planned, see the roadmap):
 
 - ❌ Random track generation (`generate`)
 - ❌ Checking tracks against the rules (`validate`)
-- ❌ Building a map from a track description (`build <spec>`)
 - ❌ Curves, slopes, jumps, loops, track types (tech, fullspeed, dirt)
 
 ## Requirements
@@ -59,6 +59,14 @@ dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 
 ### `build` – write a map file
 
+Build a map from a track description:
+
+```
+dotnet run --project src/TrackManiaMaker.Cli -- build testdata/specs/curves-test.spec.json --output curves.Challenge.Gbx
+```
+
+The map name is the spec's `name`, or the file name without `.spec.json`.
+
 Build the demo map:
 
 ```
@@ -69,7 +77,7 @@ dotnet run --project src/TrackManiaMaker.Cli -- build --demo --output demo.Chall
 |---|---|
 | `--output`, `-o` | Where to write the map (required). Use the `.Challenge.Gbx` ending. |
 | `--demo` | Build the fixed demo track (start, 3 straights, finish). |
-| `<spec>` | A track description file to build. *Not implemented yet.* |
+| `<spec>` | A track description file (JSON) to build, e.g. `testdata/specs/curves-test.spec.json`. |
 
 Running the same command twice gives byte-identical files.
 
@@ -115,7 +123,7 @@ It will be calculated once we have each block's price from the game data.
 | 0 | Success |
 | 1 | Command not implemented yet |
 | 2 | Wrong usage (e.g. `build` without a spec and without `--demo`, or no `packlist.dat` in `--packs`) |
-| 3 | The game files could not be read |
+| 3 | Input could not be used: a spec/catalog error, or game files that can't be read |
 
 ## How it works (short)
 

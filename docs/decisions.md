@@ -241,3 +241,17 @@ bottom. Format: **Decision** — reason. (Date, session)
       check (task 4.5) sees it.
     - Checkpoint `intendedEntry` = South, unconfirmed (open question 6).
     - Ids are the same as the placeholders in the reference spec, so specs don't change.
+51. **The builder copies positions from the spec and only fills in the rest; `build
+    <spec>` works before the validator exists** — pieces already carry the game's
+    coordinate and rotation (decision 39), so the builder looks up game name and variant,
+    sets the ground flag when `y` = the catalog's `groundY`, and picks sub-variants. It
+    doesn't check that pieces connect (task 4.3). Until Phase 4, `build <spec>` builds any
+    readable spec so the user can test hand-written and test specs in-game; once the
+    validator exists, `build` must run it first and refuse invalid specs (decision 5).
+    - **Sub-variant rule (a heuristic, open question 2):** blocks with a variant get
+      sub-variant 0 when the same block is before and after them in the spec, else 2;
+      other blocks 0. It reproduces the user's hand-built straight exactly and the curve
+      map except for the straight right after the start (editor: 3). Sub-variants only
+      change textures slightly (decision 35).
+    - **Map UID** = a hash (FNV-1a) of the spec's stable JSON, so the same spec gives the
+      same map and different specs don't share a UID.

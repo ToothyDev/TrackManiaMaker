@@ -105,11 +105,20 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   with clear errors. Tests with the seed set. *Done (session 6): `Core/Catalog`
   (`BlockCatalog`, strict `CatalogJson` reader, errors with `checkId`, JSON Pointer
   `path` and block id). A test checks every catalog block against the game data dump.*
-- [ ] **3.6 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
+- [x] **3.6 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
   connector math (position + rotation). Test: build → read back → compare. Also
   set the map's copper price from the catalog's block costs if 3.2 found them
-  (decision 36).
+  (decision 36). *Done (session 6, decision 51): `Core/Building/TrackBuilder` +
+  `build <spec>`. Positions come from the spec, so the builder only looks up names and
+  variants, sets the ground flag and picks sub-variants. Demo spec = demo track = the
+  user's hand-built straight; reference spec = reference map except one sub-variant.
+  Copper price not set (open question 5).*
 - [ ] **3.7 👤 In-game test** of a builder-generated track with a curve and a slope.
+  *Part 1 ready (session 6): `testdata/specs/curves-test.spec.json` → "TMMaker curves
+  test", 18 blocks: 2 right + 2 left GT curves, straights facing North/East/West, a
+  checkpoint. Positions computed by chaining connectors with the catalog's rotation rule
+  (the same helper reproduces the reference map exactly). Part 2 (slope) waits on open
+  question 7.*
 
 ## Phase 4 — Validator: geometry & connectivity (one check per task)
 
