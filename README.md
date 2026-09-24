@@ -16,6 +16,10 @@ for the roadmap.
   password, drives and can be validated (tested in TMNF 2.11.25).
 - ✅ **Read map files** (internally): list every block of a TMNF map. This is how we
   learn the game's real block names and shapes.
+- ✅ **Read block data from the game files** (`extract-blocks`): each block's name, the
+  grid cells it covers, its connectors ("clips") and its copper price, straight from
+  TMNF's own `.pak` files. This feeds the block catalog. *Not yet tried on real game
+  files.*
 - ✅ **Track spec format** (internally): a track is described as a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)). The tool
   can read and write these files; the commands don't use them yet.
@@ -70,6 +74,25 @@ Running the same command twice gives byte-identical files.
 Their options are already in place (see `--help`), but they only print
 "not implemented yet".
 
+### `extract-blocks` – read block data from the game
+
+Reads every block definition from TMNF's `.pak` files and writes it to a JSON file.
+You need TMNF installed; point `--packs` at its `Packs` folder (the one containing
+`packlist.dat` and `Stadium.pak`):
+
+```
+dotnet run --project src/TrackManiaMaker.Cli -- extract-blocks --packs "C:\Program Files (x86)\TmNationsForever\Packs" --output data/raw/tmnf-blocks.json
+```
+
+| Option | Meaning |
+|---|---|
+| `--packs` | The game's `Packs` folder (required). |
+| `--output`, `-o` | Where to write the JSON (required). |
+
+Only facts about the blocks (names, sizes, connectors, prices) are written, no game
+content. Blocks or paks that can't be read are listed with an `error` field instead of
+stopping the run.
+
 ### Playing a generated map
 
 Copy the `.Challenge.Gbx` file into your TMNF tracks folder, usually
@@ -87,7 +110,8 @@ It will be calculated once we have each block's price from the game data.
 |---|---|
 | 0 | Success |
 | 1 | Command not implemented yet |
-| 2 | Wrong usage (e.g. `build` without a spec and without `--demo`) |
+| 2 | Wrong usage (e.g. `build` without a spec and without `--demo`, or no `packlist.dat` in `--packs`) |
+| 3 | The game files could not be read |
 
 ## How it works (short)
 
@@ -97,7 +121,7 @@ password and ID are reset. Map files are read and written with
 [GBX.NET](https://github.com/BigBang1112/gbx-net).
 
 ```
-src/TrackManiaMaker.Core   map reading/writing, track spec (later: catalog, validator, generator)
+src/TrackManiaMaker.Core   map reading/writing, track spec, block data extraction (later: catalog, validator, generator)
 src/TrackManiaMaker.Cli    the command-line tool
 tests/                     automated tests
 data/                      game data (map templates; later: block catalog, physics)
@@ -108,4 +132,5 @@ docs/                      brief, plan, design decisions
 ## License
 
 GPL-3.0 (see [`LICENSE`](LICENSE)). Reading and writing TMNF maps needs the LZO
-compression library, which is GPL-licensed (via GBX.NET.LZO); GBX.NET itself is MIT.
+compression library, which is GPL-licensed (via GBX.NET.LZO); GBX.NET and GBX.NET.PAK
+are MIT.

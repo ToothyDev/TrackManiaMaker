@@ -81,6 +81,12 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   👤 user runs it locally against their TMNF install and commits the dump to
   `data/raw/`. Record findings in decisions.md. Also look for each block's copper
   cost (map price, decision 36) and what decides road variants/sub-variants.
+  *Extractor written (session 6, decision 48): `extract-blocks --packs <Packs folder>
+  --output data/raw/tmnf-blocks.json` reads `packlist.dat` for the keys, opens every
+  pak, and dumps every BlockInfo (name, collection, class, copper price, waypoint type,
+  ground/air cells with clips) plus per-pak file counts by class. Untested on real
+  files: waiting on 👤 the user to run it and commit the JSON; then look at the data
+  (connector types, checkpoint orientation, sub-variants) and finish this task.*
 - [ ] **3.3 Fallback / cross-check: pygbx data.** (See "Research notes" below.) Use pygbx's
   Stadium block names + unit offsets only to cross-check 3.2 or as fallback if 3.2 fails.
 - [ ] **3.4 Seed set of Stadium road blocks** from 3.2/3.3 data + reference maps: road

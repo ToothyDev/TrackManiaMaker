@@ -194,3 +194,14 @@ bottom. Format: **Decision** — reason. (Date, session)
     without road only works on the ground, the airship only in the air, scenery goes on
     the ground. The validator enforces `placement`; `intendedEntry` only guides the
     generator.
+48. **Block data is extracted by our own `extract-blocks` command using GBX.NET.PAK**
+    (2.4.4, MIT; its dependencies GBX.NET.Crypto, NativeSharpLz4 and NativeSharpZlib are
+    MIT too) — GBX.NET.PAK opens TMNF paks with the keys from the game's `packlist.dat`
+    (`PakList`), and GBX.NET reads BlockInfo files with the facts we need: name
+    (`Ident`), copper price, waypoint type (start/finish/checkpoint), ground and air
+    cells (`RelativeOffset`) with their clips (connectors) and surface. BlockInfo files
+    are found by the class id in the pak's file list, not by file name (file names may be
+    hashed). The dump keeps everything raw (every side's clip list, clip id and clip
+    file) and records failures instead of stopping, because Claude can't run it against
+    the game: one run by the user must tell us as much as possible. It lives in the CLI
+    so the user can run it with the tools they already have.

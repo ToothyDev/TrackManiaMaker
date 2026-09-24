@@ -3,5 +3,6 @@
     <PackageReference Include="GBX.NET" Version="2.4.5" />
     <PackageReference Include="GBX.NET.Hashing" Version="1.0.3" />
     <PackageReference Include="GBX.NET.LZO" Version="2.1.6" />
+    <PackageReference Include="GBX.NET.PAK" Version="2.4.4" />
   </ItemGroup>
 </Project>

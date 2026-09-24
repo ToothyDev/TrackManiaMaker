@@ -1,14 +1,19 @@
 using System.CommandLine;
 using TrackManiaMaker.Core;
+using TrackManiaMaker.Core.GameData;
 using TrackManiaMaker.Core.Maps;
 
 namespace TrackManiaMaker.Cli;
 
-/// <summary>Defines the command-line interface: <c>generate</c>, <c>validate</c>, <c>build</c>.</summary>
+/// <summary>
+/// Defines the command-line interface: <c>generate</c>, <c>validate</c>, <c>build</c>, and the
+/// data tool <c>extract-blocks</c>.
+/// </summary>
 public static class CliApp
 {
     public const int NotImplementedExitCode = 1;
     public const int UsageErrorExitCode = 2;
+    public const int ErrorExitCode = 3;
 
     /// <summary>The demo track is data-free by design (task 1.3); the catalog replaces it in Phase 3.</summary>
     private const string DemoEnvironment = "Stadium";
@@ -20,7 +25,44 @@ public static class CliApp
         root.Subcommands.Add(BuildGenerateCommand());
         root.Subcommands.Add(BuildValidateCommand());
         root.Subcommands.Add(BuildBuildCommand());
+        root.Subcommands.Add(BuildExtractBlocksCommand());
         return root;
+    }
+
+    private static Command BuildExtractBlocksCommand()
+    {
+        var packs = new Option<DirectoryInfo>("--packs") { Description = "The game's Packs folder (holds packlist.dat and the .pak files).", Required = true };
+        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the block data (JSON).", Required = true };
+
+        var command = new Command("extract-blocks", "Read block data (cells, clips, prices) from the game's .pak files into JSON.") { packs, output };
+        command.SetAction(parseResult =>
+        {
+            var packsDir = parseResult.GetRequiredValue(packs);
+            var outputFile = parseResult.GetRequiredValue(output);
+            var log = parseResult.InvocationConfiguration.Output;
+            BlockInfoDump dump;
+            try
+            {
+                dump = BlockInfoExtractor.Extract(packsDir.FullName, log);
+            }
+            catch (FileNotFoundException e)
+            {
+                parseResult.InvocationConfiguration.Error.WriteLine(e.Message);
+                return UsageErrorExitCode;
+            }
+            catch (Exception e)
+            {
+                parseResult.InvocationConfiguration.Error.WriteLine($"Could not read the packs: {e.GetType().Name}: {e.Message}");
+                return ErrorExitCode;
+            }
+
+            File.WriteAllBytes(outputFile.FullName, BlockInfoDumpJson.Write(dump));
+            var failed = dump.Blocks.Count(b => b.Error is not null) + dump.Paks.Count(p => p.Error is not null);
+            log.WriteLine($"Wrote {dump.Blocks.Count} blocks from {dump.Paks.Count} paks to {outputFile.FullName}" +
+                (failed > 0 ? $" ({failed} errors, see \"error\" fields)" : ""));
+            return 0;
+        });
+        return command;
     }
 
     private static Command BuildGenerateCommand()
