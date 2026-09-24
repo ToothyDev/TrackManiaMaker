@@ -76,3 +76,25 @@ bottom. Format: **Decision** — reason. (Date, session)
     `CliApp.BuildRootCommand()` so tests can run commands in-process.
 28. **Classic `.sln` instead of the newer `.slnx`** — as named in the plan, and it opens in
     every IDE/editor version the user might use.
+
+## Session 4 — Phase 1: map reading and writing (2026-09-24)
+
+29. **We use GBX.NET.LZO, so the project is GPL-3.0** — TMNF map bodies are
+    LZO-compressed and GBX.NET (MIT) only reads/writes them with the separate
+    GBX.NET.LZO package (GPL-3.0, since the LZO library itself is GPL). The user chose this
+    over writing our own LZO code (risk of subtle map corruption). GBX.NET's README states
+    that using it requires licensing the project under GPL v3. Pinned: GBX.NET 2.4.5,
+    GBX.NET.LZO 2.1.6, GBX.NET.Hashing 1.0.3 (MIT, CRC32 for the map checksum).
+30. **Maps are written from a template map** (`data/templates/<Environment>.Challenge.Gbx`)
+    — GBX.NET cannot create a TMNF map from scratch. The writer removes all template
+    blocks, places ours, sets name/author, clears medal times (unvalidated), **removes the
+    template's edit password** (otherwise the map can't be opened in the editor) and
+    generates a deterministic map UID from a seed. Until the user's reference map arrives
+    (task 1.1), the template is a TMNF 2.11.25 Stadium map from GBX.NET's own test files.
+31. **Header XML is edited, not regenerated** — the map browser reads a small XML summary
+    stored in the file. GBX.NET 2.4.5's `CreateHeaderXml` produces malformed XML for TMF
+    (`mood="Daytype="Race"`), so we update uid/name/author/times in the template's XML
+    instead. The `price` (coppers) value stays the template's until we know block prices.
+32. **Stadium ground height is y = 1** — in the sample map every ground road block sits at
+    y = 1 with the ground flag set (y = 0 holds only water "pool" blocks). The demo track
+    uses y = 1 and `IsGround = true`.

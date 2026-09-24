@@ -17,7 +17,8 @@ generator (random now, AI agent later) → track spec (JSON) → validator → b
 - `src/TrackManiaMaker.Core` – spec model, catalog loading, prefabs, validator, physics, generator, builder.
 - `src/TrackManiaMaker.Cli` – commands `generate`, `validate`, `build`.
 - `tests/TrackManiaMaker.Tests` – xUnit tests.
-- `data/` – block catalog, prefab definitions, physics table (JSON). Data, not code.
+- `data/` – block catalog, prefab definitions, physics table (JSON), map templates
+  (`data/templates/`, decision 30). Data, not code.
 
 Language: C# / .NET 10 (LTS). Map I/O: GBX.NET (NuGet).
 
@@ -41,6 +42,8 @@ is still missing, run `CLAUDE_CODE_REMOTE=true scripts/install-dotnet.sh` manual
 3. Make sure `dotnet build` and `dotnet test` pass. "Done" = builds + all tests pass.
 4. Tick the task in `docs/plan.md`. If something was learned, update the plan
    (add/split/reorder tasks, add open questions).
+   If the task changes what the tool can do or how it is used, update `README.md`
+   (user-facing: features + usage) in the same commit.
 5. Record any non-obvious design decision in `docs/decisions.md`.
 6. Commit and push. Summarize for the user in plain language (they review plans and
    results, not C# idioms), including anything they need to test in-game.

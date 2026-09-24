@@ -1,5 +1,6 @@
 using System.CommandLine;
 using TrackManiaMaker.Core;
+using TrackManiaMaker.Core.Maps;
 
 namespace TrackManiaMaker.Cli;
 
@@ -7,6 +8,11 @@ namespace TrackManiaMaker.Cli;
 public static class CliApp
 {
     public const int NotImplementedExitCode = 1;
+    public const int UsageErrorExitCode = 2;
+
+    /// <summary>The demo track is data-free by design (task 1.3); the catalog replaces it in Phase 3.</summary>
+    private const string DemoEnvironment = "Stadium";
+    public const int DemoStraights = 3;
 
     public static RootCommand BuildRootCommand()
     {
@@ -40,13 +46,35 @@ public static class CliApp
 
     private static Command BuildBuildCommand()
     {
-        var spec = new Argument<FileInfo>("spec") { Description = "Track spec (JSON) to build." };
+        var spec = new Argument<FileInfo?>("spec") { Description = "Track spec (JSON) to build.", Arity = ArgumentArity.ZeroOrOne };
         var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the map (.Gbx).", Required = true };
+        var demo = new Option<bool>("--demo") { Description = $"Ignore the spec and build a fixed demo track (start, {DemoStraights} straights, finish)." };
 
-        var command = new Command("build", "Build a .Gbx map from a track spec.") { spec, output };
-        command.SetAction(NotImplemented);
+        var command = new Command("build", "Build a .Gbx map from a track spec.") { spec, output, demo };
+        command.SetAction(parseResult =>
+        {
+            if (!parseResult.GetValue(demo))
+            {
+                if (parseResult.GetValue(spec) is null)
+                {
+                    parseResult.InvocationConfiguration.Error.WriteLine("Give a spec file to build, or use --demo.");
+                    return UsageErrorExitCode;
+                }
+                return NotImplemented(parseResult);
+            }
+
+            var outputFile = parseResult.GetRequiredValue(output);
+            MapWriter.Write(TemplatePath(DemoEnvironment), outputFile.FullName, "TrackManiaMaker demo",
+                DemoTrack.Create(DemoStraights), uidSeed: 0);
+            parseResult.InvocationConfiguration.Output.WriteLine($"Wrote demo map to {outputFile.FullName}");
+            return 0;
+        });
         return command;
     }
+
+    /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
+    public static string TemplatePath(string environment) =>
+        Path.Combine(AppContext.BaseDirectory, "data", "templates", $"{environment}.Challenge.Gbx");
 
     private static int NotImplemented(ParseResult parseResult)
     {

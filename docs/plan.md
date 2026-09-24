@@ -2,7 +2,8 @@
 
 How to use this file: each session takes the **first unchecked task** whose
 prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, ticks it,
-and updates this file if something was learned.
+and updates this file if something was learned. If the task changes what the tool can
+do or how it is used, it also updates `README.md` (task 0.4).
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -22,21 +23,38 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 - [x] **0.3 CLI skeleton.** `generate`, `validate`, `build` commands parse their args and
   print "not implemented" (exit code 1). Uses `System.CommandLine` 2.0.12 (decision 27).
   Tests cover `--help`, per-command help, arg parsing and a missing required option.
+- [ ] **0.4 README.** Create `README.md` for users: what the tool can do today (and what
+  not yet), how to install/build it, and how to use each CLI command with examples
+  (e.g. `build --demo`), plus the license (GPL-3.0, decision 29; add a `LICENSE` file).
+  From then on it is **kept up to date**: every task that adds or changes functionality
+  or usage updates the README in the same commit (see "How to use this file").
 
 ## Phase 1 — GBX.NET round trip (de-risk map I/O first)
 
-- [ ] **1.1 👤 Provide a reference map.** User saves a tiny TMNF Stadium map in the editor
-  (e.g. start → 3 straight road blocks → finish) and commits it to `testdata/`.
-  We need a real file because GBX.NET needs a base map to edit, and it gives us true block
-  names/coords. *(Blocks 1.2.)*
-- [ ] **1.2 Read the reference map.** Add GBX.NET 2.x (pin latest stable), load the map in a test, list blocks
-  (name, coord, direction). Record the exact block names found in `docs/decisions.md`
-  or as the first catalog entries (with source = "reference map").
-- [ ] **1.3 Write a map.** Starting from the reference map as template, programmatically
-  write a map with start + N straights + finish; read it back; assert blocks match.
-  CLI: `build --demo out.Gbx`.
-- [ ] **1.4 👤 In-game test.** User opens the generated map in TMNF, drives it, confirms it
-  loads, is validatable (author time can be set) and looks as expected. Record result.
+- [ ] **1.1 👤 Provide a reference map.** User saves a tiny TMNF Stadium map in the editor:
+  on the ground, start → 3 straight road blocks → finish, driving in one straight line,
+  and commits it to `testdata/` (or sends it). Still needed although 1.2/1.3 now use an
+  interim sample map: it tells us (a) which stored *variant* of `StadiumRoadMain` is the
+  straight piece, (b) which way the car drives relative to the block direction, and
+  (c) it replaces the interim template, whose license is unclear (see `data/templates/`).
+- [ ] **1.1b Use the reference map.** Test that reads it and records its exact blocks
+  (name, coord, direction, ground flag, variant) in `docs/decisions.md`; fix the demo
+  track's road variant/direction if they differ; make it the Stadium template.
+- [x] **1.2 Read a map.** GBX.NET 2.4.5 + GBX.NET.LZO 2.1.6 (GPL-3, decision 29).
+  `MapReader` lists name, coord, direction, ground flag and variant of every block.
+  Tested on an interim TMNF 2.11.25 Stadium sample map from GBX.NET's test files
+  (`data/templates/Stadium.Challenge.Gbx`); real block names found there include
+  `StadiumRoadMainStartLine`, `StadiumRoadMain`, `StadiumRoadMainCheckpoint`,
+  `StadiumRoadMainFinishLine`. Ground height is y = 1 (decision 32).
+- [x] **1.3 Write a map.** `MapWriter` writes blocks into the template map (decisions 30,
+  31); tests: write → read back gives the same blocks, same input = identical bytes,
+  password removed, header updated. CLI: `build --demo --output out.Challenge.Gbx`
+  (start + 3 straights + finish, facing North along +Z at x = 16).
+- [ ] **1.4 👤 In-game test.** User copies the demo map to
+  `Documents/TrackMania/Tracks/Challenges/` and checks in TMNF: it appears in the list
+  with name "TrackManiaMaker demo"; it opens in the editor (no password prompt); the
+  road looks like one straight line (open question 2); the car starts facing along the
+  road (open question 3); it can be driven start → finish and validated. Record result.
 
 ## Phase 2 — Track spec format (doc first)
 
