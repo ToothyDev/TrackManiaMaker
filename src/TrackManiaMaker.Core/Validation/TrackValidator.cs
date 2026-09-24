@@ -1,4 +1,5 @@
 using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation.Checks;
 
@@ -17,6 +18,16 @@ public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IRea
     public List<ValidationIssue> Errors { get; } = [];
     public List<ValidationIssue> Warnings { get; } = [];
 
+    /// <summary>Each piece placed in the world (null for unresolved pieces).</summary>
+    public IReadOnlyList<PlacedBlock?> Placed => placed ??=
+        [.. Blocks.Select((b, i) => b is null ? null : Placement.Place(b, Spec.Pieces[i]))];
+
+    /// <summary>How each piece leads into the next (<see cref="TrackPath"/>), shared by several checks.</summary>
+    public TrackPath Path => path ??= TrackPath.Follow(Placed);
+
+    private IReadOnlyList<PlacedBlock?>? placed;
+    private TrackPath? path;
+
     public static string PiecePath(int index) => $"/pieces/{index}";
 }
 
@@ -30,6 +41,7 @@ public static class TrackValidator
     private static readonly Action<ValidationContext>[] Checks =
     [
         StartFinishCheck.Run,
+        ConnectorCheck.Run,
     ];
 
     public static ValidationResult Validate(TrackSpec spec, BlockCatalog catalog)

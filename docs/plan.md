@@ -138,9 +138,12 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - [x] **4.2 Start and finish exist** (exactly one start, ≥1 finish, start first).
   *Done: `track.start-first`, `track.extra-start`, `track.finish-last`,
   `track.finish-early` (decision 57).*
-- [ ] **4.3 Connector compatibility** (exit of piece *i* matches entry of *i+1*: position,
+- [x] **4.3 Connector compatibility** (exit of piece *i* matches entry of *i+1*: position,
   direction, height, connector type). An incline mismatch is a **warning**, not an
   error (decision 53), so the result model (4.1) needs warnings as well as errors.
+  *Done: `Core/Geometry/Placement` (rotation rule), `TrackPath` (follows the track),
+  checks `geometry.connector` (expected/actual end + delta), `geometry.connector-type`,
+  warning `geometry.incline`. All three in-game-tested specs pass with no warnings.*
 - [ ] **4.4 Grid bounds** (all blocks inside the environment's map size, from data).
 - [ ] **4.5 No self-intersection** (occupied grid cells don't overlap; include clearance
   rules if the catalog defines them).

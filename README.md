@@ -30,7 +30,8 @@ for the roadmap.
   if it has errors.
 - 🚧 **Check a track against the rules** (`validate`): prints the result as JSON. The
   checks themselves are being added one by one (Phase 4); so far: unknown blocks,
-  start first, finish last.
+  start first, finish last, every piece joins the previous one (position, height,
+  direction, road type; a slope change at a joint is a warning).
 
 **Not yet** (planned, see the roadmap):
 
