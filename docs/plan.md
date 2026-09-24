@@ -10,16 +10,18 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 
 ## Phase 0 — Environment & scaffold
 
-- [ ] **0.1 .NET SDK in the cloud container.** `dotnet` is not installed (checked in
-  session 1). Add a SessionStart hook (`.claude/settings.json` + `scripts/`) that installs
-  the .NET 10 SDK via `dotnet-install.sh --channel 10.0` only if missing (decision 18).
-  Verify `dotnet --version`. Document in CLAUDE.md.
-- [ ] **0.2 Solution scaffold.** `TrackManiaMaker.sln` with `src/TrackManiaMaker.Core`
+- [x] **0.1 .NET SDK in the cloud container.** SessionStart hook
+  (`.claude/settings.json` → `scripts/install-dotnet.sh`) installs Ubuntu's
+  `dotnet-sdk-10.0` package via apt when no .NET 10 SDK is present (cloud sessions only).
+  `dotnet-install.sh` does not work here: its download host is blocked (decision 26).
+  Verified: SDK 10.0.112 installs in ~30 s; NuGet restore + an xUnit test run work.
+- [x] **0.2 Solution scaffold.** `TrackManiaMaker.sln` with `src/TrackManiaMaker.Core`
   (classlib), `src/TrackManiaMaker.Cli` (console), `tests/TrackManiaMaker.Tests` (xUnit).
-  Nullable + warnings-as-errors on. One trivial passing test. Build + test green.
-- [ ] **0.3 CLI skeleton.** `generate`, `validate`, `build` commands that parse args and
-  print "not implemented" (use `System.CommandLine` or plain arg parsing — decide and
-  record in decisions.md). Test that `--help` works.
+  Shared settings (net10.0, nullable, warnings-as-errors, deterministic) live in
+  `Directory.Build.props`.
+- [x] **0.3 CLI skeleton.** `generate`, `validate`, `build` commands parse their args and
+  print "not implemented" (exit code 1). Uses `System.CommandLine` 2.0.12 (decision 27).
+  Tests cover `--help`, per-command help, arg parsing and a missing required option.
 
 ## Phase 1 — GBX.NET round trip (de-risk map I/O first)
 

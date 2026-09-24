@@ -62,3 +62,17 @@ bottom. Format: **Decision** — reason. (Date, session)
 25. **User provides TMNF game files for block-data extraction** — Claude may receive the
     Stadium pak (or extracted BlockInfo files) for task 3.2. Game files are copyrighted:
     keep them out of git (`gamefiles/` is gitignored); only our extracted JSON is committed.
+
+## Session 3 — tasks 0.1–0.3 (2026-09-24)
+
+26. **.NET SDK comes from Ubuntu's `dotnet-sdk-10.0` apt package, not `dotnet-install.sh`**
+    — the cloud container's network policy blocks `builds.dotnet.microsoft.com` (where
+    `dotnet-install.sh` downloads from), while the Ubuntu archive is reachable and ships
+    .NET 10 for 24.04. The hook only runs in cloud sessions (`CLAUDE_CODE_REMOTE=true`)
+    so it never touches a developer's own machine.
+27. **CLI parsing uses `System.CommandLine` (stable 2.0), not hand-written parsing** — it
+    is Microsoft's official library, stable since .NET 10, and gives `--help`, required
+    options and clear parse errors for free. The command tree is built in
+    `CliApp.BuildRootCommand()` so tests can run commands in-process.
+28. **Classic `.sln` instead of the newer `.slnx`** — as named in the plan, and it opens in
+    every IDE/editor version the user might use.
