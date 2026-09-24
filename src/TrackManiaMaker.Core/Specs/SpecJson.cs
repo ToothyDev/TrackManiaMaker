@@ -1,0 +1,306 @@
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+
+namespace TrackManiaMaker.Core.Specs;
+
+/// <summary>
+/// A spec file that can't be read. <see cref="Path"/> is a JSON Pointer to the offending
+/// field ("" = the whole document), <see cref="CheckId"/> a stable id such as
+/// <c>spec.unknown-field</c> (docs/spec-format.md, "How errors point at pieces").
+/// </summary>
+public sealed class SpecFormatException(string checkId, string path, string message) : Exception(message)
+{
+    public string CheckId { get; } = checkId;
+    public string Path { get; } = path;
+
+    /// <summary>0-based index into <c>pieces</c> when the error is inside a piece, else null.</summary>
+    public int? PieceIndex { get; } = ParsePieceIndex(path);
+
+    private static int? ParsePieceIndex(string path)
+    {
+        const string prefix = "/pieces/";
+        if (!path.StartsWith(prefix, StringComparison.Ordinal))
+            return null;
+        var rest = path[prefix.Length..];
+        var end = rest.IndexOf('/');
+        return int.TryParse(end < 0 ? rest : rest[..end], out var index) ? index : null;
+    }
+}
+
+/// <summary>
+/// Reads and writes track specs as JSON. Reading is strict (unknown/duplicate fields,
+/// wrong types and nulls are errors); writing is stable (same spec = same bytes).
+/// Hand-written instead of System.Text.Json serialization so both rules are explicit.
+/// </summary>
+public static class SpecJson
+{
+    private static readonly string[] TopLevelFields = ["formatVersion", "name", "environment", "trackType", "generator", "pieces"];
+    private static readonly string[] GeneratorFields = ["name", "version", "seed", "options"];
+    private static readonly string[] PieceFields = ["block", "prefab", "x", "y", "z", "direction", "params"];
+
+    // ---------------------------------------------------------------- writing
+
+    /// <summary>Spec → UTF-8 JSON bytes (no BOM, "\n", 2-space indent, final newline).</summary>
+    public static byte[] Write(TrackSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        using var buffer = new MemoryStream();
+        using (var w = new Utf8JsonWriter(buffer, new JsonWriterOptions
+        {
+            Indented = true,
+            IndentSize = 2,
+            NewLine = "\n",
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        }))
+        {
+            w.WriteStartObject();
+            w.WriteNumber("formatVersion", spec.FormatVersion);
+            WriteOptional(w, "name", spec.Name);
+            w.WriteString("environment", spec.Environment);
+            WriteOptional(w, "trackType", spec.TrackType);
+            if (spec.Generator is { } g)
+            {
+                w.WriteStartObject("generator");
+                w.WriteString("name", g.Name);
+                w.WriteString("version", g.Version);
+                w.WriteNumber("seed", g.Seed);
+                WriteValues(w, "options", g.Options);
+                w.WriteEndObject();
+            }
+            w.WriteStartArray("pieces");
+            foreach (var p in spec.Pieces)
+            {
+                w.WriteStartObject();
+                WriteOptional(w, "block", p.Block);
+                WriteOptional(w, "prefab", p.Prefab);
+                w.WriteNumber("x", p.X);
+                w.WriteNumber("y", p.Y);
+                w.WriteNumber("z", p.Z);
+                w.WriteString("direction", p.Direction.ToString());
+                WriteValues(w, "params", p.Params);
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
+            w.WriteEndObject();
+        }
+        buffer.WriteByte((byte)'\n');
+        return buffer.ToArray();
+    }
+
+    /// <summary>Spec → JSON text (same content as <see cref="Write(TrackSpec)"/>).</summary>
+    public static string WriteString(TrackSpec spec) => Encoding.UTF8.GetString(Write(spec));
+
+    private static void WriteOptional(Utf8JsonWriter w, string name, string? value)
+    {
+        if (value is not null)
+            w.WriteString(name, value);
+    }
+
+    private static void WriteValues(Utf8JsonWriter w, string name, IReadOnlyDictionary<string, ParamValue>? values)
+    {
+        if (values is null)
+            return;
+        w.WriteStartObject(name);
+        foreach (var key in values.Keys.Order(StringComparer.Ordinal))
+        {
+            var value = values[key];
+            if (value.Text is { } text)
+                w.WriteString(key, text);
+            else if (value.Number is { } number)
+                w.WriteNumber(key, number);
+            else
+                throw new ArgumentException($"Value '{key}' in '{name}' is empty.", nameof(values));
+        }
+        w.WriteEndObject();
+    }
+
+    // ---------------------------------------------------------------- reading
+
+    /// <summary>JSON bytes → spec. Throws <see cref="SpecFormatException"/> on any format error.</summary>
+    public static TrackSpec Read(ReadOnlyMemory<byte> utf8Json)
+    {
+        if (utf8Json.Span.StartsWith(Encoding.UTF8.Preamble))
+            utf8Json = utf8Json[Encoding.UTF8.Preamble.Length..];
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(utf8Json);
+        }
+        catch (JsonException e)
+        {
+            throw new SpecFormatException("spec.invalid-json", "",
+                $"Not valid JSON (line {e.LineNumber + 1}, byte {e.BytePositionInLine + 1}): {e.Message}");
+        }
+        using (doc)
+            return ReadSpec(doc.RootElement);
+    }
+
+    /// <summary>JSON text → spec. Throws <see cref="SpecFormatException"/> on any format error.</summary>
+    public static TrackSpec Read(string json) => Read(Encoding.UTF8.GetBytes(json));
+
+    private static TrackSpec ReadSpec(JsonElement root)
+    {
+        var f = Fields(root, "", TopLevelFields);
+        var version = RequiredInt(f, "", "formatVersion");
+        if (version != TrackSpec.CurrentFormatVersion)
+            throw new SpecFormatException("spec.unsupported-version", "/formatVersion",
+                $"formatVersion {version} is not supported; this tool reads version {TrackSpec.CurrentFormatVersion}.");
+
+        var piecesElement = Required(f, "", "pieces");
+        if (piecesElement.ValueKind != JsonValueKind.Array)
+            throw WrongType("/pieces", "an array", piecesElement);
+        var pieces = new List<SpecPiece>();
+        var i = 0;
+        foreach (var piece in piecesElement.EnumerateArray())
+            pieces.Add(ReadPiece(piece, $"/pieces/{i++}"));
+
+        return new TrackSpec
+        {
+            FormatVersion = version,
+            Name = OptionalString(f, "", "name"),
+            Environment = RequiredId(f, "", "environment"),
+            TrackType = OptionalId(f, "", "trackType"),
+            Generator = f.TryGetValue("generator", out var g) ? ReadGenerator(g, "/generator") : null,
+            Pieces = pieces,
+        };
+    }
+
+    private static SpecGenerator ReadGenerator(JsonElement element, string path)
+    {
+        var f = Fields(element, path, GeneratorFields);
+        var seed = RequiredInt(f, path, "seed");
+        if (seed < 0)
+            throw new SpecFormatException("spec.invalid-value", path + "/seed", $"seed must be 0 to {int.MaxValue}, got {seed}.");
+        return new SpecGenerator
+        {
+            Name = RequiredId(f, path, "name"),
+            Version = RequiredId(f, path, "version"),
+            Seed = seed,
+            Options = f.TryGetValue("options", out var o) ? ReadValues(o, path + "/options") : null,
+        };
+    }
+
+    private static SpecPiece ReadPiece(JsonElement element, string path)
+    {
+        var f = Fields(element, path, PieceFields);
+        var block = OptionalId(f, path, "block");
+        var prefab = OptionalId(f, path, "prefab");
+        if ((block is null) == (prefab is null))
+            throw new SpecFormatException(block is null ? "spec.missing-field" : "spec.invalid-value", path,
+                "A piece needs exactly one of 'block' or 'prefab'.");
+
+        var directionPath = path + "/direction";
+        var directionText = RequiredString(f, path, "direction");
+        if (!Enum.GetNames<Direction>().Contains(directionText, StringComparer.Ordinal))
+            throw new SpecFormatException("spec.invalid-value", directionPath,
+                $"Unknown direction '{directionText}'. Allowed: {string.Join(", ", Enum.GetNames<Direction>())}.");
+
+        return new SpecPiece
+        {
+            Block = block,
+            Prefab = prefab,
+            X = RequiredInt(f, path, "x"),
+            Y = RequiredInt(f, path, "y"),
+            Z = RequiredInt(f, path, "z"),
+            Direction = Enum.Parse<Direction>(directionText),
+            Params = f.TryGetValue("params", out var p) ? ReadValues(p, path + "/params") : null,
+        };
+    }
+
+    private static SortedDictionary<string, ParamValue> ReadValues(JsonElement element, string path)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+            throw WrongType(path, "an object", element);
+        var values = new SortedDictionary<string, ParamValue>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            var valuePath = path + "/" + Escape(property.Name);
+            if (values.ContainsKey(property.Name))
+                throw Duplicate(valuePath, property.Name);
+            var value = property.Value;
+            values[property.Name] = value.ValueKind switch
+            {
+                JsonValueKind.String => value.GetString()!,
+                JsonValueKind.Number => Int(value, valuePath),
+                _ => throw WrongType(valuePath, "a string or an integer", value),
+            };
+        }
+        return values;
+    }
+
+    /// <summary>The object's fields by name; unknown and duplicate fields are errors.</summary>
+    private static Dictionary<string, JsonElement> Fields(JsonElement element, string path, string[] allowed)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+            throw WrongType(path, "an object", element);
+        var fields = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            var fieldPath = path + "/" + Escape(property.Name);
+            if (!allowed.Contains(property.Name, StringComparer.Ordinal))
+                throw new SpecFormatException("spec.unknown-field", fieldPath,
+                    $"Unknown field '{property.Name}'. Allowed: {string.Join(", ", allowed)}.");
+            if (!fields.TryAdd(property.Name, property.Value))
+                throw Duplicate(fieldPath, property.Name);
+        }
+        return fields;
+    }
+
+    private static JsonElement Required(Dictionary<string, JsonElement> f, string path, string name) =>
+        f.TryGetValue(name, out var value)
+            ? value
+            : throw new SpecFormatException("spec.missing-field", path + "/" + name, $"Missing required field '{name}'.");
+
+    private static int RequiredInt(Dictionary<string, JsonElement> f, string path, string name) =>
+        Int(Required(f, path, name), path + "/" + name);
+
+    private static string RequiredString(Dictionary<string, JsonElement> f, string path, string name) =>
+        String(Required(f, path, name), path + "/" + name);
+
+    private static string RequiredId(Dictionary<string, JsonElement> f, string path, string name) =>
+        NonEmpty(RequiredString(f, path, name), path + "/" + name);
+
+    private static string? OptionalString(Dictionary<string, JsonElement> f, string path, string name) =>
+        f.TryGetValue(name, out var value) ? String(value, path + "/" + name) : null;
+
+    private static string? OptionalId(Dictionary<string, JsonElement> f, string path, string name) =>
+        OptionalString(f, path, name) is { } text ? NonEmpty(text, path + "/" + name) : null;
+
+    private static string NonEmpty(string text, string path) =>
+        text.Length > 0 ? text : throw new SpecFormatException("spec.invalid-value", path, "Must not be empty.");
+
+    private static string String(JsonElement value, string path) =>
+        value.ValueKind == JsonValueKind.String ? value.GetString()! : throw WrongType(path, "a string", value);
+
+    private static int Int(JsonElement value, string path)
+    {
+        if (value.ValueKind != JsonValueKind.Number)
+            throw WrongType(path, "an integer", value);
+        // Only plain integers: "1.0" and "1e2" are rejected even though they are whole numbers.
+        var raw = value.GetRawText();
+        if (raw.Contains('.') || raw.Contains('e') || raw.Contains('E') || !value.TryGetInt32(out var number))
+            throw new SpecFormatException("spec.wrong-type", path,
+                $"Expected an integer from {int.MinValue} to {int.MaxValue}, got {raw}.");
+        return number;
+    }
+
+    private static SpecFormatException WrongType(string path, string expected, JsonElement actual) =>
+        new("spec.wrong-type", path, $"Expected {expected}, got {Describe(actual)}.");
+
+    private static SpecFormatException Duplicate(string path, string name) =>
+        new("spec.duplicate-field", path, $"Field '{name}' appears more than once.");
+
+    private static string Describe(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Null => "null",
+        JsonValueKind.Object => "an object",
+        JsonValueKind.Array => "an array",
+        JsonValueKind.String => "a string",
+        JsonValueKind.Number => "a number",
+        _ => "a boolean",
+    };
+
+    /// <summary>Escapes a field name for a JSON Pointer (RFC 6901).</summary>
+    private static string Escape(string name) => name.Replace("~", "~0").Replace("/", "~1");
+}

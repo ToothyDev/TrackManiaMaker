@@ -54,15 +54,15 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 
 ## Phase 2 — Track spec format (doc first)
 
-- [ ] **2.1 📝👤 Spec format doc.** Write `docs/spec-format.md`: JSON schema of a track
-  spec (metadata: environment, track type, seed, generator version; list of pieces with
-  prefab id + parameters; optional explicit start position). Include 2–3 examples and how
-  validation errors reference pieces. **User reviews before any code.**
-  *Draft written (session 5): pieces are chained in driving order (positions computed
-  from connectors, optional `start`), a piece is a catalog `block` or a `prefab` with
-  `params`, unknown fields are errors. Waiting on the 5 questions at the end of the doc.*
-- [ ] **2.2 Spec model + JSON (de)serialization.** C# types + round-trip tests. Stable
-  output (same spec → byte-identical JSON).
+- [x] **2.1 📝👤 Spec format doc.** `docs/spec-format.md`, reviewed by the user. Pieces
+  in driving order, **each with its grid position and rotation** (so elevation and gaps
+  are possible; the first piece is the start, no default placement); a piece is a catalog
+  `block` or a `prefab` with `params`; left/right follows from placement, not a setting;
+  unknown fields are errors; optional `name` (decisions 38–41).
+- [x] **2.2 Spec model + JSON (de)serialization.** `Core/Specs`: `TrackSpec` model and
+  `SpecJson` strict reader (errors with `checkId`, JSON-Pointer `path`, `pieceIndex`) and
+  stable writer. Tests: byte-identical round trip, the reference map as a spec
+  (`testdata/specs/`), every kind of format error.
 
 ## Phase 3 — Block catalog
 
@@ -186,7 +186,9 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    start/finish and 0 between roads (decision 35), but the curve map has 3 next to the
    start. What decides it for other neighbours? Answer via BlockInfo data (3.2) or more
    reference maps before the builder places roads next to curves/checkpoints.
-3. **Template leftovers:** the copper price (decision 36) and the thumbnail image are
+3. **Block ids in specs:** `testdata/specs/reference-stadium.spec.json` uses placeholder
+   ids (`road-start`, …) until the catalog defines real ids (task 3.4); rename them then.
+4. **Template leftovers:** the copper price (decision 36) and the thumbnail image are
    the template's, not recomputed. Harmless in both in-game tests.
 
 ## Answered (session 2)

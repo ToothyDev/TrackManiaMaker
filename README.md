@@ -16,6 +16,9 @@ for the roadmap.
   password, drives and can be validated (tested in TMNF 2.11.25).
 - ✅ **Read map files** (internally): list every block of a TMNF map. This is how we
   learn the game's real block names and shapes.
+- ✅ **Track spec format** (internally): a track is described as a JSON file listing
+  every piece with its position ([docs/spec-format.md](docs/spec-format.md)). The tool
+  can read and write these files; the commands don't use them yet.
 
 **Not yet** (planned, see the roadmap):
 
@@ -94,7 +97,7 @@ password and ID are reset. Map files are read and written with
 [GBX.NET](https://github.com/BigBang1112/gbx-net).
 
 ```
-src/TrackManiaMaker.Core   map reading/writing (later: spec, catalog, validator, generator)
+src/TrackManiaMaker.Core   map reading/writing, track spec (later: catalog, validator, generator)
 src/TrackManiaMaker.Cli    the command-line tool
 tests/                     automated tests
 data/                      game data (map templates; later: block catalog, physics)
