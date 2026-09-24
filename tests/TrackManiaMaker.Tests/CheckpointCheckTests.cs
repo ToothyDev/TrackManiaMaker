@@ -57,3 +57,24 @@ public class CheckpointCheckTests
         Assert.Single(Validate(spec).Errors, e => e.CheckId == "geometry.connector");
     }
 }
+
+public class CheckpointOrientationTests
+{
+    [Fact]
+    public void CheckpointDrivenBackwards_IsAWarning()
+    {
+        // same track, checkpoint turned around: still connects, but backwards
+        var spec = Straight(3).With(2, Piece("road-checkpoint", 16, 1, 12, Direction.South));
+
+        var result = Validate(spec);
+
+        Assert.True(result.Valid);
+        var warning = Assert.Single(result.Warnings);
+        Assert.Equal("track.orientation", warning.CheckId);
+        Assert.Equal("/pieces/2/direction", warning.Path);
+    }
+
+    [Fact]
+    public void CheckpointDrivenTheIntendedWay_HasNoWarning() =>
+        Assert.Empty(Validate(Straight(3).With(2, Piece("road-checkpoint", 16, 1, 12))).Warnings);
+}

@@ -12,7 +12,8 @@ public sealed class GenerationException(string message) : Exception(message);
 /// Random mode, first version (task 5.2): a random walk over the catalog's blocks with
 /// backtracking. Start at a random spot, keep appending a random block whose entry fits the
 /// current road end, and end with a finish; when stuck, undo and try the next option.
-/// Every result passes the validator with no warnings (inclines always match, decision 59).
+/// Every result passes the validator with no warnings (inclines always match, blocks with an
+/// intended orientation are entered the intended way; decisions 59, 60).
 /// Same catalog + seed + length + <see cref="Version"/> → same spec (decision 13).
 /// </summary>
 public static class RandomGenerator
@@ -20,7 +21,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
 
     public const int MinLength = 2;
 
@@ -135,7 +136,8 @@ public static class RandomGenerator
                         var atOrigin = Placement.Place(block, 0, 0, 0, direction);
                         foreach (var entry in atOrigin.Connectors)
                         {
-                            if (!entry.CanEnter || entry.Side != Placement.Opposite(exit.Side))
+                            if (!entry.CanEnter || entry.Side != Placement.Opposite(exit.Side)
+                                || (block.IntendedEntry is { } intended && entry.Index != intended))
                                 continue;
                             var target = exit.Target;
                             var piece = new SpecPiece

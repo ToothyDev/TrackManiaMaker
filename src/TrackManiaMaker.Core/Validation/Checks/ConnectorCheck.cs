@@ -8,7 +8,8 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// Task 4.3: every piece starts where the previous one ends. Errors: the road ends don't
 /// meet (<c>geometry.connector</c>, with expected/actual/delta position) or meet with
 /// different connector types (<c>geometry.connector-type</c>). Warning: the road's slope
-/// changes abruptly at the joint (<c>geometry.incline</c>, decision 53).
+/// changes abruptly at the joint (<c>geometry.incline</c>, decision 53); a block with an
+/// intended orientation (checkpoints) is driven through backwards (<c>track.orientation</c>, decision 60).
 /// </summary>
 public static class ConnectorCheck
 {
@@ -33,6 +34,12 @@ public static class ConnectorCheck
                 context.Errors.Add(new ValidationIssue("geometry.connector-type",
                     $"Piece {next} meets piece {i}, but their road ends don't fit: '{link.Exit.Type}' vs '{link.Entry.Type}'.",
                     next, path, Expected: new() { ["type"] = link.Exit.Type }, Actual: new() { ["type"] = link.Entry.Type }));
+
+            if (context.Blocks[next] is { IntendedEntry: { } intended } block && link.Entry.Index != intended)
+                context.Warnings.Add(new ValidationIssue("track.orientation",
+                    $"Piece {next} ('{block.Id}') is driven through the wrong way round: it works, but looks backwards. Turn it around (rotate by 180°).",
+                    next, path + "/direction",
+                    Expected: new() { ["entryConnector"] = intended }, Actual: new() { ["entryConnector"] = link.Entry.Index }));
 
             // Both seen in driving direction: the exit's incline as is, the entry's reversed.
             var drivingIn = Placement.Reverse(link.Entry.Incline);

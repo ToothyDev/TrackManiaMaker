@@ -33,13 +33,15 @@ for the roadmap.
   previous one (position, height, direction, road type; a slope change at a joint is
   a warning); everything inside the map and not below ground; ground-only/air-only
   blocks in the right place; no two pieces in the same spot; every checkpoint on the
-  driven line. Physics (speed, jumps) comes later.
+  driven line; a checkpoint driven through backwards is a warning. Physics (speed,
+  jumps) comes later.
 
 **Not yet** (planned, see the roadmap):
 
 - ✅ **Random tracks** (`generate`): a random track description from a seed and a
   length, always passing the checks. Same seed = same track. Tracks use every catalog
-  block about equally often, so for now they are very hilly.
+  block about equally often, so for now they are very hilly. Tested in-game: they
+  drive.
 
 - ❌ Physics checks (speed, jumps), track types (tech, fullspeed, dirt)
 - ❌ Loops, wallrides, jumps, dirt and other surfaces

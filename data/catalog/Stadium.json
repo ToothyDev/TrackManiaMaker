@@ -143,10 +143,12 @@
           "type": "user",
           "ref": "catalog review (task 3.1)",
           "note": "works both ways, has an intended orientation"
+        },
+        {
+          "type": "user",
+          "ref": "random tracks in-game test (task 5.4)",
+          "note": "entered from local South = intended way; from North looks backwards"
         }
-      ],
-      "unconfirmed": [
-        "intendedEntry"
       ]
     },
     {

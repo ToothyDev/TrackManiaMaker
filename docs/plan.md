@@ -171,9 +171,12 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - [x] **5.3 `generate` CLI → spec JSON; `build` CLI → .Gbx.** Test: same seed = same bytes.
   *Done: `generate --environment --seed [--length 20] --output`; test: generate +
   build twice → identical map bytes.*
-- [ ] **5.4 👤 In-game test** of 3 random seeds. **Milestone A: random driveable-ish track.**
-  *Maps sent (session 6): seeds 1, 2, 3, length 30 (`demo.Challenge.Gbx` in folders
-  `seed-1/2/3`). Waiting on the user.*
+- [x] **5.4 👤 In-game test** of 3 random seeds. **Milestone A: random driveable-ish track.**
+  *Done (session 6): seeds 1, 2, 3, length 30 all drive and check all boxes; seed 2 is
+  a "holy rollercoaster" (needs lots of braking for the slopes — physics, Phase 7).
+  4 of 5 checkpoints were backwards: they were entered from their North end. Fixed:
+  the generator honours `intendedEntry`, the validator warns (`track.orientation`),
+  generator version 0.2.0 (decision 60).* **Milestone A reached.**
 
 ## Phase 6 — Prefabs
 
@@ -259,10 +262,8 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    dirt, water), but the user's 6-block map showed 329 C, not 600. The real price
    must be computed differently (maybe per cell or with a formula). Needs a few more
    hand-built maps with known prices, or a source that explains the formula.
-6. **Checkpoint intended orientation:** the block data has two identical road clips
-   (North and South), so it doesn't say which way a checkpoint faces. Assume the block's
-   own direction (enter from local South, like the start/finish) until the user
-   checks in-game.
+6. ~~Checkpoint intended orientation~~ — confirmed in-game (task 5.4): entering from
+   the local South end is the intended way (decision 60).
 7. ~~Slopes~~ — answered by the user's description of the 7 slope blocks (decision 52):
    connectors now have an `incline` (flat/up/down).
 8. ~~Elevated road without pillars~~ — the slopes test (road floating at y = 2 and 5)

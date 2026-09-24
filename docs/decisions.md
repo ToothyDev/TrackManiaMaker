@@ -313,3 +313,14 @@ bottom. Format: **Decision** — reason. (Date, session)
     number of pieces including start and finish. The finished spec is run through the
     full validator as a safety net; a rejection would be a generator bug. Map name
     "Random <seed>". Generator version 0.1.0.
+
+## Session 6e — random tracks in-game test (2026-09-24)
+
+60. **Checkpoints must be driven the intended way: the generator enforces it, the
+    validator warns** — in the first random tracks, the one checkpoint entered from its
+    local South end looked right and all four entered from the North end looked
+    backwards (they still worked). That confirms `intendedEntry` = South (open question
+    6) and shows a hint isn't enough: the generator now only enters a block with an
+    `intendedEntry` through that connector (version 0.2.0, since seeds change), and the
+    validator reports a backwards one as warning `track.orientation` (a warning, not an
+    error, because the map still works; decision 53's reasoning).
