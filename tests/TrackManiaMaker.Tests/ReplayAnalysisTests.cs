@@ -69,3 +69,36 @@ public class ReplayAnalysisTests
         Assert.Null(ReplayAnalysis.Summarize(samples).Gravity);
     }
 }
+
+/// <summary>The user's real replays (testdata/replays, decision 78).</summary>
+public class RealReplayTests
+{
+    private static string Replay(string name) => Path.Combine(AppContext.BaseDirectory, "testdata", "replays", name);
+
+    [Fact]
+    public void PhysicsTestReplay_GivesTheMeasuredNumbers()
+    {
+        var replay = ReplayReader.Read(Replay("physics-test.Replay.Gbx"));
+
+        Assert.Equal("TMMaker physics test", replay.Map!.Name);
+        Assert.Equal(27.39, replay.RaceTime!.Value.TotalSeconds, 2);
+        var s = ReplayAnalysis.Summarize(replay.Samples, replay.RaceTime.Value.TotalSeconds);
+        Assert.Equal(24, s.Gravity!.Value, 0);
+        Assert.Equal(15.8, s.Acceleration.First(b => b.FromKmh == 25).Value, 0);
+        Assert.Equal(7.0, s.Acceleration.First(b => b.FromKmh == 250).Value, 0);
+        Assert.InRange(s.TopSpeedKmh, 330, 345);
+    }
+
+    /// <summary>The user drove TrackMaster's 014 in 23.64 s; the careful simulated run is close.</summary>
+    [Fact]
+    public void TrackMasterReplay_MatchesTheSimulation()
+    {
+        var replay = ReplayReader.Read(Replay("trackmaster-014.Replay.Gbx"));
+        var spec = TrackManiaMaker.Core.Maps.MapImporter.Import(replay.Map!, ValidatorTestData.Stadium);
+
+        var simulated = TrackManiaMaker.Core.Physics.TrackPhysics.Simulate(spec, ValidatorTestData.Stadium, PhysicsTestData.Table)!.Seconds;
+
+        Assert.Equal(23.64, replay.RaceTime!.Value.TotalSeconds, 2);
+        Assert.InRange(simulated, 23.64 * 0.9, 23.64 * 1.1);
+    }
+}

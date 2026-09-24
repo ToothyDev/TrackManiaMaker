@@ -1,35 +1,256 @@
 {
   "formatVersion": 1,
   "environment": "Stadium",
-  "cellWidth": { "value": 32, "source": "measured", "ref": "decision 71", "note": "car positions / 32 fall in the right block columns; community sources say 32 m too" },
-  "cellHeight": { "value": 8, "source": "measured", "ref": "decision 71", "note": "the car climbs a one-level slope block at 0.24 m per m" },
-  "gravity": { "value": 24, "source": "measured", "ref": "decision 71", "note": "free fall in the air: 23.8 (analyze-replay), 24.4 (two falls fitted by hand)" },
-  "slopeGrade": { "value": 0.25, "source": "derived", "ref": "catalog + decision 71", "note": "the straight slope climbs one level (8 m) in one cell (32 m); measured climb 0.24" },
-  "maxSpeed": { "value": 1000, "source": "published", "note": "the game's speed cap" },
+  "cellWidth": {
+    "value": 32,
+    "source": "measured",
+    "ref": "decision 71",
+    "note": "car positions / 32 fall in the right block columns; community sources say 32 m too"
+  },
+  "cellHeight": {
+    "value": 8,
+    "source": "measured",
+    "ref": "decision 71",
+    "note": "the car climbs a one-level slope block at 0.24 m per m"
+  },
+  "gravity": {
+    "value": 24,
+    "source": "measured",
+    "ref": "decision 71",
+    "note": "free fall: 23.8 and 24.4 (GBX.NET test replay), 23.9 (physics test replay); pooled autosaves give 28 but include loops and wallrides"
+  },
+  "slopeGrade": {
+    "value": 0.25,
+    "source": "derived",
+    "ref": "catalog + decision 71",
+    "note": "the straight slope climbs one level (8 m) in one cell (32 m); measured climb 0.24"
+  },
+  "maxSpeed": {
+    "value": 1000,
+    "source": "published",
+    "note": "the game's speed cap"
+  },
   "acceleration": {
     "points": [
-      { "speed": 0, "value": 15.8, "source": "measured", "ref": "decision 71", "note": "analyze-replay, 0-25 km/h" },
-      { "speed": 50, "value": 15.7, "source": "measured", "ref": "decision 71", "note": "analyze-replay, 25-50 km/h" },
-      { "speed": 100, "value": 15.5, "source": "measured", "ref": "decision 71", "note": "by hand, corrected for a slight downhill" },
-      { "speed": 160, "value": 9.5, "source": "measured", "ref": "decision 71", "note": "by hand, while steering through a corner" },
-      { "speed": 190, "value": 8.5, "source": "measured", "ref": "decision 71", "note": "by hand, on a climb, corrected by gravity x grade" },
-      { "speed": 250, "value": 4, "source": "estimate", "note": "the measured drop continued" },
-      { "speed": 330, "value": 0, "source": "estimate", "note": "guessed top speed on flat road" },
-      { "speed": 500, "value": -3, "source": "estimate", "note": "air drag above the flat top speed; limits speed downhill" },
-      { "speed": 1000, "value": -10, "source": "estimate" }
+      {
+        "speed": 0,
+        "value": 15.8,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "analyze-replay on 321 autosaved Stadium replays, 0-100 km/h (1st gear)"
+      },
+      {
+        "speed": 97,
+        "value": 15.8,
+        "source": "measured",
+        "ref": "decision 78"
+      },
+      {
+        "speed": 103,
+        "value": 10.9,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "100-200 km/h (2nd gear)"
+      },
+      {
+        "speed": 197,
+        "value": 10.9,
+        "source": "measured",
+        "ref": "decision 78"
+      },
+      {
+        "speed": 203,
+        "value": 7.0,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "200-400 km/h (3rd gear)"
+      },
+      {
+        "speed": 397,
+        "value": 7.0,
+        "source": "measured",
+        "ref": "decision 78"
+      },
+      {
+        "speed": 403,
+        "value": 5.6,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "400-700 km/h (4th gear), same median in every band"
+      },
+      {
+        "speed": 700,
+        "value": 5.6,
+        "source": "measured",
+        "ref": "decision 78"
+      },
+      {
+        "speed": 1000,
+        "value": 5.6,
+        "source": "estimate",
+        "note": "no data above 700 km/h; the game caps speed at 1000"
+      }
     ]
   },
-  "braking": { "value": 15, "source": "estimate", "note": "no braking on the ground in the replay yet" },
-  "cornerGrip": { "value": 48, "source": "measured", "ref": "decision 71", "note": "1 x 1 corner at 147-168 km/h on a ~37 m radius" },
-  "lineOffset": { "value": 16, "source": "estimate", "note": "half a cell: the racing line never leaves the road's own cells" },
-  "lineSmoothing": { "value": 24, "source": "derived", "ref": "decision 75", "note": "fitted: TrackMaster's 014 author time and the replay's corner radius" },
-  "startRun": { "value": 21, "source": "measured", "ref": "decision 71", "note": "the car starts 20.8 m before the start block's exit" },
-  "finishRun": { "value": 9.5, "source": "measured", "ref": "decision 71", "note": "the race ended 9.5 m into the finish block" },
-  "bumpHeight": { "value": 0.5, "source": "estimate", "note": "smaller hops don't matter for driving" },
-  "gateHeight": { "value": 6, "source": "estimate", "note": "a checkpoint or finish gate is one level (8 m) high; the car must pass below its top" },
+  "braking": {
+    "points": [
+      {
+        "speed": 0,
+        "value": 20,
+        "source": "estimate",
+        "note": "measured 22 at 37 km/h"
+      },
+      {
+        "speed": 60,
+        "value": 34,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "analyze-replay on the replay of TMMaker physics test"
+      },
+      {
+        "speed": 110,
+        "value": 40,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "analyze-replay on the replay of TMMaker physics test"
+      },
+      {
+        "speed": 175,
+        "value": 45,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "analyze-replay on the replay of TMMaker physics test"
+      },
+      {
+        "speed": 240,
+        "value": 51,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "analyze-replay on the replay of TMMaker physics test"
+      },
+      {
+        "speed": 300,
+        "value": 54,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "analyze-replay on the replay of TMMaker physics test"
+      },
+      {
+        "speed": 500,
+        "value": 60,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "analyze-replay on 321 autosaved Stadium replays (450-525 km/h)"
+      }
+    ]
+  },
+  "cornerGrip": {
+    "points": [
+      {
+        "speed": 0,
+        "value": 50,
+        "source": "estimate",
+        "note": "below 100 km/h full steering doesn't reach the grip limit"
+      },
+      {
+        "speed": 110,
+        "value": 55,
+        "source": "measured",
+        "ref": "decision 78",
+        "note": "analyze-replay on 321 autosaved Stadium replays, 90th percentile while steering fully"
+      },
+      {
+        "speed": 160,
+        "value": 64,
+        "source": "measured",
+        "ref": "decision 78"
+      },
+      {
+        "speed": 210,
+        "value": 68,
+        "source": "measured",
+        "ref": "decision 78"
+      },
+      {
+        "speed": 260,
+        "value": 75,
+        "source": "measured",
+        "ref": "decision 78"
+      },
+      {
+        "speed": 310,
+        "value": 81,
+        "source": "measured",
+        "ref": "decision 78"
+      },
+      {
+        "speed": 410,
+        "value": 99,
+        "source": "measured",
+        "ref": "decision 78"
+      },
+      {
+        "speed": 510,
+        "value": 116,
+        "source": "measured",
+        "ref": "decision 78"
+      },
+      {
+        "speed": 590,
+        "value": 131,
+        "source": "measured",
+        "ref": "decision 78"
+      }
+    ]
+  },
+  "lineOffset": {
+    "value": 16,
+    "source": "estimate",
+    "note": "half a cell: the racing line never leaves the road's own cells"
+  },
+  "lineSmoothing": {
+    "value": 24,
+    "source": "derived",
+    "ref": "decision 75",
+    "note": "fitted: TrackMaster's 014 author time and the replay's corner radius"
+  },
+  "startRun": {
+    "value": 21,
+    "source": "measured",
+    "ref": "decision 71",
+    "note": "the car starts 20.8 m before the start block's exit"
+  },
+  "finishRun": {
+    "value": 9.5,
+    "source": "measured",
+    "ref": "decision 71",
+    "note": "the race ended 9.5 m into the finish block"
+  },
+  "bumpHeight": {
+    "value": 0.5,
+    "source": "estimate",
+    "note": "smaller hops don't matter for driving"
+  },
+  "gateHeight": {
+    "value": 6,
+    "source": "estimate",
+    "note": "a checkpoint or finish gate is one level (8 m) high; the car must pass below its top"
+  },
   "margins": {
-    "curveSpeed": { "value": 0.9, "source": "estimate", "note": "take curves at 90 % of the grip limit" },
-    "minSpeed": { "value": 1.1, "source": "estimate", "note": "need 10 % more than a block's minimum speed" },
-    "landingClearance": { "value": 8, "source": "estimate", "note": "road needed between a landing and the next curve" }
+    "curveSpeed": {
+      "value": 0.9,
+      "source": "estimate",
+      "note": "take curves at 90 % of the grip limit"
+    },
+    "minSpeed": {
+      "value": 1.1,
+      "source": "estimate",
+      "note": "need 10 % more than a block's minimum speed"
+    },
+    "landingClearance": {
+      "value": 8,
+      "source": "estimate",
+      "note": "road needed between a landing and the next curve"
+    }
   }
 }

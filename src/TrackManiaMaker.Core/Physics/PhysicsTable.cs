@@ -64,11 +64,11 @@ public sealed record PhysicsTable
     /// <summary>Full-throttle acceleration on flat road by speed (km/h → m/s²); negative = the car slows down.</summary>
     public required PhysicsCurve Acceleration { get; init; }
 
-    /// <summary>Full-brake deceleration on flat road, m/s².</summary>
-    public required PhysicsValue Braking { get; init; }
+    /// <summary>Full-brake deceleration on flat road by speed (km/h → m/s²).</summary>
+    public required PhysicsCurve Braking { get; init; }
 
-    /// <summary>Largest sideways acceleration in a curve, m/s².</summary>
-    public required PhysicsValue CornerGrip { get; init; }
+    /// <summary>Largest sideways acceleration in a curve by speed (km/h → m/s²); grows with speed (downforce).</summary>
+    public required PhysicsCurve CornerGrip { get; init; }
 
     /// <summary>How far (m) the racing line may stray from the road's centre line (cutting corners).</summary>
     public required PhysicsValue LineOffset { get; init; }

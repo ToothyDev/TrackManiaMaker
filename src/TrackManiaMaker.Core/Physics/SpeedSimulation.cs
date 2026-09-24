@@ -79,7 +79,8 @@ public static class SpeedSimulation
     {
         var pts = line.Points;
         var n = pts.Count;
-        double g = physics.Gravity, brake = physics.Braking;
+        double g = physics.Gravity;
+        double Brake(double ms) => physics.Braking.At(ms * PhysicsTable.KmhPerMs);
         var vMax = physics.MaxSpeed / PhysicsTable.KmhPerMs;
         var margin = physics.Margins.CurveSpeed.Value;
 
@@ -90,7 +91,7 @@ public static class SpeedSimulation
             var p = pts[i];
             var l = vMax;
             if (p.TurnRadius > 0)
-                l = Math.Min(l, margin * Math.Sqrt(physics.CornerGrip * p.TurnRadius));
+                l = Math.Min(l, margin * CurveSpeed(physics.CornerGrip, p.TurnRadius));
             if (physics.Blocks.TryGetValue(blocks[p.Piece].Id, out var bp) && bp.MaxSpeed is { } max)
                 l = Math.Min(l, margin * max / PhysicsTable.KmhPerMs);
             limit[i] = l;
@@ -103,7 +104,7 @@ public static class SpeedSimulation
         for (var i = n - 2; i >= 0; i--)
         {
             var (d, sin) = Step(pts[i], pts[i + 1]);
-            back[i] = Math.Min(limit[i], Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] + 2 * (brake + g * sin) * d)));
+            back[i] = Math.Min(limit[i], Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] + 2 * (Brake(back[i + 1]) + g * sin) * d)));
         }
 
         // Forward pass: full throttle, braking only where the backward pass says so, flights at crests.
@@ -137,7 +138,7 @@ public static class SpeedSimulation
             var accel = physics.Acceleration.At(speed * PhysicsTable.KmhPerMs) - g * s;
             var next = Math.Sqrt(Math.Max(0, speed * speed + 2 * accel * dist));
             if (next > back[i0 + 1])
-                next = Math.Max(back[i0 + 1], Math.Sqrt(Math.Max(0, speed * speed - 2 * (brake + g * s) * dist)));
+                next = Math.Max(back[i0 + 1], Math.Sqrt(Math.Max(0, speed * speed - 2 * (Brake(speed) + g * s) * dist)));
             next = Math.Min(next, vMax);
             if (next <= 1e-6 && stuckAt < 0)
                 stuckAt = i0;
@@ -192,6 +193,23 @@ public static class SpeedSimulation
 
         problems.Sort((a, b) => a.PieceIndex != b.PieceIndex ? a.PieceIndex.CompareTo(b.PieceIndex) : string.CompareOrdinal(a.Kind, b.Kind));
         return new SpeedProfile(pieces, flights, problems, stuckAt >= 0 ? double.PositiveInfinity : totalSeconds, totalMetres);
+    }
+
+    /// <summary>
+    /// The fastest speed (m/s) on a turn of this radius: v² = grip(v) × radius. Grip grows with
+    /// speed (downforce), so this is solved by repeating v = √(grip(v) × radius).
+    /// </summary>
+    public static double CurveSpeed(PhysicsCurve grip, double radius)
+    {
+        var v = Math.Sqrt(grip.At(0) * radius);
+        for (var k = 0; k < 30; k++)
+        {
+            var next = Math.Sqrt(Math.Max(0, grip.At(v * PhysicsTable.KmhPerMs)) * radius);
+            if (Math.Abs(next - v) < 1e-6)
+                return next;
+            v = next;
+        }
+        return v;
     }
 
     /// <summary>Road length between two points and the sine of its slope.</summary>

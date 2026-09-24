@@ -44,12 +44,14 @@ public static class ReplayJson
             Number(w, "samplePeriod", replay.SamplePeriod);
 
             w.WriteStartObject("measured");
+            w.WriteNumber("runs", summary.Runs);
             Number(w, "topSpeedKmh", summary.TopSpeedKmh);
             if (summary.Gravity is { } g)
                 Number(w, "gravity", g);
             w.WriteNumber("gravitySamples", summary.GravitySamples);
             Bands(w, "acceleration", summary.Acceleration);
             Bands(w, "braking", summary.Braking);
+            Bands(w, "cornering", summary.Cornering);
             w.WriteEndObject();
 
             w.WriteStartArray("samples");
@@ -67,6 +69,58 @@ public static class ReplayJson
                 Number(w, "gas", s.Gas);
                 Number(w, "brake", s.Brake);
                 Number(w, "steer", s.Steer);
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
+            w.WriteEndObject();
+        }
+        buffer.WriteByte((byte)'\n');
+        return buffer.ToArray();
+    }
+
+    /// <summary>The pooled numbers of many replays (a folder), with one line per replay used.</summary>
+    public static byte[] WritePooled(IReadOnlyList<(string File, ReplayInfo Replay)> runs, IReadOnlyList<(string File, string Reason)> skipped, ReplaySummary summary)
+    {
+        var buffer = new MemoryStream();
+        using (var w = new Utf8JsonWriter(buffer, new JsonWriterOptions
+        {
+            Indented = true,
+            IndentSize = 2,
+            NewLine = "\n",
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        }))
+        {
+            w.WriteStartObject();
+            w.WriteNumber("formatVersion", 1);
+            w.WriteString("tool", $"{AppInfo.Name} analyze-replay");
+            w.WriteStartObject("measured");
+            w.WriteNumber("runs", summary.Runs);
+            Number(w, "topSpeedKmh", summary.TopSpeedKmh);
+            if (summary.Gravity is { } g)
+                Number(w, "gravity", g);
+            w.WriteNumber("gravitySamples", summary.GravitySamples);
+            Bands(w, "acceleration", summary.Acceleration);
+            Bands(w, "braking", summary.Braking);
+            Bands(w, "cornering", summary.Cornering);
+            w.WriteEndObject();
+            w.WriteStartArray("replays");
+            foreach (var (file, replay) in runs)
+            {
+                w.WriteStartObject();
+                w.WriteString("file", file);
+                if (replay.Map is { } map)
+                    w.WriteString("map", map.Name);
+                if (replay.RaceTime is { } rt)
+                    Number(w, "raceTime", rt.TotalSeconds);
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
+            w.WriteStartArray("skipped");
+            foreach (var (file, reason) in skipped)
+            {
+                w.WriteStartObject();
+                w.WriteString("file", file);
+                w.WriteString("reason", reason);
                 w.WriteEndObject();
             }
             w.WriteEndArray();

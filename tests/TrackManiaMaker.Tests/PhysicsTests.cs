@@ -77,7 +77,7 @@ public class PhysicsTests
         Assert.Equal(8, t.CellHeight.Value);
         Assert.Equal("measured", t.Gravity.Source);
         Assert.Equal(0, t.Acceleration.Points[0].SpeedKmh);
-        Assert.All(t.Acceleration.Points.Where(p => p.SpeedKmh > 200), p => Assert.Equal("estimate", p.Source));
+        Assert.All(t.Acceleration.Points.Where(p => p.SpeedKmh > 700), p => Assert.Equal("estimate", p.Source));
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class PhysicsTests
 
         var profile = PhysicsTestData.Simulate(spec, table);
 
-        var limit = table.Margins.CurveSpeed * Math.Sqrt(table.CornerGrip * radius) * 3.6;
+        var limit = table.Margins.CurveSpeed * SpeedSimulation.CurveSpeed(table.CornerGrip, radius) * 3.6;
         Assert.Equal(limit, profile.Pieces[4].LimitKmh, 0);
         Assert.True(profile.Pieces[4].MinKmh <= limit + SpeedSimulation.ToleranceKmh);
     }
@@ -187,14 +187,14 @@ public class PhysicsTests
     [Fact]
     public void HighFlightOverAGate_IsAnError()
     {
-        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(12), .. Hill, ("road-checkpoint", 0), .. PhysicsTestData.Straights(2), Finish]);
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(4), .. Hill, ("road-checkpoint", 0), .. PhysicsTestData.Straights(2), Finish]);
         // Weaker gravity: the car flies past the whole checkpoint instead of landing in it.
         var lowGate = PhysicsTestData.Table with { GateHeight = new PhysicsValue(0.1, "estimate"), Gravity = new PhysicsValue(14, "estimate") };
 
         Assert.True(PhysicsTestData.ValidateWithPhysics(spec).Valid);
         var error = Assert.Single(PhysicsTestData.ValidateWithPhysics(spec, lowGate).Errors);
         Assert.Equal("physics.gate-overflight", error.CheckId);
-        Assert.Equal(18, error.Actual!["gatePiece"]!.GetValue<int>());
+        Assert.Equal(10, error.Actual!["gatePiece"]!.GetValue<int>());
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public class PhysicsTests
     public void MeasuredNumbers_ChangeTheResult_WithoutCodeChanges()
     {
         var spec = ReadSpec(Path.Combine("real", "trackmaster-014.spec.json"));
-        var grippier = PhysicsTestData.Table with { CornerGrip = new PhysicsValue(60, "measured", "a replay") };
+        var grippier = PhysicsTestData.Table with { CornerGrip = new PhysicsCurve([new CurvePoint(0, 150, "measured", "a replay")]) };
 
         Assert.True(PhysicsTestData.Simulate(spec, grippier).Seconds < PhysicsTestData.Simulate(spec).Seconds - 1);
     }

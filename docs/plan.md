@@ -213,11 +213,11 @@ physics reads the expanded block list (decision 62) instead of the pieces.
   (decision 73). Its spec is `testdata/specs/real/trackmaster-014.spec.json`; the next
   closest maps need platform, turbo and ramp blocks. Generator version 0.3.0 (the
   corner changes what seeds give).
-- [ ] **7.1 📝👤 Physics table format + initial conservative values.** `data/physics/Stadium.json`:
+- [x] **7.1 📝👤 Physics table format + initial conservative values.** `data/physics/Stadium.json`:
   e.g. max speed, acceleration per surface/slope, speed loss per curve radius, gravity,
   jump model inputs, safety margins. Values from user or clearly marked "estimate".
-  *Draft done (decision 74): [docs/physics-format.md](physics-format.md), waiting for the
-  user's review. Every number has a source; measured: gravity, acceleration up to 200
+  *Done (decisions 74, 78): [docs/physics-format.md](physics-format.md); the user left the
+  format to us. Every number has a source; measured: gravity, acceleration up to 200
   km/h, grip, block size, slope grade, start/finish run; estimates: braking, acceleration
   above 200 km/h, margins, gate and bump height.*
 - [x] **7.2 Speed simulation along a spec** (pure function: speed in/out per piece).
@@ -238,7 +238,7 @@ physics reads the expanded block list (decision 62) instead of the pieces.
   *Done (decision 77): `generate --time <seconds>` (default 30) replaces `--length`;
   the walk simulates the track after each block and drops blocks that break a physics
   rule. Generator version 0.4.0. Tracks are still hilly: the block mix is Phase 8.*
-- [ ] **7.7 👤 Calibration hook-up:** user supplies measured data; confirm it drops into the
+- [x] **7.7 👤 Calibration hook-up:** user supplies measured data; confirm it drops into the
   table with no code change.
   *Hook-up done: `analyze-replay` measures gravity, acceleration and braking by speed
   from any replay; the numbers are copied into `data/physics/Stadium.json` with
@@ -248,7 +248,10 @@ physics reads the expanded block list (decision 62) instead of the pieces.
   checkpoint, and a crest that should launch the car ~134 m at ~245 km/h. Waiting for
   👤 the user's replay of it (and any autosaved replays, especially of TrackMaster's
   014) to replace the estimates: braking, acceleration above 200 km/h, grip in GT
-  curves, the crest's real shape.*
+  curves, the crest's real shape.* *Done (decision 78): the user's calibration run and 321
+  autosaved Stadium replays replaced the estimates for acceleration (gears), braking and
+  grip (both now speed curves). TrackMaster's 014 simulates at 23.7 s vs the user's 23.64 s.
+  **Phase 7 complete.***
 
 ## Phase 8 — Track types
 
@@ -257,6 +260,22 @@ physics reads the expanded block list (decision 62) instead of the pieces.
   curves, lower speeds; **fullspeed** = big blocks, big maps, very high speed, many stunts
   (wallrides, big loops, combined elements), large radii; **dirt** = ≥ ~40% of the track is dirt blocks (decision 24).
 - [ ] **8.2 Generator honors track type.** **Milestone B: random mode complete.**
+
+## Phase 9 — More blocks (proposed, session 8)
+
+The catalog has 13 road blocks; the game has ~300. Each new block needs its shape (game
+data), how it is used (reference maps) and, if it launches or boosts the car, physics
+data. Proposed order, driven by what the user's maps use most (`import` names the
+missing block where a real map's road stops):
+
+- [ ] **9.1 Block usage report:** which blocks the user's 133 Stadium maps drive through,
+  and how many maps would import fully with each block added.
+- [ ] **9.2 Plain road family:** remaining `StadiumRoadMain` variants and curves
+  (diagonals, GT curves 3–5 if Phase 6 hasn't added them), checkpoint variants.
+- [ ] **9.3 Turbo road** (+ physics: speed boost measured from replays).
+- [ ] **9.4 Tilted road (banked turns), dirt road, platform** — each a family with its own
+  connector type and transition blocks.
+- [ ] **9.5 Ramps / jumps** (needs gaps in specs, Phase 6's "cells kept empty").
 
 ## Later (not scheduled yet)
 
@@ -313,12 +332,13 @@ physics reads the expanded block list (decision 62) instead of the pieces.
 8. ~~Elevated road without pillars~~ — the slopes test (road floating at y = 2 and 5)
    drove perfectly and looked right; pillars are not needed (see open question 1).
 
-11. **Physics format review (task 7.1):** [docs/physics-format.md](physics-format.md) and
+11. ~~Physics format review (task 7.1)~~ — the user left it to us.
+    Was: [docs/physics-format.md](physics-format.md) and
     the rules in decisions 74–77 (numbered 11+ because Phase 6 uses 9 and 10).
-12. **Replays for calibration (task 7.7):** the user's replay of "TMMaker physics test"
+12. ~~Replays for calibration (task 7.7)~~ — received (decision 78). Was: the user's replay of "TMMaker physics test"
     (driving instructions in the PR), and autosaved replays (`Tracks\Replays\Autosaves\`)
     of maps in their collection, especially TrackMaster's 014.
-13. **Real maps in the repository:** may maps from the user's collection (made by other
+13. ~~Real maps in the repository~~ — allowed by the user. Was: may maps from the user's collection (made by other
     people) be committed as test data, or only the specs we import from them?
 
 ## Answered (session 2)

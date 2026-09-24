@@ -21,11 +21,11 @@ public class PhysicsJsonTests
     {
         var t = PhysicsJson.Read(StadiumJson);
 
-        PhysicsValue[] values = [t.CellWidth, t.CellHeight, t.Gravity, t.SlopeGrade, t.MaxSpeed, t.Braking, t.CornerGrip,
+        PhysicsValue[] values = [t.CellWidth, t.CellHeight, t.Gravity, t.SlopeGrade, t.MaxSpeed,
             t.LineOffset, t.LineSmoothing, t.StartRun, t.FinishRun, t.BumpHeight, t.GateHeight,
             t.Margins.CurveSpeed, t.Margins.MinSpeed, t.Margins.LandingClearance];
         Assert.All(values, v => Assert.Contains(v.Source, PhysicsJson.Sources));
-        Assert.All(t.Acceleration.Points, p => Assert.Contains(p.Source, PhysicsJson.Sources));
+        Assert.All(t.Acceleration.Points.Concat(t.Braking.Points).Concat(t.CornerGrip.Points), p => Assert.Contains(p.Source, PhysicsJson.Sources));
     }
 
     [Fact]

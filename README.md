@@ -40,8 +40,9 @@ for the roadmap.
 - ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the
   car flies and how far, and the estimated time. Numbers come from a physics table
   ([docs/physics-format.md](docs/physics-format.md), `data/physics/Stadium.json`),
-  partly measured from a replay, partly estimated. On "TrackMaster's 014" the estimate
-  is 27.0 s; the author's time is 22.92 s.
+  measured from the user's replays (acceleration, braking, grip, gravity). On
+  "TrackMaster's 014" the estimate is 23.7 s; the user drove it in 23.64 s, the author
+  in 22.92 s.
 
 - ✅ **Measure physics from replays** (`analyze-replay`): gravity, acceleration and
   braking, measured from the car's recorded movement.
@@ -177,10 +178,13 @@ dotnet run --project src/TrackManiaMaker.Cli -- analyze-replay "My run.Replay.Gb
 | `<replay>` | A TMNF replay (`.Replay.Gbx`). The game saves your best run of every map in `Documents\TrackMania\Tracks\Replays\Autosaves\`. |
 | `--output`, `-o` | Where to write the numbers and all recorded samples (JSON, required). |
 
+Give a folder instead of a file to measure all Stadium replays in it together (e.g. your
+whole `Autosaves` folder); then only the numbers are written, not the samples.
+
 A replay records the car's position, speed and your gas/brake/steering 10 times a
 second. The command prints what it could measure from that: top speed, gravity while
-flying, and on flat road the acceleration at full throttle and the braking, each by
-speed. These numbers feed the physics table.
+flying, and on flat road the acceleration at full throttle, the braking and the
+cornering grip, each by speed. These numbers feed the physics table.
 
 ### `extract-blocks` – read block data from the game
 

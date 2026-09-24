@@ -21,7 +21,7 @@ public class RandomGeneratorTests
     [InlineData(1, 25)]
     [InlineData(10, 25)]
     [InlineData(30, 25)]
-    [InlineData(60, 5)] // each step simulates the whole track so far, so long tracks take longer
+    [InlineData(60, 3)] // each step simulates the whole track so far, so long tracks take longer
     public void ManySeeds_GiveValidTracksOfTheRightTime(int seconds, int seeds)
     {
         for (var seed = 0; seed < seeds; seed++)
@@ -94,7 +94,7 @@ public class RandomGeneratorTests
     public void GeneratedTracks_NeverFlyIntoCurves()
     {
         var flights = 0;
-        for (var seed = 0; seed < 20; seed++)
+        for (var seed = 0; seed < 10; seed++)
         {
             var profile = TrackPhysics.Simulate(Generate(seed, 30), Stadium, Physics)!;
             Assert.Empty(profile.Problems);

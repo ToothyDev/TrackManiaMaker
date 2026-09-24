@@ -109,8 +109,8 @@ public static class PhysicsJson
             SlopeGrade = Value(f, "slopeGrade", "", v => v > 0, "positive"),
             MaxSpeed = Value(f, "maxSpeed", "", v => v > 0, "positive"),
             Acceleration = Curve(Required(f, "acceleration", ""), "/acceleration"),
-            Braking = Value(f, "braking", "", v => v > 0, "positive"),
-            CornerGrip = Value(f, "cornerGrip", "", v => v > 0, "positive"),
+            Braking = Curve(Required(f, "braking", ""), "/braking", positive: true),
+            CornerGrip = Curve(Required(f, "cornerGrip", ""), "/cornerGrip", positive: true),
             LineOffset = Value(f, "lineOffset", "", v => v >= 0, "0 or more"),
             LineSmoothing = Value(f, "lineSmoothing", "", v => v >= 0, "0 or more"),
             StartRun = Value(f, "startRun", "", v => v >= 0, "0 or more"),
@@ -122,7 +122,7 @@ public static class PhysicsJson
         };
     }
 
-    private static PhysicsCurve Curve(JsonElement element, string path)
+    private static PhysicsCurve Curve(JsonElement element, string path, bool positive = false)
     {
         var points = Required(Fields(element, path, CurveFields), "points", path);
         if (points.ValueKind != JsonValueKind.Array || points.GetArrayLength() == 0)
@@ -138,7 +138,10 @@ public static class PhysicsJson
                 throw new PhysicsFormatException("physics.invalid-value", pPath + "/speed",
                     list.Count == 0 ? "The first point must be at speed 0." : "Speeds must go up from point to point.");
             var (source, reference, note) = Provenance(pf, pPath);
-            list.Add(new CurvePoint(speed, Number(Required(pf, "value", pPath), pPath + "/value"), source, reference, note));
+            var value = Number(Required(pf, "value", pPath), pPath + "/value");
+            if (positive && value <= 0)
+                throw new PhysicsFormatException("physics.invalid-value", pPath + "/value", $"Values must be positive, not {value}.");
+            list.Add(new CurvePoint(speed, value, source, reference, note));
         }
         return new PhysicsCurve(list);
     }

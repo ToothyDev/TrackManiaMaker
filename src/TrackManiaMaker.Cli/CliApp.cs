@@ -117,30 +117,66 @@ public static class CliApp
 
     private static Command BuildAnalyzeReplayCommand()
     {
-        var replay = new Argument<FileInfo>("replay") { Description = "Replay file (.Replay.Gbx) to measure." };
-        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the measured numbers and all samples (JSON).", Required = true };
+        var replay = new Argument<string>("replay") { Description = "Replay file (.Replay.Gbx), or a folder: then all Stadium replays in it are measured together." };
+        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the measured numbers (JSON; for one replay also all its samples).", Required = true };
 
-        var command = new Command("analyze-replay", "Measure physics numbers (gravity, acceleration, braking) from a replay.") { replay, output };
+        var command = new Command("analyze-replay", "Measure physics numbers (gravity, acceleration, braking, cornering grip) from replays.") { replay, output };
         command.SetAction(parseResult =>
         {
-            ReplayInfo info;
-            try
+            var path = parseResult.GetRequiredValue(replay);
+            var outputFile = parseResult.GetRequiredValue(output);
+            var log = parseResult.InvocationConfiguration.Output;
+            ReplaySummary summary;
+            if (Directory.Exists(path))
             {
-                info = ReplayReader.Read(parseResult.GetRequiredValue(replay).FullName);
+                var runs = new List<(string, ReplayInfo)>();
+                var measured = new List<RunMeasurements>();
+                var skipped = new List<(string, string)>();
+                foreach (var file in Directory.GetFiles(path, "*", SearchOption.AllDirectories)
+                    .Where(f => f.EndsWith(".Replay.Gbx", StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(f => f, StringComparer.Ordinal))
+                {
+                    var name = Path.GetRelativePath(path, file);
+                    try
+                    {
+                        var info = ReplayReader.Read(file);
+                        if (info.Map?.Environment != "Stadium")
+                        {
+                            skipped.Add((name, $"environment {info.Map?.Environment ?? "unknown"}"));
+                            continue;
+                        }
+                        runs.Add((name, info));
+                        measured.Add(ReplayAnalysis.Measure(info.Samples, info.RaceTime?.TotalSeconds));
+                    }
+                    catch (Exception e)
+                    {
+                        skipped.Add((name, $"{e.GetType().Name}: {e.Message}"));
+                    }
+                }
+                summary = ReplayAnalysis.Summarize(measured);
+                File.WriteAllBytes(outputFile.FullName, ReplayJson.WritePooled(runs, skipped, summary));
+                log.WriteLine($"{runs.Count} Stadium replays measured, {skipped.Count} skipped (other environments or unreadable).");
             }
-            catch (Exception e)
+            else
             {
-                parseResult.InvocationConfiguration.Error.WriteLine($"Could not read the replay: {e.GetType().Name}: {e.Message}");
-                return ErrorExitCode;
+                ReplayInfo info;
+                try
+                {
+                    info = ReplayReader.Read(path);
+                }
+                catch (Exception e)
+                {
+                    parseResult.InvocationConfiguration.Error.WriteLine($"Could not read the replay: {e.GetType().Name}: {e.Message}");
+                    return ErrorExitCode;
+                }
+                summary = ReplayAnalysis.Summarize(info.Samples, info.RaceTime?.TotalSeconds);
+                File.WriteAllBytes(outputFile.FullName, ReplayJson.Write(info, summary));
+                log.WriteLine($"Map '{info.Map?.Name}', {info.Samples.Count} samples, race time {info.RaceTime?.TotalSeconds:0.000} s.");
             }
 
-            var summary = ReplayAnalysis.Summarize(info.Samples);
-            var outputFile = parseResult.GetRequiredValue(output);
-            File.WriteAllBytes(outputFile.FullName, ReplayJson.Write(info, summary));
-            var log = parseResult.InvocationConfiguration.Output;
-            log.WriteLine($"Map '{info.Map?.Name}', {info.Samples.Count} samples, race time {info.RaceTime?.TotalSeconds:0.000} s, top speed {summary.TopSpeedKmh:0} km/h.");
+            log.WriteLine($"Top speed {summary.TopSpeedKmh:0} km/h.");
             log.WriteLine(summary.Gravity is { } g ? $"Gravity in the air: {g:0.0} m/s² ({summary.GravitySamples} samples)." : "Gravity: no free fall found.");
-            foreach (var (name, bands) in new[] { ("Acceleration", summary.Acceleration), ("Braking", summary.Braking) })
+            foreach (var (name, bands) in new[] { ("Acceleration", summary.Acceleration), ("Braking", summary.Braking), ("Cornering grip", summary.Cornering) })
                 log.WriteLine($"{name} on flat road: " + (bands.Count == 0 ? "none found."
                     : string.Join(", ", bands.Select(b => $"{b.FromKmh:0}-{b.ToKmh:0} km/h: {b.Value:0.0} m/s² ({b.Count})"))));
             log.WriteLine($"Wrote {outputFile.FullName}");

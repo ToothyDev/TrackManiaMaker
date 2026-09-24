@@ -75,3 +75,17 @@ public class MapImporterTests
         public int GetHashCode(TrackSpec spec) => spec.Pieces.Count;
     }
 }
+
+public class RealMapImportTests
+{
+    [Fact]
+    public void TrackMaster014_ImportsAsTheCommittedSpec()
+    {
+        var map = MapReader.Read(Path.Combine(AppContext.BaseDirectory, "testdata", "maps", "trackmaster-014.Challenge.Gbx"));
+
+        var spec = MapImporter.Import(map, ValidatorTestData.Stadium);
+
+        Assert.Equal(TimeSpan.FromMilliseconds(22920), map.AuthorTime);
+        Assert.Equal(SpecJson.Write(ValidatorTestData.ReadSpec(Path.Combine("real", "trackmaster-014.spec.json"))), SpecJson.Write(spec));
+    }
+}

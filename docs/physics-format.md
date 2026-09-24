@@ -1,6 +1,6 @@
 # Physics table format
 
-**Status: draft for review (task 7.1).** Implemented in tasks 7.1–7.5.
+**Status: done (task 7.1; the user left the format to us). `braking` and `cornerGrip` became speed curves after calibration (decision 78).**
 
 The **physics table** holds every number the physics checks use: how fast the car
 accelerates, brakes and falls, how much grip it has in curves, and a few safety
@@ -64,8 +64,8 @@ Every value is an object `{ "value": <number>, "source": ..., "ref": ..., "note"
 | `slopeGrade` | m per m | How steep the road is at a sloped road end (catalog `incline` up/down). |
 | `maxSpeed` | km/h | The game's speed cap. |
 | `acceleration` | km/h → m/s² | Full-throttle acceleration on flat road, by speed (see below). Negative = the car slows down (air drag above its flat top speed). |
-| `braking` | m/s² | Full-brake deceleration on flat road. |
-| `cornerGrip` | m/s² | The largest sideways acceleration in a curve. A curve's speed limit is √(grip × radius) on the racing line. |
+| `braking` | km/h → m/s² | Full-brake deceleration on flat road, by speed (a curve, see below). |
+| `cornerGrip` | km/h → m/s² | The largest sideways acceleration in a curve, by speed (it grows with speed: downforce). A curve's speed limit v solves v² = grip(v) × radius on the racing line. |
 | `lineSmoothing` | m | How much the racing line smooths the centre line (half-width of a moving average, applied 4 times). Bigger = drivers cut corners more. |
 | `lineOffset` | m | The racing line never strays further than this from the road's centre line. |
 | `startRun` | m | Road between where the car starts and the start block's exit. |
@@ -75,7 +75,7 @@ Every value is an object `{ "value": <number>, "source": ..., "ref": ..., "note"
 | `margins` | object | Safety margins (decision 9), below. |
 | `blocks` | object | Optional. Extra facts per catalog block id, below. |
 
-`acceleration` is a curve: `{ "points": [ { "speed": 0, "value": 15.8, "source": ... }, ... ] }`.
+`acceleration`, `braking` and `cornerGrip` are curves: `{ "points": [ { "speed": 0, "value": 15.8, "source": ... }, ... ] }`.
 Points go up in speed and start at 0; between points the value changes in a straight
 line, beyond the last point it stays the same. Each point has its own source, because
 low speeds are measured and high speeds are guessed.
