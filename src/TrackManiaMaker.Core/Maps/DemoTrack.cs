@@ -3,13 +3,21 @@ namespace TrackManiaMaker.Core.Maps;
 /// <summary>
 /// Hard-coded demo track for the map-writing round trip (task 1.3): start, N straight
 /// road blocks, finish, in one line on the ground. Block names come from a real TMNF
-/// map (decision 30); the catalog replaces this in Phase 3.
+/// map (decisions 30, 33); the catalog replaces this in Phase 3.
 /// </summary>
 public static class DemoTrack
 {
     public const string StartBlock = "StadiumRoadMainStartLine";
     public const string RoadBlock = "StadiumRoadMain";
     public const string FinishBlock = "StadiumRoadMainFinishLine";
+
+    /// <summary>
+    /// Stored shape of a straight <see cref="RoadBlock"/>: the editor picks variant/sub-variant
+    /// from the neighbours and the game uses what is stored (variant 0 shows a lone piece).
+    /// Values from the user's reference map, first straight after the start (decision 33).
+    /// </summary>
+    public const byte StraightVariant = 3;
+    public const byte StraightSubVariant = 3;
 
     /// <summary>Ground height of Stadium road blocks in the reference map (y = 1; y = 0 is below ground).</summary>
     public const int GroundY = 1;
@@ -27,8 +35,12 @@ public static class DemoTrack
         var blocks = new List<MapBlock>(length);
         for (var i = 0; i < length; i++)
         {
-            var name = i == 0 ? StartBlock : i == length - 1 ? FinishBlock : RoadBlock;
-            blocks.Add(new MapBlock(name, x, GroundY, z0 + i, "North", IsGround: true));
+            var block = new MapBlock(StartBlock, x, GroundY, z0 + i, "North", IsGround: true);
+            if (i == length - 1)
+                block = block with { Name = FinishBlock };
+            else if (i > 0)
+                block = block with { Name = RoadBlock, Variant = StraightVariant, SubVariant = StraightSubVariant };
+            blocks.Add(block);
         }
         return blocks;
     }

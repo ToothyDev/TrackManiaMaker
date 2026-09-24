@@ -6,21 +6,31 @@ namespace TrackManiaMaker.Tests;
 
 public class MapIoTests
 {
-    /// <summary>TMNF 2.11.25 Stadium map from GBX.NET's test files (see data/templates/README.md).</summary>
     public static readonly string Template =
         Path.Combine(AppContext.BaseDirectory, "data", "templates", "Stadium.Challenge.Gbx");
 
-    [Fact]
-    public void Read_TemplateMap_ListsRealBlocks()
-    {
-        var map = MapReader.Read(Template);
+    /// <summary>User-made TMNF 2.11.25 map: start, 2 straights, curve, checkpoint, finish (task 1.1).</summary>
+    public static readonly string Reference =
+        Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium.Challenge.Gbx");
 
+    [Fact]
+    public void Read_ReferenceMap_ListsExactBlocks()
+    {
+        var map = MapReader.Read(Reference);
+
+        Assert.Equal("TMMakerTest", map.Name);
         Assert.Equal("Stadium", map.Environment);
         Assert.Equal((32, 32, 32), (map.SizeX, map.SizeY, map.SizeZ));
-        Assert.Equal(49, map.Blocks.Count);
-        Assert.Equal(new MapBlock("StadiumRoadMainStartLine", 18, 2, 15, "North"), map.Blocks[2]);
-        Assert.Equal(new MapBlock("StadiumRoadMainCheckpoint", 17, 1, 17, "North", IsGround: true), map.Blocks[7]);
-        Assert.Contains(map.Blocks, b => b.Name == "StadiumRoadMainFinishLine");
+        Assert.Equal(
+            [
+                new MapBlock("StadiumRoadMainStartLine", 19, 1, 16, "North", true),
+                new MapBlock("StadiumRoadMain", 19, 1, 17, "North", true, 3, 3),
+                new MapBlock("StadiumRoadMainGTCurve2", 18, 1, 19, "East", true),
+                new MapBlock("StadiumRoadMain", 19, 1, 18, "North", true, 3, 2),
+                new MapBlock("StadiumRoadMainCheckpoint", 17, 1, 20, "East", true),
+                new MapBlock("StadiumRoadMainFinishLine", 16, 1, 20, "East", true),
+            ],
+            map.Blocks);
     }
 
     [Fact]
@@ -49,7 +59,6 @@ public class MapIoTests
         var map = Gbx.ParseNode<CGameCtnChallenge>(new MemoryStream(WriteToBytes(DemoTrack.Create(1))));
         var template = Gbx.ParseNode<CGameCtnChallenge>(Template);
 
-        Assert.NotNull(template.HashedPassword);
         Assert.Null(map.HashedPassword);
         Assert.Null(map.AuthorTime);
         Assert.Equal(MapWriter.AuthorName, map.AuthorLogin);
@@ -80,6 +89,16 @@ public class MapIoTests
             blocks.Select(b => b.Name));
         Assert.All(blocks, b => Assert.Equal((16, DemoTrack.GroundY, "North"), (b.X, b.Y, b.Direction)));
         Assert.Equal(Enumerable.Range(blocks[0].Z, 5), blocks.Select(b => b.Z));
+        Assert.All(blocks.Where(b => b.Name == DemoTrack.RoadBlock),
+            b => Assert.Equal((DemoTrack.StraightVariant, DemoTrack.StraightSubVariant), (b.Variant, b.SubVariant)));
+    }
+
+    [Fact]
+    public void Write_ReferenceBlocks_RoundTripsExactly()
+    {
+        var reference = MapReader.Read(Reference).Blocks;
+
+        Assert.Equal(reference, MapReader.Read(new MemoryStream(WriteToBytes(reference))).Blocks);
     }
 
     [Fact]

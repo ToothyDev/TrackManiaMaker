@@ -98,3 +98,31 @@ bottom. Format: **Decision** — reason. (Date, session)
 32. **Stadium ground height is y = 1** — in the sample map every ground road block sits at
     y = 1 with the ground flag set (y = 0 holds only water "pool" blocks). The demo track
     uses y = 1 and `IsGround = true`.
+
+## Session 4b — reference map and first in-game test (2026-09-24)
+
+33. **Facts from the user's reference map** (`testdata/reference-stadium.Challenge.Gbx`,
+    TMNF 2.11.25, all blocks on the ground, y = 1, ground flag set):
+
+    | Block | Coord | Dir | Variant / sub |
+    |---|---|---|---|
+    | `StadiumRoadMainStartLine` | 19,1,16 | North | 0 / 0 |
+    | `StadiumRoadMain` (straight) | 19,1,17 | North | 3 / 3 |
+    | `StadiumRoadMain` (straight) | 19,1,18 | North | 3 / 2 |
+    | `StadiumRoadMainGTCurve2` | 18,1,19 | East | 0 / 0 |
+    | `StadiumRoadMainCheckpoint` | 17,1,20 | East | 0 / 0 |
+    | `StadiumRoadMainFinishLine` | 16,1,20 | East | 0 / 0 |
+
+    - **North drives towards +Z**: the start faces North and the road continues at z+1.
+    - **The game uses the stored road variant** — our first demo wrote variant 0 and the
+      user saw separate single pieces instead of a connected road. Straight road is
+      variant 3; the demo uses sub-variant 3 (the straight right after the start). What
+      the sub-variant means (3 vs 2) is still unknown.
+    - `StadiumRoadMainGTCurve2` is a 2 × 2 curve; its coord (18,19) is the smallest x/z of
+      its footprint (entry at 19,19 from the straight, exit at 18,20 towards −X). Footprint
+      and clips must still be confirmed from BlockInfo data (task 3.2).
+    - The reference map replaces the interim GBX.NET test map as Stadium template (its
+      license was unclear).
+34. **In-game test 1 (demo with variant-0 roads):** map is listed with the right name, has
+    no password, placement and start direction are correct, map can be validated; roads
+    showed as separate single pieces (fixed by decision 33).

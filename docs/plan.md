@@ -31,30 +31,25 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 
 ## Phase 1 — GBX.NET round trip (de-risk map I/O first)
 
-- [ ] **1.1 👤 Provide a reference map.** User saves a tiny TMNF Stadium map in the editor:
-  on the ground, start → 3 straight road blocks → finish, driving in one straight line,
-  and commits it to `testdata/` (or sends it). Still needed although 1.2/1.3 now use an
-  interim sample map: it tells us (a) which stored *variant* of `StadiumRoadMain` is the
-  straight piece, (b) which way the car drives relative to the block direction, and
-  (c) it replaces the interim template, whose license is unclear (see `data/templates/`).
-- [ ] **1.1b Use the reference map.** Test that reads it and records its exact blocks
-  (name, coord, direction, ground flag, variant) in `docs/decisions.md`; fix the demo
-  track's road variant/direction if they differ; make it the Stadium template.
+- [x] **1.1 👤 Provide a reference map.** User's map "TMMakerTest" (start, 2 straights,
+  GT curve, checkpoint, finish) is in `testdata/reference-stadium.Challenge.Gbx`.
+- [x] **1.1b Use the reference map.** Test pins its exact blocks; facts recorded in
+  decision 33 (North = +Z, straight road = variant 3). It is now the Stadium template.
 - [x] **1.2 Read a map.** GBX.NET 2.4.5 + GBX.NET.LZO 2.1.6 (GPL-3, decision 29).
   `MapReader` lists name, coord, direction, ground flag and variant of every block.
-  Tested on an interim TMNF 2.11.25 Stadium sample map from GBX.NET's test files
-  (`data/templates/Stadium.Challenge.Gbx`); real block names found there include
+  First tested on an interim TMNF 2.11.25 Stadium sample map from GBX.NET's test
+  files (since replaced by the user's reference map); real block names found there include
   `StadiumRoadMainStartLine`, `StadiumRoadMain`, `StadiumRoadMainCheckpoint`,
   `StadiumRoadMainFinishLine`. Ground height is y = 1 (decision 32).
 - [x] **1.3 Write a map.** `MapWriter` writes blocks into the template map (decisions 30,
   31); tests: write → read back gives the same blocks, same input = identical bytes,
   password removed, header updated. CLI: `build --demo --output out.Challenge.Gbx`
   (start + 3 straights + finish, facing North along +Z at x = 16).
-- [ ] **1.4 👤 In-game test.** User copies the demo map to
-  `Documents/TrackMania/Tracks/Challenges/` and checks in TMNF: it appears in the list
-  with name "TrackManiaMaker demo"; it opens in the editor (no password prompt); the
-  road looks like one straight line (open question 2); the car starts facing along the
-  road (open question 3); it can be driven start → finish and validated. Record result.
+- [x] **1.4 👤 In-game test 1.** Name, no password, placement, start direction and
+  validation all OK; roads showed as separate single pieces → fixed via the road
+  variant from the reference map (decision 34).
+- [ ] **1.5 👤 In-game test 2.** Same demo map rebuilt with variant-3 straights: does the
+  road now look like one connected straight from start to finish?
 
 ## Phase 2 — Track spec format (doc first)
 
@@ -180,6 +175,12 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 1. **Elevated road / pillars:** decided to start on flat ground at base height; revisit
    when slopes/jumps arrive (decision 20).
+2. **Road sub-variant:** straight `StadiumRoadMain` is variant 3, but the reference map
+   has sub-variants 3 and 2 on two neighbouring straights. What decides the sub-variant?
+   The demo uses 3 everywhere; check in 1.5, later from BlockInfo data (3.2).
+3. **Template leftovers:** the header `price` (coppers) and the thumbnail image are the
+   template's, not recomputed. Seems harmless so far (test 1 was fine); the editor
+   recomputes them on save.
 
 ## Answered (session 2)
 
