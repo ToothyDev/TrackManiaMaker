@@ -58,6 +58,9 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   spec (metadata: environment, track type, seed, generator version; list of pieces with
   prefab id + parameters; optional explicit start position). Include 2–3 examples and how
   validation errors reference pieces. **User reviews before any code.**
+  *Draft written (session 5): pieces are chained in driving order (positions computed
+  from connectors, optional `start`), a piece is a catalog `block` or a `prefab` with
+  `params`, unknown fields are errors. Waiting on the 5 questions at the end of the doc.*
 - [ ] **2.2 Spec model + JSON (de)serialization.** C# types + round-trip tests. Stable
   output (same spec → byte-identical JSON).
 
