@@ -76,3 +76,74 @@ bottom. Format: **Decision** — reason. (Date, session)
     `CliApp.BuildRootCommand()` so tests can run commands in-process.
 28. **Classic `.sln` instead of the newer `.slnx`** — as named in the plan, and it opens in
     every IDE/editor version the user might use.
+
+## Session 4 — Phase 1: map reading and writing (2026-09-24)
+
+29. **We use GBX.NET.LZO, so the project is GPL-3.0** — TMNF map bodies are
+    LZO-compressed and GBX.NET (MIT) only reads/writes them with the separate
+    GBX.NET.LZO package (GPL-3.0, since the LZO library itself is GPL). The user chose this
+    over writing our own LZO code (risk of subtle map corruption). GBX.NET's README states
+    that using it requires licensing the project under GPL v3. Pinned: GBX.NET 2.4.5,
+    GBX.NET.LZO 2.1.6, GBX.NET.Hashing 1.0.3 (MIT, CRC32 for the map checksum).
+30. **Maps are written from a template map** (`data/templates/<Environment>.Challenge.Gbx`)
+    — GBX.NET cannot create a TMNF map from scratch. The writer removes all template
+    blocks, places ours, sets name/author, clears medal times (unvalidated), **removes the
+    template's edit password** (otherwise the map can't be opened in the editor) and
+    generates a deterministic map UID from a seed. Until the user's reference map arrives
+    (task 1.1), the template is a TMNF 2.11.25 Stadium map from GBX.NET's own test files.
+31. **Header XML is edited, not regenerated** — the map browser reads a small XML summary
+    stored in the file. GBX.NET 2.4.5's `CreateHeaderXml` produces malformed XML for TMF
+    (`mood="Daytype="Race"`), so we update uid/name/author/times in the template's XML
+    instead. The `price` (coppers) value stays the template's until we know block prices.
+32. **Stadium ground height is y = 1** — in the sample map every ground road block sits at
+    y = 1 with the ground flag set (y = 0 holds only water "pool" blocks). The demo track
+    uses y = 1 and `IsGround = true`.
+
+## Session 4b — reference map and first in-game test (2026-09-24)
+
+33. **Facts from the user's reference map** (`testdata/reference-stadium.Challenge.Gbx`,
+    TMNF 2.11.25, all blocks on the ground, y = 1, ground flag set):
+
+    | Block | Coord | Dir | Variant / sub |
+    |---|---|---|---|
+    | `StadiumRoadMainStartLine` | 19,1,16 | North | 0 / 0 |
+    | `StadiumRoadMain` (straight) | 19,1,17 | North | 3 / 3 |
+    | `StadiumRoadMain` (straight) | 19,1,18 | North | 3 / 2 |
+    | `StadiumRoadMainGTCurve2` | 18,1,19 | East | 0 / 0 |
+    | `StadiumRoadMainCheckpoint` | 17,1,20 | East | 0 / 0 |
+    | `StadiumRoadMainFinishLine` | 16,1,20 | East | 0 / 0 |
+
+    - **North drives towards +Z**: the start faces North and the road continues at z+1.
+    - **The game uses the stored road variant** — our first demo wrote variant 0 and the
+      user saw separate single pieces instead of a connected road. Straight road is
+      variant 3; the demo uses sub-variant 3 (the straight right after the start). What
+      the sub-variant means (3 vs 2) is still unknown.
+    - `StadiumRoadMainGTCurve2` is a 2 × 2 curve; its coord (18,19) is the smallest x/z of
+      its footprint (entry at 19,19 from the straight, exit at 18,20 towards −X). Footprint
+      and clips must still be confirmed from BlockInfo data (task 3.2).
+    - The reference map replaces the interim GBX.NET test map as Stadium template (its
+      license was unclear).
+34. **In-game test 1 (demo with variant-0 roads):** map is listed with the right name, has
+    no password, placement and start direction are correct, map can be validated; roads
+    showed as separate single pieces (fixed by decision 33).
+
+## Session 4c — in-game test 2, README (2026-09-24)
+
+35. **Straight road sub-variants follow the editor's choice** — the user rebuilt the demo
+    by hand (`testdata/reference-stadium-straight.Challenge.Gbx`: start, 3 ×
+    `StadiumRoadMain`, finish along +Z). The editor stored variant 3 for all straights,
+    sub-variant **2** for the pieces next to the start/finish and **0** for the one between
+    two roads. Our demo (sub-variant 3 everywhere) drove fine but its road textures looked
+    slightly odd, so the demo now copies the editor's values and a test checks it equals
+    the hand-built map. Still unexplained: the curve map has sub-variant 3 next to the
+    start. Sub-variants for other neighbours (curves, checkpoints) must come from
+    reference maps or BlockInfo data, not guesses.
+36. **Coppers (map price) are not recalculated yet** — coppers are TMNF's in-game
+    currency; a map's price is the sum of its blocks' costs and is stored in the map
+    (header `Cost` + `price` in the header XML). Ours keeps the template's value (the demo
+    showed 618 C from the old template while the user's own map showed 329 C). It doesn't
+    affect driving or validation. We don't know per-block costs, so we don't invent them:
+    they should come with the BlockInfo data (task 3.2) and the builder then sums them
+    (task 3.6). Source: tmnf.miraheze.org/wiki/Coppers.
+37. **LICENSE is the verbatim GPL-3.0 text** taken from Ubuntu's
+    `/usr/share/common-licenses/GPL-3` (gnu.org is blocked in the cloud container).

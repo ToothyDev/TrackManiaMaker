@@ -56,4 +56,32 @@ public class CliTests
 
         Assert.NotEmpty(parseResult.Errors);
     }
+
+    [Fact]
+    public void BuildDemo_WritesReadableMap()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"tmm-demo-{Guid.NewGuid():N}.Challenge.Gbx");
+        try
+        {
+            var (exitCode, output, _) = Run("build", "--demo", "--output", path);
+
+            Assert.Equal(0, exitCode);
+            Assert.Contains(path, output);
+            var map = TrackManiaMaker.Core.Maps.MapReader.Read(path);
+            Assert.Equal(CliApp.DemoStraights + 2, map.Blocks.Count);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Build_WithoutSpecOrDemo_IsAUsageError()
+    {
+        var (exitCode, _, error) = Run("build", "--output", "track.Gbx");
+
+        Assert.Equal(CliApp.UsageErrorExitCode, exitCode);
+        Assert.Contains("--demo", error);
+    }
 }

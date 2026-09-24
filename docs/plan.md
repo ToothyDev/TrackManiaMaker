@@ -2,7 +2,8 @@
 
 How to use this file: each session takes the **first unchecked task** whose
 prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, ticks it,
-and updates this file if something was learned.
+and updates this file if something was learned. If the task changes what the tool can
+do or how it is used, it also updates `README.md` (task 0.4).
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -22,21 +23,34 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 - [x] **0.3 CLI skeleton.** `generate`, `validate`, `build` commands parse their args and
   print "not implemented" (exit code 1). Uses `System.CommandLine` 2.0.12 (decision 27).
   Tests cover `--help`, per-command help, arg parsing and a missing required option.
+- [x] **0.4 README.** Create `README.md` for users: what the tool can do today (and what
+  not yet), how to install/build it, and how to use each CLI command with examples
+  (e.g. `build --demo`), plus the license (GPL-3.0, decision 29; add a `LICENSE` file).
+  From then on it is **kept up to date**: every task that adds or changes functionality
+  or usage updates the README in the same commit (see "How to use this file").
 
 ## Phase 1 — GBX.NET round trip (de-risk map I/O first)
 
-- [ ] **1.1 👤 Provide a reference map.** User saves a tiny TMNF Stadium map in the editor
-  (e.g. start → 3 straight road blocks → finish) and commits it to `testdata/`.
-  We need a real file because GBX.NET needs a base map to edit, and it gives us true block
-  names/coords. *(Blocks 1.2.)*
-- [ ] **1.2 Read the reference map.** Add GBX.NET 2.x (pin latest stable), load the map in a test, list blocks
-  (name, coord, direction). Record the exact block names found in `docs/decisions.md`
-  or as the first catalog entries (with source = "reference map").
-- [ ] **1.3 Write a map.** Starting from the reference map as template, programmatically
-  write a map with start + N straights + finish; read it back; assert blocks match.
-  CLI: `build --demo out.Gbx`.
-- [ ] **1.4 👤 In-game test.** User opens the generated map in TMNF, drives it, confirms it
-  loads, is validatable (author time can be set) and looks as expected. Record result.
+- [x] **1.1 👤 Provide a reference map.** User's map "TMMakerTest" (start, 2 straights,
+  GT curve, checkpoint, finish) is in `testdata/reference-stadium.Challenge.Gbx`.
+- [x] **1.1b Use the reference map.** Test pins its exact blocks; facts recorded in
+  decision 33 (North = +Z, straight road = variant 3). It is now the Stadium template.
+- [x] **1.2 Read a map.** GBX.NET 2.4.5 + GBX.NET.LZO 2.1.6 (GPL-3, decision 29).
+  `MapReader` lists name, coord, direction, ground flag and variant of every block.
+  First tested on an interim TMNF 2.11.25 Stadium sample map from GBX.NET's test
+  files (since replaced by the user's reference map); real block names found there include
+  `StadiumRoadMainStartLine`, `StadiumRoadMain`, `StadiumRoadMainCheckpoint`,
+  `StadiumRoadMainFinishLine`. Ground height is y = 1 (decision 32).
+- [x] **1.3 Write a map.** `MapWriter` writes blocks into the template map (decisions 30,
+  31); tests: write → read back gives the same blocks, same input = identical bytes,
+  password removed, header updated. CLI: `build --demo --output out.Challenge.Gbx`
+  (start + 3 straights + finish, facing North along +Z at x = 16).
+- [x] **1.4 👤 In-game test 1.** Name, no password, placement, start direction and
+  validation all OK; roads showed as separate single pieces → fixed via the road
+  variant from the reference map (decision 34).
+- [x] **1.5 👤 In-game test 2.** Road is connected and straight. Road textures looked
+  slightly odd compared with the user's hand-built copy → sub-variants now copied from
+  it (decision 35); a test checks the demo equals the hand-built map.
 
 ## Phase 2 — Track spec format (doc first)
 
@@ -58,7 +72,8 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   does it open TMNF paks, which key/path is needed, which BlockInfo fields GBX.NET
   exposes. Write a tiny extractor that dumps names + units + clips to JSON. If it works,
   👤 user runs it locally against their TMNF install and commits the dump to
-  `data/raw/`. Record findings in decisions.md.
+  `data/raw/`. Record findings in decisions.md. Also look for each block's copper
+  cost (map price, decision 36) and what decides road variants/sub-variants.
 - [ ] **3.3 Fallback / cross-check: pygbx data.** (See "Research notes" below.) Use pygbx's
   Stadium block names + unit offsets only to cross-check 3.2 or as fallback if 3.2 fails.
 - [ ] **3.4 Seed set of Stadium road blocks** from 3.2/3.3 data + reference maps: road
@@ -68,7 +83,9 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 - [ ] **3.5 Catalog loader + schema validation.** Load catalog, reject malformed entries
   with clear errors. Tests with the seed set.
 - [ ] **3.6 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
-  connector math (position + rotation). Test: build → read back → compare.
+  connector math (position + rotation). Test: build → read back → compare. Also
+  set the map's copper price from the catalog's block costs if 3.2 found them
+  (decision 36).
 - [ ] **3.7 👤 In-game test** of a builder-generated track with a curve and a slope.
 
 ## Phase 4 — Validator: geometry & connectivity (one check per task)
@@ -162,6 +179,12 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 1. **Elevated road / pillars:** decided to start on flat ground at base height; revisit
    when slopes/jumps arrive (decision 20).
+2. **Road sub-variant rules:** in a straight line the editor stores sub-variant 2 next to
+   start/finish and 0 between roads (decision 35), but the curve map has 3 next to the
+   start. What decides it for other neighbours? Answer via BlockInfo data (3.2) or more
+   reference maps before the builder places roads next to curves/checkpoints.
+3. **Template leftovers:** the copper price (decision 36) and the thumbnail image are
+   the template's, not recomputed. Harmless in both in-game tests.
 
 ## Answered (session 2)
 
