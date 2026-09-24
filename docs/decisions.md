@@ -324,3 +324,55 @@ bottom. Format: **Decision** — reason. (Date, session)
     `intendedEntry` through that connector (version 0.2.0, since seeds change), and the
     validator reports a backwards one as warning `track.orientation` (a warning, not an
     error, because the map still works; decision 53's reasoning).
+
+## Session 8 — Phase 7: physics research, real maps (2026-09-24)
+
+Phase 7 runs in parallel with Phase 6, whose decisions start at 61; Phase 7's start at 70
+so the two branches don't collide.
+
+70. **Physics numbers are measured from replays, not taken from the web or the game's
+    tuning file** (task 7.0) —
+    - *Web:* still no published TMNF car numbers. Search snippets only repeat the speed
+      cap (1000 km/h); the TM wikis (tmnf.miraheze.org, trackmania.fandom.com) and
+      tmnf.exchange are blocked by the cloud container's network policy.
+    - *Game files:* TMNF keeps the car's physics in a tuning file (class
+      `CSceneVehicleCarTuning`). GBX.NET knows only its name (it reads ManiaPlanet's
+      successor, `CPlugVehicleCarPhyTuning`), so it can't be read; and its parameters
+      would only help together with a full copy of the game's physics code.
+    - *Replays:* a TMNF replay stores the car's position, velocity and gas/brake/steer
+      input 10 times a second, plus the map it was driven on. GBX.NET reads these
+      samples; they are zlib-compressed, and we plug in .NET's own zlib instead of the
+      GBX.NET.ZLib package, whose zlib code (DotNetZip) is Ms-PL, which can't be mixed
+      with GPL-3.0. `analyze-replay` measures gravity, flat-road acceleration and braking
+      from the samples automatically. The game autosaves the player's best replay of
+      every map they finish, and the user can drive test maps we make, so measured data
+      is easy to get without TMInterface.
+71. **First measured numbers** (from the TMNF replay "CGameCtnReplayRecord TMF 001" in
+    GBX.NET's repository, `Tests/GBX.NET.Tests/Files/Gbx/CGameCtnReplayRecord/`: Stadium,
+    8.73 s; used for measuring only and not committed, its license is unclear):
+    - **Gravity in the air ≈ 24 m/s², 2.5 × Earth's** (`analyze-replay`: 23.8 from 33
+      samples; fitting the two free falls by hand: 24.4 each).
+    - **Flat-road full throttle:** 15.8 m/s² up to 50 km/h, ≈ 15.5 up to 100 km/h
+      (corrected for a slight downhill), ≈ 9.5 at 150–168 km/h (in a corner), ≈ 8–9 at
+      177–199 km/h (on a climb, corrected by gravity × grade). No data above 200 km/h.
+    - **Blocks are 32 m wide and 8 m high:** car positions / 32 fall in the right block
+      columns, and the car climbs a slope at 0.24 m per m ≈ one level (8 m) per block
+      (32 m).
+    - **Crests launch the car:** at ~195 km/h it flew ~43 m over two crest blocks.
+    - **A 1 × 1 corner was taken at 147–168 km/h** on a ~37 m radius (sideways
+      acceleration ≈ 48 m/s²), using the road before and after it.
+    - A road turbo added 73 km/h in 0.4 s (for later). No braking on the ground.
+72. **Real maps become test cases via `import`** (task 7.0b) — the user's collection
+    (167 certified maps) shows what drivable tracks look like, so the rules must accept
+    them. The importer starts at the start block and follows road ends through catalog
+    blocks (same game name and variant) to a finish; everything else (scenery, pillars,
+    unused road) is dropped. A road that continues with an unknown block stops the import
+    with the names of the unknown blocks there. Only "TrackMaster's 014" (by tutur,
+    author time 22.92 s) imports fully today; we commit its spec (our block ids and
+    positions), not the map file, which is someone else's work.
+73. **Tight corner = `StadiumRoadMain` variant 2** (`road-corner`, road ends on its local
+    North and East sides) — seen in two maps by different authors (TrackMaster's 014, 11
+    times, and the replay's map), each time joining exactly those two neighbours; the game
+    data has road clips on all 4 sides of this "smart" road block (decision 50). The
+    editor stored sub-variant 0 for all of them; the builder's rule gives 2 (textures only,
+    open question 2). Generator version 0.3.0 (the corner changes what seeds give).

@@ -23,7 +23,8 @@ for the roadmap.
 - ✅ **Block catalog** (internally): the game blocks the tool may use, with their
   size and connectors, taken from the game data
   ([docs/catalog-format.md](docs/catalog-format.md), `data/catalog/Stadium.json`). So far:
-  start, finish, checkpoint, straight road, GT curve 2 and the 7 road slope blocks.
+  start, finish, checkpoint, straight road, tight 1 × 1 corner, GT curve 2 and the 7
+  road slope blocks.
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built
@@ -35,6 +36,14 @@ for the roadmap.
   blocks in the right place; no two pieces in the same spot; every checkpoint on the
   driven line; a checkpoint driven through backwards is a warning. Physics (speed,
   jumps) comes later.
+
+- ✅ **Measure physics from replays** (`analyze-replay`): gravity, acceleration and
+  braking, measured from the car's recorded movement.
+- ✅ **Turn a real map into a track description** (`import`): follows the road of a
+  map from the start to the finish. Works when every road block on the way is in the
+  catalog; scenery is left out. Used to test the rules on maps known to be drivable,
+  e.g. "TrackMaster's 014" from the user's collection
+  (`testdata/specs/real/trackmaster-014.spec.json`).
 
 **Not yet** (planned, see the roadmap):
 
@@ -121,6 +130,38 @@ dotnet run --project src/TrackManiaMaker.Cli -- build random.spec.json --output 
 
 The track description records the seed and length, so it can be made again.
 
+### `import` – turn a map into a track description
+
+```
+dotnet run --project src/TrackManiaMaker.Cli -- import "My map.Challenge.Gbx" --output my-map.spec.json
+```
+
+| Option | Meaning |
+|---|---|
+| `<map>` | The map file (`.Challenge.Gbx`). |
+| `--output`, `-o` | Where to write the track description (required). |
+
+Starts at the map's start block and follows the road from road end to road end until a
+finish, using only blocks that are in the catalog. If the road continues with a block
+the catalog doesn't have, it stops and names the blocks it found there (exit code 4).
+Prints the map's author time if it has one.
+
+### `analyze-replay` – measure physics numbers from a replay
+
+```
+dotnet run --project src/TrackManiaMaker.Cli -- analyze-replay "My run.Replay.Gbx" --output my-run.json
+```
+
+| Option | Meaning |
+|---|---|
+| `<replay>` | A TMNF replay (`.Replay.Gbx`). The game saves your best run of every map in `Documents\TrackMania\Tracks\Replays\Autosaves\`. |
+| `--output`, `-o` | Where to write the numbers and all recorded samples (JSON, required). |
+
+A replay records the car's position, speed and your gas/brake/steering 10 times a
+second. The command prints what it could measure from that: top speed, gravity while
+flying, and on flat road the acceleration at full throttle and the braking, each by
+speed. These numbers feed the physics table.
+
 ### `extract-blocks` – read block data from the game
 
 Reads every block definition from TMNF's `.pak` files and writes it to a JSON file.
@@ -158,7 +199,7 @@ It will be calculated once we have each block's price from the game data.
 | 0 | Success |
 | 2 | Wrong usage (e.g. `build` without a spec and without `--demo`, or no `packlist.dat` in `--packs`) |
 | 3 | Input could not be used: a broken catalog, a file that can't be read, or game files that can't be read |
-| 4 | The track is invalid (`validate`, or `build` refusing an invalid track) |
+| 4 | The track is invalid (`validate`, or `build` refusing an invalid track), or a map can't be imported |
 
 ## How it works (short)
 

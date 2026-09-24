@@ -190,12 +190,30 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 ## Phase 7 — Physics
 
-- [ ] **7.0 Physics research (time-boxed).** Look for published TMNF Stadium car numbers
+Runs in parallel with Phase 6 (separate PR). Built on plain blocks; when Phase 6 lands,
+physics reads the expanded block list (decision 62) instead of the pieces.
+
+- [x] **7.0 Physics research (time-boxed).** Look for published TMNF Stadium car numbers
   (top speed by surface, acceleration curve, braking, grip/turn radius vs. speed,
   gravity/air behavior). Sources: TMInterface docs/community, TMNF-X, speedrun/TAS
   write-ups. Session 2 found nothing reliable in a quick search. Record sources in
   decisions.md; anything not sourced is marked `"estimate"`.
-- [ ] **7.1 📝👤 Physics table format + initial conservative values.** `data/physics/stadium.json`:
+  *Done (session 8, decisions 70, 71): still no published numbers, and most TM wikis
+  are blocked from the cloud container. The game's car tuning file can't be read
+  (GBX.NET has no TMNF reader for it). What works: **replays**. A TMNF replay stores
+  the car's position, velocity and gas/brake/steer 10 times a second, and GBX.NET reads
+  them (needs GBX.NET.ZLib, MIT). First numbers measured from a TMNF test replay in
+  GBX.NET's repository: in-air gravity ≈ 24.4 m/s² (2.5 × Earth), full-throttle
+  acceleration ≈ 15.7 m/s² up to ~100 km/h and ≈ 9 m/s² at ~160 km/h, slope grade 0.25,
+  a 1 × 1 corner taken at 150–165 km/h.*
+- [x] **7.0b Real maps as test cases.** `import <map>` follows a map's road from start to
+  finish through catalog blocks and writes a spec (decision 72). Of the user's 133
+  Stadium maps only "TrackMaster's 014" (tech zigzag, author time 22.92 s) uses nothing
+  but catalog road blocks, once the 1 × 1 corner (`StadiumRoadMain` variant 2) is added
+  (decision 73). Its spec is `testdata/specs/real/trackmaster-014.spec.json`; the next
+  closest maps need platform, turbo and ramp blocks. Generator version 0.3.0 (the
+  corner changes what seeds give).
+- [ ] **7.1 📝👤 Physics table format + initial conservative values.** `data/physics/Stadium.json`:
   e.g. max speed, acceleration per surface/slope, speed loss per curve radius, gravity,
   jump model inputs, safety margins. Values from user or clearly marked "estimate".
 - [ ] **7.2 Speed simulation along a spec** (pure function: speed in/out per piece).

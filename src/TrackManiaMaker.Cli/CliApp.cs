@@ -5,6 +5,7 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.GameData;
 using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Maps;
+using TrackManiaMaker.Core.Replays;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
 
@@ -12,7 +13,7 @@ namespace TrackManiaMaker.Cli;
 
 /// <summary>
 /// Defines the command-line interface: <c>generate</c>, <c>validate</c>, <c>build</c>, and the
-/// data tool <c>extract-blocks</c>.
+/// data tools <c>extract-blocks</c>, <c>import</c> and <c>analyze-replay</c>.
 /// </summary>
 public static class CliApp
 {
@@ -31,6 +32,8 @@ public static class CliApp
         root.Subcommands.Add(BuildValidateCommand());
         root.Subcommands.Add(BuildBuildCommand());
         root.Subcommands.Add(BuildExtractBlocksCommand());
+        root.Subcommands.Add(BuildImportCommand());
+        root.Subcommands.Add(BuildAnalyzeReplayCommand());
         return root;
     }
 
@@ -65,6 +68,80 @@ public static class CliApp
             var failed = dump.Blocks.Count(b => b.Error is not null) + dump.Paks.Count(p => p.Error is not null);
             log.WriteLine($"Wrote {dump.Blocks.Count} blocks from {dump.Paks.Count} paks to {outputFile.FullName}" +
                 (failed > 0 ? $" ({failed} errors, see \"error\" fields)" : ""));
+            return 0;
+        });
+        return command;
+    }
+
+    private static Command BuildImportCommand()
+    {
+        var map = new Argument<FileInfo>("map") { Description = "Map file (.Challenge.Gbx) to import." };
+        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the track spec (JSON).", Required = true };
+
+        var command = new Command("import", "Turn a map's road (start to finish, catalog blocks only) into a track spec.") { map, output };
+        command.SetAction(parseResult =>
+        {
+            var error = parseResult.InvocationConfiguration.Error;
+            try
+            {
+                var info = MapReader.Read(parseResult.GetRequiredValue(map).FullName);
+                var catalogPath = Path.Combine(CatalogDirectory, info.Environment + ".json");
+                if (!File.Exists(catalogPath))
+                {
+                    error.WriteLine($"There is no catalog for environment '{info.Environment}'.");
+                    return ErrorExitCode;
+                }
+                var trackSpec = MapImporter.Import(info, CatalogJson.Load(catalogPath));
+                var outputFile = parseResult.GetRequiredValue(output);
+                File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
+                var authorTime = info.AuthorTime is { } at ? $", author time {at.TotalSeconds:0.00} s" : "";
+                parseResult.InvocationConfiguration.Output.WriteLine(
+                    $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces{authorTime}) to {outputFile.FullName}");
+                return 0;
+            }
+            catch (ImportException e)
+            {
+                error.WriteLine($"Can't import: {e.Message}");
+                return InvalidTrackExitCode;
+            }
+            catch (Exception e) when (e is CatalogFormatException or IOException)
+            {
+                error.WriteLine(Describe(e));
+                return ErrorExitCode;
+            }
+        });
+        return command;
+    }
+
+    private static Command BuildAnalyzeReplayCommand()
+    {
+        var replay = new Argument<FileInfo>("replay") { Description = "Replay file (.Replay.Gbx) to measure." };
+        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the measured numbers and all samples (JSON).", Required = true };
+
+        var command = new Command("analyze-replay", "Measure physics numbers (gravity, acceleration, braking) from a replay.") { replay, output };
+        command.SetAction(parseResult =>
+        {
+            ReplayInfo info;
+            try
+            {
+                info = ReplayReader.Read(parseResult.GetRequiredValue(replay).FullName);
+            }
+            catch (Exception e)
+            {
+                parseResult.InvocationConfiguration.Error.WriteLine($"Could not read the replay: {e.GetType().Name}: {e.Message}");
+                return ErrorExitCode;
+            }
+
+            var summary = ReplayAnalysis.Summarize(info.Samples);
+            var outputFile = parseResult.GetRequiredValue(output);
+            File.WriteAllBytes(outputFile.FullName, ReplayJson.Write(info, summary));
+            var log = parseResult.InvocationConfiguration.Output;
+            log.WriteLine($"Map '{info.Map?.Name}', {info.Samples.Count} samples, race time {info.RaceTime?.TotalSeconds:0.000} s, top speed {summary.TopSpeedKmh:0} km/h.");
+            log.WriteLine(summary.Gravity is { } g ? $"Gravity in the air: {g:0.0} m/s² ({summary.GravitySamples} samples)." : "Gravity: no free fall found.");
+            foreach (var (name, bands) in new[] { ("Acceleration", summary.Acceleration), ("Braking", summary.Braking) })
+                log.WriteLine($"{name} on flat road: " + (bands.Count == 0 ? "none found."
+                    : string.Join(", ", bands.Select(b => $"{b.FromKmh:0}-{b.ToKmh:0} km/h: {b.Value:0.0} m/s² ({b.Count})"))));
+            log.WriteLine($"Wrote {outputFile.FullName}");
             return 0;
         });
         return command;

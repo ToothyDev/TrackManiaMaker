@@ -248,6 +248,55 @@
       ]
     },
     {
+      "id": "road-corner",
+      "gameName": "StadiumRoadMain",
+      "role": "normal",
+      "variant": 2,
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "East",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Tight 90-degree corner in one cell: the smart road block with variant 2.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json",
+          "note": "StadiumRoadMain has road clips on all 4 sides; the corner uses North and East"
+        },
+        {
+          "type": "reference-map",
+          "ref": "user's map collection: TrackMaster's 014",
+          "note": "11 corners, all variant 2, each joining the blocks on its local North and East sides; certified map (author time 22.92 s)"
+        },
+        {
+          "type": "reference-map",
+          "ref": "GBX.NET test replay 'CGameCtnReplayRecord TMF 001' (embedded map)",
+          "note": "a variant 2 corner joining its local North and East sides, driven through in the replay"
+        }
+      ]
+    },
+    {
       "id": "road-slope-base",
       "gameName": "StadiumRoadMainSlopeBase",
       "role": "normal",

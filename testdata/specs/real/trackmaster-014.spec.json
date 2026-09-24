@@ -1,0 +1,259 @@
+{
+  "formatVersion": 1,
+  "name": "$o$f80Track$i$o$9f0Master$0f0's $z$o$28e014",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 16,
+      "y": 1,
+      "z": 14,
+      "direction": "North"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 16,
+      "y": 1,
+      "z": 15,
+      "direction": "North"
+    },
+    {
+      "block": "road-corner",
+      "x": 16,
+      "y": 1,
+      "z": 16,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 15,
+      "y": 1,
+      "z": 16,
+      "direction": "East"
+    },
+    {
+      "block": "road-corner",
+      "x": 14,
+      "y": 1,
+      "z": 16,
+      "direction": "West"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 14,
+      "y": 1,
+      "z": 17,
+      "direction": "North"
+    },
+    {
+      "block": "road-corner",
+      "x": 14,
+      "y": 1,
+      "z": 18,
+      "direction": "South"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 15,
+      "y": 1,
+      "z": 18,
+      "direction": "West"
+    },
+    {
+      "block": "road-corner",
+      "x": 16,
+      "y": 1,
+      "z": 18,
+      "direction": "East"
+    },
+    {
+      "block": "road-corner",
+      "x": 16,
+      "y": 1,
+      "z": 17,
+      "direction": "West"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 17,
+      "y": 1,
+      "z": 17,
+      "direction": "West"
+    },
+    {
+      "block": "road-corner",
+      "x": 18,
+      "y": 1,
+      "z": 17,
+      "direction": "North"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 18,
+      "y": 1,
+      "z": 18,
+      "direction": "North"
+    },
+    {
+      "block": "road-corner",
+      "x": 18,
+      "y": 1,
+      "z": 19,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 17,
+      "y": 1,
+      "z": 19,
+      "direction": "East"
+    },
+    {
+      "block": "road-corner",
+      "x": 16,
+      "y": 1,
+      "z": 19,
+      "direction": "West"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 16,
+      "y": 1,
+      "z": 20,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 16,
+      "y": 1,
+      "z": 21,
+      "direction": "South"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 18,
+      "y": 1,
+      "z": 22,
+      "direction": "West"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 19,
+      "y": 1,
+      "z": 21,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 20,
+      "y": 1,
+      "z": 20,
+      "direction": "South"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 20,
+      "y": 1,
+      "z": 18,
+      "direction": "West"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 22,
+      "y": 1,
+      "z": 18,
+      "direction": "West"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 23,
+      "y": 1,
+      "z": 17,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 24,
+      "y": 1,
+      "z": 16,
+      "direction": "South"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 23,
+      "y": 1,
+      "z": 14,
+      "direction": "North"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 22,
+      "y": 1,
+      "z": 14,
+      "direction": "East"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 20,
+      "y": 1,
+      "z": 14,
+      "direction": "West"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 20,
+      "y": 1,
+      "z": 16,
+      "direction": "North"
+    },
+    {
+      "block": "road-corner",
+      "x": 20,
+      "y": 1,
+      "z": 17,
+      "direction": "East"
+    },
+    {
+      "block": "road-corner",
+      "x": 19,
+      "y": 1,
+      "z": 17,
+      "direction": "West"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 19,
+      "y": 1,
+      "z": 18,
+      "direction": "North"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 19,
+      "y": 1,
+      "z": 19,
+      "direction": "North"
+    },
+    {
+      "block": "road-corner",
+      "x": 19,
+      "y": 1,
+      "z": 20,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 18,
+      "y": 1,
+      "z": 20,
+      "direction": "East"
+    },
+    {
+      "block": "road-finish",
+      "x": 17,
+      "y": 1,
+      "z": 20,
+      "direction": "East"
+    }
+  ]
+}

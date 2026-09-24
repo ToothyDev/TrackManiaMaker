@@ -17,14 +17,18 @@ public sealed record MapBlock(
     byte Variant = 0,
     byte SubVariant = 0);
 
-/// <summary>The parts of a map file we care about; blocks are in file order.</summary>
+/// <summary>
+/// The parts of a map file we care about; blocks are in file order. <see cref="AuthorTime"/>
+/// is the time the author validated the map with (null if the map has none).
+/// </summary>
 public sealed record MapInfo(
     string Name,
     string Environment,
     int SizeX,
     int SizeY,
     int SizeZ,
-    IReadOnlyList<MapBlock> Blocks);
+    IReadOnlyList<MapBlock> Blocks,
+    TimeSpan? AuthorTime = null);
 
 /// <summary>Reads TMNF map files (.Challenge.Gbx) via GBX.NET.</summary>
 public static class MapReader
@@ -43,7 +47,7 @@ public static class MapReader
         return ToInfo(Gbx.ParseNode<CGameCtnChallenge>(stream));
     }
 
-    private static MapInfo ToInfo(CGameCtnChallenge map)
+    internal static MapInfo ToInfo(CGameCtnChallenge map)
     {
         var blocks = map.GetBlocks()
             .Select(b => new MapBlock(
@@ -51,6 +55,9 @@ public static class MapReader
                 b.IsGround, b.Variant, b.SubVariant))
             .ToList();
         var size = map.Size;
-        return new MapInfo(map.MapName, map.GetEnvironment(), size.X, size.Y, size.Z, blocks);
+        var authorTime = map.ChallengeParameters?.AuthorTime?.TotalMilliseconds is { } ms and > 0
+            ? TimeSpan.FromMilliseconds(ms)
+            : (TimeSpan?)null;
+        return new MapInfo(map.MapName, map.GetEnvironment(), size.X, size.Y, size.Z, blocks, authorTime);
     }
 }
