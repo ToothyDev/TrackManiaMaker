@@ -1,0 +1,233 @@
+# Block catalog format
+
+**Status: draft for review (task 3.1).** Questions for the user are at the end.
+
+The **block catalog** is a JSON file per environment that lists the game blocks the
+tool may use and everything the code needs to know about them: the game's block name,
+which grid cells the block covers, where a car can drive in and out of it, and where
+each fact came from. Specs refer to blocks by their catalog id
+([spec-format.md](spec-format.md)); the validator and the builder read the catalog to
+check and place them. No block facts live in code (decisions 10, 14).
+
+## Contents
+
+- [Files](#files)
+- [Top level](#top-level)
+- [Blocks](#blocks)
+- [Cells and connectors](#cells-and-connectors)
+- [Rotation](#rotation)
+- [How two pieces connect](#how-two-pieces-connect)
+- [Provenance](#provenance)
+- [Reading](#reading)
+- [Example](#example)
+- [Not covered (on purpose)](#not-covered-on-purpose)
+- [Questions for the review](#questions-for-the-review)
+
+## Files
+
+One file per environment: `data/catalog/<Environment>.json`, named by the environment
+id exactly like the map templates (`data/templates/Stadium.Challenge.Gbx`), so the
+first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
+
+## Top level
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `formatVersion` | yes | integer | Version of this format, currently `1`. |
+| `environment` | yes | string | Environment id, must match the file name, e.g. `"Stadium"`. |
+| `grid` | yes | object | Size of the map grid and the ground level (below). |
+| `surfaces` | yes | array of strings | The surface ids connectors may use, e.g. `["road"]`. A connector with any other surface is an error, so typos are caught. |
+| `blocks` | yes | array | The blocks (below), in any order; ids must be unique. |
+
+`grid` object:
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `sizeX`, `sizeY`, `sizeZ` | yes | integers | Map size in cells. Stadium: 32 × 32 × 32 (the template map). The grid-bounds check (task 4.4) uses it. |
+| `groundY` | yes | integer | The `y` of blocks standing on the ground. Stadium: 1 (decision 32). The builder sets the game's ground flag for blocks at this height. |
+
+## Blocks
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `id` | yes | string | Our id, used in specs: lowercase letters, digits and `-`, e.g. `road-straight`. |
+| `gameName` | yes | string | The block name as the game stores it, e.g. `StadiumRoadMain`. Copied from game data or a reference map, never made up. |
+| `role` | yes | `"start"`, `"finish"`, `"checkpoint"`, `"normal"` | What the block means for a race. The start/finish check (task 4.2) and checkpoint check (task 4.6) use it. |
+| `variant` | no | integer | The variant number the builder writes (straight road = 3, decision 33). Default `0`. Sub-variants are chosen by the builder from the neighbours (open question 2), so they are not here. |
+| `directions` | no | array | The rotations the block may be placed in. Default: all four. |
+| `cells` | yes | array | The grid cells the block covers (below). |
+| `connectors` | yes | array | Where a car can drive in or out (below). |
+| `cost` | no | integer | Copper price of the block (decision 36), once known from game data. |
+| `description` | no | string | A short note for people, e.g. "GT curve, 2 × 2". |
+| `sources` | yes | array | Where the facts come from ([Provenance](#provenance)). At least one. |
+| `unconfirmed` | no | array of strings | Names of fields whose value is inferred and not yet confirmed, e.g. `["cells", "connectors"]`. |
+
+## Cells and connectors
+
+All positions inside a block are in the block's own **local grid**: as if the block
+were placed facing **North**, with cell `(0, 0, 0)` being the cell the game stores as
+the block's coordinate. Local positions are whole numbers of cells, like everything
+else in the grid; `y` counts cell levels upward (a slope's upper end is at `y = 1`).
+
+`cells` entries: `{ "x": 0, "y": 0, "z": 0 }` — every cell the block occupies. The
+no-overlap check (task 4.5) uses them.
+
+`connectors` entries:
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `x`, `y`, `z` | yes | integers | The local cell the connector is on (must be one of `cells`). |
+| `side` | yes | `"North"`, `"East"`, `"South"`, `"West"` | The side of that cell the road passes through, in local terms (North = +Z, East = −X, decisions 33, 38). |
+| `surface` | yes | string | One of the catalog's `surfaces`, e.g. `"road"`. Two connectors only fit if their surfaces are equal. |
+| `flow` | yes | `"in"`, `"out"`, `"both"` | Which way the car may pass: a start only lets the car **out**, a finish only **in**, ordinary road either way. |
+
+"Height" of a connector (brief: position, direction, height, surface) is its cell's
+`y`. If the game data (task 3.2) shows connectors that sit between cell levels, this
+format gets an extra field in a reviewed change.
+
+## Rotation
+
+A block placed with `direction` East, South or West is the North version turned right
+1, 2 or 3 times (North → East → South → West, seen from above, since turning right
+from North faces East = −X):
+
+- Each cell `(x, z)` turned right once becomes `(−z, x)`; `y` stays.
+- Each connector side turns the same way: North → East → South → West → North.
+- After turning, the footprint is shifted so its smallest `x` and `z` are `0` again:
+  the game stores that corner as the block's coordinate (seen for the GT curve in the
+  reference map, decision 33). **To confirm** with the game data (task 3.2) and the
+  builder's read-back tests (task 3.6).
+
+So a world position = the spec piece's `x, y, z` + the turned, shifted local position.
+
+## How two pieces connect
+
+Piece *i* connects to piece *i + 1* (task 4.3) when an **exit** of *i* and an
+**entry** of *i + 1* face each other:
+
+- exit = a connector with `flow` `out` or `both`; entry = `in` or `both`;
+- the entry's cell is the neighbour of the exit's cell on the exit's side
+  (North: `z + 1`, East: `x − 1`, South: `z − 1`, West: `x + 1`), same `y`;
+- the entry's side is the opposite one (the two sides touch), and the surfaces are
+  equal.
+
+For a block with two `both` connectors (e.g. a curve), the connector that touches the
+previous piece is the entry and the other one the exit. That is how left and right
+follow from placement (decision 40).
+
+## Provenance
+
+Every block lists where its facts come from, so wrong data can be traced and nothing
+is invented (decision 14). `sources` entries:
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `type` | yes | `"blockinfo"`, `"reference-map"`, `"user"`, `"pygbx"` | Game data extracted in task 3.2, a map built in the game, the user's knowledge, or the pygbx cross-check (task 3.3). |
+| `ref` | yes | string | Which one: a file path in the repo, e.g. `testdata/reference-stadium.Challenge.Gbx`, or a short description. |
+| `note` | no | string | What exactly it confirms, e.g. "name, variant 3, position after start". |
+
+## Reading
+
+Reading is strict, like the spec (decision 41): unknown or duplicate fields, missing
+required fields, wrong types, `null`, decimals, duplicate ids, an id with other
+characters, a connector on a cell the block doesn't cover, a surface not in
+`surfaces`, an empty `cells`/`connectors`/`sources` list and an `environment` that
+doesn't match the file name are all errors (task 3.5). Errors name the block by `id`
+and the field by JSON Pointer, e.g. `/blocks/3/connectors/1/side`.
+
+The catalog is written by hand (from the extracted data), so there is no writer.
+
+## Example
+
+**Illustrative:** the names, variant and positions are from the user's reference maps
+(decisions 33, 35), but the curve's cells and connectors are inferred from where the
+blocks around it sit and still have to be confirmed by the game data (task 3.2). The
+real file is task 3.4.
+
+```json
+{
+  "formatVersion": 1,
+  "environment": "Stadium",
+  "grid": { "sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1 },
+  "surfaces": ["road"],
+  "blocks": [
+    {
+      "id": "road-start",
+      "gameName": "StadiumRoadMainStartLine",
+      "role": "start",
+      "cells": [{ "x": 0, "y": 0, "z": 0 }],
+      "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "North", "surface": "road", "flow": "out" }],
+      "sources": [{ "type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx" }]
+    },
+    {
+      "id": "road-straight",
+      "gameName": "StadiumRoadMain",
+      "role": "normal",
+      "variant": 3,
+      "cells": [{ "x": 0, "y": 0, "z": 0 }],
+      "connectors": [
+        { "x": 0, "y": 0, "z": 0, "side": "South", "surface": "road", "flow": "both" },
+        { "x": 0, "y": 0, "z": 0, "side": "North", "surface": "road", "flow": "both" }
+      ],
+      "sources": [{ "type": "reference-map", "ref": "testdata/reference-stadium-straight.Challenge.Gbx" }]
+    },
+    {
+      "id": "road-curve-gt2",
+      "gameName": "StadiumRoadMainGTCurve2",
+      "role": "normal",
+      "description": "GT curve, 2 x 2",
+      "cells": [
+        { "x": 0, "y": 0, "z": 0 }, { "x": 1, "y": 0, "z": 0 },
+        { "x": 0, "y": 0, "z": 1 }, { "x": 1, "y": 0, "z": 1 }
+      ],
+      "connectors": [
+        { "x": 0, "y": 0, "z": 0, "side": "East",  "surface": "road", "flow": "both" },
+        { "x": 1, "y": 0, "z": 1, "side": "North", "surface": "road", "flow": "both" }
+      ],
+      "sources": [{ "type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx", "note": "name; cells and connectors inferred from the neighbouring blocks" }],
+      "unconfirmed": ["cells", "connectors"]
+    },
+    {
+      "id": "road-finish",
+      "gameName": "StadiumRoadMainFinishLine",
+      "role": "finish",
+      "cells": [{ "x": 0, "y": 0, "z": 0 }],
+      "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "South", "surface": "road", "flow": "in" }],
+      "sources": [{ "type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx" }]
+    }
+  ]
+}
+```
+
+**Check against the reference map:** the GT curve is stored at `(18, 1, 19)` facing
+East. Turned right once, its cells become `(0,0) (0,1) (−1,0) (−1,1)`, shifted to
+`(1,0) (1,1) (0,0) (0,1)`. The East connector on local cell `(0,0)` ends up on world
+cell `(19, 19)`, side South: the straight at `(19, 1, 18)` leads into it ✓. The North
+connector on local cell `(1,1)` ends up on world cell `(18, 20)`, side East (−X): the
+checkpoint at `(17, 1, 20)` follows ✓. Driven this way it is a right turn, as the user
+confirmed (decision 38).
+
+## Not covered (on purpose)
+
+- **Prefabs** (several blocks with parameters) — their own format, task 6.1.
+- **Physics** (speed, grip per surface) — the physics table, task 7.1.
+- **Sub-variant rules, pillars, scenery** — the builder's job, from reference maps or
+  game data (open questions 1, 2).
+- **Clearance** (empty space a block needs above it, e.g. for a jump) — added when a
+  check needs it (task 4.5 or Phase 7).
+
+## Questions for the review
+
+1. **Checkpoints and direction:** can a TMNF checkpoint block be driven through in
+   both directions, or only one way (like the start and finish)? This decides whether a
+   checkpoint's connectors are `both` or one `in` + one `out`.
+2. **Our own ids vs. game names:** the draft gives each block a short id of our own
+   (`road-straight`) and keeps the game name (`StadiumRoadMain`) as a separate field.
+   Reasons: readable for you and an AI agent, and the same id can mean the matching
+   block in another environment. Alternative: use the game name as the id. OK with our
+   own ids?
+3. **Blocks with unconfirmed facts:** should the random generator be allowed to use a
+   block whose data is still partly inferred (marked `unconfirmed`, e.g. to try it
+   in-game), or only fully confirmed blocks?
+4. **Anything missing** you know matters about a block when building tracks by hand
+   (e.g. blocks that can only be placed on the ground)?

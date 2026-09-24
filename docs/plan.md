@@ -69,6 +69,11 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 - [ ] **3.1 📝👤 Catalog schema doc.** `docs/catalog-format.md`: block id, game block name,
   environment, footprint (in grid units), connectors (local position, direction, height,
   surface), variants/rotations, source/provenance field. User reviews.
+  *Draft written (session 6): one file per environment (`data/catalog/Stadium.json`),
+  own block ids + game name, `role` (start/finish/checkpoint/normal), cells and
+  connectors (cell + side + surface + in/out/both) in the North-facing local grid,
+  rotation rule, grid size + ground level, per-block `sources` and `unconfirmed`.
+  Waiting on the 4 questions at the end of the doc.*
 - [ ] **3.2 Block data from the game files (spike).** GBX.NET.PAK can read Nadeo `.pak`
   files; TMNF's Stadium pak contains the BlockInfo files with block units (footprint)
   and clips (connectors) — the authoritative source. Find out (docs/small samples only):
