@@ -21,7 +21,7 @@ generator (random now, AI agent later) → track spec (JSON) → validator → b
 
 Language: C# / .NET 10 (LTS). Map I/O: GBX.NET (NuGet).
 
-## Build / test (once the scaffold exists)
+## Build / test
 
 ```
 dotnet build
