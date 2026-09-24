@@ -56,7 +56,7 @@ for byte (decision 13).
 |---|---|---|---|
 | `block` | one of `block`/`prefab` | string | Catalog block id (Phase 3): a single block used as a piece. |
 | `prefab` | one of `block`/`prefab` | string | Prefab id (Phase 6): several blocks with parameters. |
-| `x`, `y`, `z` | yes | integers | Grid position in block units, exactly as the game stores it. For a block that covers several cells it is the cell the game stores (in the reference map: the smallest x/z of the footprint, decision 33). For a prefab it is the position of its anchor block (defined with the prefab format, task 6.1). |
+| `x`, `y`, `z` | yes | integers | Grid position in block units, exactly as the game stores it. For a block that covers several cells it is the cell the game stores (in the reference map: the smallest x/z of the footprint, decision 33). A prefab is placed by the same rule, treated as one big block: the smallest x/z corner of all its cells ([prefab-format.md](prefab-format.md#placing-a-prefab-in-a-spec)). |
 | `direction` | yes | `"North"`, `"East"`, `"South"`, `"West"` | Rotation as the game stores it. North = +Z, East = −X (decisions 33, 38). |
 | `params` | no | object | Parameter name → value (string or integer), one of the options the catalog/prefab lists (decision 12). Missing parameters use the defaults. |
 
@@ -130,21 +130,22 @@ and rotations stored in `testdata/reference-stadium.Challenge.Gbx` (decision 33)
 }
 ```
 
-### 3. A generated track with prefabs (Phase 6 onward, positions illustrative)
+### 3. A track with a prefab (Phase 6 onward, positions illustrative)
+
+Single blocks and prefabs mix freely; a prefab is only used for multi-block
+arrangements such as a loop (decision 61).
 
 ```json
 {
   "formatVersion": 1,
   "environment": "Stadium",
-  "trackType": "tech",
-  "generator": { "name": "random", "version": "0.3.0", "seed": 12345, "options": { "length": 6 } },
+  "generator": { "name": "random", "version": "0.3.0", "seed": 12345, "options": { "length": 5 } },
   "pieces": [
-    { "prefab": "start",      "x": 10, "y": 1, "z": 4,  "direction": "North" },
-    { "prefab": "straight",   "x": 10, "y": 1, "z": 5,  "direction": "North", "params": { "length": 3 } },
-    { "prefab": "curve",      "x": 9,  "y": 1, "z": 8,  "direction": "East",  "params": { "radius": 2 } },
-    { "prefab": "checkpoint", "x": 8,  "y": 1, "z": 9,  "direction": "East" },
-    { "prefab": "ramp-jump",  "x": 7,  "y": 1, "z": 9,  "direction": "East",  "params": { "gap": 2 } },
-    { "prefab": "finish",     "x": 2,  "y": 1, "z": 9,  "direction": "East" }
+    { "block": "road-start",      "x": 10, "y": 1, "z": 4, "direction": "North" },
+    { "block": "road-straight",   "x": 10, "y": 1, "z": 5, "direction": "North" },
+    { "prefab": "loop",           "x": 9,  "y": 1, "z": 6, "direction": "North" },
+    { "block": "road-checkpoint", "x": 10, "y": 1, "z": 10, "direction": "North" },
+    { "block": "road-finish",     "x": 10, "y": 1, "z": 11, "direction": "North" }
   ]
 }
 ```

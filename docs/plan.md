@@ -180,15 +180,24 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 ## Phase 6 — Prefabs
 
-- [ ] **6.1 📝👤 Prefab format + initial prefab list.** Doc: how a prefab is defined in data
+- [x] **6.1 📝👤 Prefab format + initial prefab list.** Doc: how a prefab is defined in data
   (blocks relative to entry, parameters as discrete options, exit connector). User
   confirms list and block composition (see open questions).
-  *Draft written: [docs/prefab-format.md](prefab-format.md) — waiting for the user's
-  review (open question 9).*
-- [ ] **6.2 Prefab loader + expansion** (prefab + params → blocks). Tests.
-- [ ] **6.3 Generator uses prefabs** instead of raw blocks.
-- [ ] **6.4 Add prefabs one per task**: curves (per radius), ramp/jump, wallride, loop —
-  each needs 👤 block composition data and an in-game check.
+  *Done: [docs/prefab-format.md](prefab-format.md), approved with changes (decisions
+  61–63): prefabs only for multi-block arrangements road ends can't guarantee (loops,
+  stunt blocks); single blocks, straights, curves, slopes stay catalog blocks; prefabs
+  declare their own 2 road ends; tracks are expanded block by block for checks,
+  physics and building.*
+- [ ] **6.2 GT curves 3, 4, 5 in the catalog** (user: "just curves of increasingly big
+  radii") + 👤 in-game test map.
+- [ ] **6.3 Prefab loader + expansion** (prefab + params → blocks in driving order with
+  piece/block index), `data/prefabs/Stadium.json` (empty list). Tests with test prefabs.
+- [ ] **6.4 Validator, builder and generator use expanded tracks**: prefab pieces in
+  specs are checked, built and can be picked by the generator next to blocks.
+- [ ] **6.5 👤 Loop prefab** from a user-built reference map (start → loop → finish).
+- [ ] **6.6 👤 Wallride prefab(s)** from a user-built reference map (quarter pipe +
+  wallride blocks); may need a new connector type if entered from platform.
+- Later: ramp/jump prefabs (need the "cells kept empty" rule, prefab-format.md).
 
 ## Phase 7 — Physics
 
@@ -270,12 +279,10 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    connectors now have an `incline` (flat/up/down).
 8. ~~Elevated road without pillars~~ — the slopes test (road floating at y = 2 and 5)
    drove perfectly and looked right; pillars are not needed (see open question 1).
-9. **Prefab format review (task 6.1):** does the format in `docs/prefab-format.md` work
-   for you (a prefab acts like one big block; every parameter combination written out;
-   blocks inside a prefab must touch in a chain)? Is initial list A right (lengths,
-   `climb`, `hill`, dropping the valley for now)? For list B (task 6.4): which blocks
-   make a ramp/jump, a wallride and a loop, and how are they joined to road — the loop
-   and platform blocks have no (or only one) road end in the game data.
+9. ~~Prefab format review~~ — answered (decisions 61–63).
+10. **Loop and wallride reference maps (tasks 6.5, 6.6):** a map with one loop, and one
+    with a wallride, built in the editor, plus which way they are driven and how the car
+    gets onto the wallride.
 
 ## Answered (session 2)
 

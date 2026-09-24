@@ -324,3 +324,24 @@ bottom. Format: **Decision** — reason. (Date, session)
     `intendedEntry` through that connector (version 0.2.0, since seeds change), and the
     validator reports a backwards one as warning `track.orientation` (a warning, not an
     error, because the map still works; decision 53's reasoning).
+
+## Session 7 — Phase 6: prefab format (2026-09-24)
+
+61. **Prefabs are only for arrangements that road ends can't guarantee** — user: start,
+    finish and checkpoints are single blocks and shouldn't be prefabs; prefabs are for
+    things like a loop (2 halves touching at the top with no road end there) and
+    wallrides (quarter pipe + wallride blocks, slotted together without road ends). So
+    everything that joins through road ends (straights of any length, curves, slopes)
+    stays a plain catalog block that the generator chains itself; a prefab is a
+    multi-block arrangement copied from a map built in the game. Consequences: blocks
+    inside a prefab don't have to join by road ends, and the prefab declares its own 2
+    road ends (entry, exit) instead of deriving them. A prefab has a fixed driving
+    direction (a loop has a right way round) unless both its ends are `both`.
+62. **A prefab never hides its blocks** — user: physics must be able to look at every
+    block. A prefab is one piece for placing and connecting (so the generator can't
+    place half a loop), but the track is expanded into one list of blocks in driving
+    order, with piece and block index, before the checks, physics and builder use it.
+63. **Prefab arrangements come from reference maps built by the user** — stunt blocks
+    follow rules only the user knows, and misaligned loop halves would only show
+    in-game; so each prefab's block positions are read from a hand-built map, never
+    worked out by Claude. The prefab file starts empty.
