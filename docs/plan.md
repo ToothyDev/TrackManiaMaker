@@ -144,7 +144,10 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
   *Done: `Core/Geometry/Placement` (rotation rule), `TrackPath` (follows the track),
   checks `geometry.connector` (expected/actual end + delta), `geometry.connector-type`,
   warning `geometry.incline`. All three in-game-tested specs pass with no warnings.*
-- [ ] **4.4 Grid bounds** (all blocks inside the environment's map size, from data).
+- [x] **4.4 Grid bounds** (all blocks inside the environment's map size, from data).
+  *Done: `geometry.out-of-bounds` (every cell, incl. gates; nothing below `groundY`),
+  plus the catalog's per-block rules `geometry.placement` (ground/air only) and
+  `geometry.direction` (allowed rotations).*
 - [ ] **4.5 No self-intersection** (occupied grid cells don't overlap; include clearance
   rules if the catalog defines them).
 - [ ] **4.6 Checkpoints are reachable** — checkpoints are optional, ordinary blocks with

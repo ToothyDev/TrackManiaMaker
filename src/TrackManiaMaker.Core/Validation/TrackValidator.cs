@@ -42,6 +42,7 @@ public static class TrackValidator
     [
         StartFinishCheck.Run,
         ConnectorCheck.Run,
+        BoundsCheck.Run,
     ];
 
     public static ValidationResult Validate(TrackSpec spec, BlockCatalog catalog)
