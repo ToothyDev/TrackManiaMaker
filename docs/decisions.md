@@ -337,6 +337,7 @@ bottom. Format: **Decision** — reason. (Date, session)
     inside a prefab don't have to join by road ends, and the prefab declares its own 2
     road ends (entry, exit) instead of deriving them. A prefab has a fixed driving
     direction (a loop has a right way round) unless both its ends are `both`.
+    Checkpoints stay single pieces too, so the checkpoint rules keep working per piece.
 62. **A prefab never hides its blocks** — user: physics must be able to look at every
     block. A prefab is one piece for placing and connecting (so the generator can't
     place half a loop), but the track is expanded into one list of blocks in driving

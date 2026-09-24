@@ -194,13 +194,19 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
   GT curve 2, marked unconfirmed); `testdata/specs/gt-curves-test.spec.json` drives
   each new curve left and right; generator version 0.3.0 (the curves change what
   seeds give). Waiting for the 👤 in-game test.*
-- [ ] **6.3 Prefab loader + expansion** (prefab + params → blocks in driving order with
+- [x] **6.3 Prefab loader + expansion** (prefab + params → blocks in driving order with
   piece/block index), `data/prefabs/Stadium.json` (empty list). Tests with test prefabs.
+  *Done: `Core/Prefabs/` — `PrefabJson` (strict reader), `PrefabLibrary` (each variant
+  has a `Shape`: a block-like view with all cells and the 2 road ends, so placement and
+  connecting reuse the block code), `PrefabExpansion` (prefab piece → its blocks where the
+  game stores them). A test checks the expanded blocks cover exactly the prefab's cells in
+  all 4 directions.*
 - [ ] **6.4 Validator, builder and generator use expanded tracks**: prefab pieces in
   specs are checked, built and can be picked by the generator next to blocks.
 - [ ] **6.5 👤 Loop prefab** from a user-built reference map (start → loop → finish).
 - [ ] **6.6 👤 Wallride prefab(s)** from a user-built reference map (quarter pipe +
-  wallride blocks); may need a new connector type if entered from platform.
+  wallride blocks); may need a new connector type if entered from platform, and a
+  catalog format change: blocks without road ends can't be in the catalog yet.
 - Later: ramp/jump prefabs (need the "cells kept empty" rule, prefab-format.md).
 
 ## Phase 7 — Physics

@@ -101,7 +101,8 @@ in the game. Checked when the file is read:
 - the local grid is **normalised like a block's**: the smallest `x` and `z` of all
   cells are `0`, and no cell is below `y = 0`, so there is only one way to write each
   prefab and its position in a spec means the same as a block's;
-- start and finish blocks are not allowed inside a prefab (they stay single pieces).
+- start, finish and checkpoint blocks are not allowed inside a prefab (they stay single
+  pieces, so the start/finish and checkpoint rules keep working piece by piece).
 
 Each block keeps its own catalog rules, e.g. an air-only block must be in the air
 where the prefab is placed (checked with the track, since it depends on the height).
@@ -123,8 +124,9 @@ they belong to:
   around by entering it from the other end (a loop has a right way to drive it). If a
   prefab really can be driven both ways, both road ends get `flow` `both` and the
   blocks are driven in reverse order.
-- When the block has a road end on that cell and side in the catalog, type and flow
-  must agree with it. When it has none (stunt blocks without road ends), the prefab's
+- When the block has a road end on that cell and side in the catalog, the type and
+  incline must be the same and the flow one the block allows (a block's `both` end may
+  be the prefab's `in` entry, not the other way round). When it has none (stunt blocks without road ends), the prefab's
   road end is the only place this fact lives, and its source is the reference map.
 - Connecting a prefab to the pieces before and after it uses exactly the catalog rule
   ([How two pieces connect](catalog-format.md#how-two-pieces-connect)). So to the
@@ -163,7 +165,7 @@ missing required fields, wrong types, `null`, decimals, duplicate ids (also agai
 catalog's block ids), unknown block ids, an empty `options`/`variants`/`sources` list,
 fewer than 2 blocks, a `default` that isn't an option, a variant for a combination that
 doesn't exist, a missing or doubled combination, overlapping blocks, a grid that isn't
-normalised, a start or finish block, not exactly 2 road ends, a road end on a cell its
+normalised, a start, finish or checkpoint block, not exactly 2 road ends, a road end on a cell its
 block doesn't cover or that contradicts the block's own road end, and an
 `environment` that doesn't match the file name are all errors. Errors name the prefab
 by `id` and the field by JSON Pointer, e.g. `/prefabs/2/variants/1/blocks/0/direction`.
@@ -218,6 +220,9 @@ empty list and tracks are built from blocks as today.
 - **Gaps (jumps):** a jump has empty air between the ramp and the landing that must
   stay free. That needs an extra rule (cells a prefab keeps empty), added in a
   reviewed change with the first jump prefab.
+- **Catalog entries for blocks without road ends:** the catalog format requires every
+  block to have at least one connector, so stunt blocks can't be listed yet. The first
+  wallride prefab (task 6.6) comes with a reviewed catalog change that allows it.
 - **Stunt blocks entered from something other than road:** if a stunt element is
   entered from a platform surface rather than a road end, it needs a new connector
   type; added with that prefab.
