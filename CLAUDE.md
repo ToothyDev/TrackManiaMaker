@@ -29,7 +29,7 @@ dotnet test
 dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 ```
 
-If `dotnet` is missing in the cloud container, see the "Environment" task in `docs/plan.md`.
+If `dotnet` is missing in the cloud container, see task 0.1 in `docs/plan.md`.
 
 ## Workflow for every session
 
@@ -57,5 +57,6 @@ If `dotnet` is missing in the cloud container, see the "Environment" task in `do
 - Validator output is structured JSON: piece index, check id, what failed, by how much.
 - Environment (Stadium, …) is a data dimension. Never hardcode "Stadium" in logic.
 - Budget is limited: don't read large dependency sources or big files unless needed;
-  prefer focused tasks. No speculative abstractions beyond `docs/brief.md`.
+  prefer focused tasks. Look up simple, googleable facts with web search instead of
+  asking the user. No speculative abstractions beyond `docs/brief.md`.
 - Non-goals: TM2020 (never), GUI/website, machine learning.

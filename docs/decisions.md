@@ -39,3 +39,20 @@ bottom. Format: **Decision** — reason. (Date, session)
 16. **Spec format and catalog schema are written as docs and reviewed before code** — they
     are the contracts everything else depends on; changing them later is expensive.
 17. **Non-goals: TM2020, GUI/website, ML** — keeps scope within budget.
+
+## Session 2 — answers to kickoff questions (2026-09-24)
+
+18. **.NET SDK is installed by a SessionStart hook in the repo** (not the cloud
+    environment's setup script) — it is versioned with the code, reviewable in PRs, and
+    works for any fresh session; it skips the install when `dotnet` already exists.
+19. **Block data: game files first, pygbx only for cross-checking** — the game's own
+    BlockInfo (via GBX.NET.PAK) is authoritative and has connectors (clips); pygbx data
+    is TM2-derived, has no connectors and is GPL-3 (copying it would affect our license).
+20. **Start with basic road only, flat at base height** — user wants the simplest thing
+    working first; other surfaces, elevation and pillars come later.
+21. **Checkpoints are ordinary optional blocks** — the game has no spacing rules; the
+    only constraint is that the player must pass all of them, so they just need to be
+    on the driven path.
+22. **Target track length = estimated driving time** — user's preference. It needs the
+    physics model, so until Phase 7 the generator uses piece count as a stand-in.
+23. **Target game: TMNF 2.11.25** (latest version).
