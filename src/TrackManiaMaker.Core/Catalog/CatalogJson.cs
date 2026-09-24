@@ -30,7 +30,7 @@ public static partial class CatalogJson
     private static readonly string[] BlockFields =
         ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "description", "sources", "unconfirmed"];
     private static readonly string[] CellFields = ["x", "y", "z"];
-    private static readonly string[] ConnectorFields = ["x", "y", "z", "side", "type", "flow"];
+    private static readonly string[] ConnectorFields = ["x", "y", "z", "side", "type", "flow", "incline"];
     private static readonly string[] SourceFields = ["type", "ref", "note"];
     private static readonly string[] SourceTypes = ["blockinfo", "reference-map", "user", "pygbx"];
 
@@ -158,7 +158,8 @@ public static partial class CatalogJson
             if (!connectorTypes.Contains(type))
                 throw new CatalogFormatException("catalog.invalid-value", connectorPath + "/type",
                     $"Unknown connector type '{type}'. Listed in connectorTypes: {string.Join(", ", connectorTypes)}.", id);
-            connectors.Add(new CatalogConnector(cell, c.Direction("side"), type, c.Enum<ConnectorFlow>("flow")));
+            var incline = c.Optional("incline") is null ? Incline.Flat : c.Enum<Incline>("incline");
+            connectors.Add(new CatalogConnector(cell, c.Direction("side"), type, c.Enum<ConnectorFlow>("flow"), incline));
         }
 
         var directions = new List<Direction>();

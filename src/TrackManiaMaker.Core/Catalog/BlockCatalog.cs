@@ -48,8 +48,11 @@ public sealed record CatalogBlock
 /// <summary>A grid position in cells.</summary>
 public readonly record struct GridCell(int X, int Y, int Z);
 
-/// <summary>Where a car can drive in or out: a cell, the side of it the road passes, the connector type and the allowed direction.</summary>
-public sealed record CatalogConnector(GridCell Cell, Direction Side, string Type, ConnectorFlow Flow);
+/// <summary>
+/// Where a car can drive in or out: a cell, the side of it the road passes, the connector
+/// type, the allowed direction and how the road is tilted there (seen driving out).
+/// </summary>
+public sealed record CatalogConnector(GridCell Cell, Direction Side, string Type, ConnectorFlow Flow, Incline Incline = Incline.Flat);
 
 public sealed record CatalogSource(string Type, string Ref, string? Note);
 
@@ -73,4 +76,12 @@ public enum ConnectorFlow
     In,
     Out,
     Both,
+}
+
+/// <summary>Road tilt at a connector, seen when driving out through it (decision 52).</summary>
+public enum Incline
+{
+    Flat,
+    Up,
+    Down,
 }

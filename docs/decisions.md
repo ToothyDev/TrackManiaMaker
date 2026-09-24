@@ -255,3 +255,16 @@ bottom. Format: **Decision** — reason. (Date, session)
       change textures slightly (decision 35).
     - **Map UID** = a hash (FNV-1a) of the spec's stable JSON, so the same spec gives the
       same map and different specs don't share a UID.
+52. **Connectors have an `incline` (flat / up / down, seen driving out)** — a change to
+    the reviewed catalog format, made after the user described the 7 slope blocks in the
+    editor: flat and sloped road ends use the same clip (`StadiumRoadMainClip`), so the
+    connector type can't tell them apart, and joining a sloped end to a flat one is
+    "bumpy, but it does work". The field is optional (default flat), so existing entries
+    didn't change. The validator (task 4.3) will treat a mismatch as an error (decision 9).
+    Matching of the user's descriptions (in UI order) to game blocks, by the shape in the
+    game data: #1 steep S = `SlopeBase2` (climbs 2 levels), #2 half-height S =
+    `SlopeBase` (1 level), #3 straight slope = `SlopeStraight`, #4 long, flat → sloped =
+    `BiSlopeStart` (2 blocks long), #5 long, sloped → flat = `BiSlopeEnd` (air only), #6
+    crest = `SlopeUTop` (air only, both ends at one height), #7 valley = `SlopeUBottom`
+    (dips a level below its ends). Slope variants are assumed 0 like all other non-road
+    blocks (marked unconfirmed until the in-game test).

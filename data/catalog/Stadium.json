@@ -279,16 +279,75 @@
           "flow": "both"
         }
       ],
-      "description": "Slope base: climbs one level towards North.",
+      "description": "Gentle S-shaped slope: climbs one level towards North, flat at both ends.",
       "sources": [
         {
           "type": "blockinfo",
           "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #2: like #1 but half the height, flat at both ends"
         }
       ],
       "unconfirmed": [
-        "variant",
-        "connectors"
+        "variant"
+      ]
+    },
+    {
+      "id": "road-slope-base2",
+      "gameName": "StadiumRoadMainSlopeBase2",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Steep S-shaped slope: climbs two levels towards North, flat at both ends. Not for high speed.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #1: steep, flat at both ends, don't take it at speed"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
       ]
     },
     {
@@ -314,7 +373,8 @@
           "z": 0,
           "side": "South",
           "type": "StadiumRoadMainClip",
-          "flow": "both"
+          "flow": "both",
+          "incline": "down"
         },
         {
           "x": 0,
@@ -322,19 +382,247 @@
           "z": 0,
           "side": "North",
           "type": "StadiumRoadMainClip",
-          "flow": "both"
+          "flow": "both",
+          "incline": "up"
         }
       ],
-      "description": "Slope: climbs one level towards North.",
+      "description": "Straight slope: climbs one level towards North, sloped at both ends.",
       "sources": [
         {
           "type": "blockinfo",
           "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #3: goes straight up, both ends not flat"
         }
       ],
       "unconfirmed": [
-        "variant",
-        "connectors"
+        "variant"
+      ]
+    },
+    {
+      "id": "road-slope-long-start",
+      "gameName": "StadiumRoadMainBiSlopeStart",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 1
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 1,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "up"
+        }
+      ],
+      "description": "Long slope start: 2 blocks long, climbs one level towards North; flat entry, sloped end.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #4: long, flat entry, sloped end"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "road-slope-long-end",
+      "gameName": "StadiumRoadMainBiSlopeEnd",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 1
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "down"
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 1,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Long slope end: 2 blocks long, climbs one level towards North; sloped entry, flat end. Air only.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #5: like #4 reversed, sloped entry, flat exit"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "road-slope-crest",
+      "gameName": "StadiumRoadMainSlopeUTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "down"
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "down"
+        }
+      ],
+      "description": "Crest (n shape): short, sloped at both ends, descending away from the middle. Air only.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #6: n-shaped crest, both ends sloped"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "road-slope-valley",
+      "gameName": "StadiumRoadMainSlopeUBottom",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "up"
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "up"
+        }
+      ],
+      "description": "Valley (u shape): short, sloped at both ends, climbing away from the middle; dips one level below its ends.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #7: u-shaped valley, both ends sloped"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
       ]
     }
   ]

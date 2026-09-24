@@ -117,8 +117,12 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   *Part 1 ready (session 6): `testdata/specs/curves-test.spec.json` → "TMMaker curves
   test", 18 blocks: 2 right + 2 left GT curves, straights facing North/East/West, a
   checkpoint. Positions computed by chaining connectors with the catalog's rotation rule
-  (the same helper reproduces the reference map exactly). Part 2 (slope) waits on open
-  question 7.*
+  (the same helper reproduces the reference map exactly). **User: works flawlessly,
+  nothing looks wrong** (left turns, East/West straights, checkpoint all fine).
+  Part 2: `testdata/specs/slopes-test.spec.json` → "TMMaker slopes test", 19 blocks:
+  S-slope up, long slope start, straight slope, crest, valley, long slope end, straight
+  on top (y = 5), and all of it back down to a checkpoint and finish. Waiting on 👤
+  the in-game test.*
 
 ## Phase 4 — Validator: geometry & connectivity (one check per task)
 
@@ -232,10 +236,11 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    (North and South), so it doesn't say which way a checkpoint faces. Assume the block's
    own direction (enter from local South, like the start/finish) until the user
    checks in-game.
-7. **👤 Slopes:** `StadiumRoadMainSlopeBase` and `StadiumRoadMainSlopeStraight` both climb
-   one level over one cell and use the regular road connector at both ends, so the data
-   can't tell a flat end from a sloped end. Which blocks, in which order, make a road go
-   up a slope and level out again (and down again)?
+7. ~~Slopes~~ — answered by the user's description of the 7 slope blocks (decision 52):
+   connectors now have an `incline` (flat/up/down).
+8. **Elevated road without pillars:** the slopes test has road floating at y = 2 and 5.
+   The editor adds pillars under elevated road; we don't (open question 1). Check
+   in-game whether that matters beyond looks.
 
 ## Answered (session 2)
 

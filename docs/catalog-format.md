@@ -82,6 +82,7 @@ no-overlap check (task 4.5) uses them.
 | `side` | yes | `"North"`, `"East"`, `"South"`, `"West"` | The side of that cell the road passes through, in local terms (North = +Z, East = −X, decisions 33, 38). |
 | `type` | yes | string | One of the catalog's `connectorTypes`, e.g. `"road"`. Two connectors only fit if their types are equal. |
 | `flow` | yes | `"in"`, `"out"`, `"both"` | Which way the car may pass: a start only lets the car **out**, a finish only **in**, ordinary road either way. |
+| `incline` | no | `"flat"`, `"up"`, `"down"` | How the road is tilted at this end, seen when **driving out** through it: `up` = still climbing, `down` = still descending. Default `"flat"`. Added after the review (decision 52): slope blocks use the same connector type for flat and sloped ends. |
 
 **Connector types** are the game's kinds of road ends that can't be joined to each
 other (user: e.g. a yellow one for regular road, blue for tilted road, red/white/black
@@ -118,7 +119,11 @@ Piece *i* connects to piece *i + 1* (task 4.3) when an **exit** of *i* and an
 - the entry's cell is the neighbour of the exit's cell on the exit's side
   (North: `z + 1`, East: `x − 1`, South: `z − 1`, West: `x + 1`), same `y`;
 - the entry's side is the opposite one (the two sides touch), and the connector
-  types are equal.
+  types are equal;
+- the inclines fit: driving out of the exit `up` means driving in through the entry
+  `up`, i.e. the entry's own `incline` (seen driving out through it) is `down`; `flat`
+  meets `flat`. The game allows a mismatch (user: "bumpy, but it does work"); the
+  validator treats it as an error to stay on the safe side (decision 9).
 
 For a block with two `both` connectors (e.g. a curve), the connector that touches the
 previous piece is the entry and the other one the exit. That is how left and right

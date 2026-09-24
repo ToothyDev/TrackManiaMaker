@@ -47,6 +47,7 @@ public class CatalogJsonTests
         Assert.Equal(3, straight.Variant);
         Assert.Equal(BlockRole.Start, catalog.Find("road-start")!.Role);
         Assert.Equal(ConnectorFlow.Out, catalog.Find("road-start")!.Connectors.Single().Flow);
+        Assert.Equal([Incline.Down, Incline.Up], catalog.Find("road-slope-straight")!.Connectors.Select(c => c.Incline));
     }
 
     [Fact]
@@ -78,6 +79,8 @@ public class CatalogJsonTests
         {
             Assert.True(rawBlocks.TryGetValue(block.GameName, out var rawBlock), $"{block.GameName} is not in the game data");
             var units = rawBlock.GetProperty("groundUnits").EnumerateArray().ToList();
+            if (units.Count == 0)
+                units = [.. rawBlock.GetProperty("airUnits").EnumerateArray()]; // air-only block
 
             var rawCells = units.Select(u => new GridCell(u.GetProperty("x").GetInt32(), u.GetProperty("y").GetInt32(), u.GetProperty("z").GetInt32()));
             Assert.Equal(rawCells.Select(c => c.ToString()).Order(), block.Cells.Select(c => c.ToString()).Order());
@@ -129,6 +132,7 @@ public class CatalogJsonTests
     [InlineData("\"side\": \"South\", \"type\": \"road\"", "\"side\": \"South\", \"type\": \"dirt\"", "catalog.invalid-value", "/blocks/0/connectors/0/type")]
     [InlineData("\"x\": 0, \"y\": 0, \"z\": 0, \"side\": \"North\"", "\"x\": 0, \"y\": 1, \"z\": 0, \"side\": \"North\"", "catalog.invalid-value", "/blocks/0/connectors/1")]
     [InlineData("\"flow\": \"both\" },", "\"flow\": \"sideways\" },", "catalog.invalid-value", "/blocks/0/connectors/0/flow")]
+    [InlineData("\"flow\": \"both\" },", "\"flow\": \"both\", \"incline\": \"steep\" },", "catalog.invalid-value", "/blocks/0/connectors/0/incline")]
     [InlineData("\"cells\": [{ \"x\": 0, \"y\": 0, \"z\": 0 }]", "\"cells\": []", "catalog.invalid-value", "/blocks/0/cells")]
     [InlineData("\"cells\": [{ \"x\": 0, \"y\": 0, \"z\": 0 }]", "\"cells\": [{ \"x\": 0, \"y\": 0, \"z\": 0 }, { \"x\": 0, \"y\": 0, \"z\": 0 }]", "catalog.duplicate-value", "/blocks/0/cells/1")]
     [InlineData("\"role\": \"normal\"", "\"role\": \"normal\", \"intendedEntry\": 2", "catalog.invalid-value", "/blocks/0/intendedEntry")]

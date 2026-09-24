@@ -1,0 +1,140 @@
+{
+  "formatVersion": 1,
+  "name": "TMMaker slopes test",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 16,
+      "y": 1,
+      "z": 2,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 16,
+      "y": 1,
+      "z": 3,
+      "direction": "North"
+    },
+    {
+      "block": "road-slope-base",
+      "x": 16,
+      "y": 1,
+      "z": 4,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 16,
+      "y": 2,
+      "z": 5,
+      "direction": "North"
+    },
+    {
+      "block": "road-slope-long-start",
+      "x": 16,
+      "y": 2,
+      "z": 6,
+      "direction": "North"
+    },
+    {
+      "block": "road-slope-straight",
+      "x": 16,
+      "y": 3,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "block": "road-slope-crest",
+      "x": 16,
+      "y": 4,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "block": "road-slope-straight",
+      "x": 16,
+      "y": 3,
+      "z": 10,
+      "direction": "South"
+    },
+    {
+      "block": "road-slope-valley",
+      "x": 16,
+      "y": 2,
+      "z": 11,
+      "direction": "North"
+    },
+    {
+      "block": "road-slope-straight",
+      "x": 16,
+      "y": 3,
+      "z": 12,
+      "direction": "North"
+    },
+    {
+      "block": "road-slope-long-end",
+      "x": 16,
+      "y": 4,
+      "z": 13,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 16,
+      "y": 5,
+      "z": 15,
+      "direction": "North"
+    },
+    {
+      "block": "road-slope-long-end",
+      "x": 16,
+      "y": 4,
+      "z": 16,
+      "direction": "South"
+    },
+    {
+      "block": "road-slope-straight",
+      "x": 16,
+      "y": 3,
+      "z": 18,
+      "direction": "South"
+    },
+    {
+      "block": "road-slope-long-start",
+      "x": 16,
+      "y": 2,
+      "z": 19,
+      "direction": "South"
+    },
+    {
+      "block": "road-slope-base",
+      "x": 16,
+      "y": 1,
+      "z": 21,
+      "direction": "South"
+    },
+    {
+      "block": "road-straight",
+      "x": 16,
+      "y": 1,
+      "z": 22,
+      "direction": "North"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 16,
+      "y": 1,
+      "z": 23,
+      "direction": "North"
+    },
+    {
+      "block": "road-finish",
+      "x": 16,
+      "y": 1,
+      "z": 24,
+      "direction": "North"
+    }
+  ]
+}

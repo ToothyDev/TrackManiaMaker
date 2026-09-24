@@ -68,6 +68,18 @@ public class TrackBuilderTests
     }
 
     [Fact]
+    public void SlopesTestSpec_Builds()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(DataPath("testdata", "specs", "slopes-test.spec.json")));
+
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium);
+
+        Assert.Equal(19, blocks.Count);
+        Assert.Equal(5, blocks.Max(b => b.Y));
+        Assert.Equal(blocks.Count(b => b.Y == 1), blocks.Count(b => b.IsGround));
+    }
+
+    [Fact]
     public void BlocksAboveGround_HaveNoGroundFlag()
     {
         var spec = DemoSpec with { Pieces = [.. DemoSpec.Pieces.Select(p => p with { Y = 5 })] };
