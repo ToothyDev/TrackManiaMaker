@@ -158,7 +158,9 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 ## Phase 5 — Random generator (minimal)
 
-- [ ] **5.1 Seeded RNG wrapper** with deterministic behavior across platforms; tests.
+- [x] **5.1 Seeded RNG wrapper** with deterministic behavior across platforms; tests.
+  *Done: `Core/Generation/SeededRandom` (xoshiro256** + SplitMix64, decision 58); output
+  pinned by a test and cross-checked against a Python implementation.*
 - [ ] **5.2 Random walk over raw catalog blocks** producing a spec that passes Phase 4
   checks (backtracking on failure). Params: environment, target length, seed.
   Until physics exists, length = piece count; switch to estimated driving time in 7.x

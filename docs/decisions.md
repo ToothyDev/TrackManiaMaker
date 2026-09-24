@@ -294,3 +294,12 @@ bottom. Format: **Decision** — reason. (Date, session)
     spec is one line from start to finish (docs/spec-format.md), and a finish block
     earlier in that line would end the race there, leaving the rest of the track
     undriven. So a finish anywhere but last is an error (`track.finish-early`).
+
+## Session 6d — Phase 5: random generator (2026-09-24)
+
+58. **Our own random number generator (xoshiro256**, seeded with SplitMix64), not
+    `System.Random`** — .NET documents that a seeded `Random` may give different numbers
+    in other .NET versions, which would silently change every seed's track. xoshiro256**
+    is a small, well-known public-domain algorithm with only integer math, so it is the
+    same everywhere; a test pins its first outputs. Integers in a range use rejection
+    sampling (no modulo bias).
