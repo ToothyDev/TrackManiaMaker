@@ -229,11 +229,11 @@ password and ID are reset. Map files are read and written with
 [GBX.NET](https://github.com/BigBang1112/gbx-net).
 
 ```
-src/TrackManiaMaker.Core   map reading/writing, track spec, block data extraction (later: catalog, validator, generator)
+src/TrackManiaMaker.Core   map and replay reading, map writing, track spec, catalog, validator, physics, generator
 src/TrackManiaMaker.Cli    the command-line tool
 tests/                     automated tests
-data/                      game data (map templates; later: block catalog, physics)
-testdata/                  reference maps made in the TMNF editor
+data/                      block catalog, physics table, map templates, raw game data
+testdata/                  reference maps made in the TMNF editor, test track specs
 docs/                      brief, plan, design decisions
 ```
 
