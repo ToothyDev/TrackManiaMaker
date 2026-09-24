@@ -3,6 +3,7 @@ using TrackManiaMaker.Core;
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.GameData;
+using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Maps;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
@@ -15,7 +16,6 @@ namespace TrackManiaMaker.Cli;
 /// </summary>
 public static class CliApp
 {
-    public const int NotImplementedExitCode = 1;
     public const int UsageErrorExitCode = 2;
     public const int ErrorExitCode = 3;
     public const int InvalidTrackExitCode = 4;
@@ -70,15 +70,48 @@ public static class CliApp
         return command;
     }
 
+    public const int DefaultLength = 20;
+
     private static Command BuildGenerateCommand()
     {
         var environment = new Option<string>("--environment") { Description = "Game environment (from the catalog).", Required = true };
-        var seed = new Option<int>("--seed") { Description = "Random seed; same seed + inputs = same track.", Required = true };
-        var length = new Option<int>("--length") { Description = "Target track length (piece count for now)." };
+        var seed = new Option<int>("--seed") { Description = "Random seed (0 or more); same seed + inputs = same track.", Required = true };
+        var length = new Option<int>("--length") { Description = $"Number of pieces including start and finish (default {DefaultLength}).", DefaultValueFactory = _ => DefaultLength };
         var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the track spec (JSON).", Required = true };
 
         var command = new Command("generate", "Generate a random track spec.") { environment, seed, length, output };
-        command.SetAction(NotImplemented);
+        command.SetAction(parseResult =>
+        {
+            var error = parseResult.InvocationConfiguration.Error;
+            var env = parseResult.GetRequiredValue(environment);
+            var seedValue = parseResult.GetValue(seed);
+            if (seedValue < 0)
+            {
+                error.WriteLine("--seed must be 0 or more.");
+                return UsageErrorExitCode;
+            }
+            var catalogPath = Path.Combine(CatalogDirectory, env + ".json");
+            if (!File.Exists(catalogPath))
+            {
+                error.WriteLine($"There is no catalog for environment '{env}'.");
+                return UsageErrorExitCode;
+            }
+
+            try
+            {
+                var trackSpec = RandomGenerator.Generate(CatalogJson.Load(catalogPath), seedValue, parseResult.GetValue(length));
+                var outputFile = parseResult.GetRequiredValue(output);
+                File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
+                parseResult.InvocationConfiguration.Output.WriteLine(
+                    $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces) to {outputFile.FullName}");
+                return 0;
+            }
+            catch (Exception e) when (e is GenerationException or CatalogFormatException or IOException)
+            {
+                error.WriteLine(e is CatalogFormatException ? Describe(e) : e.Message);
+                return ErrorExitCode;
+            }
+        });
         return command;
     }
 
@@ -208,10 +241,4 @@ public static class CliApp
     /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
     public static string TemplatePath(string environment) =>
         Path.Combine(AppContext.BaseDirectory, "data", "templates", $"{environment}.Challenge.Gbx");
-
-    private static int NotImplemented(ParseResult parseResult)
-    {
-        parseResult.InvocationConfiguration.Error.WriteLine($"'{parseResult.CommandResult.Command.Name}' is not implemented yet.");
-        return NotImplementedExitCode;
-    }
 }

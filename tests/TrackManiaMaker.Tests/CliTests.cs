@@ -37,16 +37,6 @@ public class CliTests
         Assert.Contains(command, output);
     }
 
-    [Theory]
-    [InlineData("generate", "--environment", "Stadium", "--seed", "42", "--output", "track.json")]
-    public void Commands_ParseArgs_AndReportNotImplemented(params string[] args)
-    {
-        var (exitCode, _, error) = Run(args);
-
-        Assert.Equal(CliApp.NotImplementedExitCode, exitCode);
-        Assert.Contains("not implemented", error);
-    }
-
     [Fact]
     public void MissingRequiredOption_IsAParseError()
     {

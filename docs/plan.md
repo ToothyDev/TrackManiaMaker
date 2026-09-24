@@ -161,12 +161,19 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - [x] **5.1 Seeded RNG wrapper** with deterministic behavior across platforms; tests.
   *Done: `Core/Generation/SeededRandom` (xoshiro256** + SplitMix64, decision 58); output
   pinned by a test and cross-checked against a Python implementation.*
-- [ ] **5.2 Random walk over raw catalog blocks** producing a spec that passes Phase 4
+- [x] **5.2 Random walk over raw catalog blocks** producing a spec that passes Phase 4
   checks (backtracking on failure). Params: environment, target length, seed.
   Until physics exists, length = piece count; switch to estimated driving time in 7.x
-  (decision 22).
-- [ ] **5.3 `generate` CLI → spec JSON; `build` CLI → .Gbx.** Test: same seed = same bytes.
+  (decision 22). *Done (decision 59): `Core/Generation/RandomGenerator`, depth-first
+  random walk with backtracking; every result passes the validator with no warnings.
+  Blocks are picked uniformly, so 7 of 9 choices are slopes → very hilly tracks; the
+  mix is for track types (Phase 8).*
+- [x] **5.3 `generate` CLI → spec JSON; `build` CLI → .Gbx.** Test: same seed = same bytes.
+  *Done: `generate --environment --seed [--length 20] --output`; test: generate +
+  build twice → identical map bytes.*
 - [ ] **5.4 👤 In-game test** of 3 random seeds. **Milestone A: random driveable-ish track.**
+  *Maps sent (session 6): seeds 1, 2, 3, length 30 (`demo.Challenge.Gbx` in folders
+  `seed-1/2/3`). Waiting on the user.*
 
 ## Phase 6 — Prefabs
 

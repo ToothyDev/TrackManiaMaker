@@ -37,8 +37,12 @@ for the roadmap.
 
 **Not yet** (planned, see the roadmap):
 
-- ❌ Random track generation (`generate`)
-- ❌ Curves, slopes, jumps, loops, track types (tech, fullspeed, dirt)
+- ✅ **Random tracks** (`generate`): a random track description from a seed and a
+  length, always passing the checks. Same seed = same track. Tracks use every catalog
+  block about equally often, so for now they are very hilly.
+
+- ❌ Physics checks (speed, jumps), track types (tech, fullspeed, dirt)
+- ❌ Loops, wallrides, jumps, dirt and other surfaces
 
 ## Requirements
 
@@ -99,10 +103,21 @@ which rule (`checkId`), what's wrong (`message`) and where useful what was expec
 what was found and the difference (`expected`, `actual`, `delta`). A spec file that
 can't even be read gives the same kind of JSON.
 
-### `generate`
+### `generate` – make a random track
 
-Its options are already in place (see `--help`), but it only prints
-"not implemented yet".
+```
+dotnet run --project src/TrackManiaMaker.Cli -- generate --environment Stadium --seed 42 --length 30 --output random.spec.json
+dotnet run --project src/TrackManiaMaker.Cli -- build random.spec.json --output random.Challenge.Gbx
+```
+
+| Option | Meaning |
+|---|---|
+| `--environment` | Which catalog to use, e.g. `Stadium` (required). |
+| `--seed` | Any number from 0 up (required). Same seed + length = same track, byte for byte. |
+| `--length` | Number of pieces including start and finish (default 20). |
+| `--output`, `-o` | Where to write the track description (required). |
+
+The track description records the seed and length, so it can be made again.
 
 ### `extract-blocks` – read block data from the game
 
@@ -139,7 +154,6 @@ It will be calculated once we have each block's price from the game data.
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Command not implemented yet |
 | 2 | Wrong usage (e.g. `build` without a spec and without `--demo`, or no `packlist.dat` in `--packs`) |
 | 3 | Input could not be used: a broken catalog, a file that can't be read, or game files that can't be read |
 | 4 | The track is invalid (`validate`, or `build` refusing an invalid track) |

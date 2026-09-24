@@ -303,3 +303,13 @@ bottom. Format: **Decision** — reason. (Date, session)
     is a small, well-known public-domain algorithm with only integer math, so it is the
     same everywhere; a test pins its first outputs. Integers in a range use rejection
     sampling (no modulo bias).
+59. **Random walk with backtracking; the generator only makes tracks the validator
+    accepts without warnings** — each step lists every way to attach every middle block
+    (normal or checkpoint) to the current road end, in random order (blocks shuffled,
+    then their placements), and takes the first that fits the map, the ground/air rule
+    and free cells, with matching connector type **and incline** (so no rough joints,
+    decision 53). Stuck → undo and try the next option; a start spot gets a budget of
+    20 000 placements, then the next random start spot is tried (50 spots). Length =
+    number of pieces including start and finish. The finished spec is run through the
+    full validator as a safety net; a rejection would be a generator bug. Map name
+    "Random <seed>". Generator version 0.1.0.
