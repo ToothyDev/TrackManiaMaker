@@ -42,7 +42,8 @@ for the roadmap.
   `data/prefabs/Stadium.json`). A track description can use them as pieces; they are
   checked, built and picked by `generate` like blocks. Each one is copied from a map
   built in the game. So far: the road loop (left or right) and the platform wallride
-  (90° or 180°, left or right).
+  (90° or 180°, left or right). **Very early stage:** a foundation only, far from the
+  intended variety.
 
 **Not yet** (planned, see the roadmap):
 

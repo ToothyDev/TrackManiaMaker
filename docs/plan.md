@@ -180,6 +180,10 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 ## Phase 6 — Prefabs
 
+> **Very early stage (user, end of Phase 6):** good foundation work, but definitely not
+> where prefabs should end up. The format, loader and pipeline are in place; the actual
+> prefab set (1 loop, 4 fixed wallrides) is minimal and will need much more work later.
+
 - [x] **6.1 📝👤 Prefab format + initial prefab list.** Doc: how a prefab is defined in data
   (blocks relative to entry, parameters as discrete options, exit connector). User
   confirms list and block composition (see open questions).

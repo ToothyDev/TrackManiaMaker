@@ -3,6 +3,11 @@
 **Status: approved (task 6.1, with the user's answers from the review, decisions 61–63).**
 Implemented in task 6.2.
 
+> **Very early stage.** Prefabs are foundation work, far from where the user wants them
+> to end up: only a handful of fixed layouts copied from hand-built maps (one loop, four
+> wallrides), no variety beyond that, and no speed awareness. Expect the prefab set, and
+> possibly this format, to grow and change a lot later.
+
 A **prefab** is a track element made of **several** catalog blocks that must sit in one
 exact arrangement, which the blocks' road ends can't guarantee on their own. Examples
 from the user: a loop is two halves that touch at the top with no road end there, so
