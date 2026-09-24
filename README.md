@@ -54,9 +54,9 @@ for the roadmap.
 **Not yet** (planned, see the roadmap):
 
 - ✅ **Random tracks** (`generate`): a random track description from a seed and a
-  length, always passing the checks. Same seed = same track. Tracks use every catalog
-  block about equally often, so for now they are very hilly. Tested in-game: they
-  drive.
+  driving time, always passing the checks, physics included (no crest throws the car
+  into a curve). Same seed = same track. Tracks use every catalog block about equally
+  often, so for now they are very hilly. Tested in-game (before physics): they drive.
 
 - ❌ Track types (tech, fullspeed, dirt)
 - ❌ Loops, wallrides, jumps, dirt and other surfaces
@@ -137,18 +137,18 @@ grip limit.
 ### `generate` – make a random track
 
 ```
-dotnet run --project src/TrackManiaMaker.Cli -- generate --environment Stadium --seed 42 --length 30 --output random.spec.json
+dotnet run --project src/TrackManiaMaker.Cli -- generate --environment Stadium --seed 42 --time 45 --output random.spec.json
 dotnet run --project src/TrackManiaMaker.Cli -- build random.spec.json --output random.Challenge.Gbx
 ```
 
 | Option | Meaning |
 |---|---|
 | `--environment` | Which catalog to use, e.g. `Stadium` (required). |
-| `--seed` | Any number from 0 up (required). Same seed + length = same track, byte for byte. |
-| `--length` | Number of pieces including start and finish (default 20). |
+| `--seed` | Any number from 0 up (required). Same seed + time = same track, byte for byte. |
+| `--time` | Wanted driving time in seconds (default 30). Blocks are added until a careful simulated run takes at least this long (see `simulate`), so the real time is roughly this, a bit less for a fast driver. |
 | `--output`, `-o` | Where to write the track description (required). |
 
-The track description records the seed and length, so it can be made again.
+The track description records the seed and time, so it can be made again.
 
 ### `import` – turn a map into a track description
 

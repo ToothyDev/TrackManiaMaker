@@ -234,7 +234,10 @@ physics reads the expanded block list (decision 62) instead of the pieces.
 - [x] **7.5 Check: loops/wallrides minimum entry speed.** *Done as data:
   `blocks.<id>.minEntrySpeed` in the physics table → `physics.min-speed`. No loop in the
   catalog on this branch; the loop halves (Phase 6) need a measured minimum speed.*
-- [ ] **7.6 Generator respects physics checks; length becomes estimated driving time.**
+- [x] **7.6 Generator respects physics checks; length becomes estimated driving time.**
+  *Done (decision 77): `generate --time <seconds>` (default 30) replaces `--length`;
+  the walk simulates the track after each block and drops blocks that break a physics
+  rule. Generator version 0.4.0. Tracks are still hilly: the block mix is Phase 8.*
 - [ ] **7.7 👤 Calibration hook-up:** user supplies measured data; confirm it drops into the
   table with no code change.
 

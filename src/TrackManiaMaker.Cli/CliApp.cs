@@ -149,16 +149,16 @@ public static class CliApp
         return command;
     }
 
-    public const int DefaultLength = 20;
+    public const int DefaultSeconds = 30;
 
     private static Command BuildGenerateCommand()
     {
         var environment = new Option<string>("--environment") { Description = "Game environment (from the catalog).", Required = true };
         var seed = new Option<int>("--seed") { Description = "Random seed (0 or more); same seed + inputs = same track.", Required = true };
-        var length = new Option<int>("--length") { Description = $"Number of pieces including start and finish (default {DefaultLength}).", DefaultValueFactory = _ => DefaultLength };
+        var time = new Option<int>("--time") { Description = $"Wanted driving time in seconds (default {DefaultSeconds}).", DefaultValueFactory = _ => DefaultSeconds };
         var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the track spec (JSON).", Required = true };
 
-        var command = new Command("generate", "Generate a random track spec.") { environment, seed, length, output };
+        var command = new Command("generate", "Generate a random track spec.") { environment, seed, time, output };
         command.SetAction(parseResult =>
         {
             var error = parseResult.InvocationConfiguration.Error;
@@ -178,16 +178,23 @@ public static class CliApp
 
             try
             {
-                var trackSpec = RandomGenerator.Generate(CatalogJson.Load(catalogPath), seedValue, parseResult.GetValue(length));
+                var catalog = CatalogJson.Load(catalogPath);
+                if (LoadPhysics(catalog) is not { } physics)
+                {
+                    error.WriteLine($"There is no physics table for environment '{env}'.");
+                    return UsageErrorExitCode;
+                }
+                var trackSpec = RandomGenerator.Generate(catalog, physics, seedValue, parseResult.GetValue(time));
                 var outputFile = parseResult.GetRequiredValue(output);
                 File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
+                var seconds = TrackPhysics.Simulate(trackSpec, catalog, physics)?.Seconds ?? 0;
                 parseResult.InvocationConfiguration.Output.WriteLine(
-                    $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces) to {outputFile.FullName}");
+                    $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces, about {seconds:0.0} s) to {outputFile.FullName}");
                 return 0;
             }
-            catch (Exception e) when (e is GenerationException or CatalogFormatException or IOException)
+            catch (Exception e) when (e is GenerationException or CatalogFormatException or PhysicsFormatException or IOException)
             {
-                error.WriteLine(e is CatalogFormatException ? Describe(e) : e.Message);
+                error.WriteLine(e is GenerationException ? e.Message : Describe(e));
                 return ErrorExitCode;
             }
         });

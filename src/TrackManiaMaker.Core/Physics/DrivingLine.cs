@@ -75,15 +75,31 @@ public sealed class DrivingLine
     {
         if (blocks.Count < 2 || links.Count != blocks.Count - 1)
             throw new ArgumentException("A driving line needs a start, a finish and a link between each two pieces.");
+        var ends = new List<(WorldConnector?, WorldConnector?)>();
+        for (var i = 0; i < blocks.Count; i++)
+            ends.Add((i > 0 ? links[i - 1].Entry : null, i + 1 < blocks.Count ? links[i].Exit : null));
+        return FromEnds(blocks, ends, physics);
+    }
+
+    /// <summary>
+    /// Builds the line through the given road ends of each piece: no entry = the start (the
+    /// line begins at the spawn point), no exit = the finish (it ends at the finish line).
+    /// A last piece with an exit ends the line at that exit (an unfinished track).
+    /// </summary>
+    public static DrivingLine FromEnds(
+        IReadOnlyList<CatalogBlock> blocks,
+        IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends,
+        PhysicsTable physics)
+    {
+        if (blocks.Count < 2 || ends.Count != blocks.Count)
+            throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
 
         var centre = new List<CentrePoint>();
         var kinds = new List<PieceKind>();
         var firstPoint = new List<int>();
         for (var i = 0; i < blocks.Count; i++)
         {
-            WorldConnector? entry = i > 0 ? links[i - 1].Entry : null;
-            WorldConnector? exit = i + 1 < blocks.Count ? links[i].Exit : null;
-            var segment = Segment(entry, exit, physics);
+            var segment = Segment(ends[i].Entry, ends[i].Exit, physics);
             kinds.Add(segment.Radius > 0 ? PieceKind.Curve
                 : blocks[i].Role is BlockRole.Checkpoint or BlockRole.Finish ? PieceKind.Gate
                 : PieceKind.Road);

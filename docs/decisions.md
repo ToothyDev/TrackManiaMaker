@@ -423,3 +423,15 @@ so the two branches don't collide.
     is the estimated driving time (`validate` prints it as `estimatedSeconds`,
     `simulate` prints the whole run). The physics checks run only when the geometry
     checks found no errors.
+77. **The generator checks physics while it builds, and its length is driving time**
+    (task 7.6, generator version 0.4.0) — after each block it simulates the track so far
+    (ending at the new block's exit) and drops the block if the run breaks a physics rule;
+    flights reaching past the end aren't judged until the track grows. Blocks are added
+    until the simulated run takes the wanted time (`generate --time`, default 30 s,
+    replacing `--length`), then the finish. Re-simulating the whole track at each step is
+    simple and exact but grows with the square of the length: ~0.3 s for a 30 s track,
+    ~2 s for 60 s. Generated tracks never fly into curves any more, but they are still
+    hilly (about 7 of 13 blocks are slopes); how often slopes appear is a track-type
+    choice (Phase 8). Known limit: the arcs use `Math.Sin`/`Cos`, whose last digit may
+    differ between CPU types, which could in theory flip a borderline decision; `Sqrt`
+    and the random numbers are exact everywhere (decision 58).

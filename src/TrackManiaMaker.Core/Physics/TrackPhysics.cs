@@ -34,4 +34,12 @@ public static class TrackPhysics
         var links = path.Links.Select(l => (l!.Exit, l.Entry)).ToList();
         return SpeedSimulation.Run(DrivingLine.Build(blocks, links, physics), blocks, physics);
     }
+
+    /// <summary>
+    /// The simulated run through pieces given with the road ends the car uses (entry null =
+    /// the start, exit null = the finish). Used by the generator on unfinished tracks: the
+    /// run then ends at the last piece's exit, and flights beyond it aren't judged yet.
+    /// </summary>
+    public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics) =>
+        SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics), blocks, physics);
 }
