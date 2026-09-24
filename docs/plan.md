@@ -11,8 +11,9 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 ## Phase 0 — Environment & scaffold
 
 - [ ] **0.1 .NET SDK in the cloud container.** `dotnet` is not installed (checked in
-  session 1). Add a SessionStart hook / setup-script note that installs the .NET 10 SDK
-  (e.g. `dotnet-install.sh --channel 10.0`). Verify `dotnet --version`. Document in CLAUDE.md.
+  session 1). Add a SessionStart hook (`.claude/settings.json` + `scripts/`) that installs
+  the .NET 10 SDK via `dotnet-install.sh --channel 10.0` only if missing (decision 18).
+  Verify `dotnet --version`. Document in CLAUDE.md.
 - [ ] **0.2 Solution scaffold.** `TrackManiaMaker.sln` with `src/TrackManiaMaker.Core`
   (classlib), `src/TrackManiaMaker.Cli` (console), `tests/TrackManiaMaker.Tests` (xUnit).
   Nullable + warnings-as-errors on. One trivial passing test. Build + test green.
@@ -26,7 +27,7 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   (e.g. start → 3 straight road blocks → finish) and commits it to `testdata/`.
   We need a real file because GBX.NET needs a base map to edit, and it gives us true block
   names/coords. *(Blocks 1.2.)*
-- [ ] **1.2 Read the reference map.** Add GBX.NET, load the map in a test, list blocks
+- [ ] **1.2 Read the reference map.** Add GBX.NET 2.x (pin latest stable), load the map in a test, list blocks
   (name, coord, direction). Record the exact block names found in `docs/decisions.md`
   or as the first catalog entries (with source = "reference map").
 - [ ] **1.3 Write a map.** Starting from the reference map as template, programmatically
@@ -49,17 +50,24 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 - [ ] **3.1 📝👤 Catalog schema doc.** `docs/catalog-format.md`: block id, game block name,
   environment, footprint (in grid units), connectors (local position, direction, height,
   surface), variants/rotations, source/provenance field. User reviews.
-- [ ] **3.2 Investigate TMTrackNN / pygbx data (time-boxed, read only small files).**
-  Can their block lists / block-sequence encoding seed our catalog? Write findings in
-  decisions.md. Do not import anything unverified.
-- [ ] **3.3 👤 Seed set of Stadium blocks.** User supplies (or confirms from 3.2) data for a
-  small set: road straight, start, finish, 1 curve size, slope up/down, maybe a
-  checkpoint. Create `data/catalog/stadium.json`.
-- [ ] **3.4 Catalog loader + schema validation.** Load catalog, reject malformed entries
+- [ ] **3.2 Block data from the game files (spike).** GBX.NET.PAK can read Nadeo `.pak`
+  files; TMNF's Stadium pak contains the BlockInfo files with block units (footprint)
+  and clips (connectors) — the authoritative source. Find out (docs/small samples only):
+  does it open TMNF paks, which key/path is needed, which BlockInfo fields GBX.NET
+  exposes. Write a tiny extractor that dumps names + units + clips to JSON. If it works,
+  👤 user runs it locally against their TMNF install and commits the dump to
+  `data/raw/`. Record findings in decisions.md.
+- [ ] **3.3 Fallback / cross-check: pygbx data.** (See "Research notes" below.) Use pygbx's
+  Stadium block names + unit offsets only to cross-check 3.2 or as fallback if 3.2 fails.
+- [ ] **3.4 Seed set of Stadium road blocks** from 3.2/3.3 data + reference maps: road
+  straight, start, finish, checkpoint, smallest curve, slope up/down. Road only
+  (decision 20). Create `data/catalog/stadium.json` with provenance per entry. 👤 user
+  confirms anything that data can't tell us (e.g. which clip = drivable road end).
+- [ ] **3.5 Catalog loader + schema validation.** Load catalog, reject malformed entries
   with clear errors. Tests with the seed set.
-- [ ] **3.5 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
+- [ ] **3.6 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
   connector math (position + rotation). Test: build → read back → compare.
-- [ ] **3.6 👤 In-game test** of a builder-generated track with a curve and a slope.
+- [ ] **3.7 👤 In-game test** of a builder-generated track with a curve and a slope.
 
 ## Phase 4 — Validator: geometry & connectivity (one check per task)
 
@@ -73,13 +81,16 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - [ ] **4.4 Grid bounds** (all blocks inside the environment's map size, from data).
 - [ ] **4.5 No self-intersection** (occupied grid cells don't overlap; include clearance
   rules if the catalog defines them).
-- [ ] **4.6 Checkpoints** (if required by user's rules — see open questions).
+- [ ] **4.6 Checkpoints are reachable** — checkpoints are optional, ordinary blocks with
+  no spacing rules; only check that each one lies on the driven path (decision 21).
 
 ## Phase 5 — Random generator (minimal)
 
 - [ ] **5.1 Seeded RNG wrapper** with deterministic behavior across platforms; tests.
 - [ ] **5.2 Random walk over raw catalog blocks** producing a spec that passes Phase 4
-  checks (backtracking on failure). Params: environment, length, seed.
+  checks (backtracking on failure). Params: environment, target length, seed.
+  Until physics exists, length = piece count; switch to estimated driving time in 7.x
+  (decision 22).
 - [ ] **5.3 `generate` CLI → spec JSON; `build` CLI → .Gbx.** Test: same seed = same bytes.
 - [ ] **5.4 👤 In-game test** of 3 random seeds. **Milestone A: random driveable-ish track.**
 
@@ -95,6 +106,11 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 ## Phase 7 — Physics
 
+- [ ] **7.0 Physics research (time-boxed).** Look for published TMNF Stadium car numbers
+  (top speed by surface, acceleration curve, braking, grip/turn radius vs. speed,
+  gravity/air behavior). Sources: TMInterface docs/community, TMNF-X, speedrun/TAS
+  write-ups. Session 2 found nothing reliable in a quick search. Record sources in
+  decisions.md; anything not sourced is marked `"estimate"`.
 - [ ] **7.1 📝👤 Physics table format + initial conservative values.** `data/physics/stadium.json`:
   e.g. max speed, acceleration per surface/slope, speed loss per curve radius, gravity,
   jump model inputs, safety margins. Values from user or clearly marked "estimate".
@@ -102,14 +118,16 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - [ ] **7.3 Check: curve radius vs. entry speed.**
 - [ ] **7.4 Check: jump distance / height / landing zone.**
 - [ ] **7.5 Check: loops/wallrides minimum entry speed.**
-- [ ] **7.6 Generator respects physics checks.**
+- [ ] **7.6 Generator respects physics checks; length becomes estimated driving time.**
 - [ ] **7.7 👤 Calibration hook-up:** user supplies measured data; confirm it drops into the
   table with no code change.
 
 ## Phase 8 — Track types
 
-- [ ] **8.1 📝👤 Track type definitions** (tech, fullspeed, dirt): prefab weights and
-  parameter preferences, as data. User defines them.
+- [ ] **8.1 📝👤 Track type definitions as data.** Draft from the user's description, then
+  user reviews: **tech** = many tricky turns, braking, ideal-line demands, small/medium
+  curves, lower speeds; **fullspeed** = big blocks, big maps, very high speed, many stunts
+  (wallrides, big loops, combined elements), large radii; **dirt** = ≥ ~40% of the track is dirt blocks (decision 24).
 - [ ] **8.2 Generator honors track type.** **Milestone B: random mode complete.**
 
 ## Later (not scheduled yet)
@@ -119,36 +137,39 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 ---
 
+## Research notes
+
+- **Grid:** Stadium block unit is 32 × 8 × 32 m (W × H × D) per community sources (e.g.
+  vjeux/trackmania-tas "Tiny Blocks" notes, TM2/TM2020 context). Stadium map is commonly
+  32 × 32 blocks. *Still to verify for TMNF* from the reference map in 1.2 (grid size is
+  stored in the map; block coords are in units).
+- **pygbx** (GPL-3.0): `stadium_blocks.py` has ~360 Stadium block names → ids;
+  `stadium_block_offsets.py` has each block's unit offsets (footprint). Offsets were
+  generated with a ManiaScript editor plugin, i.e. from **TM2 (ManiaPlanet) Stadium**,
+  not TMNF — names mostly overlap but must be verified. **No connector/clip data.**
+  GPL-3 license: don't copy the file into our repo; use it only for cross-checking
+  (decision 19).
+- **TMTrackNN:** encodes blocks as one-hot block id + normalized XYZ offset from the
+  previous block + one-hot rotation (N/E/S/W). Its `block_utils.py` has a `CONNECT_MAP`
+  (which block ids may follow which) for tech tracks — a hint, not data we rely on.
+  Nothing else useful for our catalog.
+- **GBX.NET:** has `GBX.NET.PAK` (MIT) for reading Nadeo `.pak` files, which contain the
+  real BlockInfo (units + clips). Most promising authoritative source → task 3.2.
+
 ## Open questions
 
-Domain (answers needed from the user — Claude must not guess these):
+1. **Elevated road / pillars:** decided to start on flat ground at base height; revisit
+   when slopes/jumps arrive (decision 20).
 
-1. **Block data source.** Where do true block names, footprints, heights and connector
-   info come from? Options: (a) you build reference maps in the editor and we read them
-   with GBX.NET, (b) TMTrackNN/pygbx data (to be checked in 3.2), (c) you type them in.
-   Which do you prefer?
-2. **Grid/unit facts.** Stadium block size (horizontal/vertical units), map size, and base
-   height — please confirm from a reliable source rather than trusting Claude.
-3. **Game version & file target.** TMNF (ESWC vs. Forever)? Which in-game title should the
-   .Gbx be saved for? Must maps be validated (author time) before they're usable?
-4. **Track surfaces in scope** for Stadium: road, dirt, platform, … which ones in the
-   first milestone?
-5. **Track type definitions.** What exactly characterizes tech / fullspeed / dirt for you
-   (prefab mix, curve sizes, speed targets)? Any other types?
-6. **Prefab list details.** Which loops, wallrides, jumps, curves exist in block mode, and
-   which blocks compose each? Allowed parameter values (e.g. wallride lengths)?
-7. **Checkpoints.** Required? How many / spacing rules?
-8. **Track length.** In blocks, pieces, or estimated driving time?
-9. **Physics numbers.** Top speed, acceleration, speed loss in curves, jump behavior —
-   do you have initial values, or should we start with obviously conservative
-   placeholders marked as estimates?
-10. **Decoration/scenery.** Tracks on flat ground only, or do we need to handle terrain,
-    pillars/supports for elevated road?
+## Answered (session 2)
 
-Technical:
-
-11. **.NET in the cloud.** OK to add a SessionStart hook that installs the .NET 10 SDK
-    each session (costs a little time per session)? Alternatively configure it in the
-    environment's setup script.
-12. **GBX.NET license/version.** Confirm we pin a specific GBX.NET version (latest stable
-    at time of 1.2).
+- Block data source → check GBX.NET first (task 3.2), pygbx as cross-check.
+- Simple facts → Claude looks them up via web search.
+- Game version → TMNF, latest 2.11.25.
+- Scope of surfaces → start with very basic road only.
+- Checkpoints → optional ordinary blocks, no spacing rules; player must pass all to finish.
+- Track length → estimated driving time (preferred).
+- Physics numbers → Claude researches; best estimates if nothing is found.
+- Game files → user will provide game files (e.g. Stadium pak) for task 3.2 as needed.
+- Dirt track type → ≥ ~40% dirt blocks.
+- .NET install → SessionStart hook (decision 18). GBX.NET → pin latest stable.
