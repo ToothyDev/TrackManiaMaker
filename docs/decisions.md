@@ -290,3 +290,7 @@ bottom. Format: **Decision** — reason. (Date, session)
     one format for every problem. Only a broken catalog or an unreadable file (not the
     spec's fault) is a plain error (exit code 3). `build` now runs the validator first
     and refuses invalid specs (exit code 4), closing the gap left in decision 51.
+57. **Exactly one finish, and it is the last piece** — the plan said "≥ 1 finish", but a
+    spec is one line from start to finish (docs/spec-format.md), and a finish block
+    earlier in that line would end the race there, leaving the rest of the track
+    undriven. So a finish anywhere but last is an error (`track.finish-early`).

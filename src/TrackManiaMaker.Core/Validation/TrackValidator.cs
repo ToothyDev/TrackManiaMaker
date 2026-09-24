@@ -1,5 +1,6 @@
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Core.Validation.Checks;
 
 namespace TrackManiaMaker.Core.Validation;
 
@@ -26,7 +27,10 @@ public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IRea
 public static class TrackValidator
 {
     /// <summary>The checks in the order they run and report.</summary>
-    private static readonly Action<ValidationContext>[] Checks = [];
+    private static readonly Action<ValidationContext>[] Checks =
+    [
+        StartFinishCheck.Run,
+    ];
 
     public static ValidationResult Validate(TrackSpec spec, BlockCatalog catalog)
     {

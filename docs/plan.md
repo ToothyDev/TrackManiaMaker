@@ -135,7 +135,9 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
   warnings, `TrackValidator` running a fixed list of checks, `ValidationJson`).
   `validate` prints JSON, exit 4 when invalid; spec reading errors and unknown blocks
   come back as validation errors. `build` validates first and refuses invalid specs.*
-- [ ] **4.2 Start and finish exist** (exactly one start, ≥1 finish, start first).
+- [x] **4.2 Start and finish exist** (exactly one start, ≥1 finish, start first).
+  *Done: `track.start-first`, `track.extra-start`, `track.finish-last`,
+  `track.finish-early` (decision 57).*
 - [ ] **4.3 Connector compatibility** (exit of piece *i* matches entry of *i+1*: position,
   direction, height, connector type). An incline mismatch is a **warning**, not an
   error (decision 53), so the result model (4.1) needs warnings as well as errors.

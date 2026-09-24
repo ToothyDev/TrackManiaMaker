@@ -29,8 +29,8 @@ for the roadmap.
   the blocks in the catalog. The track is checked first (`validate`) and not built
   if it has errors.
 - 🚧 **Check a track against the rules** (`validate`): prints the result as JSON. The
-  checks themselves are being added one by one (Phase 4); so far only unknown blocks
-  are caught.
+  checks themselves are being added one by one (Phase 4); so far: unknown blocks,
+  start first, finish last.
 
 **Not yet** (planned, see the roadmap):
 
