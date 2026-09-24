@@ -346,3 +346,15 @@ bottom. Format: **Decision** — reason. (Date, session)
     follow rules only the user knows, and misaligned loop halves would only show
     in-game; so each prefab's block positions are read from a hand-built map, never
     worked out by Claude. The prefab file starts empty.
+
+## Session 7b — loop prefab (2026-09-24)
+
+64. **One `loop` prefab with a `side` parameter (left/right)** — from the user's loop map
+    (`testdata/reference-stadium-loops.Challenge.Gbx`): a loop is two `StadiumLoopLeft`
+    (or two `StadiumLoopRight`) blocks, the second turned around, each with one road end.
+    Entered from the South, it comes out facing North, 4 cells to the left (+X) or right
+    (−X) and 2 cells back. Unlike a curve, a loop can't be turned into the other side by
+    entering it from its other end (it has a right way round), so the side is a
+    parameter. The halves are catalog blocks (`road-loop-left-half`, …) so the prefab
+    can use them, but the generator never places a block with a single road end on its
+    own (it could never leave it).

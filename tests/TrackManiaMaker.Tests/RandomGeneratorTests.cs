@@ -103,7 +103,8 @@ public class GenerateCommandTests
             }
 
             Assert.Equal(File.ReadAllBytes(maps[0]), File.ReadAllBytes(maps[1]));
-            Assert.Equal(15, TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]).Blocks.Count);
+            // 15 pieces; a prefab piece (e.g. a loop) is several blocks
+            Assert.InRange(TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]).Blocks.Count, 15, 30);
         }
         finally
         {

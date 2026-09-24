@@ -533,6 +533,374 @@
       ]
     },
     {
+      "id": "road-loop-left-half",
+      "gameName": "StadiumLoopLeft",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 9,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 9,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 10,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 10,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Half of a road loop (3 wide, 11 high, 2 deep) with one road end; two of them, the second turned around, make a loop that comes out 4 cells to the left. Used through the loop prefab.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-loops.Challenge.Gbx",
+          "note": "variant 0; two halves touch at the top without a road end"
+        }
+      ]
+    },
+    {
+      "id": "road-loop-right-half",
+      "gameName": "StadiumLoopRight",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 6,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 7,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 8,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 8,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 9,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 9,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 10,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 10,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 2,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Half of a road loop (3 wide, 11 high, 2 deep) with one road end; two of them, the second turned around, make a loop that comes out 4 cells to the right. Used through the loop prefab.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-loops.Challenge.Gbx",
+          "note": "variant 0; two halves touch at the top without a road end"
+        }
+      ]
+    },
+    {
       "id": "road-slope-base",
       "gameName": "StadiumRoadMainSlopeBase",
       "role": "normal",

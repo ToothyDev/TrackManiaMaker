@@ -137,3 +137,50 @@ public class PrefabTrackTests
         Assert.All(specs, s => Assert.True(TrackValidator.Validate(s, PrefabJsonTests.Stadium, Bend).Valid));
     }
 }
+
+/// <summary>Task 6.5: the loop prefab matches the user's hand-built loops.</summary>
+public class LoopPrefabTests
+{
+    private static PrefabLibrary Prefabs =>
+        PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), PrefabJsonTests.Stadium);
+
+    [Theory]
+    [InlineData("left", 19, 15, "StadiumLoopLeft")]
+    [InlineData("right", 19, 20, "StadiumLoopRight")]
+    public void Loop_ExpandsToTheReferenceMapsBlocks(string side, int x, int z, string gameName)
+    {
+        var piece = new SpecPiece
+        {
+            Prefab = "loop", X = x, Y = 1, Z = z, Direction = Direction.North,
+            Params = new Dictionary<string, ParamValue> { ["side"] = side },
+        };
+        var variant = Prefabs.Find("loop")!.Resolve(piece.Params).Variant!;
+
+        var expanded = PrefabExpansion.Expand(0, piece, variant)
+            .Select(b => (b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString()));
+
+        var reference = TrackManiaMaker.Core.Maps.MapReader.Read(Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium-loops.Challenge.Gbx"))
+            .Blocks.Where(b => b.Name == gameName).Select(b => (b.Name, b.X, b.Y, b.Z, b.Direction));
+        Assert.Equal(reference.ToHashSet(), expanded.ToHashSet());
+    }
+
+    [Fact]
+    public void LoopsTestSpec_IsValid()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "loops-test.spec.json")));
+
+        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Prefabs);
+
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void LoopHalves_AreNotPlacedAlone()
+    {
+        var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, seed, 25, Prefabs).Pieces).ToList();
+
+        Assert.DoesNotContain(pieces, p => p.Block is "road-loop-left-half" or "road-loop-right-half");
+        Assert.Contains(pieces, p => p.Prefab == "loop");
+    }
+}

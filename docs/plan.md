@@ -188,12 +188,12 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
   stunt blocks); single blocks, straights, curves, slopes stay catalog blocks; prefabs
   declare their own 2 road ends; tracks are expanded block by block for checks,
   physics and building.*
-- [ ] **6.2 GT curves 3, 4, 5 in the catalog** (user: "just curves of increasingly big
+- [x] **6.2 GT curves 3, 4, 5 in the catalog** (user: "just curves of increasingly big
   radii") + 👤 in-game test map.
   *Catalog entries added from the game data (cells + road ends, variant 0 assumed like
   GT curve 2, marked unconfirmed); `testdata/specs/gt-curves-test.spec.json` drives
   each new curve left and right; generator version 0.3.0 (the curves change what
-  seeds give). Waiting for the 👤 in-game test.*
+  seeds give). In-game test passed.*
 - [x] **6.3 Prefab loader + expansion** (prefab + params → blocks in driving order with
   piece/block index), `data/prefabs/Stadium.json` (empty list). Tests with test prefabs.
   *Done: `Core/Prefabs/` — `PrefabJson` (strict reader), `PrefabLibrary` (each variant
@@ -210,6 +210,8 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
   generator treats each prefab as one option next to the blocks, variant picked at
   random among those that fit. Tracks without prefabs come out exactly as before.*
 - [ ] **6.5 👤 Loop prefab** from a user-built reference map (start → loop → finish).
+  *Done (decision 64), waiting for the 👤 in-game test of
+  `testdata/specs/loops-test.spec.json` (a left loop, then a right loop).*
 - [ ] **6.6 👤 Wallride prefab(s)** from a user-built reference map (quarter pipe +
   wallride blocks); may need a new connector type if entered from platform, and a
   catalog format change: blocks without road ends can't be in the catalog yet.

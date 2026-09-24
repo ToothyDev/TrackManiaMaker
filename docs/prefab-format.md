@@ -206,12 +206,11 @@ real loop comes from the user's reference map (decision 63).
 ## First prefabs
 
 Everything below needs the user's knowledge and a hand-built reference map; nothing is
-guessed (hard rule). Until the first one arrives, `data/prefabs/Stadium.json` has an
-empty list and tracks are built from blocks as today.
+guessed (hard rule).
 
 | Prefab | What we know from the game data | Needed from the user |
 |---|---|---|
-| `loop` | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | A map with one loop built in the editor (start → loop → finish), and which way it is driven. |
+| `loop` ✅ | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | Done from the user's loop map (decision 64): parameter `side` (left/right). |
 | wallride | `StadiumPlatformWall1/2/4`, `StadiumPlatformGTCurve2/3Wall1/2/4`: no road ends, air only. The quarter-pipe block's name is still to be found. | A map with a wallride (the user: quarter pipe + wallride block and its variations), and how the car gets onto it from the road. |
 | ramp / jump | `StadiumRamp` (one road end), `StadiumRampLow`, `StadiumCircuitRampBig`, `StadiumCircuitRampSmall1x05/1x1` (no road ends). | Later, see "Gaps" below. |
 

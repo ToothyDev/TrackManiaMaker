@@ -23,7 +23,8 @@ for the roadmap.
 - ✅ **Block catalog** (internally): the game blocks the tool may use, with their
   size and connectors, taken from the game data
   ([docs/catalog-format.md](docs/catalog-format.md), `data/catalog/Stadium.json`). So far:
-  start, finish, checkpoint, straight road, GT curves 2 to 5 and the 7 road slope blocks.
+  start, finish, checkpoint, straight road, GT curves 2 to 5, the 7 road slope blocks
+  and the two loop halves.
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built
@@ -38,8 +39,8 @@ for the roadmap.
 - ✅ **Prefabs** (internally): elements made of several blocks that must sit exactly
   right, like a loop's two halves ([docs/prefab-format.md](docs/prefab-format.md),
   `data/prefabs/Stadium.json`). A track description can use them as pieces; they are
-  checked, built and picked by `generate` like blocks. No prefabs are defined yet: each
-  one is copied from a map built in the game.
+  checked, built and picked by `generate` like blocks. Each one is copied from a map
+  built in the game. So far: the road loop (left or right).
 
 **Not yet** (planned, see the roadmap):
 
@@ -49,7 +50,7 @@ for the roadmap.
   drive.
 
 - ❌ Physics checks (speed, jumps), track types (tech, fullspeed, dirt)
-- ❌ Loops and wallrides (need hand-built reference maps), jumps, dirt and other surfaces
+- ❌ Wallrides (in progress), jumps, dirt and other surfaces
 
 ## Requirements
 

@@ -44,7 +44,9 @@ public static class RandomGenerator
 
         var starts = catalog.Blocks.Where(b => b.Role == BlockRole.Start).ToList();
         var finishes = catalog.Blocks.Where(b => b.Role == BlockRole.Finish).ToList();
-        var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint)
+        // A middle block needs a way in and a way out; one with a single road end (a loop half)
+        // is only used inside a prefab.
+        var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2)
             .Select(b => new Part([(b, null)]))
             .Concat((prefabs?.Prefabs ?? []).Select(p => new Part([.. p.Variants.Select(v => (v.Shape, (PrefabVariant?)v))], p)))
             .ToList();
