@@ -183,6 +183,8 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - [ ] **6.1 📝👤 Prefab format + initial prefab list.** Doc: how a prefab is defined in data
   (blocks relative to entry, parameters as discrete options, exit connector). User
   confirms list and block composition (see open questions).
+  *Draft written: [docs/prefab-format.md](prefab-format.md) — waiting for the user's
+  review (open question 9).*
 - [ ] **6.2 Prefab loader + expansion** (prefab + params → blocks). Tests.
 - [ ] **6.3 Generator uses prefabs** instead of raw blocks.
 - [ ] **6.4 Add prefabs one per task**: curves (per radius), ramp/jump, wallride, loop —
@@ -268,6 +270,12 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    connectors now have an `incline` (flat/up/down).
 8. ~~Elevated road without pillars~~ — the slopes test (road floating at y = 2 and 5)
    drove perfectly and looked right; pillars are not needed (see open question 1).
+9. **Prefab format review (task 6.1):** does the format in `docs/prefab-format.md` work
+   for you (a prefab acts like one big block; every parameter combination written out;
+   blocks inside a prefab must touch in a chain)? Is initial list A right (lengths,
+   `climb`, `hill`, dropping the valley for now)? For list B (task 6.4): which blocks
+   make a ramp/jump, a wallride and a loop, and how are they joined to road — the loop
+   and platform blocks have no (or only one) road end in the game data.
 
 ## Answered (session 2)
 
