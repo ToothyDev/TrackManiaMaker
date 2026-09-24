@@ -127,7 +127,7 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - [ ] **8.1 📝👤 Track type definitions as data.** Draft from the user's description, then
   user reviews: **tech** = many tricky turns, braking, ideal-line demands, small/medium
   curves, lower speeds; **fullspeed** = big blocks, big maps, very high speed, many stunts
-  (wallrides, big loops, combined elements), large radii; **dirt** = to be researched.
+  (wallrides, big loops, combined elements), large radii; **dirt** = ≥ ~40% of the track is dirt blocks (decision 24).
 - [ ] **8.2 Generator honors track type.** **Milestone B: random mode complete.**
 
 ## Later (not scheduled yet)
@@ -158,11 +158,7 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 ## Open questions
 
-1. **(3.2)** If the pak route works, you'll need to run a small tool locally against your
-   TMNF install (Claude doesn't have the game files). OK?
-2. **Dirt track type:** you described tech and fullspeed; what characterizes dirt for you
-   (dirt surface blocks, jumps, drifting)? Not needed until Phase 8.
-3. **Elevated road / pillars:** decided to start on flat ground at base height; revisit
+1. **Elevated road / pillars:** decided to start on flat ground at base height; revisit
    when slopes/jumps arrive (decision 20).
 
 ## Answered (session 2)
@@ -174,4 +170,6 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - Checkpoints → optional ordinary blocks, no spacing rules; player must pass all to finish.
 - Track length → estimated driving time (preferred).
 - Physics numbers → Claude researches; best estimates if nothing is found.
+- Game files → user will provide game files (e.g. Stadium pak) for task 3.2 as needed.
+- Dirt track type → ≥ ~40% dirt blocks.
 - .NET install → SessionStart hook (decision 18). GBX.NET → pin latest stable.

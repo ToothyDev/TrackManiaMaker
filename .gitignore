@@ -36,3 +36,7 @@ Thumbs.db
 # Generated output (reference maps in testdata/ ARE committed)
 out/
 *.generated.Gbx
+
+# Proprietary game files supplied by the user (never commit)
+gamefiles/
+*.pak

@@ -56,3 +56,9 @@ bottom. Format: **Decision** — reason. (Date, session)
 22. **Target track length = estimated driving time** — user's preference. It needs the
     physics model, so until Phase 7 the generator uses piece count as a stand-in.
 23. **Target game: TMNF 2.11.25** (latest version).
+24. **Dirt track type = share of dirt blocks (≈40%+ of the track)** — user's definition;
+    it is a composition rule, so it belongs in the track-type data (Phase 8), with the
+    threshold as a data value, not code.
+25. **User provides TMNF game files for block-data extraction** — Claude may receive the
+    Stadium pak (or extracted BlockInfo files) for task 3.2. Game files are copyrighted:
+    keep them out of git (`gamefiles/` is gitignored); only our extracted JSON is committed.
