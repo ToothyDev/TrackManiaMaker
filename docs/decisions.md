@@ -324,3 +324,76 @@ bottom. Format: **Decision** — reason. (Date, session)
     `intendedEntry` through that connector (version 0.2.0, since seeds change), and the
     validator reports a backwards one as warning `track.orientation` (a warning, not an
     error, because the map still works; decision 53's reasoning).
+
+## Session 7 — Phase 6: prefab format (2026-09-24)
+
+61. **Prefabs are only for arrangements that road ends can't guarantee** — user: start,
+    finish and checkpoints are single blocks and shouldn't be prefabs; prefabs are for
+    things like a loop (2 halves touching at the top with no road end there) and
+    wallrides (quarter pipe + wallride blocks, slotted together without road ends). So
+    everything that joins through road ends (straights of any length, curves, slopes)
+    stays a plain catalog block that the generator chains itself; a prefab is a
+    multi-block arrangement copied from a map built in the game. Consequences: blocks
+    inside a prefab don't have to join by road ends, and the prefab declares its own 2
+    road ends (entry, exit) instead of deriving them. A prefab has a fixed driving
+    direction (a loop has a right way round) unless both its ends are `both`.
+    Checkpoints stay single pieces too, so the checkpoint rules keep working per piece.
+62. **A prefab never hides its blocks** — user: physics must be able to look at every
+    block. A prefab is one piece for placing and connecting (so the generator can't
+    place half a loop), but the track is expanded into one list of blocks in driving
+    order, with piece and block index, before the checks, physics and builder use it.
+63. **Prefab arrangements come from reference maps built by the user** — stunt blocks
+    follow rules only the user knows, and misaligned loop halves would only show
+    in-game; so each prefab's block positions are read from a hand-built map, never
+    worked out by Claude. The prefab file starts empty.
+
+## Session 7b — loop prefab (2026-09-24)
+
+64. **One `loop` prefab with a `side` parameter (left/right)** — from the user's loop map
+    (`testdata/reference-stadium-loops.Challenge.Gbx`): a loop is two `StadiumLoopLeft`
+    (or two `StadiumLoopRight`) blocks, the second turned around, each with one road end.
+    Entered from the South, it comes out facing North, 4 cells to the left (+X) or right
+    (−X) and 2 cells back. Unlike a curve, a loop can't be turned into the other side by
+    entering it from its other end (it has a right way round), so the side is a
+    parameter. The halves are catalog blocks (`road-loop-left-half`, …) so the prefab
+    can use them, but the generator never places a block with a single road end on its
+    own (it could never leave it).
+
+## Session 7c — wallride prefab (2026-09-24)
+
+65. **Catalog blocks may have no road ends; the wallride is one prefab derived from the
+    user's example** — stunt blocks (quarter pipes, walls) have no road ends, so the
+    catalog now allows an empty `connectors` list (a reviewed format change the prefab
+    doc announced). The generator never places a block with fewer than 2 road ends on
+    its own; such blocks are only used inside prefabs.
+    The user's wallride (`testdata/reference-stadium-wallride.Challenge.Gbx`) is a U-turn:
+    road → `StadiumPlatformToRoad2` → a row of platform quarter pipes on the left of the
+    lane → 2 curved walls (`StadiumPlatformGTCurve2Wall4`) on top of the quarter pipes,
+    at their top level → quarter pipes on the other side → `…ToRoad2Mirror` → road, next
+    to the entry lane. The user asked not to copy it 1:1 but to vary the wall piece, the
+    number of quarter pipes and the turn (90° or 180°; 270° is rare). So the `wallride`
+    prefab has `height` (1/2/4: the curved walls with the same footprint), `run` (2–5
+    quarter pipes) and `turn` (90/180), written out by `scripts/wallride-prefab.py`.
+    Its exit half is the entry half mirrored: for 180° across the middle between the two
+    lanes (reproduces the user's map exactly, a test checks it), for 90° across the
+    diagonal of the first wall piece (derived by Claude, marked unconfirmed). Because the
+    halves mirror each other, driving the prefab the other way is the mirrored wallride
+    (matches the user's first map, where `…Mirror` had the quarter pipes on the right),
+    so both ends are `both` and one prefab gives left and right turns.
+
+## Session 7d — wallride test (2026-09-24)
+
+66. **The wallride prefab is the user's four fixed layouts, copied exactly; no derived
+    variants** (replaces the parameters and the mirroring of decision 65) — in-game, the
+    generated wallrides were too slow (expected, no physics yet) and their exits (wall →
+    quarter pipes) were misaligned; the user fixed the map by hand
+    (`testdata/reference-stadium-wallrides-fixed.Challenge.Gbx`): straight walls
+    (`StadiumPlatformWall2/4`) on top of the quarter pipes next to the curved walls, one
+    U-turn's curved walls raised by a level, and the 1-high curved wall stacked 3 times
+    (user: "too thin to be rideable on its own; only as an extension of a wall, or 2–3×").
+    Those fixes follow no rule Claude can verify, and the user wants little effort spent
+    on prefabs ("a side quest"). So `wallride` has `angle` (90/180) × `turn`
+    (left/right) = exactly the 4 fixed layouts, each driven one way (entry `in`, exit
+    `out`), as tested. A test checks every layout against the map block by block.
+    More layouts only come from more hand-built maps. The map's turbo roulettes before
+    the wallrides are speed, i.e. physics (Phase 7).

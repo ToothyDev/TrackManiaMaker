@@ -99,11 +99,11 @@ public class TrackBuilderTests
     }
 
     [Fact]
-    public void Prefab_IsNotSupportedYet()
+    public void UnknownPrefab_IsAnError()
     {
         var spec = DemoSpec with { Pieces = [new SpecPiece { Prefab = "curve", X = 1, Y = 1, Z = 1, Direction = Direction.North }] };
 
-        Assert.Equal("build.prefab-not-supported", Assert.Throws<BuildException>(() => TrackBuilder.ToBlocks(spec, Stadium)).CheckId);
+        Assert.Equal("build.unknown-prefab", Assert.Throws<BuildException>(() => TrackBuilder.ToBlocks(spec, Stadium)).CheckId);
     }
 
     [Fact]

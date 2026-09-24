@@ -23,7 +23,9 @@ for the roadmap.
 - ✅ **Block catalog** (internally): the game blocks the tool may use, with their
   size and connectors, taken from the game data
   ([docs/catalog-format.md](docs/catalog-format.md), `data/catalog/Stadium.json`). So far:
-  start, finish, checkpoint, straight road, GT curve 2 and the 7 road slope blocks.
+  start, finish, checkpoint, straight road, GT curves 2 to 5, the 7 road slope blocks
+  the two loop halves, and the platform pieces for wallrides (road-to-platform, quarter
+  pipe, curved and straight walls).
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built
@@ -35,6 +37,13 @@ for the roadmap.
   blocks in the right place; no two pieces in the same spot; every checkpoint on the
   driven line; a checkpoint driven through backwards is a warning. Physics (speed,
   jumps) comes later.
+- ✅ **Prefabs** (internally): elements made of several blocks that must sit exactly
+  right, like a loop's two halves ([docs/prefab-format.md](docs/prefab-format.md),
+  `data/prefabs/Stadium.json`). A track description can use them as pieces; they are
+  checked, built and picked by `generate` like blocks. Each one is copied from a map
+  built in the game. So far: the road loop (left or right) and the platform wallride
+  (90° or 180°, left or right). **Very early stage:** a foundation only, far from the
+  intended variety.
 
 **Not yet** (planned, see the roadmap):
 
@@ -44,7 +53,7 @@ for the roadmap.
   drive.
 
 - ❌ Physics checks (speed, jumps), track types (tech, fullspeed, dirt)
-- ❌ Loops, wallrides, jumps, dirt and other surfaces
+- ❌ Stunt-block wallrides, jumps, dirt and other surfaces
 
 ## Requirements
 

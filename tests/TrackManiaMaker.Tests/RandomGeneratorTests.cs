@@ -56,6 +56,7 @@ public class RandomGeneratorTests
         var used = Enumerable.Range(0, 10).SelectMany(seed => RandomGenerator.Generate(Stadium, seed, 30).Pieces).Select(p => p.Block).ToHashSet();
 
         Assert.Contains("road-curve-gt2", used);
+        Assert.Contains("road-curve-gt5", used);
         Assert.Contains("road-checkpoint", used);
         Assert.Contains("road-slope-straight", used);
     }
@@ -102,7 +103,8 @@ public class GenerateCommandTests
             }
 
             Assert.Equal(File.ReadAllBytes(maps[0]), File.ReadAllBytes(maps[1]));
-            Assert.Equal(15, TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]).Blocks.Count);
+            // 15 pieces; a prefab piece (e.g. a loop) is several blocks
+            Assert.InRange(TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]).Blocks.Count, 15, 30);
         }
         finally
         {

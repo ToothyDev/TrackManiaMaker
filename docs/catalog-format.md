@@ -58,7 +58,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `placement` | no | `"any"`, `"ground"`, `"air"` | Where the block works: `ground` = only at `grid.groundY` (e.g. scenery), `air` = never at `groundY` (e.g. the airship). Default `"any"`. Checked by the validator. |
 | `intendedEntry` | no | integer | For blocks that can be driven both ways but have an intended orientation with small visual differences (checkpoints): index in `connectors` of the connector meant as the entry. The generator places the block that way; the validator doesn't complain about the other way. |
 | `cells` | yes | array | The grid cells the block covers (below). |
-| `connectors` | yes | array | Where a car can drive in or out (below). |
+| `connectors` | yes | array | Where a car can drive in or out (below). May be empty for blocks without road ends (stunt blocks such as quarter pipes and walls, decision 65); those are only used inside prefabs. |
 | `cost` | no | integer | Copper price of the block (decision 36), once known from game data. |
 | `description` | no | string | A short note for people, e.g. "GT curve, 2 × 2". |
 | `sources` | yes | array | Where the facts come from ([Provenance](#provenance)). At least one. |
@@ -147,7 +147,7 @@ Reading is strict, like the spec (decision 41): unknown or duplicate fields, mis
 required fields, wrong types, `null`, decimals, duplicate ids, an id with other
 characters, a connector on a cell the block doesn't cover, a type not in
 `connectorTypes`, an `intendedEntry` that isn't a connector index, an empty
-`cells`/`connectors`/`sources` list and an `environment` that
+`cells`/`sources` list and an `environment` that
 doesn't match the file name are all errors (task 3.5). Errors name the block by `id`
 and the field by JSON Pointer, e.g. `/blocks/3/connectors/1/side`.
 

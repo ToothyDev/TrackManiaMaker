@@ -180,15 +180,57 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 ## Phase 6 — Prefabs
 
-- [ ] **6.1 📝👤 Prefab format + initial prefab list.** Doc: how a prefab is defined in data
+> **Very early stage (user, end of Phase 6):** good foundation work, but definitely not
+> where prefabs should end up. The format, loader and pipeline are in place; the actual
+> prefab set (1 loop, 4 fixed wallrides) is minimal and will need much more work later.
+
+- [x] **6.1 📝👤 Prefab format + initial prefab list.** Doc: how a prefab is defined in data
   (blocks relative to entry, parameters as discrete options, exit connector). User
   confirms list and block composition (see open questions).
-- [ ] **6.2 Prefab loader + expansion** (prefab + params → blocks). Tests.
-- [ ] **6.3 Generator uses prefabs** instead of raw blocks.
-- [ ] **6.4 Add prefabs one per task**: curves (per radius), ramp/jump, wallride, loop —
-  each needs 👤 block composition data and an in-game check.
+  *Done: [docs/prefab-format.md](prefab-format.md), approved with changes (decisions
+  61–63): prefabs only for multi-block arrangements road ends can't guarantee (loops,
+  stunt blocks); single blocks, straights, curves, slopes stay catalog blocks; prefabs
+  declare their own 2 road ends; tracks are expanded block by block for checks,
+  physics and building.*
+- [x] **6.2 GT curves 3, 4, 5 in the catalog** (user: "just curves of increasingly big
+  radii") + 👤 in-game test map.
+  *Catalog entries added from the game data (cells + road ends, variant 0 assumed like
+  GT curve 2, marked unconfirmed); `testdata/specs/gt-curves-test.spec.json` drives
+  each new curve left and right; generator version 0.3.0 (the curves change what
+  seeds give). In-game test passed.*
+- [x] **6.3 Prefab loader + expansion** (prefab + params → blocks in driving order with
+  piece/block index), `data/prefabs/Stadium.json` (empty list). Tests with test prefabs.
+  *Done: `Core/Prefabs/` — `PrefabJson` (strict reader), `PrefabLibrary` (each variant
+  has a `Shape`: a block-like view with all cells and the 2 road ends, so placement and
+  connecting reuse the block code), `PrefabExpansion` (prefab piece → its blocks where the
+  game stores them). A test checks the expanded blocks cover exactly the prefab's cells in
+  all 4 directions.*
+- [x] **6.4 Validator, builder and generator use expanded tracks**: prefab pieces in
+  specs are checked, built and can be picked by the generator next to blocks.
+  *Done: `validate`/`build`/`generate` load `data/prefabs/<Environment>.json`. A prefab
+  piece is placed and connected as its shape; the ground/air rule is checked for each
+  block inside it, and such errors carry `blockIndex`. The builder writes the blocks in
+  driving order (a prefab entered through its exit is written last block first). The
+  generator treats each prefab as one option next to the blocks, variant picked at
+  random among those that fit. Tracks without prefabs come out exactly as before.*
+- [x] **6.5 👤 Loop prefab** from a user-built reference map (start → loop → finish).
+  *Done (decision 64); in-game test of `testdata/specs/loops-test.spec.json` (a left
+  loop, then a right loop) passed.*
+- [x] **6.6 👤 Wallride prefab(s)** from a user-built reference map (quarter pipe +
+  wallride blocks); may need a new connector type if entered from platform, and a
+  catalog format change: blocks without road ends can't be in the catalog yet.
+  *Done (decisions 65, 66): the first, derived version failed in-game (misaligned
+  exits, a too-thin wall); the prefab is now the user's 4 hand-fixed layouts (left/right
+  × 90°/180°), copied exactly. **Phase 6 complete.***
+- Later (need hand-built maps; prefabs are a side quest, user): stunt-block wallride (`StadiumCircuitBase` +
+  `StadiumCircuitLoopStart` + platform walls), wallrides with radius-3 walls
+  (`…GTCurve3Wall*`) or straight walls, 270° turns.
+- Later: ramp/jump prefabs (need the "cells kept empty" rule, prefab-format.md).
 
 ## Phase 7 — Physics
+
+Note from Phase 6: loops and wallrides need enough entry speed; the user added turbo
+roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them work.
 
 - [ ] **7.0 Physics research (time-boxed).** Look for published TMNF Stadium car numbers
   (top speed by surface, acceleration curve, braking, grip/turn radius vs. speed,
@@ -268,6 +310,10 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    connectors now have an `incline` (flat/up/down).
 8. ~~Elevated road without pillars~~ — the slopes test (road floating at y = 2 and 5)
    drove perfectly and looked right; pillars are not needed (see open question 1).
+9. ~~Prefab format review~~ — answered (decisions 61–63).
+10. **Loop and wallride reference maps (tasks 6.5, 6.6):** a map with one loop, and one
+    with a wallride, built in the editor, plus which way they are driven and how the car
+    gets onto the wallride.
 
 ## Answered (session 2)
 

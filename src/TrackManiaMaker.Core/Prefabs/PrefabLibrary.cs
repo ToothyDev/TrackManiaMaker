@@ -1,0 +1,84 @@
+using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Specs;
+
+namespace TrackManiaMaker.Core.Prefabs;
+
+/// <summary>
+/// The prefabs of one environment (docs/prefab-format.md): multi-block arrangements that road
+/// ends can't guarantee (loops, stunt blocks; decision 61), read from a map built in the game.
+/// </summary>
+public sealed record PrefabLibrary
+{
+    public const int CurrentFormatVersion = 1;
+
+    public int FormatVersion { get; init; } = CurrentFormatVersion;
+    public required string Environment { get; init; }
+    public required IReadOnlyList<Prefab> Prefabs { get; init; }
+
+    /// <summary>The prefab with this id, or null.</summary>
+    public Prefab? Find(string id) => Prefabs.FirstOrDefault(p => p.Id == id);
+
+    /// <summary>A library with no prefabs, for tracks made of blocks only.</summary>
+    public static PrefabLibrary Empty(string environment) => new() { Environment = environment, Prefabs = [] };
+}
+
+public sealed record Prefab
+{
+    public required string Id { get; init; }
+    public string? Description { get; init; }
+    public required IReadOnlyList<PrefabParam> Params { get; init; }
+    public required IReadOnlyList<PrefabVariant> Variants { get; init; }
+    public required IReadOnlyList<CatalogSource> Sources { get; init; }
+    public IReadOnlyList<string> Unconfirmed { get; init; } = [];
+
+    /// <summary>
+    /// The variant a spec piece's <paramref name="values"/> pick (missing parameters use their
+    /// default), or an error message naming the offending parameter.
+    /// </summary>
+    public (PrefabVariant? Variant, string? Error, string? Param) Resolve(IReadOnlyDictionary<string, ParamValue>? values)
+    {
+        foreach (var name in (values?.Keys ?? []).Order(StringComparer.Ordinal))
+        {
+            var param = Params.FirstOrDefault(p => p.Name == name);
+            if (param is null)
+                return (null, Params.Count == 0
+                    ? $"Prefab '{Id}' has no parameters."
+                    : $"Prefab '{Id}' has no parameter '{name}'. Parameters: {string.Join(", ", Params.Select(p => p.Name))}.", name);
+            if (!param.Options.Contains(values![name]))
+                return (null, $"'{values[name]}' is not an option of '{name}'. Options: {string.Join(", ", param.Options)}.", name);
+        }
+
+        var chosen = Params.ToDictionary(p => p.Name, p => values is not null && values.TryGetValue(p.Name, out var v) ? v : p.Default);
+        return (Variants.Single(v => v.Matches(chosen)), null, null);
+    }
+}
+
+/// <summary>A parameter: its allowed values (all integers or all strings) and the default.</summary>
+public sealed record PrefabParam(string Name, IReadOnlyList<ParamValue> Options, ParamValue Default);
+
+/// <summary>
+/// One arrangement of a prefab. <see cref="Shape"/> is how it looks from outside: a block with
+/// all its cells and its 2 road ends (entry, exit), placed and connected like any catalog
+/// block. <see cref="Blocks"/> are the blocks inside, in driving order.
+/// </summary>
+public sealed record PrefabVariant
+{
+    public required IReadOnlyDictionary<string, ParamValue> When { get; init; }
+    public required IReadOnlyList<PrefabBlock> Blocks { get; init; }
+
+    /// <summary>Index in <see cref="Blocks"/> of the block each road end of <see cref="Shape"/> is on.</summary>
+    public required IReadOnlyList<int> ConnectorBlocks { get; init; }
+
+    public required CatalogBlock Shape { get; init; }
+
+    public bool Matches(IReadOnlyDictionary<string, ParamValue> values) =>
+        When.Count == values.Count && When.All(w => values.TryGetValue(w.Key, out var v) && v == w.Value);
+}
+
+/// <summary>A catalog block inside a prefab, at its stored position in the prefab's North-facing grid.</summary>
+public sealed record PrefabBlock(CatalogBlock Block, int X, int Y, int Z, Direction Direction)
+{
+    /// <summary>Its cells in the prefab's grid.</summary>
+    public IReadOnlyList<GridCell> Cells => Placement.Place(Block, X, Y, Z, Direction).Cells;
+}

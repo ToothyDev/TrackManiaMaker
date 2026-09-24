@@ -6,8 +6,8 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// <summary>
 /// Task 4.4: every cell of every piece is inside the environment's map, and not below the
 /// ground (<c>geometry.out-of-bounds</c>); plus the catalog's per-block rules: ground-only /
-/// air-only blocks (<c>geometry.placement</c>, decision 47) and allowed rotations
-/// (<c>geometry.direction</c>).
+/// air-only blocks (<c>geometry.placement</c>, decision 47; for a prefab, each block inside
+/// it) and allowed rotations (<c>geometry.direction</c>).
 /// </summary>
 public static class BoundsCheck
 {
@@ -36,16 +36,23 @@ public static class BoundsCheck
                     Actual: new() { ["x"] = worst.Cell.X, ["y"] = worst.Cell.Y, ["z"] = worst.Cell.Z },
                     Delta: delta));
 
-            var onGround = piece.Y == grid.GroundY;
-            if (block.Placement == BlockPlacement.Ground && !onGround)
-                context.Errors.Add(new ValidationIssue("geometry.placement",
-                    $"Piece {i} ('{block.Id}') only works on the ground (y = {grid.GroundY}).",
-                    i, path + "/y", Expected: new() { ["y"] = grid.GroundY }, Actual: new() { ["y"] = piece.Y },
-                    Delta: new() { ["y"] = piece.Y - grid.GroundY }));
-            else if (block.Placement == BlockPlacement.Air && onGround)
-                context.Errors.Add(new ValidationIssue("geometry.placement",
-                    $"Piece {i} ('{block.Id}') can't be placed on the ground (y = {grid.GroundY}); raise it.",
-                    i, path + "/y", Expected: new() { ["y"] = $"not {grid.GroundY}" }, Actual: new() { ["y"] = piece.Y }));
+            var inner = context.Variants[i] is null
+                ? [(BlockIndex: (int?)null, Block: block, Y: piece.Y)]
+                : context.Expanded.Where(b => b.PieceIndex == i).OrderBy(b => b.BlockIndex).Select(b => (b.BlockIndex, b.Block, b.Y)).ToList();
+            foreach (var (blockIndex, innerBlock, y) in inner)
+            {
+                var what = blockIndex is null ? $"Piece {i} ('{innerBlock.Id}')" : $"Piece {i} ('{block.Id}'), block {blockIndex} ('{innerBlock.Id}'),";
+                var onGround = y == grid.GroundY;
+                if (innerBlock.Placement == BlockPlacement.Ground && !onGround)
+                    context.Errors.Add(new ValidationIssue("geometry.placement",
+                        $"{what} only works on the ground (y = {grid.GroundY}).",
+                        i, path + "/y", Expected: new() { ["y"] = grid.GroundY }, Actual: new() { ["y"] = y },
+                        Delta: new() { ["y"] = y - grid.GroundY }, BlockIndex: blockIndex));
+                else if (innerBlock.Placement == BlockPlacement.Air && onGround)
+                    context.Errors.Add(new ValidationIssue("geometry.placement",
+                        $"{what} can't be placed on the ground (y = {grid.GroundY}); raise it.",
+                        i, path + "/y", Expected: new() { ["y"] = $"not {grid.GroundY}" }, Actual: new() { ["y"] = y }, BlockIndex: blockIndex));
+            }
 
             if (!block.Directions.Contains(piece.Direction))
                 context.Errors.Add(new ValidationIssue("geometry.direction",

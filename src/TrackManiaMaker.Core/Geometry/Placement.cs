@@ -26,20 +26,29 @@ public static class Placement
     public static PlacedBlock Place(CatalogBlock block, int x, int y, int z, Direction direction)
     {
         var turns = (int)direction;
-        var turned = block.Cells.Select(c => TurnRight(c, turns)).ToList();
+        var toWorld = Transform(block.Cells, x, y, z, direction);
+        var cells = block.Cells.Select(toWorld).ToList();
+        var connectors = block.Connectors
+            .Select((c, i) => new WorldConnector(i, toWorld(c.Cell), Turn(c.Side, turns), c.Type, c.Flow, c.Incline))
+            .ToList();
+        return new PlacedBlock(cells, connectors);
+    }
+
+    /// <summary>
+    /// Local → world position for a shape with these local cells stored at (x, y, z) facing
+    /// <paramref name="direction"/>: turn, shift the smallest x/z to 0, add the stored position.
+    /// </summary>
+    public static Func<GridCell, GridCell> Transform(IReadOnlyList<GridCell> cells, int x, int y, int z, Direction direction)
+    {
+        var turns = (int)direction;
+        var turned = cells.Select(c => TurnRight(c, turns)).ToList();
         var minX = turned.Min(c => c.X);
         var minZ = turned.Min(c => c.Z);
-        GridCell ToWorld(GridCell local)
+        return local =>
         {
             var t = TurnRight(local, turns);
             return new GridCell(x + t.X - minX, y + t.Y, z + t.Z - minZ);
-        }
-
-        var cells = block.Cells.Select(ToWorld).ToList();
-        var connectors = block.Connectors
-            .Select((c, i) => new WorldConnector(i, ToWorld(c.Cell), Turn(c.Side, turns), c.Type, c.Flow, c.Incline))
-            .ToList();
-        return new PlacedBlock(cells, connectors);
+        };
     }
 
     public static PlacedBlock Place(CatalogBlock block, SpecPiece piece) => Place(block, piece.X, piece.Y, piece.Z, piece.Direction);

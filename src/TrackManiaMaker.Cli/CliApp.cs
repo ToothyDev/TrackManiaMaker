@@ -5,6 +5,7 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.GameData;
 using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Maps;
+using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
 
@@ -99,16 +100,17 @@ public static class CliApp
 
             try
             {
-                var trackSpec = RandomGenerator.Generate(CatalogJson.Load(catalogPath), seedValue, parseResult.GetValue(length));
+                var catalog = CatalogJson.Load(catalogPath);
+                var trackSpec = RandomGenerator.Generate(catalog, seedValue, parseResult.GetValue(length), LoadPrefabs(catalog));
                 var outputFile = parseResult.GetRequiredValue(output);
                 File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
                 parseResult.InvocationConfiguration.Output.WriteLine(
                     $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces) to {outputFile.FullName}");
                 return 0;
             }
-            catch (Exception e) when (e is GenerationException or CatalogFormatException or IOException)
+            catch (Exception e) when (e is GenerationException or CatalogFormatException or PrefabFormatException or IOException)
             {
-                error.WriteLine(e is CatalogFormatException ? Describe(e) : e.Message);
+                error.WriteLine(e is CatalogFormatException or PrefabFormatException ? Describe(e) : e.Message);
                 return ErrorExitCode;
             }
         });
@@ -124,11 +126,11 @@ public static class CliApp
         {
             try
             {
-                var (_, _, result) = LoadAndValidate(parseResult.GetRequiredValue(spec));
+                var (_, _, _, result) = LoadAndValidate(parseResult.GetRequiredValue(spec));
                 parseResult.InvocationConfiguration.Output.Write(ValidationJson.WriteString(result));
                 return result.Valid ? 0 : InvalidTrackExitCode;
             }
-            catch (Exception e) when (e is CatalogFormatException or IOException)
+            catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or IOException)
             {
                 parseResult.InvocationConfiguration.Error.WriteLine(Describe(e));
                 return ErrorExitCode;
@@ -166,11 +168,12 @@ public static class CliApp
     }
 
     /// <summary>
-    /// Reads a spec and validates it against its environment's catalog. A spec that can't be
-    /// read, or has no catalog, is reported as a validation error, so an agent always gets
-    /// JSON back. A broken catalog or an unreadable file throws (it's not the spec's fault).
+    /// Reads a spec and validates it against its environment's catalog and prefabs. A spec that
+    /// can't be read, or has no catalog, is reported as a validation error, so an agent always
+    /// gets JSON back. A broken catalog or prefab file or an unreadable file throws (it's not
+    /// the spec's fault).
     /// </summary>
-    private static (TrackSpec? Spec, BlockCatalog? Catalog, ValidationResult Result) LoadAndValidate(FileInfo specFile)
+    private static (TrackSpec? Spec, BlockCatalog? Catalog, PrefabLibrary? Prefabs, ValidationResult Result) LoadAndValidate(FileInfo specFile)
     {
         TrackSpec trackSpec;
         try
@@ -179,17 +182,24 @@ public static class CliApp
         }
         catch (SpecFormatException e)
         {
-            return (null, null, ValidationResult.FromError(new ValidationIssue(e.CheckId, e.Message, e.PieceIndex, e.Path)));
+            return (null, null, null, ValidationResult.FromError(new ValidationIssue(e.CheckId, e.Message, e.PieceIndex, e.Path)));
         }
 
         var catalogPath = Path.Combine(CatalogDirectory, trackSpec.Environment + ".json");
         if (!File.Exists(catalogPath))
-            return (trackSpec, null, ValidationResult.FromError(new ValidationIssue("spec.unknown-environment",
+            return (trackSpec, null, null, ValidationResult.FromError(new ValidationIssue("spec.unknown-environment",
                 $"There is no catalog for environment '{trackSpec.Environment}'.", Path: "/environment")));
 
         var catalog = CatalogJson.Load(catalogPath);
-        return (trackSpec, catalog, TrackValidator.Validate(trackSpec, catalog));
+        var prefabs = LoadPrefabs(catalog);
+        return (trackSpec, catalog, prefabs, TrackValidator.Validate(trackSpec, catalog, prefabs));
     }
+
+    /// <summary>The environment's prefabs from <c>data/prefabs/</c>; none if it has no prefab file.</summary>
+    private static PrefabLibrary LoadPrefabs(BlockCatalog catalog) =>
+        File.Exists(Path.Combine(PrefabDirectory, catalog.Environment + ".json"))
+            ? PrefabJson.LoadForEnvironment(PrefabDirectory, catalog)
+            : PrefabLibrary.Empty(catalog.Environment);
 
     /// <summary>Validates a spec and, only if it is valid, builds it into a map (decisions 5, 51).</summary>
     private static int BuildSpec(ParseResult parseResult, FileInfo specFile, FileInfo outputFile)
@@ -198,7 +208,7 @@ public static class CliApp
         var error = parseResult.InvocationConfiguration.Error;
         try
         {
-            var (trackSpec, catalog, result) = LoadAndValidate(specFile);
+            var (trackSpec, catalog, prefabs, result) = LoadAndValidate(specFile);
             if (!result.Valid)
             {
                 output.Write(ValidationJson.WriteString(result));
@@ -206,7 +216,7 @@ public static class CliApp
                 return InvalidTrackExitCode;
             }
 
-            var blocks = TrackBuilder.ToBlocks(trackSpec!, catalog!);
+            var blocks = TrackBuilder.ToBlocks(trackSpec!, catalog!, prefabs);
             var name = trackSpec!.Name ?? MapNameFromFile(specFile.Name);
             MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec));
             if (result.Warnings.Count > 0)
@@ -214,7 +224,7 @@ public static class CliApp
             output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks) to {outputFile.FullName}");
             return 0;
         }
-        catch (Exception e) when (e is CatalogFormatException or BuildException or IOException)
+        catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or BuildException or IOException)
         {
             error.WriteLine(Describe(e));
             return ErrorExitCode;
@@ -224,6 +234,7 @@ public static class CliApp
     private static string Describe(Exception e) => e switch
     {
         CatalogFormatException c => $"Catalog error {c.CheckId} at '{c.Path}': {c.Message}",
+        PrefabFormatException p => $"Prefab error {p.CheckId} at '{p.Path}': {p.Message}",
         BuildException b => $"Build error {b.CheckId}: {b.Message}",
         _ => e.Message,
     };
@@ -237,6 +248,9 @@ public static class CliApp
 
     /// <summary>Block catalogs, shipped in <c>data/catalog/</c> next to the executable.</summary>
     public static string CatalogDirectory => Path.Combine(AppContext.BaseDirectory, "data", "catalog");
+
+    /// <summary>Prefabs, shipped in <c>data/prefabs/</c> next to the executable.</summary>
+    public static string PrefabDirectory => Path.Combine(AppContext.BaseDirectory, "data", "prefabs");
 
     /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
     public static string TemplatePath(string environment) =>
