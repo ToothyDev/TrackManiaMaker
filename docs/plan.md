@@ -66,19 +66,18 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 
 ## Phase 3 — Block catalog
 
-- [ ] **3.1 📝👤 Catalog schema doc.** `docs/catalog-format.md`: block id, game block name,
-  environment, footprint (in grid units), connectors (local position, direction, height,
-  surface), variants/rotations, source/provenance field. User reviews.
-  *Draft written (session 6): one file per environment (`data/catalog/Stadium.json`),
-  own block ids + game name, `role` (start/finish/checkpoint/normal), cells and
-  connectors (cell + side + surface + in/out/both) in the North-facing local grid,
-  rotation rule, grid size + ground level, per-block `sources` and `unconfirmed`.
-  Waiting on the 4 questions at the end of the doc.*
+- [x] **3.1 📝👤 Catalog schema doc.** `docs/catalog-format.md`, reviewed by the user.
+  One file per environment (`data/catalog/Stadium.json`); own block ids + game name;
+  `role`; cells and connectors (cell + side + connector type + in/out/both) in the
+  North-facing local grid; rotation rule; grid size + ground level; `placement`
+  (any/ground/air); `intendedEntry` for checkpoints; per-block `sources` and
+  `unconfirmed` (decisions 43–47).
 - [ ] **3.2 Block data from the game files (spike).** GBX.NET.PAK can read Nadeo `.pak`
   files; TMNF's Stadium pak contains the BlockInfo files with block units (footprint)
   and clips (connectors) — the authoritative source. Find out (docs/small samples only):
   does it open TMNF paks, which key/path is needed, which BlockInfo fields GBX.NET
-  exposes. Write a tiny extractor that dumps names + units + clips to JSON. If it works,
+  exposes. Also the game's connector types (user: yellow = road, blue = tilted road,
+  red/white/black = dirt road, …) and each checkpoint's intended orientation. Write a tiny extractor that dumps names + units + clips to JSON. If it works,
   👤 user runs it locally against their TMNF install and commits the dump to
   `data/raw/`. Record findings in decisions.md. Also look for each block's copper
   cost (map price, decision 36) and what decides road variants/sub-variants.
@@ -86,7 +85,7 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   Stadium block names + unit offsets only to cross-check 3.2 or as fallback if 3.2 fails.
 - [ ] **3.4 Seed set of Stadium road blocks** from 3.2/3.3 data + reference maps: road
   straight, start, finish, checkpoint, smallest curve, slope up/down. Road only
-  (decision 20). Create `data/catalog/stadium.json` with provenance per entry. 👤 user
+  (decision 20). Create `data/catalog/Stadium.json` with provenance per entry. 👤 user
   confirms anything that data can't tell us (e.g. which clip = drivable road end).
 - [ ] **3.5 Catalog loader + schema validation.** Load catalog, reject malformed entries
   with clear errors. Tests with the seed set.
@@ -160,6 +159,10 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 ## Later (not scheduled yet)
 
 - AI mode: agent-facing docs for the spec + validator errors; MCP server wrapper.
+- Blocks without connectors: concrete platform blocks that form a drivable surface by
+  being placed next to each other, their walls/decorations, the checkpoint without road
+  (ground only), scenery (castles, trees; ground only). Needs its own rules beyond a
+  chain of connected pieces (catalog doc, "Not covered").
 - Other TMUF environments (bonus) — catalog + physics data per environment.
 
 ---

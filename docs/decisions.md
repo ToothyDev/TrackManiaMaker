@@ -172,3 +172,25 @@ bottom. Format: **Decision** — reason. (Date, session)
     duplicate fields, no decimals), error paths as JSON Pointers and the exact output
     layout (field order, sorted params, `\n`, final newline) are explicit and tested
     instead of depending on serializer settings.
+
+## Session 6 — Phase 3: catalog format (2026-09-24)
+
+43. **One catalog file per environment, named by the environment id**
+    (`data/catalog/Stadium.json`), like the map templates — the spec's `environment`
+    picks the file, and no code needs to know which environments exist.
+44. **Blocks have our own ids (`road-straight`) plus the game name as a separate
+    field** — user agreed: readable for people and an AI agent, and the same id can name
+    the matching block in another environment.
+45. **Connectors have a *type* (from a per-catalog list), not a "surface"** — the user
+    explained the game has several kinds of road ends that can't be joined (yellow =
+    road, blue = tilted road, red/white/black = dirt road, …), and transition blocks
+    join two kinds. A type id per kind captures that; which ids exist comes from the game
+    data (task 3.2). Grip per surface is physics data (task 7.1).
+46. **The generator uses blocks with unconfirmed data too** — user: in-game tests are the
+    only real way to find issues. `unconfirmed` stays in the catalog as information.
+47. **Checkpoints connect both ways but have an intended orientation**
+    (`intendedEntry`), and blocks can be limited to the ground or the air (`placement`)
+    — user: checkpoints work both ways with small visual differences; the checkpoint
+    without road only works on the ground, the airship only in the air, scenery goes on
+    the ground. The validator enforces `placement`; `intendedEntry` only guides the
+    generator.

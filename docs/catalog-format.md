@@ -1,6 +1,7 @@
 # Block catalog format
 
-**Status: draft for review (task 3.1).** Questions for the user are at the end.
+**Status: approved (task 3.1, with the user's answers from the review, decisions 43–47).**
+Implemented in task 3.5.
 
 The **block catalog** is a JSON file per environment that lists the game blocks the
 tool may use and everything the code needs to know about them: the game's block name,
@@ -21,7 +22,6 @@ check and place them. No block facts live in code (decisions 10, 14).
 - [Reading](#reading)
 - [Example](#example)
 - [Not covered (on purpose)](#not-covered-on-purpose)
-- [Questions for the review](#questions-for-the-review)
 
 ## Files
 
@@ -36,7 +36,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `formatVersion` | yes | integer | Version of this format, currently `1`. |
 | `environment` | yes | string | Environment id, must match the file name, e.g. `"Stadium"`. |
 | `grid` | yes | object | Size of the map grid and the ground level (below). |
-| `surfaces` | yes | array of strings | The surface ids connectors may use, e.g. `["road"]`. A connector with any other surface is an error, so typos are caught. |
+| `connectorTypes` | yes | array of strings | The connector types blocks may use, e.g. `["road"]`. A connector with any other type is an error, so typos are caught. |
 | `blocks` | yes | array | The blocks (below), in any order; ids must be unique. |
 
 `grid` object:
@@ -55,12 +55,14 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `role` | yes | `"start"`, `"finish"`, `"checkpoint"`, `"normal"` | What the block means for a race. The start/finish check (task 4.2) and checkpoint check (task 4.6) use it. |
 | `variant` | no | integer | The variant number the builder writes (straight road = 3, decision 33). Default `0`. Sub-variants are chosen by the builder from the neighbours (open question 2), so they are not here. |
 | `directions` | no | array | The rotations the block may be placed in. Default: all four. |
+| `placement` | no | `"any"`, `"ground"`, `"air"` | Where the block works: `ground` = only at `grid.groundY` (e.g. scenery), `air` = never at `groundY` (e.g. the airship). Default `"any"`. Checked by the validator. |
+| `intendedEntry` | no | integer | For blocks that can be driven both ways but have an intended orientation with small visual differences (checkpoints): index in `connectors` of the connector meant as the entry. The generator places the block that way; the validator doesn't complain about the other way. |
 | `cells` | yes | array | The grid cells the block covers (below). |
 | `connectors` | yes | array | Where a car can drive in or out (below). |
 | `cost` | no | integer | Copper price of the block (decision 36), once known from game data. |
 | `description` | no | string | A short note for people, e.g. "GT curve, 2 × 2". |
 | `sources` | yes | array | Where the facts come from ([Provenance](#provenance)). At least one. |
-| `unconfirmed` | no | array of strings | Names of fields whose value is inferred and not yet confirmed, e.g. `["cells", "connectors"]`. |
+| `unconfirmed` | no | array of strings | Names of fields whose value is inferred and not yet confirmed, e.g. `["cells", "connectors"]`. Informational only: the generator uses these blocks too, since in-game tests are how issues are found (decision 46). |
 
 ## Cells and connectors
 
@@ -78,8 +80,15 @@ no-overlap check (task 4.5) uses them.
 |---|---|---|---|
 | `x`, `y`, `z` | yes | integers | The local cell the connector is on (must be one of `cells`). |
 | `side` | yes | `"North"`, `"East"`, `"South"`, `"West"` | The side of that cell the road passes through, in local terms (North = +Z, East = −X, decisions 33, 38). |
-| `surface` | yes | string | One of the catalog's `surfaces`, e.g. `"road"`. Two connectors only fit if their surfaces are equal. |
+| `type` | yes | string | One of the catalog's `connectorTypes`, e.g. `"road"`. Two connectors only fit if their types are equal. |
 | `flow` | yes | `"in"`, `"out"`, `"both"` | Which way the car may pass: a start only lets the car **out**, a finish only **in**, ordinary road either way. |
+
+**Connector types** are the game's kinds of road ends that can't be joined to each
+other (user: e.g. a yellow one for regular road, blue for tilted road, red/white/black
+for dirt road). Each kind is one id in `connectorTypes`; which ids exist is data from
+the game files (task 3.2), not guessed. A block that changes from one kind to another
+(e.g. road to dirt) simply has connectors of two different types. Surface grip for
+physics is a separate matter for the physics table (task 7.1).
 
 "Height" of a connector (brief: position, direction, height, surface) is its cell's
 `y`. If the game data (task 3.2) shows connectors that sit between cell levels, this
@@ -108,8 +117,8 @@ Piece *i* connects to piece *i + 1* (task 4.3) when an **exit** of *i* and an
 - exit = a connector with `flow` `out` or `both`; entry = `in` or `both`;
 - the entry's cell is the neighbour of the exit's cell on the exit's side
   (North: `z + 1`, East: `x − 1`, South: `z − 1`, West: `x + 1`), same `y`;
-- the entry's side is the opposite one (the two sides touch), and the surfaces are
-  equal.
+- the entry's side is the opposite one (the two sides touch), and the connector
+  types are equal.
 
 For a block with two `both` connectors (e.g. a curve), the connector that touches the
 previous piece is the entry and the other one the exit. That is how left and right
@@ -130,8 +139,9 @@ is invented (decision 14). `sources` entries:
 
 Reading is strict, like the spec (decision 41): unknown or duplicate fields, missing
 required fields, wrong types, `null`, decimals, duplicate ids, an id with other
-characters, a connector on a cell the block doesn't cover, a surface not in
-`surfaces`, an empty `cells`/`connectors`/`sources` list and an `environment` that
+characters, a connector on a cell the block doesn't cover, a type not in
+`connectorTypes`, an `intendedEntry` that isn't a connector index, an empty
+`cells`/`connectors`/`sources` list and an `environment` that
 doesn't match the file name are all errors (task 3.5). Errors name the block by `id`
 and the field by JSON Pointer, e.g. `/blocks/3/connectors/1/side`.
 
@@ -149,14 +159,14 @@ real file is task 3.4.
   "formatVersion": 1,
   "environment": "Stadium",
   "grid": { "sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1 },
-  "surfaces": ["road"],
+  "connectorTypes": ["road"],
   "blocks": [
     {
       "id": "road-start",
       "gameName": "StadiumRoadMainStartLine",
       "role": "start",
       "cells": [{ "x": 0, "y": 0, "z": 0 }],
-      "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "North", "surface": "road", "flow": "out" }],
+      "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "North", "type": "road", "flow": "out" }],
       "sources": [{ "type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx" }]
     },
     {
@@ -166,8 +176,8 @@ real file is task 3.4.
       "variant": 3,
       "cells": [{ "x": 0, "y": 0, "z": 0 }],
       "connectors": [
-        { "x": 0, "y": 0, "z": 0, "side": "South", "surface": "road", "flow": "both" },
-        { "x": 0, "y": 0, "z": 0, "side": "North", "surface": "road", "flow": "both" }
+        { "x": 0, "y": 0, "z": 0, "side": "South", "type": "road", "flow": "both" },
+        { "x": 0, "y": 0, "z": 0, "side": "North", "type": "road", "flow": "both" }
       ],
       "sources": [{ "type": "reference-map", "ref": "testdata/reference-stadium-straight.Challenge.Gbx" }]
     },
@@ -181,8 +191,8 @@ real file is task 3.4.
         { "x": 0, "y": 0, "z": 1 }, { "x": 1, "y": 0, "z": 1 }
       ],
       "connectors": [
-        { "x": 0, "y": 0, "z": 0, "side": "East",  "surface": "road", "flow": "both" },
-        { "x": 1, "y": 0, "z": 1, "side": "North", "surface": "road", "flow": "both" }
+        { "x": 0, "y": 0, "z": 0, "side": "East",  "type": "road", "flow": "both" },
+        { "x": 1, "y": 0, "z": 1, "side": "North", "type": "road", "flow": "both" }
       ],
       "sources": [{ "type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx", "note": "name; cells and connectors inferred from the neighbouring blocks" }],
       "unconfirmed": ["cells", "connectors"]
@@ -192,7 +202,7 @@ real file is task 3.4.
       "gameName": "StadiumRoadMainFinishLine",
       "role": "finish",
       "cells": [{ "x": 0, "y": 0, "z": 0 }],
-      "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "South", "surface": "road", "flow": "in" }],
+      "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "South", "type": "road", "flow": "in" }],
       "sources": [{ "type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx" }]
     }
   ]
@@ -215,19 +225,8 @@ confirmed (decision 38).
   game data (open questions 1, 2).
 - **Clearance** (empty space a block needs above it, e.g. for a jump) — added when a
   check needs it (task 4.5 or Phase 7).
-
-## Questions for the review
-
-1. **Checkpoints and direction:** can a TMNF checkpoint block be driven through in
-   both directions, or only one way (like the start and finish)? This decides whether a
-   checkpoint's connectors are `both` or one `in` + one `out`.
-2. **Our own ids vs. game names:** the draft gives each block a short id of our own
-   (`road-straight`) and keeps the game name (`StadiumRoadMain`) as a separate field.
-   Reasons: readable for you and an AI agent, and the same id can mean the matching
-   block in another environment. Alternative: use the game name as the id. OK with our
-   own ids?
-3. **Blocks with unconfirmed facts:** should the random generator be allowed to use a
-   block whose data is still partly inferred (marked `unconfirmed`, e.g. to try it
-   in-game), or only fully confirmed blocks?
-4. **Anything missing** you know matters about a block when building tracks by hand
-   (e.g. blocks that can only be placed on the ground)?
+- **Blocks without connectors** — e.g. the big concrete platform blocks that form a
+  drivable surface just by being placed next to each other, their matching walls and
+  decorations, the checkpoint without road, scenery such as castles and trees. A spec
+  is a chain of connected pieces, so these need their own rules first (see "Later" in
+  the plan). Road only for now (decision 20).
