@@ -268,3 +268,15 @@ bottom. Format: **Decision** — reason. (Date, session)
     crest = `SlopeUTop` (air only, both ends at one height), #7 valley = `SlopeUBottom`
     (dips a level below its ends). Slope variants are assumed 0 like all other non-road
     blocks (marked unconfirmed until the in-game test).
+
+## Session 6b — slopes in-game test (2026-09-24)
+
+53. **An incline mismatch is a warning, not an error** (replaces the last part of
+    decision 52) — user: joining e.g. a u valley right after the long slope start makes
+    the ride worse but connects fine, and some real maps do it on purpose. The validator
+    reports it as a driving-quality warning; generators may still prefer matching
+    inclines.
+54. **Test maps sent to the user are always named `demo.Challenge.Gbx`** — user's
+    request, so each new test map replaces the previous one in their tracks folder.
+55. **Slopes test passed in-game:** every slope block behaves as described, joints are
+    smooth, and road floating without pillars is fine. Slope variant 0 is confirmed.

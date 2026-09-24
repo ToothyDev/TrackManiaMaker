@@ -113,7 +113,7 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   variants, sets the ground flag and picks sub-variants. Demo spec = demo track = the
   user's hand-built straight; reference spec = reference map except one sub-variant.
   Copper price not set (open question 5).*
-- [ ] **3.7 👤 In-game test** of a builder-generated track with a curve and a slope.
+- [x] **3.7 👤 In-game test** of a builder-generated track with a curve and a slope.
   *Part 1 ready (session 6): `testdata/specs/curves-test.spec.json` → "TMMaker curves
   test", 18 blocks: 2 right + 2 left GT curves, straights facing North/East/West, a
   checkpoint. Positions computed by chaining connectors with the catalog's rotation rule
@@ -121,8 +121,9 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   nothing looks wrong** (left turns, East/West straights, checkpoint all fine).
   Part 2: `testdata/specs/slopes-test.spec.json` → "TMMaker slopes test", 19 blocks:
   S-slope up, long slope start, straight slope, crest, valley, long slope end, straight
-  on top (y = 5), and all of it back down to a checkpoint and finish. Waiting on 👤
-  the in-game test.*
+  on top (y = 5), and all of it back down to a checkpoint and finish. **User:
+  perfectly smooth, everything looks how it should** (so slope variant 0 and road
+  floating without pillars are fine).* **Phase 3 complete.**
 
 ## Phase 4 — Validator: geometry & connectivity (one check per task)
 
@@ -132,7 +133,8 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - [ ] **4.1 Validation result model + `validate` CLI** printing JSON. No checks yet.
 - [ ] **4.2 Start and finish exist** (exactly one start, ≥1 finish, start first).
 - [ ] **4.3 Connector compatibility** (exit of piece *i* matches entry of *i+1*: position,
-  direction, height, surface).
+  direction, height, connector type). An incline mismatch is a **warning**, not an
+  error (decision 53), so the result model (4.1) needs warnings as well as errors.
 - [ ] **4.4 Grid bounds** (all blocks inside the environment's map size, from data).
 - [ ] **4.5 No self-intersection** (occupied grid cells don't overlap; include clearance
   rules if the catalog defines them).
@@ -227,7 +229,8 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 3. ~~Block ids in specs~~ — answered in 3.4: the catalog uses the same ids as the
    reference spec (`road-start`, `road-straight`, `road-curve-gt2`, …), nothing to rename.
 4. **Template leftovers:** the copper price (decision 36) and the thumbnail image are
-   the template's, not recomputed. Harmless in both in-game tests.
+   the template's, not recomputed. Harmless in all in-game tests; the user noticed the
+   thumbnail (shows their first test map) — not worth fixing now, maybe not fixable.
 5. **Copper prices:** the game files give 100 for almost every block (0 for grass,
    dirt, water), but the user's 6-block map showed 329 C, not 600. The real price
    must be computed differently (maybe per cell or with a formula). Needs a few more
@@ -238,9 +241,8 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    checks in-game.
 7. ~~Slopes~~ — answered by the user's description of the 7 slope blocks (decision 52):
    connectors now have an `incline` (flat/up/down).
-8. **Elevated road without pillars:** the slopes test has road floating at y = 2 and 5.
-   The editor adds pillars under elevated road; we don't (open question 1). Check
-   in-game whether that matters beyond looks.
+8. ~~Elevated road without pillars~~ — the slopes test (road floating at y = 2 and 5)
+   drove perfectly and looked right; pillars are not needed (see open question 1).
 
 ## Answered (session 2)
 

@@ -120,10 +120,11 @@ Piece *i* connects to piece *i + 1* (task 4.3) when an **exit** of *i* and an
   (North: `z + 1`, East: `x − 1`, South: `z − 1`, West: `x + 1`), same `y`;
 - the entry's side is the opposite one (the two sides touch), and the connector
   types are equal;
-- the inclines fit: driving out of the exit `up` means driving in through the entry
-  `up`, i.e. the entry's own `incline` (seen driving out through it) is `down`; `flat`
-  meets `flat`. The game allows a mismatch (user: "bumpy, but it does work"); the
-  validator treats it as an error to stay on the safe side (decision 9).
+- the inclines *should* fit: driving out of the exit `up` means driving in through the
+  entry `up`, i.e. the entry's own `incline` (seen driving out through it) is `down`;
+  `flat` meets `flat`. A mismatch still connects and some real maps use it on purpose
+  (e.g. a valley right after a long slope start); it only makes the ride rougher. So it
+  is a warning about driving quality, not an error (decision 53).
 
 For a block with two `both` connectors (e.g. a curve), the connector that touches the
 previous piece is the entry and the other one the exit. That is how left and right

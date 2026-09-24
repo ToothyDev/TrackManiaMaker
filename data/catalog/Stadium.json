@@ -289,10 +289,12 @@
           "type": "user",
           "ref": "slope descriptions (task 3.7)",
           "note": "UI #2: like #1 but half the height, flat at both ends"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
         }
-      ],
-      "unconfirmed": [
-        "variant"
       ]
     },
     {
@@ -344,10 +346,12 @@
           "type": "user",
           "ref": "slope descriptions (task 3.7)",
           "note": "UI #1: steep, flat at both ends, don't take it at speed"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
         }
-      ],
-      "unconfirmed": [
-        "variant"
       ]
     },
     {
@@ -396,10 +400,12 @@
           "type": "user",
           "ref": "slope descriptions (task 3.7)",
           "note": "UI #3: goes straight up, both ends not flat"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
         }
-      ],
-      "unconfirmed": [
-        "variant"
       ]
     },
     {
@@ -457,10 +463,12 @@
           "type": "user",
           "ref": "slope descriptions (task 3.7)",
           "note": "UI #4: long, flat entry, sloped end"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
         }
-      ],
-      "unconfirmed": [
-        "variant"
       ]
     },
     {
@@ -519,10 +527,12 @@
           "type": "user",
           "ref": "slope descriptions (task 3.7)",
           "note": "UI #5: like #4 reversed, sloped entry, flat exit"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
         }
-      ],
-      "unconfirmed": [
-        "variant"
       ]
     },
     {
@@ -567,10 +577,12 @@
           "type": "user",
           "ref": "slope descriptions (task 3.7)",
           "note": "UI #6: n-shaped crest, both ends sloped"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
         }
-      ],
-      "unconfirmed": [
-        "variant"
       ]
     },
     {
@@ -619,10 +631,12 @@
           "type": "user",
           "ref": "slope descriptions (task 3.7)",
           "note": "UI #7: u-shaped valley, both ends sloped"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
         }
-      ],
-      "unconfirmed": [
-        "variant"
       ]
     }
   ]
