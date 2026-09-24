@@ -211,7 +211,7 @@ guessed (hard rule).
 | Prefab | What we know from the game data | Needed from the user |
 |---|---|---|
 | `loop` ✅ | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | Done from the user's loop map (decision 64): parameter `side` (left/right). |
-| wallride | `StadiumPlatformWall1/2/4`, `StadiumPlatformGTCurve2/3Wall1/2/4`: no road ends, air only. The quarter-pipe block's name is still to be found. | A map with a wallride (the user: quarter pipe + wallride block and its variations), and how the car gets onto it from the road. |
+| `wallride` ✅ | `StadiumPlatformLoopStart` (quarter pipe), `StadiumPlatformGTCurve2Wall1/2/4`: no road ends. | Done from the user's wallride map (decision 65): parameters `height` (1/2/4), `run` (2–5 quarter pipes), `turn` (90/180). Stunt-block version, radius-3 and straight walls, 270° later. |
 | ramp / jump | `StadiumRamp` (one road end), `StadiumRampLow`, `StadiumCircuitRampBig`, `StadiumCircuitRampSmall1x05/1x1` (no road ends). | Later, see "Gaps" below. |
 
 ## Not covered (on purpose)
@@ -219,9 +219,6 @@ guessed (hard rule).
 - **Gaps (jumps):** a jump has empty air between the ramp and the landing that must
   stay free. That needs an extra rule (cells a prefab keeps empty), added in a
   reviewed change with the first jump prefab.
-- **Catalog entries for blocks without road ends:** the catalog format requires every
-  block to have at least one connector, so stunt blocks can't be listed yet. The first
-  wallride prefab (task 6.6) comes with a reviewed catalog change that allows it.
 - **Stunt blocks entered from something other than road:** if a stunt element is
   entered from a platform surface rather than a road end, it needs a new connector
   type; added with that prefab.

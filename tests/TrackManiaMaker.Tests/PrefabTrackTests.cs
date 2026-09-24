@@ -184,3 +184,48 @@ public class LoopPrefabTests
         Assert.Contains(pieces, p => p.Prefab == "loop");
     }
 }
+
+/// <summary>Task 6.6: the wallride prefab matches the user's hand-built wallride.</summary>
+public class WallridePrefabTests
+{
+    private static PrefabLibrary Prefabs =>
+        PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), PrefabJsonTests.Stadium);
+
+    [Fact]
+    public void Wallride180_ExpandsToTheReferenceMapsBlocks()
+    {
+        var piece = new SpecPiece
+        {
+            Prefab = "wallride", X = 12, Y = 5, Z = 7, Direction = Direction.East,
+            Params = new Dictionary<string, ParamValue> { ["height"] = 4, ["run"] = 3, ["turn"] = 180 },
+        };
+        var variant = Prefabs.Find("wallride")!.Resolve(piece.Params).Variant!;
+
+        var expanded = PrefabExpansion.Expand(0, piece, variant)
+            .Select(b => (b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString()));
+
+        var reference = TrackManiaMaker.Core.Maps.MapReader.Read(Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium-wallride.Challenge.Gbx"))
+            .Blocks.Where(b => b.Name.StartsWith("StadiumPlatform")).Select(b => (b.Name, b.X, b.Y, b.Z, b.Direction));
+        Assert.Equal(reference.OrderBy(b => b).ToList(), expanded.OrderBy(b => b).ToList());
+    }
+
+    [Fact]
+    public void WallridesTestSpec_IsValid()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "wallrides-test.spec.json")));
+
+        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Prefabs);
+
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void Generator_UsesWallrides_AndNeverStuntBlocksAlone()
+    {
+        var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, seed, 25, Prefabs).Pieces).ToList();
+
+        Assert.Contains(pieces, p => p.Prefab == "wallride");
+        Assert.DoesNotContain(pieces, p => p.Block is { } id && id.StartsWith("platform-"));
+    }
+}

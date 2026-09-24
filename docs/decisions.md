@@ -358,3 +358,25 @@ bottom. Format: **Decision** — reason. (Date, session)
     parameter. The halves are catalog blocks (`road-loop-left-half`, …) so the prefab
     can use them, but the generator never places a block with a single road end on its
     own (it could never leave it).
+
+## Session 7c — wallride prefab (2026-09-24)
+
+65. **Catalog blocks may have no road ends; the wallride is one prefab derived from the
+    user's example** — stunt blocks (quarter pipes, walls) have no road ends, so the
+    catalog now allows an empty `connectors` list (a reviewed format change the prefab
+    doc announced). The generator never places a block with fewer than 2 road ends on
+    its own; such blocks are only used inside prefabs.
+    The user's wallride (`testdata/reference-stadium-wallride.Challenge.Gbx`) is a U-turn:
+    road → `StadiumPlatformToRoad2` → a row of platform quarter pipes on the left of the
+    lane → 2 curved walls (`StadiumPlatformGTCurve2Wall4`) on top of the quarter pipes,
+    at their top level → quarter pipes on the other side → `…ToRoad2Mirror` → road, next
+    to the entry lane. The user asked not to copy it 1:1 but to vary the wall piece, the
+    number of quarter pipes and the turn (90° or 180°; 270° is rare). So the `wallride`
+    prefab has `height` (1/2/4: the curved walls with the same footprint), `run` (2–5
+    quarter pipes) and `turn` (90/180), written out by `scripts/wallride-prefab.py`.
+    Its exit half is the entry half mirrored: for 180° across the middle between the two
+    lanes (reproduces the user's map exactly, a test checks it), for 90° across the
+    diagonal of the first wall piece (derived by Claude, marked unconfirmed). Because the
+    halves mirror each other, driving the prefab the other way is the mirrored wallride
+    (matches the user's first map, where `…Mirror` had the quarter pipes on the right),
+    so both ends are `both` and one prefab gives left and right turns.

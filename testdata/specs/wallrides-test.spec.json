@@ -1,0 +1,146 @@
+{
+  "formatVersion": 1,
+  "name": "Wallrides test",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 4,
+      "y": 1,
+      "z": 16,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 4,
+      "y": 1,
+      "z": 17,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 4,
+      "y": 1,
+      "z": 18,
+      "direction": "North"
+    },
+    {
+      "prefab": "wallride",
+      "x": 2,
+      "y": 1,
+      "z": 19,
+      "direction": "North",
+      "params": {
+        "height": 4,
+        "run": 3,
+        "turn": 180
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 3,
+      "y": 1,
+      "z": 18,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 3,
+      "y": 1,
+      "z": 17,
+      "direction": "North"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 3,
+      "y": 1,
+      "z": 16,
+      "direction": "South"
+    },
+    {
+      "prefab": "wallride",
+      "x": 2,
+      "y": 1,
+      "z": 11,
+      "direction": "South",
+      "params": {
+        "height": 4,
+        "run": 3,
+        "turn": 90
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 7,
+      "y": 1,
+      "z": 12,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 8,
+      "y": 1,
+      "z": 12,
+      "direction": "East"
+    },
+    {
+      "prefab": "wallride",
+      "x": 9,
+      "y": 1,
+      "z": 10,
+      "direction": "North",
+      "params": {
+        "height": 1,
+        "run": 2,
+        "turn": 90
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 11,
+      "y": 1,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 11,
+      "y": 1,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "prefab": "wallride",
+      "x": 9,
+      "y": 1,
+      "z": 1,
+      "direction": "South",
+      "params": {
+        "height": 2,
+        "run": 5,
+        "turn": 180
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 10,
+      "y": 1,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 10,
+      "y": 1,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "block": "road-finish",
+      "x": 10,
+      "y": 1,
+      "z": 10,
+      "direction": "North"
+    }
+  ]
+}

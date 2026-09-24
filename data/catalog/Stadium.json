@@ -1293,6 +1293,298 @@
           "note": "variant 0, drives smoothly"
         }
       ]
+    },
+    {
+      "id": "platform-to-road2",
+      "gameName": "StadiumPlatformToRoad2",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Road to platform, 2 blocks long; road end on the first cell. Used at the start of a wallride with the quarter pipes on the left.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "variant 0, entry of the wallride"
+        }
+      ]
+    },
+    {
+      "id": "platform-to-road2-mirror",
+      "gameName": "StadiumPlatformToRoad2Mirror",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Mirror image of platform-to-road2; used where the quarter pipes are on the right.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "variant 0, exit of the wallride"
+        }
+      ]
+    },
+    {
+      "id": "platform-quarter-pipe",
+      "gameName": "StadiumPlatformLoopStart",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "z": 0
+        }
+      ],
+      "connectors": [],
+      "description": "Platform quarter pipe, 4 high, no road ends; faces the lane it lifts the car from.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "variant 0, rows of 3 beside the lanes"
+        }
+      ]
+    },
+    {
+      "id": "platform-wall-curve2-h1",
+      "gameName": "StadiumPlatformGTCurve2Wall1",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        }
+      ],
+      "connectors": [],
+      "description": "Curved platform wall (a quarter circle of radius 2), 1 high, no road ends. Air only.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "same footprint as the 4-high wall in the reference map"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "platform-wall-curve2-h2",
+      "gameName": "StadiumPlatformGTCurve2Wall2",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      ],
+      "connectors": [],
+      "description": "Curved platform wall (a quarter circle of radius 2), 2 high, no road ends. Air only.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "same footprint as the 4-high wall in the reference map"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "platform-wall-curve2-h4",
+      "gameName": "StadiumPlatformGTCurve2Wall4",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "z": 1
+        }
+      ],
+      "connectors": [],
+      "description": "Curved platform wall (a quarter circle of radius 2), 4 high, no road ends. Air only.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "variant 0, the 4-high version, on top of the quarter pipes"
+        }
+      ]
     }
   ]
 }

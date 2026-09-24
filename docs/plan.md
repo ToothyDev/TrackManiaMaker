@@ -209,12 +209,19 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
   driving order (a prefab entered through its exit is written last block first). The
   generator treats each prefab as one option next to the blocks, variant picked at
   random among those that fit. Tracks without prefabs come out exactly as before.*
-- [ ] **6.5 👤 Loop prefab** from a user-built reference map (start → loop → finish).
-  *Done (decision 64), waiting for the 👤 in-game test of
-  `testdata/specs/loops-test.spec.json` (a left loop, then a right loop).*
+- [x] **6.5 👤 Loop prefab** from a user-built reference map (start → loop → finish).
+  *Done (decision 64); in-game test of `testdata/specs/loops-test.spec.json` (a left
+  loop, then a right loop) passed.*
 - [ ] **6.6 👤 Wallride prefab(s)** from a user-built reference map (quarter pipe +
   wallride blocks); may need a new connector type if entered from platform, and a
   catalog format change: blocks without road ends can't be in the catalog yet.
+  *Done (decision 65), waiting for the 👤 in-game test of
+  `testdata/specs/wallrides-test.spec.json` (on the ground): right U-turn exactly as the
+  user built it, checkpoint, right 90° (4 high, 3 quarter pipes), left 90° (1 high, 2
+  quarter pipes), left U-turn (2 high, 5 quarter pipes).*
+- Later (need reference maps): stunt-block wallride (`StadiumCircuitBase` +
+  `StadiumCircuitLoopStart` + platform walls), wallrides with radius-3 walls
+  (`…GTCurve3Wall*`) or straight walls, 270° turns.
 - Later: ramp/jump prefabs (need the "cells kept empty" rule, prefab-format.md).
 
 ## Phase 7 — Physics
