@@ -101,8 +101,10 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   *Done (session 6, decision 50): 7 blocks — start, finish, checkpoint, straight
   (`StadiumRoadMain` variant 3), GT curve 2, slope base, slope straight. The slopes are
   marked unconfirmed (open question 7).*
-- [ ] **3.5 Catalog loader + schema validation.** Load catalog, reject malformed entries
-  with clear errors. Tests with the seed set.
+- [x] **3.5 Catalog loader + schema validation.** Load catalog, reject malformed entries
+  with clear errors. Tests with the seed set. *Done (session 6): `Core/Catalog`
+  (`BlockCatalog`, strict `CatalogJson` reader, errors with `checkId`, JSON Pointer
+  `path` and block id). A test checks every catalog block against the game data dump.*
 - [ ] **3.6 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
   connector math (position + rotation). Test: build → read back → compare. Also
   set the map's copper price from the catalog's block costs if 3.2 found them

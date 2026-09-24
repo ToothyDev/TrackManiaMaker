@@ -20,6 +20,10 @@ for the roadmap.
   grid cells it covers, its connectors ("clips") and its copper price, straight from
   TMNF's own `.pak` files. This feeds the block catalog. Tested on TMNF's
   `Stadium.pak`: 308 blocks.
+- ✅ **Block catalog** (internally): the game blocks the tool may use, with their
+  size and connectors, taken from the game data
+  ([docs/catalog-format.md](docs/catalog-format.md), `data/catalog/Stadium.json`). So far:
+  start, finish, checkpoint, straight road, GT curve 2 and two slope blocks.
 - ✅ **Track spec format** (internally): a track is described as a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)). The tool
   can read and write these files; the commands don't use them yet.

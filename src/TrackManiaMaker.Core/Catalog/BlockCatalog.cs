@@ -1,0 +1,76 @@
+using TrackManiaMaker.Core.Specs;
+
+namespace TrackManiaMaker.Core.Catalog;
+
+/// <summary>
+/// The block catalog of one environment (docs/catalog-format.md): the game blocks the tool
+/// may use, with their cells and connectors in the block's own North-facing grid.
+/// </summary>
+public sealed record BlockCatalog
+{
+    public const int CurrentFormatVersion = 1;
+
+    public int FormatVersion { get; init; } = CurrentFormatVersion;
+    public required string Environment { get; init; }
+    public required CatalogGrid Grid { get; init; }
+    public required IReadOnlyList<string> ConnectorTypes { get; init; }
+    public required IReadOnlyList<CatalogBlock> Blocks { get; init; }
+
+    /// <summary>The block with this id, or null.</summary>
+    public CatalogBlock? Find(string id) => Blocks.FirstOrDefault(b => b.Id == id);
+}
+
+/// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
+public sealed record CatalogGrid(int SizeX, int SizeY, int SizeZ, int GroundY);
+
+public sealed record CatalogBlock
+{
+    public required string Id { get; init; }
+    public required string GameName { get; init; }
+    public required BlockRole Role { get; init; }
+    public int Variant { get; init; }
+    public required IReadOnlyList<Direction> Directions { get; init; }
+    public BlockPlacement Placement { get; init; } = BlockPlacement.Any;
+
+    /// <summary>Index into <see cref="Connectors"/> of the connector meant as the entry, if the block has an intended orientation.</summary>
+    public int? IntendedEntry { get; init; }
+
+    public required IReadOnlyList<GridCell> Cells { get; init; }
+    public required IReadOnlyList<CatalogConnector> Connectors { get; init; }
+    public int? Cost { get; init; }
+    public string? Description { get; init; }
+    public required IReadOnlyList<CatalogSource> Sources { get; init; }
+
+    /// <summary>Names of fields whose values are inferred, not confirmed (information only, decision 46).</summary>
+    public IReadOnlyList<string> Unconfirmed { get; init; } = [];
+}
+
+/// <summary>A grid position in cells.</summary>
+public readonly record struct GridCell(int X, int Y, int Z);
+
+/// <summary>Where a car can drive in or out: a cell, the side of it the road passes, the connector type and the allowed direction.</summary>
+public sealed record CatalogConnector(GridCell Cell, Direction Side, string Type, ConnectorFlow Flow);
+
+public sealed record CatalogSource(string Type, string Ref, string? Note);
+
+public enum BlockRole
+{
+    Start,
+    Finish,
+    Checkpoint,
+    Normal,
+}
+
+public enum BlockPlacement
+{
+    Any,
+    Ground,
+    Air,
+}
+
+public enum ConnectorFlow
+{
+    In,
+    Out,
+    Both,
+}
