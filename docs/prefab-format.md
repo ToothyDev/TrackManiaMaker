@@ -1,0 +1,231 @@
+# Prefab format
+
+**Status: approved (task 6.1, with the user's answers from the review, decisions 61–63).**
+Implemented in task 6.2.
+
+> **Very early stage.** Prefabs are foundation work, far from where the user wants them
+> to end up: only a handful of fixed layouts copied from hand-built maps (one loop, four
+> wallrides), no variety beyond that, and no speed awareness. Expect the prefab set, and
+> possibly this format, to grow and change a lot later.
+
+A **prefab** is a track element made of **several** catalog blocks that must sit in one
+exact arrangement, which the blocks' road ends can't guarantee on their own. Examples
+from the user: a loop is two halves that touch at the top with no road end there, so
+they could easily be misaligned; stunt blocks (quarter pipes, wallride blocks, …) have
+no road ends at all and are simply slotted together the way they fit. A prefab
+captures such an arrangement once, from a map built in the game, so the generator and
+an AI agent can place it as one piece.
+
+Everything that joins through road ends stays a **plain catalog block** in specs:
+start, finish, checkpoints, straights of any length, curves of every radius, slopes.
+The generator already chains those itself, so wrapping them in prefabs would add
+nothing (decision 61).
+
+Parameters (decision 12) choose between a few fixed arrangements, e.g. a wallride's
+length. Each choice gives one fixed list of blocks.
+
+## Contents
+
+- [Files](#files)
+- [Top level](#top-level)
+- [Prefabs](#prefabs)
+- [Parameters and variants](#parameters-and-variants)
+- [Blocks inside a prefab](#blocks-inside-a-prefab)
+- [Road ends of a prefab](#road-ends-of-a-prefab)
+- [Placing a prefab in a spec](#placing-a-prefab-in-a-spec)
+- [Block by block (physics, errors, building)](#block-by-block-physics-errors-building)
+- [Reading](#reading)
+- [Example](#example)
+- [First prefabs](#first-prefabs)
+- [Not covered (on purpose)](#not-covered-on-purpose)
+
+## Files
+
+One file per environment next to the catalog: `data/prefabs/<Environment>.json`, so the
+first one is `data/prefabs/Stadium.json`. A prefab may only use blocks from the catalog
+of the same environment. The spec's `environment` picks both files.
+
+## Top level
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `formatVersion` | yes | integer | Version of this format, currently `1`. |
+| `environment` | yes | string | Environment id, must match the file name, e.g. `"Stadium"`. |
+| `prefabs` | yes | array | The prefabs (below), in any order; ids must be unique. May be empty. |
+
+## Prefabs
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `id` | yes | string | Our id, used in specs: lowercase letters, digits and `-`, e.g. `loop`. Must not be the id of a catalog block, so an id always means one thing. |
+| `description` | no | string | A short note for people. |
+| `params` | no | array | The parameters (below). None = the prefab has exactly one variant. |
+| `variants` | yes | array | One arrangement per combination of parameter values (below). |
+| `sources` | yes | array | Where the arrangement comes from, same fields as in the catalog ([Provenance](catalog-format.md#provenance)). Usually a reference map built by the user. |
+| `unconfirmed` | no | array of strings | As in the catalog: informational. |
+
+## Parameters and variants
+
+`params` entries:
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `name` | yes | string | Parameter name used in specs, lowercase letters, digits and `-`, e.g. `length`. |
+| `options` | yes | array of integers or of strings | The allowed values, e.g. `[2, 4]`. Not mixed, no duplicates. |
+| `default` | yes | integer or string | Used when a spec leaves the parameter out. Must be one of `options`. |
+
+`variants` entries:
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `when` | yes if the prefab has `params` | object | Parameter name → value: which choice this variant is for. Must name every parameter. |
+| `blocks` | yes | array | The blocks, in driving order (below). At least two. |
+| `connectors` | yes | array | The prefab's road ends (below). |
+
+**Every combination of options has exactly one variant**, written out in full: no
+rules like "repeat this block *n* times" to learn or get wrong, and different choices
+may use completely different blocks.
+
+## Blocks inside a prefab
+
+`blocks` entries use the same fields as spec pieces, in the prefab's own local grid
+(as if the whole prefab faced **North**, like a catalog block):
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `block` | yes | string | Catalog block id. Prefabs are made of blocks only, not of other prefabs. |
+| `x`, `y`, `z` | yes | integers | Where the block is stored, relative to the prefab (same rule as a spec piece). |
+| `direction` | yes | `"North"`, `"East"`, `"South"`, `"West"` | The block's rotation inside the prefab. |
+
+The list is in **driving order**: the block the car enters first, then the next, and
+so on (for a loop: the first half, then the second half). The blocks **don't have to
+be joined by road ends** — the arrangement itself is the fact, copied from a map built
+in the game. Checked when the file is read:
+
+- no two blocks share a cell;
+- the local grid is **normalised like a block's**: the smallest `x` and `z` of all
+  cells are `0`, and no cell is below `y = 0`, so there is only one way to write each
+  prefab and its position in a spec means the same as a block's;
+- start, finish and checkpoint blocks are not allowed inside a prefab (they stay single
+  pieces, so the start/finish and checkpoint rules keep working piece by piece).
+
+Each block keeps its own catalog rules, e.g. an air-only block must be in the air
+where the prefab is placed (checked with the track, since it depends on the height).
+
+## Road ends of a prefab
+
+A prefab's `connectors` are its road ends to the rest of the track, with the same
+fields as catalog connectors (position, side, type, flow, incline) plus which block
+they belong to:
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `block` | yes | integer | Index in `blocks` of the block this road end is on. |
+| `x`, `y`, `z`, `side`, `type`, `flow`, `incline` | as in the catalog | | In the prefab's local grid. The cell must be one of that block's cells. |
+
+- **Exactly 2 road ends**: the first is the **entry** (on the first block), the second
+  the **exit** (on the last block). Together with the driving order of `blocks` that
+  fixes which way the prefab is driven; unlike most blocks, a prefab is not turned
+  around by entering it from the other end (a loop has a right way to drive it). If a
+  prefab really can be driven both ways, both road ends get `flow` `both` and the
+  blocks are driven in reverse order.
+- When the block has a road end on that cell and side in the catalog, the type and
+  incline must be the same and the flow one the block allows (a block's `both` end may
+  be the prefab's `in` entry, not the other way round). When it has none (stunt blocks without road ends), the prefab's
+  road end is the only place this fact lives, and its source is the reference map.
+- Connecting a prefab to the pieces before and after it uses exactly the catalog rule
+  ([How two pieces connect](catalog-format.md#how-two-pieces-connect)). So to the
+  validator and the generator a prefab is one piece with cells and 2 road ends, like
+  a block; the generator can't place half a loop, because half a loop isn't a piece.
+
+## Placing a prefab in a spec
+
+A spec piece with `prefab` stores its position and rotation with **the same rule as a
+block** (catalog format, [Rotation](catalog-format.md#rotation)): turn the whole prefab
+(all its cells and road ends, and every block's position and direction inside it)
+right 1, 2 or 3 times for East, South, West, shift it so the smallest `x` and `z` are
+`0` again, and add the piece's `x, y, z`. So `x, y, z` is the smallest-x/z corner of
+the whole prefab, at the level of its local `y = 0`. `params` picks the variant.
+
+## Block by block (physics, errors, building)
+
+A prefab is one piece for placing and connecting, but it never hides its blocks
+(decision 62). Before the checks run, the track is **expanded** into the list of every
+block in driving order, each with its world position and direction and with
+`pieceIndex` + `blockIndex` (its index in the prefab's `blocks`; a plain block piece
+has no `blockIndex`). This one list is what:
+
+- the builder writes to the map;
+- the overlap, bounds, placement and checkpoint checks look at;
+- physics (Phase 7) walks along, block by block — e.g. the speed going into the second
+  half of a loop. If a prefab needs extra physics facts (e.g. the minimum speed to get
+  round a loop), they are added to the prefab or the physics table in Phase 7;
+- error messages point into: `pieceIndex` names the spec piece and `blockIndex` the
+  block inside it, as the spec format already describes.
+
+## Reading
+
+Strict, like the spec and the catalog (decision 41): unknown or duplicate fields,
+missing required fields, wrong types, `null`, decimals, duplicate ids (also against the
+catalog's block ids), unknown block ids, an empty `options`/`variants`/`sources` list,
+fewer than 2 blocks, a `default` that isn't an option, a variant for a combination that
+doesn't exist, a missing or doubled combination, overlapping blocks, a grid that isn't
+normalised, a start, finish or checkpoint block, not exactly 2 road ends, a road end on a cell its
+block doesn't cover or that contradicts the block's own road end, and an
+`environment` that doesn't match the file name are all errors. Errors name the prefab
+by `id` and the field by JSON Pointer, e.g. `/prefabs/2/variants/1/blocks/0/direction`.
+
+The file is written by hand, so there is no writer.
+
+## Example
+
+**Illustration only** — the positions are made up to show the shape of the file. The
+real loop comes from the user's reference map (decision 63).
+
+```json
+{
+  "formatVersion": 1,
+  "environment": "Stadium",
+  "prefabs": [
+    {
+      "id": "loop",
+      "description": "Road loop: two halves that touch at the top.",
+      "variants": [
+        {
+          "blocks": [
+            { "block": "loop-half-a", "x": 0, "y": 0, "z": 0, "direction": "North" },
+            { "block": "loop-half-b", "x": 0, "y": 0, "z": 2, "direction": "South" }
+          ],
+          "connectors": [
+            { "block": 0, "x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "in" },
+            { "block": 1, "x": 0, "y": 0, "z": 3, "side": "North", "type": "StadiumRoadMainClip", "flow": "out" }
+          ]
+        }
+      ],
+      "sources": [{ "type": "reference-map", "ref": "testdata/reference-stadium-loop.Challenge.Gbx" }]
+    }
+  ]
+}
+```
+
+## First prefabs
+
+Everything below needs the user's knowledge and a hand-built reference map; nothing is
+guessed (hard rule).
+
+| Prefab | What we know from the game data | Needed from the user |
+|---|---|---|
+| `loop` ✅ | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | Done from the user's loop map (decision 64): parameter `side` (left/right). |
+| `wallride` ✅ | `StadiumPlatformLoopStart` (quarter pipe), `StadiumPlatformGTCurve2Wall1/2/4`, `StadiumPlatformWall2/4`: no road ends. | Done from the user's hand-fixed wallrides (decision 66): parameters `angle` (90/180) and `turn` (left/right), the 4 layouts copied exactly. Stunt-block version, radius-3 walls, 270° later. |
+| ramp / jump | `StadiumRamp` (one road end), `StadiumRampLow`, `StadiumCircuitRampBig`, `StadiumCircuitRampSmall1x05/1x1` (no road ends). | Later, see "Gaps" below. |
+
+## Not covered (on purpose)
+
+- **Gaps (jumps):** a jump has empty air between the ramp and the landing that must
+  stay free. That needs an extra rule (cells a prefab keeps empty), added in a
+  reviewed change with the first jump prefab.
+- **Stunt blocks entered from something other than road:** if a stunt element is
+  entered from a platform surface rather than a road end, it needs a new connector
+  type; added with that prefab.
+- **Prefabs inside prefabs.**
+- **Weights / which track type uses which prefab:** track types (Phase 8).

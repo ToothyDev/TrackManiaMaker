@@ -297,6 +297,659 @@
       ]
     },
     {
+      "id": "road-curve-gt3",
+      "gameName": "StadiumRoadMainGTCurve3",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 2
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "East",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 2,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "GT curve, fits in 3 x 3; the footprint follows the arc.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "prefab format review (task 6.1)",
+          "note": "curves like GT curve 2, with increasingly big radii"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "road-curve-gt4",
+      "gameName": "StadiumRoadMainGTCurve4",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 3
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 3
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "East",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 3,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "GT curve, fits in 4 x 4; the footprint follows the arc.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "prefab format review (task 6.1)",
+          "note": "curves like GT curve 2, with increasingly big radii"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "road-curve-gt5",
+      "gameName": "StadiumRoadMainGTCurve5",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "z": 3
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 4
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "z": 4
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "East",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "z": 4,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "GT curve, fits in 5 x 5; the footprint follows the arc.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "prefab format review (task 6.1)",
+          "note": "curves like GT curve 2, with increasingly big radii"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "road-loop-left-half",
+      "gameName": "StadiumLoopLeft",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 9,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 9,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 10,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 10,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Half of a road loop (3 wide, 11 high, 2 deep) with one road end; two of them, the second turned around, make a loop that comes out 4 cells to the left. Used through the loop prefab.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-loops.Challenge.Gbx",
+          "note": "variant 0; two halves touch at the top without a road end"
+        }
+      ]
+    },
+    {
+      "id": "road-loop-right-half",
+      "gameName": "StadiumLoopRight",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 6,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 7,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 8,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 8,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 9,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 9,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 10,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 10,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 2,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Half of a road loop (3 wide, 11 high, 2 deep) with one road end; two of them, the second turned around, make a loop that comes out 4 cells to the right. Used through the loop prefab.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-loops.Challenge.Gbx",
+          "note": "variant 0; two halves touch at the top without a road end"
+        }
+      ]
+    },
+    {
       "id": "road-slope-base",
       "gameName": "StadiumRoadMainSlopeBase",
       "role": "normal",
@@ -687,6 +1340,370 @@
           "type": "user",
           "ref": "slopes in-game test (task 3.7)",
           "note": "variant 0, drives smoothly"
+        }
+      ]
+    },
+    {
+      "id": "platform-to-road2",
+      "gameName": "StadiumPlatformToRoad2",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Road to platform, 2 blocks long; road end on the first cell. Used at the start of a wallride with the quarter pipes on the left.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "variant 0, entry of the wallride"
+        }
+      ]
+    },
+    {
+      "id": "platform-to-road2-mirror",
+      "gameName": "StadiumPlatformToRoad2Mirror",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Mirror image of platform-to-road2; used where the quarter pipes are on the right.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "variant 0, exit of the wallride"
+        }
+      ]
+    },
+    {
+      "id": "platform-quarter-pipe",
+      "gameName": "StadiumPlatformLoopStart",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "z": 0
+        }
+      ],
+      "connectors": [],
+      "description": "Platform quarter pipe, 4 high, no road ends; faces the lane it lifts the car from.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "variant 0, rows of 3 beside the lanes"
+        }
+      ]
+    },
+    {
+      "id": "platform-wall-curve2-h1",
+      "gameName": "StadiumPlatformGTCurve2Wall1",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        }
+      ],
+      "connectors": [],
+      "description": "Curved platform wall (a quarter circle of radius 2), 1 high, no road ends. Air only.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "same footprint as the 4-high wall in the reference map"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "platform-wall-curve2-h2",
+      "gameName": "StadiumPlatformGTCurve2Wall2",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      ],
+      "connectors": [],
+      "description": "Curved platform wall (a quarter circle of radius 2), 2 high, no road ends. Air only.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "same footprint as the 4-high wall in the reference map"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "platform-wall-curve2-h4",
+      "gameName": "StadiumPlatformGTCurve2Wall4",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "z": 1
+        }
+      ],
+      "connectors": [],
+      "description": "Curved platform wall (a quarter circle of radius 2), 4 high, no road ends. Air only.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
+          "note": "variant 0, the 4-high version, on top of the quarter pipes"
+        }
+      ]
+    },
+    {
+      "id": "platform-wall-h2",
+      "gameName": "StadiumPlatformWall2",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "connectors": [],
+      "description": "Straight platform wall, 2 high, no road ends. Air only. On top of quarter pipes it leads into and out of a curved wall.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx",
+          "note": "variant 0, on top of quarter pipes next to curved walls"
+        }
+      ]
+    },
+    {
+      "id": "platform-wall-h4",
+      "gameName": "StadiumPlatformWall4",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "z": 0
+        }
+      ],
+      "connectors": [],
+      "description": "Straight platform wall, 4 high, no road ends. Air only. On top of quarter pipes it leads into and out of a curved wall.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx",
+          "note": "variant 0, on top of quarter pipes next to curved walls"
         }
       ]
     }

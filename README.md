@@ -23,8 +23,14 @@ for the roadmap.
 - ✅ **Block catalog** (internally): the game blocks the tool may use, with their
   size and connectors, taken from the game data
   ([docs/catalog-format.md](docs/catalog-format.md), `data/catalog/Stadium.json`). So far:
+<<<<<<< HEAD
   start, finish, checkpoint, straight road, tight 1 × 1 corner, GT curve 2 and the 7
   road slope blocks.
+=======
+  start, finish, checkpoint, straight road, GT curves 2 to 5, the 7 road slope blocks
+  the two loop halves, and the platform pieces for wallrides (road-to-platform, quarter
+  pipe, curved and straight walls).
+>>>>>>> origin/main
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built
@@ -34,6 +40,7 @@ for the roadmap.
   previous one (position, height, direction, road type; a slope change at a joint is
   a warning); everything inside the map and not below ground; ground-only/air-only
   blocks in the right place; no two pieces in the same spot; every checkpoint on the
+<<<<<<< HEAD
   driven line; a checkpoint driven through backwards is a warning. **Physics:** a
   simulated run (full throttle, braking for curves) must not fly off a crest into a curve
   or over a checkpoint, arrive at a curve too fast after a flight, or fail to climb.
@@ -51,6 +58,17 @@ for the roadmap.
   catalog; scenery is left out. Used to test the rules on maps known to be drivable,
   e.g. "TrackMaster's 014" from the user's collection
   (`testdata/specs/real/trackmaster-014.spec.json`).
+=======
+  driven line; a checkpoint driven through backwards is a warning. Physics (speed,
+  jumps) comes later.
+- ✅ **Prefabs** (internally): elements made of several blocks that must sit exactly
+  right, like a loop's two halves ([docs/prefab-format.md](docs/prefab-format.md),
+  `data/prefabs/Stadium.json`). A track description can use them as pieces; they are
+  checked, built and picked by `generate` like blocks. Each one is copied from a map
+  built in the game. So far: the road loop (left or right) and the platform wallride
+  (90° or 180°, left or right). **Very early stage:** a foundation only, far from the
+  intended variety.
+>>>>>>> origin/main
 
 **Not yet** (planned, see the roadmap):
 
@@ -59,8 +77,13 @@ for the roadmap.
   into a curve). Same seed = same track. Tracks use every catalog block about equally
   often, so for now they are very hilly. Tested in-game (before physics): they drive.
 
+<<<<<<< HEAD
 - ❌ Track types (tech, fullspeed, dirt)
 - ❌ Loops, wallrides, jumps, dirt and other surfaces
+=======
+- ❌ Physics checks (speed, jumps), track types (tech, fullspeed, dirt)
+- ❌ Stunt-block wallrides, jumps, dirt and other surfaces
+>>>>>>> origin/main
 
 ## Requirements
 

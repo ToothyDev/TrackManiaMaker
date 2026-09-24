@@ -72,10 +72,13 @@ public static class SpeedSimulation
     /// <summary>Speed differences below this (km/h) are rounding, not rule breaks.</summary>
     public const double ToleranceKmh = 0.5;
 
+    /// <param name="startKmh">Speed at the line's first point: 0 at the start; the generator
+    /// passes the known speed when it simulates only the last pieces of a track.</param>
     public static SpeedProfile Run(
         DrivingLine line,
         IReadOnlyList<CatalogBlock> blocks,
-        PhysicsTable physics)
+        PhysicsTable physics,
+        double startKmh = 0)
     {
         var pts = line.Points;
         var n = pts.Count;
@@ -109,6 +112,7 @@ public static class SpeedSimulation
 
         // Forward pass: full throttle, braking only where the backward pass says so, flights at crests.
         var v = new double[n];
+        v[0] = Math.Min(startKmh / PhysicsTable.KmhPerMs, back[0]);
         var airborne = new bool[n];
         var flights = new List<Flight>();
         var problems = new List<PhysicsProblem>();

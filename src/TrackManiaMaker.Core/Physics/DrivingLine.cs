@@ -100,7 +100,7 @@ public sealed class DrivingLine
         for (var i = 0; i < blocks.Count; i++)
         {
             var segment = Segment(ends[i].Entry, ends[i].Exit, physics);
-            kinds.Add(segment.Radius > 0 ? PieceKind.Curve
+            kinds.Add(segment.Radius > 0 || segment.Complex ? PieceKind.Curve
                 : blocks[i].Role is BlockRole.Checkpoint or BlockRole.Finish ? PieceKind.Gate
                 : PieceKind.Road);
             firstPoint.Add(centre.Count);
@@ -207,7 +207,7 @@ public sealed class DrivingLine
     /// <summary>One piece of the centre line: where it starts, which way it goes, how it turns and climbs.</summary>
     private sealed record SegmentShape(
         double Length, double Radius, (double X, double Z) Start, (double X, double Z) HeadingIn, (double X, double Z) HeadingOut,
-        double H0, double H1, double G0, double G1)
+        double H0, double H1, double G0, double G1, bool Complex = false)
     {
         /// <summary>The point at fraction <paramref name="t"/> of the piece (cubic Hermite for the heights).</summary>
         public CentrePoint At(int piece, double t)
@@ -263,20 +263,29 @@ public sealed class DrivingLine
         var headingIn = Placement.Opposite(entry.Side);
         var headingOut = exit.Side;
         double length, radius;
-        if (headingIn == headingOut)
-            (length, radius) = (chord, 0);
-        else if (headingOut != Placement.Opposite(headingIn))
+        var (hx, hz) = Heading(headingIn);
+        var alongIn = (xx - ex) * hx + (xz - ez) * hz;
+        bool complex;
+        if (headingOut != headingIn && headingOut != Placement.Opposite(headingIn) && Math.Abs(alongIn - chord / Math.Sqrt(2)) < 1e-6)
         {
+            // A quarter turn whose ends lie on one circle: a curve.
             radius = chord / Math.Sqrt(2);
             length = Math.PI / 2 * radius;
+            complex = false;
         }
         else
-            throw new ArgumentException("A piece that turns the car around is not supported.");
+        {
+            // Straight on, or something a single arc can't describe (a prefab such as a loop or
+            // a wallride that comes out beside or behind where it went in): a straight line
+            // between its road ends, at least one cell long, and a hazard like a curve (decision 79).
+            complex = headingIn != headingOut || Math.Abs(alongIn - chord) > 1e-6;
+            (length, radius) = (Math.Max(chord, complex ? width : 0), 0);
+        }
 
         var dIn = radius == 0 && chord > 0 ? ((xx - ex) / chord, (xz - ez) / chord) : Heading(headingIn);
         return new SegmentShape(length, radius, (ex, ez), dIn, Heading(headingOut),
             entry.Cell.Y * height, exit.Cell.Y * height,
-            -Sign(entry.Incline) * grade, Sign(exit.Incline) * grade);
+            -Sign(entry.Incline) * grade, Sign(exit.Incline) * grade, complex);
     }
 
     /// <summary>Unit vector of a direction in (x, z): North = +Z, East = −X.</summary>

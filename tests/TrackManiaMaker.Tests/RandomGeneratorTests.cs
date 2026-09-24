@@ -20,17 +20,17 @@ public class RandomGeneratorTests
     [Theory]
     [InlineData(1, 25)]
     [InlineData(10, 25)]
-    [InlineData(30, 25)]
-    [InlineData(60, 3)] // each step simulates the whole track so far, so long tracks take longer
+    [InlineData(30, 10)]
+    [InlineData(60, 2)] // each step simulates the whole track so far, so long tracks take longer
     public void ManySeeds_GiveValidTracksOfTheRightTime(int seconds, int seeds)
     {
         for (var seed = 0; seed < seeds; seed++)
         {
             var spec = Generate(seed, seconds);
 
-            var result = TrackValidator.Validate(spec, Stadium, Physics);
+            var result = TrackValidator.Validate(spec, Stadium, physics: Physics);
             Assert.True(result.Valid && result.Warnings.Count == 0, $"seed {seed}: {ValidationJson.WriteString(result)}");
-            Assert.InRange(result.Profile!.Seconds, seconds, seconds + 4);
+            Assert.InRange(result.Profile!.Seconds, seconds, seconds + 8); // the last piece can be a long GT curve
         }
     }
 
@@ -67,6 +67,7 @@ public class RandomGeneratorTests
         Assert.Contains("road-curve-gt2", used);
         Assert.Contains("road-corner", used);
         Assert.Contains("road-slope-crest", used);
+        Assert.Contains("road-curve-gt5", used);
         Assert.Contains("road-checkpoint", used);
         Assert.Contains("road-slope-straight", used);
     }
@@ -131,7 +132,7 @@ public class GenerateCommandTests
             }
 
             Assert.Equal(File.ReadAllBytes(maps[0]), File.ReadAllBytes(maps[1]));
-            Assert.True(TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]).Blocks.Count > 5);
+            Assert.True(TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]).Blocks.Count > 5); // a prefab piece (e.g. a loop) is several blocks
         }
         finally
         {

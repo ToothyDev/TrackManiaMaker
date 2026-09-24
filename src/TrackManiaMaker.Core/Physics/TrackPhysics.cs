@@ -40,6 +40,6 @@ public static class TrackPhysics
     /// the start, exit null = the finish). Used by the generator on unfinished tracks: the
     /// run then ends at the last piece's exit, and flights beyond it aren't judged yet.
     /// </summary>
-    public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics) =>
-        SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics), blocks, physics);
+    public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0) =>
+        SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics), blocks, physics, startKmh);
 }

@@ -6,7 +6,8 @@ namespace TrackManiaMaker.Core.Validation;
 
 /// <summary>
 /// One problem found in a spec (decision 7): which check (<see cref="CheckId"/>), which piece
-/// (0-based <see cref="PieceIndex"/>, null = the whole spec), the JSON Pointer
+/// (0-based <see cref="PieceIndex"/>, null = the whole spec), which block inside a prefab
+/// piece (<see cref="BlockIndex"/>, prefab order; null = the piece as a whole), the JSON Pointer
 /// <see cref="Path"/> into the spec, a message, and where useful what was expected, what
 /// was found and the difference.
 /// </summary>
@@ -17,7 +18,8 @@ public sealed record ValidationIssue(
     string? Path = null,
     JsonObject? Expected = null,
     JsonObject? Actual = null,
-    JsonObject? Delta = null);
+    JsonObject? Delta = null,
+    int? BlockIndex = null);
 
 /// <summary>
 /// The outcome of validating a spec. Errors make a track invalid (it is never built);
@@ -67,6 +69,8 @@ public static class ValidationJson
             w.WriteStartObject();
             if (issue.PieceIndex is { } index)
                 w.WriteNumber("pieceIndex", index);
+            if (issue.BlockIndex is { } blockIndex)
+                w.WriteNumber("blockIndex", blockIndex);
             if (issue.Path is not null)
                 w.WriteString("path", issue.Path);
             w.WriteString("checkId", issue.CheckId);

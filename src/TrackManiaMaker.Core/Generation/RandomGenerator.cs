@@ -1,6 +1,7 @@
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
+using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
 
@@ -10,25 +11,30 @@ namespace TrackManiaMaker.Core.Generation;
 public sealed class GenerationException(string message) : Exception(message);
 
 /// <summary>
-/// Random mode (tasks 5.2, 7.6): a random walk over the catalog's blocks with
+/// Random mode, first version (task 5.2): a random walk over the catalog's blocks with
 /// backtracking. Start at a random spot, keep appending a random block whose entry fits the
 /// current road end until the simulated run takes the wanted time, and end with a finish;
-/// when stuck, undo and try the next option. Every result passes the validator, physics
-/// included, with no warnings (inclines always match, blocks with an intended orientation
-/// are entered the intended way, no flight ends in a curve; decisions 59, 60, 77).
-/// Same catalog + physics table + seed + time + <see cref="Version"/> → same spec (decision 13).
+/// when stuck, undo and try the next option. Each prefab is one more option next to the
+/// blocks (task 6.4), with its variant picked at random among those that fit.
+/// Every result passes the validator, physics included, with no warnings (inclines always
+/// match, blocks with an intended orientation are entered the intended way, no flight ends
+/// in a curve; decisions 59, 60, 77).
+/// Same catalog + prefabs + physics table + seed + time + <see cref="Version"/> → same spec (decision 13).
 /// </summary>
 public static class RandomGenerator
 {
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.4.0";
+    public const string Version = "0.5.0";
 
     public const int MinSeconds = 1;
 
     /// <summary>A track never gets more pieces than this (the map can't hold many more).</summary>
     public const int MaxPieces = 400;
+
+    /// <summary>How many simulations one start spot may run before the next spot is tried: a dead end is left sooner.</summary>
+    private const int SimulationBudget = 1500;
 
     /// <summary>How many start spots are tried before giving up.</summary>
     private const int StartAttempts = 50;
@@ -38,7 +44,8 @@ public static class RandomGenerator
 
     /// <param name="seconds">Wanted driving time: pieces are added until the simulated run
     /// (a careful driver, decision 76) takes at least this long, then the finish (decision 22).</param>
-    public static TrackSpec Generate(BlockCatalog catalog, PhysicsTable physics, int seed, int seconds)
+    /// <param name="prefabs">The environment's prefabs; null = none (blocks only).</param>
+    public static TrackSpec Generate(BlockCatalog catalog, PhysicsTable physics, int seed, int seconds, PrefabLibrary? prefabs = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
         if (seconds < MinSeconds)
@@ -46,14 +53,20 @@ public static class RandomGenerator
 
         var starts = catalog.Blocks.Where(b => b.Role == BlockRole.Start).ToList();
         var finishes = catalog.Blocks.Where(b => b.Role == BlockRole.Finish).ToList();
-        var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint).ToList();
+        // A middle block needs a way in and a way out; one with a single road end (a loop half)
+        // is only used inside a prefab.
+        var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2)
+            .Select(b => new Part([(b, null)]))
+            .Concat((prefabs?.Prefabs ?? []).Select(p => new Part([.. p.Variants.Select(v => (v.Shape, (PrefabVariant?)v))], p)))
+            .ToList();
+        var finishParts = finishes.Select(b => new Part([(b, null)])).ToList();
         if (starts.Count == 0 || finishes.Count == 0)
             throw new GenerationException($"The {catalog.Environment} catalog needs a start and a finish block.");
 
         var random = new SeededRandom(seed);
         for (var attempt = 0; attempt < StartAttempts; attempt++)
         {
-            var walk = new Walk(catalog, physics, random, middle, finishes, seconds);
+            var walk = new Walk(catalog, physics, random, middle, finishParts, seconds);
             if (walk.TryFrom(PickStart(catalog, random, starts)))
             {
                 var spec = new TrackSpec
@@ -69,7 +82,7 @@ public static class RandomGenerator
                     },
                     Pieces = walk.Pieces,
                 };
-                var result = TrackValidator.Validate(spec, catalog, physics);
+                var result = TrackValidator.Validate(spec, catalog, prefabs, physics);
                 if (!result.Valid || result.Warnings.Count > 0)
                     throw new InvalidOperationException("Generator bug: produced a track the validator rejects:\n" + ValidationJson.WriteString(result));
                 return spec;
@@ -91,23 +104,31 @@ public static class RandomGenerator
             Z = random.Next(grid.SizeZ),
             Direction = direction,
         };
-        return new Candidate(block, piece, Placement.Place(block, piece), Entry: null);
+        return new Candidate(block, null, piece, Placement.Place(block, piece), Entry: null);
     }
 
-    /// <summary>A block placed at a spot, and the connector it is entered by (null for the start).</summary>
-    private sealed record Candidate(CatalogBlock Block, SpecPiece Piece, PlacedBlock Placed, WorldConnector? Entry);
+    /// <summary>
+    /// Something the walk can append: a catalog block (one shape, no variant) or a prefab (the
+    /// shape of each of its variants).
+    /// </summary>
+    private sealed record Part(IReadOnlyList<(CatalogBlock Shape, PrefabVariant? Variant)> Shapes, Prefab? Prefab = null);
+
+    /// <summary>A block or prefab variant placed at a spot, and the connector it is entered by (null for the start).</summary>
+    private sealed record Candidate(CatalogBlock Block, PrefabVariant? Variant, SpecPiece Piece, PlacedBlock Placed, WorldConnector? Entry);
 
     /// <summary>One depth-first search for a track from one start spot.</summary>
-    private sealed class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, List<CatalogBlock> middle, List<CatalogBlock> finishes, int seconds)
+    private sealed class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, List<Part> middle, List<Part> finishes, int seconds)
     {
         private readonly List<Candidate> path = [];
         private readonly List<double> times = [];
+        private readonly List<bool> flying = [];
+        private int simulations = SimulationBudget;
         private readonly HashSet<GridCell> occupied = [];
         private int budget = PlacementBudget;
 
         public List<SpecPiece> Pieces => [.. path.Select(c => c.Piece)];
 
-        public bool TryFrom(Candidate start) => Fits(start) && Push(start, 0) && (Extend() || Pop());
+        public bool TryFrom(Candidate start) => Fits(start) && Push(start) && (Extend() || Pop());
 
         /// <summary>Appends pieces until the run takes <c>seconds</c>, finish last; undoes on failure.</summary>
         private bool Extend()
@@ -118,15 +139,16 @@ public static class RandomGenerator
             {
                 if (--budget < 0)
                     return false;
-                if (!Fits(candidate))
+                if (!Fits(candidate) || (flying[^1] && !Straight(candidate)))
                     continue;
-                Push(candidate, 0);
-                if (Physics() is not { } time)
+                if (--simulations < 0)
+                    return false;
+                Push(candidate);
+                if (Physics() is null)
                 {
                     Pop();
                     continue;
                 }
-                times[^1] = time;
                 if (isLast || Extend())
                     return true;
                 Pop();
@@ -135,30 +157,40 @@ public static class RandomGenerator
         }
 
         /// <summary>
+        /// Plain road straight ahead: no curve, gate or prefab. While the car is still in the
+        /// air at the end of the track so far, only such pieces can follow; anything else would
+        /// be flown over (a physics error), so it isn't even simulated.
+        /// </summary>
+        private static bool Straight(Candidate c) =>
+            c.Variant is null && c.Block.Role == BlockRole.Normal
+            && TrackPath.Exits(c.Placed, c.Entry).All(e => e.Side == Placement.Opposite(c.Entry!.Side));
+
+        /// <summary>
         /// Simulates the track so far (it ends at the last piece's exit, or at the finish line).
         /// Returns its driving time, or null when the run breaks a physics rule.
         /// </summary>
         private double? Physics()
         {
             var ends = new List<(WorldConnector?, WorldConnector?)>();
-            for (var i = 0; i < path.Count; i++)
-            {
-                var exit = path[i].Block.Role == BlockRole.Finish ? null : TrackPath.Exits(path[i].Placed, path[i].Entry).First();
-                ends.Add((path[i].Entry, exit));
-            }
+            foreach (var c in path)
+                ends.Add((c.Entry, c.Block.Role == BlockRole.Finish ? null : TrackPath.Exits(c.Placed, c.Entry).First()));
             var profile = TrackPhysics.Simulate([.. path.Select(c => c.Block)], ends, physics);
-            return profile.Problems.Count == 0 ? profile.Seconds : null;
+            if (profile.Problems.Count > 0)
+                return null;
+            flying[^1] = profile.Flights.Any(f => f.LandingPiece is null);
+            return times[^1] = profile.Seconds;
         }
 
-        /// <summary>Every way to attach one of <paramref name="blocks"/> to the road end(s) of <paramref name="last"/>, in random order.</summary>
-        private IEnumerable<Candidate> Options(Candidate last, List<CatalogBlock> blocks)
+        /// <summary>Every way to attach one of <paramref name="parts"/> to the road end(s) of <paramref name="last"/>, in random order.</summary>
+        private IEnumerable<Candidate> Options(Candidate last, List<Part> parts)
         {
             var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
-            var order = blocks.ToList();
+            var order = parts.ToList();
             random.Shuffle(order);
-            foreach (var block in order)
+            foreach (var part in order)
             {
                 var options = new List<Candidate>();
+                foreach (var (block, variant) in part.Shapes)
                 foreach (var exit in exits)
                     foreach (var direction in block.Directions)
                     {
@@ -171,7 +203,9 @@ public static class RandomGenerator
                             var target = exit.Target;
                             var piece = new SpecPiece
                             {
-                                Block = block.Id,
+                                Block = variant is null ? block.Id : null,
+                                Prefab = variant is null ? null : part.Prefab!.Id,
+                                Params = variant is null || variant.When.Count == 0 ? null : new SortedDictionary<string, ParamValue>(variant.When.ToDictionary(), StringComparer.Ordinal),
                                 X = target.X - entry.Cell.X,
                                 Y = target.Y - entry.Cell.Y,
                                 Z = target.Z - entry.Cell.Z,
@@ -180,7 +214,7 @@ public static class RandomGenerator
                             var placed = Placement.Place(block, piece);
                             var placedEntry = placed.Connectors[entry.Index];
                             if (placedEntry.Type == exit.Type && Placement.Reverse(placedEntry.Incline) == exit.Incline)
-                                options.Add(new Candidate(block, piece, placed, placedEntry));
+                                options.Add(new Candidate(block, variant, piece, placed, placedEntry));
                         }
                     }
                 random.Shuffle(options);
@@ -189,7 +223,7 @@ public static class RandomGenerator
             }
         }
 
-        /// <summary>The same rules the validator checks per piece: inside the map, ground/air, no overlap.</summary>
+        /// <summary>The same rules the validator checks per piece: inside the map, ground/air (each block of a prefab), no overlap.</summary>
         private bool Fits(Candidate c)
         {
             var grid = catalog.Grid;
@@ -199,8 +233,15 @@ public static class RandomGenerator
                     || cell.Y < grid.GroundY || cell.Y >= grid.SizeY || occupied.Contains(cell))
                     return false;
             }
-            var onGround = c.Piece.Y == grid.GroundY;
-            return c.Block.Placement switch
+            return c.Variant is null
+                ? FitsPlacement(c.Block, c.Piece.Y)
+                : c.Variant.Blocks.All(b => FitsPlacement(b.Block, c.Piece.Y + b.Y));
+        }
+
+        private bool FitsPlacement(CatalogBlock block, int y)
+        {
+            var onGround = y == catalog.Grid.GroundY;
+            return block.Placement switch
             {
                 BlockPlacement.Ground => onGround,
                 BlockPlacement.Air => !onGround,
@@ -208,10 +249,11 @@ public static class RandomGenerator
             };
         }
 
-        private bool Push(Candidate c, double time)
+        private bool Push(Candidate c)
         {
             path.Add(c);
-            times.Add(time);
+            times.Add(0);
+            flying.Add(false);
             occupied.UnionWith(c.Placed.Cells);
             return true;
         }
@@ -221,6 +263,7 @@ public static class RandomGenerator
             occupied.ExceptWith(path[^1].Placed.Cells);
             path.RemoveAt(path.Count - 1);
             times.RemoveAt(times.Count - 1);
+            flying.RemoveAt(flying.Count - 1);
             return false;
         }
     }

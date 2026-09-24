@@ -1,6 +1,9 @@
 using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Maps;
+using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Core.Validation;
 
 namespace TrackManiaMaker.Core.Building;
 
@@ -15,6 +18,7 @@ public sealed class BuildException(string checkId, string message, int? pieceInd
 /// Turns a track spec into the blocks of a map (task 3.6). Every piece already has its grid
 /// position and rotation as the game stores them (decision 39), so the builder looks up
 /// the game name and variant in the catalog, sets the ground flag and picks sub-variants.
+/// A prefab piece is expanded into its blocks first (decision 62).
 /// Whether the pieces connect is the validator's job (task 4.3), not the builder's.
 /// </summary>
 public static class TrackBuilder
@@ -25,34 +29,40 @@ public static class TrackBuilder
     /// <summary>Sub-variant of a variant block with the same block before and after it (decision 35).</summary>
     public const byte SubVariantRunMiddle = 0;
 
-    public static IReadOnlyList<MapBlock> ToBlocks(TrackSpec spec, BlockCatalog catalog)
+    /// <param name="prefabs">The environment's prefabs; null = none (tracks of blocks only).</param>
+    public static IReadOnlyList<MapBlock> ToBlocks(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs = null)
     {
         if (spec.Environment != catalog.Environment)
             throw new BuildException("build.environment",
                 $"The spec is for '{spec.Environment}' but the catalog is for '{catalog.Environment}'.");
 
-        var blocks = new CatalogBlock[spec.Pieces.Count];
+        var shapes = new CatalogBlock[spec.Pieces.Count];
+        var variants = new PrefabVariant?[spec.Pieces.Count];
         for (var i = 0; i < spec.Pieces.Count; i++)
         {
             var piece = spec.Pieces[i];
-            if (piece.Block is null)
-                throw new BuildException("build.prefab-not-supported", $"Piece {i} is a prefab ('{piece.Prefab}'); prefabs come in Phase 6.", i);
-            blocks[i] = catalog.Find(piece.Block)
-                ?? throw new BuildException("build.unknown-block", $"Piece {i}: block '{piece.Block}' is not in the {catalog.Environment} catalog.", i);
+            if (piece.Block is not null)
+            {
+                shapes[i] = catalog.Find(piece.Block)
+                    ?? throw new BuildException("build.unknown-block", $"Piece {i}: block '{piece.Block}' is not in the {catalog.Environment} catalog.", i);
+                continue;
+            }
+            var prefab = prefabs?.Find(piece.Prefab!)
+                ?? throw new BuildException("build.unknown-prefab", $"Piece {i}: prefab '{piece.Prefab}' is not in the {catalog.Environment} prefabs.", i);
+            var (variant, error, _) = prefab.Resolve(piece.Params);
+            if (variant is null)
+                throw new BuildException("build.invalid-param", $"Piece {i}: {error}", i);
+            (shapes[i], variants[i]) = (variant.Shape, variant);
         }
 
-        var result = new List<MapBlock>(spec.Pieces.Count);
-        for (var i = 0; i < spec.Pieces.Count; i++)
-        {
-            var piece = spec.Pieces[i];
-            var block = blocks[i];
-            result.Add(new MapBlock(
-                block.GameName, piece.X, piece.Y, piece.Z, piece.Direction.ToString(),
-                IsGround: piece.Y == catalog.Grid.GroundY,
-                Variant: (byte)block.Variant,
-                SubVariant: SubVariant(blocks, i)));
-        }
-        return result;
+        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))]);
+        var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path);
+        var blocks = expanded.Select(b => b.Block).ToArray();
+        return [.. expanded.Select((b, i) => new MapBlock(
+            b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString(),
+            IsGround: b.Y == catalog.Grid.GroundY,
+            Variant: (byte)b.Block.Variant,
+            SubVariant: SubVariant(blocks, i)))];
     }
 
     /// <summary>

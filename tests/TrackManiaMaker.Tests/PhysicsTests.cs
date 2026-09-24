@@ -53,7 +53,7 @@ public static class PhysicsTestData
         TrackPhysics.Simulate(spec, Stadium, table ?? Table) ?? throw new InvalidOperationException("not drivable");
 
     public static ValidationResult ValidateWithPhysics(TrackSpec spec, PhysicsTable? table = null) =>
-        TrackValidator.Validate(spec, Stadium, table ?? Table);
+        TrackValidator.Validate(spec, Stadium, physics: table ?? Table);
 }
 
 public class PhysicsTests

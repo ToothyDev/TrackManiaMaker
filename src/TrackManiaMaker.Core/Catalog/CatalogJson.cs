@@ -147,7 +147,7 @@ public static partial class CatalogJson
         }
 
         var connectors = new List<CatalogConnector>();
-        foreach (var (connectorElement, connectorPath) in Array(f.Required("connectors"), path + "/connectors", id, allowEmpty: false))
+        foreach (var (connectorElement, connectorPath) in Array(f.Required("connectors"), path + "/connectors", id, allowEmpty: true))
         {
             var c = new Reader(Fields(connectorElement, connectorPath, ConnectorFields, id), connectorPath, id);
             var cell = new GridCell(c.RequiredInt("x"), c.RequiredInt("y"), c.RequiredInt("z"));
