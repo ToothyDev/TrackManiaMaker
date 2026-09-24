@@ -22,7 +22,7 @@ public class ConnectorCheckTests
         var result = Validate(spec);
         var error = Single(result, "geometry.connector", 2);
 
-        Assert.Equal(2, result.Errors.Count); // piece 2 no longer fits piece 1, nor piece 3 piece 2
+        Assert.Equal(2, result.Errors.Count(e => e.CheckId == "geometry.connector")); // piece 2 no longer fits piece 1, nor piece 3 piece 2
         Assert.Equal("/pieces/2", error.Path);
         Assert.Equal(12, (int)error.Expected!["z"]!);
         Assert.Equal("South", (string?)error.Expected["side"]);

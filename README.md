@@ -32,7 +32,8 @@ for the roadmap.
   checks themselves are being added one by one (Phase 4); so far: unknown blocks,
   start first, finish last, every piece joins the previous one (position, height,
   direction, road type; a slope change at a joint is a warning), everything inside the
-  map and not below ground, ground-only/air-only blocks in the right place.
+  map and not below ground, ground-only/air-only blocks in the right place, no two
+  pieces in the same spot.
 
 **Not yet** (planned, see the roadmap):
 
