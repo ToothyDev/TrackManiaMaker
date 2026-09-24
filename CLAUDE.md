@@ -47,6 +47,7 @@ is still missing, run `CLAUDE_CODE_REMOTE=true scripts/install-dotnet.sh` manual
 5. Record any non-obvious design decision in `docs/decisions.md`.
 6. Commit and push. Summarize for the user in plain language (they review plans and
    results, not C# idioms), including anything they need to test in-game.
+   Test maps sent to the user are always named `demo.Challenge.Gbx` (decision 54).
 
 ## Hard rules
 

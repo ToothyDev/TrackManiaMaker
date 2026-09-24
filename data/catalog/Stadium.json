@@ -1,0 +1,645 @@
+{
+  "formatVersion": 1,
+  "environment": "Stadium",
+  "grid": {
+    "sizeX": 32,
+    "sizeY": 32,
+    "sizeZ": 32,
+    "groundY": 1
+  },
+  "connectorTypes": [
+    "StadiumRoadMainClip"
+  ],
+  "blocks": [
+    {
+      "id": "road-start",
+      "gameName": "StadiumRoadMainStartLine",
+      "role": "start",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "out"
+        }
+      ],
+      "description": "Start line; the upper cell is the gate.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium.Challenge.Gbx",
+          "note": "variant 0, drives North"
+        }
+      ]
+    },
+    {
+      "id": "road-straight",
+      "gameName": "StadiumRoadMain",
+      "role": "normal",
+      "variant": 3,
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Straight road. The game block has road clips on all 4 sides; variant 3 makes it a straight.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-straight.Challenge.Gbx",
+          "note": "variant 3 = straight"
+        }
+      ]
+    },
+    {
+      "id": "road-checkpoint",
+      "gameName": "StadiumRoadMainCheckpoint",
+      "role": "checkpoint",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "intendedEntry": 0,
+      "description": "Checkpoint on straight road; the upper cell is the gate.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium.Challenge.Gbx",
+          "note": "variant 0"
+        },
+        {
+          "type": "user",
+          "ref": "catalog review (task 3.1)",
+          "note": "works both ways, has an intended orientation"
+        },
+        {
+          "type": "user",
+          "ref": "random tracks in-game test (task 5.4)",
+          "note": "entered from local South = intended way; from North looks backwards"
+        }
+      ]
+    },
+    {
+      "id": "road-finish",
+      "gameName": "StadiumRoadMainFinishLine",
+      "role": "finish",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "in"
+        }
+      ],
+      "description": "Finish line; the upper cell is the gate.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium.Challenge.Gbx",
+          "note": "variant 0"
+        }
+      ]
+    },
+    {
+      "id": "road-curve-gt2",
+      "gameName": "StadiumRoadMainGTCurve2",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "East",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "GT curve, 2 x 2.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium.Challenge.Gbx",
+          "note": "variant 0, right turn when entered from the East side"
+        }
+      ]
+    },
+    {
+      "id": "road-slope-base",
+      "gameName": "StadiumRoadMainSlopeBase",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Gentle S-shaped slope: climbs one level towards North, flat at both ends.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #2: like #1 but half the height, flat at both ends"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
+        }
+      ]
+    },
+    {
+      "id": "road-slope-base2",
+      "gameName": "StadiumRoadMainSlopeBase2",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Steep S-shaped slope: climbs two levels towards North, flat at both ends. Not for high speed.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #1: steep, flat at both ends, don't take it at speed"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
+        }
+      ]
+    },
+    {
+      "id": "road-slope-straight",
+      "gameName": "StadiumRoadMainSlopeStraight",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "down"
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "up"
+        }
+      ],
+      "description": "Straight slope: climbs one level towards North, sloped at both ends.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #3: goes straight up, both ends not flat"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
+        }
+      ]
+    },
+    {
+      "id": "road-slope-long-start",
+      "gameName": "StadiumRoadMainBiSlopeStart",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 1
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 1,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "up"
+        }
+      ],
+      "description": "Long slope start: 2 blocks long, climbs one level towards North; flat entry, sloped end.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #4: long, flat entry, sloped end"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
+        }
+      ]
+    },
+    {
+      "id": "road-slope-long-end",
+      "gameName": "StadiumRoadMainBiSlopeEnd",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 1
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "down"
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 1,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "Long slope end: 2 blocks long, climbs one level towards North; sloped entry, flat end. Air only.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #5: like #4 reversed, sloped entry, flat exit"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
+        }
+      ]
+    },
+    {
+      "id": "road-slope-crest",
+      "gameName": "StadiumRoadMainSlopeUTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "down"
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "down"
+        }
+      ],
+      "description": "Crest (n shape): short, sloped at both ends, descending away from the middle. Air only.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #6: n-shaped crest, both ends sloped"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
+        }
+      ]
+    },
+    {
+      "id": "road-slope-valley",
+      "gameName": "StadiumRoadMainSlopeUBottom",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0,
+          "side": "South",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "up"
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both",
+          "incline": "up"
+        }
+      ],
+      "description": "Valley (u shape): short, sloped at both ends, climbing away from the middle; dips one level below its ends.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "slope descriptions (task 3.7)",
+          "note": "UI #7: u-shaped valley, both ends sloped"
+        },
+        {
+          "type": "user",
+          "ref": "slopes in-game test (task 3.7)",
+          "note": "variant 0, drives smoothly"
+        }
+      ]
+    }
+  ]
+}

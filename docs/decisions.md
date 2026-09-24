@@ -172,3 +172,155 @@ bottom. Format: **Decision** — reason. (Date, session)
     duplicate fields, no decimals), error paths as JSON Pointers and the exact output
     layout (field order, sorted params, `\n`, final newline) are explicit and tested
     instead of depending on serializer settings.
+
+## Session 6 — Phase 3: catalog format (2026-09-24)
+
+43. **One catalog file per environment, named by the environment id**
+    (`data/catalog/Stadium.json`), like the map templates — the spec's `environment`
+    picks the file, and no code needs to know which environments exist.
+44. **Blocks have our own ids (`road-straight`) plus the game name as a separate
+    field** — user agreed: readable for people and an AI agent, and the same id can name
+    the matching block in another environment.
+45. **Connectors have a *type* (from a per-catalog list), not a "surface"** — the user
+    explained the game has several kinds of road ends that can't be joined (yellow =
+    road, blue = tilted road, red/white/black = dirt road, …), and transition blocks
+    join two kinds. A type id per kind captures that; which ids exist comes from the game
+    data (task 3.2). Grip per surface is physics data (task 7.1).
+46. **The generator uses blocks with unconfirmed data too** — user: in-game tests are the
+    only real way to find issues. `unconfirmed` stays in the catalog as information.
+47. **Checkpoints connect both ways but have an intended orientation**
+    (`intendedEntry`), and blocks can be limited to the ground or the air (`placement`)
+    — user: checkpoints work both ways with small visual differences; the checkpoint
+    without road only works on the ground, the airship only in the air, scenery goes on
+    the ground. The validator enforces `placement`; `intendedEntry` only guides the
+    generator.
+48. **Block data is extracted by our own `extract-blocks` command using GBX.NET.PAK**
+    (2.4.4, MIT; its dependencies GBX.NET.Crypto, NativeSharpLz4 and NativeSharpZlib are
+    MIT too) — GBX.NET.PAK opens TMNF paks with the keys from the game's `packlist.dat`
+    (`PakList`), and GBX.NET reads BlockInfo files with the facts we need: name
+    (`Ident`), copper price, waypoint type (start/finish/checkpoint), ground and air
+    cells (`RelativeOffset`) with their clips (connectors) and surface. BlockInfo files
+    are found by the class id in the pak's file list, not by file name (file names may be
+    hashed). The dump keeps everything raw (every side's clip list, clip id and clip
+    file) and records failures instead of stopping, because Claude can't run it against
+    the game: one run by the user must tell us as much as possible. It lives in the CLI
+    so the user can run it with the tools they already have.
+49. **What the game's BlockInfo data says (Stadium.pak from the user's TMNF install,
+    `data/raw/tmnf-blocks.json`)** — 308 blocks, read with no errors.
+    - Each cell ("unit") has an offset from the block's stored coordinate and a list of
+      4 clip slots in the order **North, East, South, West** in the block's own
+      (North-facing) frame. Confirmed with both reference maps: the start's only road
+      clip is North, the finish's South, the checkpoint's North + South, and
+      `StadiumRoadMainGTCurve2` has cells (0,0,0), (1,0,0), (0,0,1), (1,0,1) with road
+      clips East on (0,0,0) and North on (1,0,1). That is exactly the rotation and
+      anchor rule in the catalog format, so it is no longer an assumption.
+    - Clip slots hold a clip file, e.g. `StadiumRoadMainClip`. The road-end kinds the
+      user described are these clip names: `StadiumRoadMainClip` (regular road),
+      `StadiumRoadTiltClipLeft/Right` (tilted), `StadiumRoadDirtClip`,
+      `StadiumRoadDirtHighClip`, `StadiumRoadDirtHillTiltClipLeft/Right`,
+      `StadiumTubeRoadClip`. So a catalog connector type = the clip name.
+    - Blocks have a list of ground cells and a list of air cells. Blocks with only ground
+      cells (castles, trees, `StadiumGrassCheckpoint`) are ground-only, blocks with only
+      air cells (`StadiumAirship`) air-only — matching what the user said. That is
+      where `placement` comes from.
+    - Waypoint types give start (`StadiumRoadMainStartLine`), finish
+      (`StadiumRoadMainFinishLine`), a start/finish line and 15 checkpoints.
+    - The copper price in the files is 100 for nearly every block, which doesn't match
+      the prices the game shows (open question 5), so it isn't used yet.
+    - The dump has no variant data, so sub-variants stay open (open question 2).
+50. **First Stadium catalog (`data/catalog/Stadium.json`, task 3.4)** — only blocks whose
+    shape is in the game data *and* whose use we know: start, finish, checkpoint, straight,
+    GT curve 2, and (marked unconfirmed) slope base and slope straight.
+    - **Straight road = `StadiumRoadMain` with variant 3.** In the game data this block
+      has road clips on all 4 sides: it is the editor's "smart" road that becomes a
+      straight, corner or crossing depending on its neighbours, which the variant number
+      stores. We only know the straight's variant (decision 33), so the catalog exposes
+      just that, with North/South connectors. Other variants need reference maps.
+    - Connector type = clip name (`StadiumRoadMainClip`, decision 49).
+    - Start, finish and checkpoint include their upper cell (the gate), so the overlap
+      check (task 4.5) sees it.
+    - Checkpoint `intendedEntry` = South, unconfirmed (open question 6).
+    - Ids are the same as the placeholders in the reference spec, so specs don't change.
+51. **The builder copies positions from the spec and only fills in the rest; `build
+    <spec>` works before the validator exists** — pieces already carry the game's
+    coordinate and rotation (decision 39), so the builder looks up game name and variant,
+    sets the ground flag when `y` = the catalog's `groundY`, and picks sub-variants. It
+    doesn't check that pieces connect (task 4.3). Until Phase 4, `build <spec>` builds any
+    readable spec so the user can test hand-written and test specs in-game; once the
+    validator exists, `build` must run it first and refuse invalid specs (decision 5).
+    - **Sub-variant rule (a heuristic, open question 2):** blocks with a variant get
+      sub-variant 0 when the same block is before and after them in the spec, else 2;
+      other blocks 0. It reproduces the user's hand-built straight exactly and the curve
+      map except for the straight right after the start (editor: 3). Sub-variants only
+      change textures slightly (decision 35).
+    - **Map UID** = a hash (FNV-1a) of the spec's stable JSON, so the same spec gives the
+      same map and different specs don't share a UID.
+52. **Connectors have an `incline` (flat / up / down, seen driving out)** — a change to
+    the reviewed catalog format, made after the user described the 7 slope blocks in the
+    editor: flat and sloped road ends use the same clip (`StadiumRoadMainClip`), so the
+    connector type can't tell them apart, and joining a sloped end to a flat one is
+    "bumpy, but it does work". The field is optional (default flat), so existing entries
+    didn't change. The validator (task 4.3) will treat a mismatch as an error (decision 9).
+    Matching of the user's descriptions (in UI order) to game blocks, by the shape in the
+    game data: #1 steep S = `SlopeBase2` (climbs 2 levels), #2 half-height S =
+    `SlopeBase` (1 level), #3 straight slope = `SlopeStraight`, #4 long, flat → sloped =
+    `BiSlopeStart` (2 blocks long), #5 long, sloped → flat = `BiSlopeEnd` (air only), #6
+    crest = `SlopeUTop` (air only, both ends at one height), #7 valley = `SlopeUBottom`
+    (dips a level below its ends). Slope variants are assumed 0 like all other non-road
+    blocks (marked unconfirmed until the in-game test).
+
+## Session 6b — slopes in-game test (2026-09-24)
+
+53. **An incline mismatch is a warning, not an error** (replaces the last part of
+    decision 52) — user: joining e.g. a u valley right after the long slope start makes
+    the ride worse but connects fine, and some real maps do it on purpose. The validator
+    reports it as a driving-quality warning; generators may still prefer matching
+    inclines.
+54. **Test maps sent to the user are always named `demo.Challenge.Gbx`** — user's
+    request, so each new test map replaces the previous one in their tracks folder.
+55. **Slopes test passed in-game:** every slope block behaves as described, joints are
+    smooth, and road floating without pillars is fine. Slope variant 0 is confirmed.
+
+## Session 6c — Phase 4: validator (2026-09-24)
+
+56. **Validation result = errors + warnings; `validate` always answers in JSON** —
+    errors block building, warnings (e.g. an incline mismatch, decision 53) don't. A
+    spec that can't be read or names an unknown environment/block is reported as a
+    validation error in the same JSON instead of a plain message, so an AI agent gets
+    one format for every problem. Only a broken catalog or an unreadable file (not the
+    spec's fault) is a plain error (exit code 3). `build` now runs the validator first
+    and refuses invalid specs (exit code 4), closing the gap left in decision 51.
+57. **Exactly one finish, and it is the last piece** — the plan said "≥ 1 finish", but a
+    spec is one line from start to finish (docs/spec-format.md), and a finish block
+    earlier in that line would end the race there, leaving the rest of the track
+    undriven. So a finish anywhere but last is an error (`track.finish-early`).
+
+## Session 6d — Phase 5: random generator (2026-09-24)
+
+58. **Our own random number generator (xoshiro256**, seeded with SplitMix64), not
+    `System.Random`** — .NET documents that a seeded `Random` may give different numbers
+    in other .NET versions, which would silently change every seed's track. xoshiro256**
+    is a small, well-known public-domain algorithm with only integer math, so it is the
+    same everywhere; a test pins its first outputs. Integers in a range use rejection
+    sampling (no modulo bias).
+59. **Random walk with backtracking; the generator only makes tracks the validator
+    accepts without warnings** — each step lists every way to attach every middle block
+    (normal or checkpoint) to the current road end, in random order (blocks shuffled,
+    then their placements), and takes the first that fits the map, the ground/air rule
+    and free cells, with matching connector type **and incline** (so no rough joints,
+    decision 53). Stuck → undo and try the next option; a start spot gets a budget of
+    20 000 placements, then the next random start spot is tried (50 spots). Length =
+    number of pieces including start and finish. The finished spec is run through the
+    full validator as a safety net; a rejection would be a generator bug. Map name
+    "Random <seed>". Generator version 0.1.0.
+
+## Session 6e — random tracks in-game test (2026-09-24)
+
+60. **Checkpoints must be driven the intended way: the generator enforces it, the
+    validator warns** — in the first random tracks, the one checkpoint entered from its
+    local South end looked right and all four entered from the North end looked
+    backwards (they still worked). That confirms `intendedEntry` = South (open question
+    6) and shows a hint isn't enough: the generator now only enters a block with an
+    `intendedEntry` through that connector (version 0.2.0, since seeds change), and the
+    validator reports a backwards one as warning `track.orientation` (a warning, not an
+    error, because the map still works; decision 53's reasoning).

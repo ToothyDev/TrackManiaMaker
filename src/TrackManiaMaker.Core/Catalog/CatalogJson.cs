@@ -1,0 +1,318 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using TrackManiaMaker.Core.Specs;
+
+namespace TrackManiaMaker.Core.Catalog;
+
+/// <summary>
+/// A catalog file that can't be used. <see cref="Path"/> is a JSON Pointer to the offending
+/// field, <see cref="CheckId"/> a stable id such as <c>catalog.unknown-field</c>,
+/// <see cref="BlockId"/> the id of the block the error is in (when known).
+/// </summary>
+public sealed class CatalogFormatException(string checkId, string path, string message, string? blockId = null)
+    : Exception(blockId is null ? message : $"Block '{blockId}': {message}")
+{
+    public string CheckId { get; } = checkId;
+    public string Path { get; } = path;
+    public string? BlockId { get; } = blockId;
+}
+
+/// <summary>
+/// Reads block catalogs (docs/catalog-format.md). Strict like the spec reader (decision 41):
+/// unknown/duplicate fields, nulls, decimals and inconsistent data are errors. There is no
+/// writer: catalogs are written by hand from the extracted game data.
+/// </summary>
+public static partial class CatalogJson
+{
+    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "blocks"];
+    private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
+    private static readonly string[] BlockFields =
+        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "description", "sources", "unconfirmed"];
+    private static readonly string[] CellFields = ["x", "y", "z"];
+    private static readonly string[] ConnectorFields = ["x", "y", "z", "side", "type", "flow", "incline"];
+    private static readonly string[] SourceFields = ["type", "ref", "note"];
+    private static readonly string[] SourceTypes = ["blockinfo", "reference-map", "user", "pygbx"];
+
+    [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
+    private static partial Regex IdPattern();
+
+    /// <summary>The catalog of an environment: <c>&lt;catalogDirectory&gt;/&lt;environment&gt;.json</c>.</summary>
+    public static BlockCatalog LoadForEnvironment(string catalogDirectory, string environment) =>
+        Load(System.IO.Path.Combine(catalogDirectory, environment + ".json"));
+
+    /// <summary>Reads a catalog file; its <c>environment</c> must match the file name.</summary>
+    public static BlockCatalog Load(string path)
+    {
+        var catalog = Read(File.ReadAllBytes(path));
+        var fileEnvironment = System.IO.Path.GetFileNameWithoutExtension(path);
+        if (catalog.Environment != fileEnvironment)
+            throw new CatalogFormatException("catalog.invalid-value", "/environment",
+                $"environment '{catalog.Environment}' doesn't match the file name '{fileEnvironment}'.");
+        return catalog;
+    }
+
+    /// <summary>JSON bytes → catalog. Throws <see cref="CatalogFormatException"/> on any error.</summary>
+    public static BlockCatalog Read(ReadOnlyMemory<byte> utf8Json)
+    {
+        if (utf8Json.Span.StartsWith(Encoding.UTF8.Preamble))
+            utf8Json = utf8Json[Encoding.UTF8.Preamble.Length..];
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(utf8Json);
+        }
+        catch (JsonException e)
+        {
+            throw new CatalogFormatException("catalog.invalid-json", "",
+                $"Not valid JSON (line {e.LineNumber + 1}, byte {e.BytePositionInLine + 1}): {e.Message}");
+        }
+        using (doc)
+            return ReadCatalog(doc.RootElement);
+    }
+
+    public static BlockCatalog Read(string json) => Read(Encoding.UTF8.GetBytes(json));
+
+    private static BlockCatalog ReadCatalog(JsonElement root)
+    {
+        var f = new Reader(Fields(root, "", TopLevelFields, null), "", null);
+        var version = f.RequiredInt("formatVersion");
+        if (version != BlockCatalog.CurrentFormatVersion)
+            throw new CatalogFormatException("catalog.unsupported-version", "/formatVersion",
+                $"formatVersion {version} is not supported; this tool reads version {BlockCatalog.CurrentFormatVersion}.");
+
+        var environment = f.RequiredText("environment");
+        var grid = ReadGrid(f.Required("grid"), "/grid");
+
+        var connectorTypes = new List<string>();
+        foreach (var (element, path) in Array(f.Required("connectorTypes"), "/connectorTypes", null, allowEmpty: false))
+        {
+            var type = NonEmpty(Text(element, path, null), path, null);
+            if (connectorTypes.Contains(type))
+                throw new CatalogFormatException("catalog.duplicate-value", path, $"Connector type '{type}' is listed twice.");
+            connectorTypes.Add(type);
+        }
+
+        var blocks = new List<CatalogBlock>();
+        foreach (var (element, path) in Array(f.Required("blocks"), "/blocks", null, allowEmpty: false))
+        {
+            var block = ReadBlock(element, path, connectorTypes);
+            if (blocks.Any(b => b.Id == block.Id))
+                throw new CatalogFormatException("catalog.duplicate-value", path + "/id", $"Block id '{block.Id}' is used twice.", block.Id);
+            blocks.Add(block);
+        }
+
+        return new BlockCatalog
+        {
+            FormatVersion = version,
+            Environment = environment,
+            Grid = grid,
+            ConnectorTypes = connectorTypes,
+            Blocks = blocks,
+        };
+    }
+
+    private static CatalogGrid ReadGrid(JsonElement element, string path)
+    {
+        var f = new Reader(Fields(element, path, GridFields, null), path, null);
+        var grid = new CatalogGrid(f.RequiredInt("sizeX"), f.RequiredInt("sizeY"), f.RequiredInt("sizeZ"), f.RequiredInt("groundY"));
+        if (grid.SizeX <= 0 || grid.SizeY <= 0 || grid.SizeZ <= 0)
+            throw new CatalogFormatException("catalog.invalid-value", path, "Grid sizes must be positive.");
+        if (grid.GroundY < 0 || grid.GroundY >= grid.SizeY)
+            throw new CatalogFormatException("catalog.invalid-value", path + "/groundY", $"groundY must be 0 to {grid.SizeY - 1}.");
+        return grid;
+    }
+
+    private static CatalogBlock ReadBlock(JsonElement element, string path, List<string> connectorTypes)
+    {
+        // Read the id first so every later error can name the block.
+        string? id = null;
+        if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty("id", out var idElement) && idElement.ValueKind == JsonValueKind.String)
+            id = idElement.GetString();
+
+        var f = new Reader(Fields(element, path, BlockFields, id), path, id);
+        id = f.RequiredText("id");
+        if (!IdPattern().IsMatch(id))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/id",
+                "Block ids use lowercase letters, digits and single '-' between them.", id);
+
+        var cells = new List<GridCell>();
+        foreach (var (cellElement, cellPath) in Array(f.Required("cells"), path + "/cells", id, allowEmpty: false))
+        {
+            var c = new Reader(Fields(cellElement, cellPath, CellFields, id), cellPath, id);
+            var cell = new GridCell(c.RequiredInt("x"), c.RequiredInt("y"), c.RequiredInt("z"));
+            if (cells.Contains(cell))
+                throw new CatalogFormatException("catalog.duplicate-value", cellPath, $"Cell ({cell.X}, {cell.Y}, {cell.Z}) is listed twice.", id);
+            cells.Add(cell);
+        }
+
+        var connectors = new List<CatalogConnector>();
+        foreach (var (connectorElement, connectorPath) in Array(f.Required("connectors"), path + "/connectors", id, allowEmpty: false))
+        {
+            var c = new Reader(Fields(connectorElement, connectorPath, ConnectorFields, id), connectorPath, id);
+            var cell = new GridCell(c.RequiredInt("x"), c.RequiredInt("y"), c.RequiredInt("z"));
+            if (!cells.Contains(cell))
+                throw new CatalogFormatException("catalog.invalid-value", connectorPath,
+                    $"Connector is on cell ({cell.X}, {cell.Y}, {cell.Z}), which the block doesn't cover.", id);
+            var type = c.RequiredText("type");
+            if (!connectorTypes.Contains(type))
+                throw new CatalogFormatException("catalog.invalid-value", connectorPath + "/type",
+                    $"Unknown connector type '{type}'. Listed in connectorTypes: {string.Join(", ", connectorTypes)}.", id);
+            var incline = c.Optional("incline") is null ? Incline.Flat : c.Enum<Incline>("incline");
+            connectors.Add(new CatalogConnector(cell, c.Direction("side"), type, c.Enum<ConnectorFlow>("flow"), incline));
+        }
+
+        var directions = new List<Direction>();
+        if (f.Optional("directions") is { } directionsElement)
+        {
+            foreach (var (d, dPath) in Array(directionsElement, path + "/directions", id, allowEmpty: false))
+            {
+                var direction = ParseDirection(Text(d, dPath, id), dPath, id);
+                if (directions.Contains(direction))
+                    throw new CatalogFormatException("catalog.duplicate-value", dPath, $"Direction {direction} is listed twice.", id);
+                directions.Add(direction);
+            }
+        }
+        else
+        {
+            directions.AddRange(System.Enum.GetValues<Direction>());
+        }
+
+        var intendedEntry = f.OptionalInt("intendedEntry");
+        if (intendedEntry is { } entry && (entry < 0 || entry >= connectors.Count))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/intendedEntry",
+                $"intendedEntry must be a connector index from 0 to {connectors.Count - 1}.", id);
+
+        var sources = new List<CatalogSource>();
+        foreach (var (s, sPath) in Array(f.Required("sources"), path + "/sources", id, allowEmpty: false))
+        {
+            var sf = new Reader(Fields(s, sPath, SourceFields, id), sPath, id);
+            var type = sf.RequiredText("type");
+            if (!SourceTypes.Contains(type, StringComparer.Ordinal))
+                throw new CatalogFormatException("catalog.invalid-value", sPath + "/type",
+                    $"Unknown source type '{type}'. Allowed: {string.Join(", ", SourceTypes)}.", id);
+            sources.Add(new CatalogSource(type, sf.RequiredText("ref"), sf.OptionalText("note")));
+        }
+
+        var unconfirmed = new List<string>();
+        if (f.Optional("unconfirmed") is { } unconfirmedElement)
+        {
+            foreach (var (u, uPath) in Array(unconfirmedElement, path + "/unconfirmed", id, allowEmpty: true))
+            {
+                var name = Text(u, uPath, id);
+                if (!BlockFields.Contains(name, StringComparer.Ordinal) || name is "id" or "sources" or "unconfirmed")
+                    throw new CatalogFormatException("catalog.invalid-value", uPath, $"'{name}' is not a block field that can be unconfirmed.", id);
+                unconfirmed.Add(name);
+            }
+        }
+
+        var cost = f.OptionalInt("cost");
+        if (cost < 0)
+            throw new CatalogFormatException("catalog.invalid-value", path + "/cost", "cost must not be negative.", id);
+
+        return new CatalogBlock
+        {
+            Id = id,
+            GameName = f.RequiredText("gameName"),
+            Role = f.Enum<BlockRole>("role"),
+            Variant = f.OptionalInt("variant") ?? 0,
+            Directions = directions,
+            Placement = f.Optional("placement") is null ? BlockPlacement.Any : f.Enum<BlockPlacement>("placement"),
+            IntendedEntry = intendedEntry,
+            Cells = cells,
+            Connectors = connectors,
+            Cost = cost,
+            Description = f.OptionalText("description"),
+            Sources = sources,
+            Unconfirmed = unconfirmed,
+        };
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /// <summary>Typed access to one object's fields, with error paths and the block id for messages.</summary>
+    private readonly record struct Reader(Dictionary<string, JsonElement> Fields, string Path, string? BlockId)
+    {
+        public JsonElement? Optional(string name) => Fields.TryGetValue(name, out var value) ? value : null;
+
+        public JsonElement Required(string name) =>
+            Fields.TryGetValue(name, out var value)
+                ? value
+                : throw new CatalogFormatException("catalog.missing-field", Path + "/" + name, $"Missing required field '{name}'.", BlockId);
+
+        public int RequiredInt(string name) => Int(Required(name), Path + "/" + name, BlockId);
+
+        public int? OptionalInt(string name) => Optional(name) is { } value ? Int(value, Path + "/" + name, BlockId) : null;
+
+        public string RequiredText(string name) => NonEmpty(Text(Required(name), Path + "/" + name, BlockId), Path + "/" + name, BlockId);
+
+        public string? OptionalText(string name) =>
+            Optional(name) is { } value ? NonEmpty(Text(value, Path + "/" + name, BlockId), Path + "/" + name, BlockId) : null;
+
+        public Direction Direction(string name) => ParseDirection(RequiredText(name), Path + "/" + name, BlockId);
+
+        /// <summary>An enum written in lowercase in the file, e.g. "start" for <see cref="BlockRole.Start"/>.</summary>
+        public T Enum<T>(string name) where T : struct, System.Enum
+        {
+            var text = RequiredText(name);
+            foreach (var value in System.Enum.GetValues<T>())
+                if (value.ToString().ToLowerInvariant() == text)
+                    return value;
+            var allowed = System.Enum.GetNames<T>().Select(n => n.ToLowerInvariant());
+            throw new CatalogFormatException("catalog.invalid-value", Path + "/" + name,
+                $"Unknown value '{text}'. Allowed: {string.Join(", ", allowed)}.", BlockId);
+        }
+    }
+
+    private static Direction ParseDirection(string text, string path, string? blockId) =>
+        System.Enum.GetNames<Direction>().Contains(text, StringComparer.Ordinal)
+            ? System.Enum.Parse<Direction>(text)
+            : throw new CatalogFormatException("catalog.invalid-value", path,
+                $"Unknown direction '{text}'. Allowed: {string.Join(", ", System.Enum.GetNames<Direction>())}.", blockId);
+
+    private static IEnumerable<(JsonElement Element, string Path)> Array(JsonElement element, string path, string? blockId, bool allowEmpty)
+    {
+        if (element.ValueKind != JsonValueKind.Array)
+            throw WrongType(path, "an array", element, blockId);
+        if (!allowEmpty && element.GetArrayLength() == 0)
+            throw new CatalogFormatException("catalog.invalid-value", path, "Must not be empty.", blockId);
+        return element.EnumerateArray().Select((e, i) => (e, $"{path}/{i}")).ToList();
+    }
+
+    /// <summary>The object's fields by name; unknown and duplicate fields are errors.</summary>
+    private static Dictionary<string, JsonElement> Fields(JsonElement element, string path, string[] allowed, string? blockId)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+            throw WrongType(path, "an object", element, blockId);
+        var fields = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            var fieldPath = path + "/" + property.Name.Replace("~", "~0").Replace("/", "~1");
+            if (!allowed.Contains(property.Name, StringComparer.Ordinal))
+                throw new CatalogFormatException("catalog.unknown-field", fieldPath,
+                    $"Unknown field '{property.Name}'. Allowed: {string.Join(", ", allowed)}.", blockId);
+            if (!fields.TryAdd(property.Name, property.Value))
+                throw new CatalogFormatException("catalog.duplicate-field", fieldPath, $"Field '{property.Name}' appears more than once.", blockId);
+        }
+        return fields;
+    }
+
+    private static string NonEmpty(string text, string path, string? blockId) =>
+        text.Length > 0 ? text : throw new CatalogFormatException("catalog.invalid-value", path, "Must not be empty.", blockId);
+
+    private static string Text(JsonElement value, string path, string? blockId) =>
+        value.ValueKind == JsonValueKind.String ? value.GetString()! : throw WrongType(path, "a string", value, blockId);
+
+    private static int Int(JsonElement value, string path, string? blockId)
+    {
+        if (value.ValueKind != JsonValueKind.Number)
+            throw WrongType(path, "an integer", value, blockId);
+        var raw = value.GetRawText();
+        if (raw.Contains('.') || raw.Contains('e') || raw.Contains('E') || !value.TryGetInt32(out var number))
+            throw new CatalogFormatException("catalog.wrong-type", path, $"Expected an integer, got {raw}.", blockId);
+        return number;
+    }
+
+    private static CatalogFormatException WrongType(string path, string expected, JsonElement actual, string? blockId) =>
+        new("catalog.wrong-type", path, $"Expected {expected}, got {actual.ValueKind.ToString().ToLowerInvariant()}.", blockId);
+}

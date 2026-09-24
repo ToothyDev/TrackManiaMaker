@@ -66,55 +66,117 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 
 ## Phase 3 — Block catalog
 
-- [ ] **3.1 📝👤 Catalog schema doc.** `docs/catalog-format.md`: block id, game block name,
-  environment, footprint (in grid units), connectors (local position, direction, height,
-  surface), variants/rotations, source/provenance field. User reviews.
-- [ ] **3.2 Block data from the game files (spike).** GBX.NET.PAK can read Nadeo `.pak`
+- [x] **3.1 📝👤 Catalog schema doc.** `docs/catalog-format.md`, reviewed by the user.
+  One file per environment (`data/catalog/Stadium.json`); own block ids + game name;
+  `role`; cells and connectors (cell + side + connector type + in/out/both) in the
+  North-facing local grid; rotation rule; grid size + ground level; `placement`
+  (any/ground/air); `intendedEntry` for checkpoints; per-block `sources` and
+  `unconfirmed` (decisions 43–47).
+- [x] **3.2 Block data from the game files (spike).** GBX.NET.PAK can read Nadeo `.pak`
   files; TMNF's Stadium pak contains the BlockInfo files with block units (footprint)
   and clips (connectors) — the authoritative source. Find out (docs/small samples only):
   does it open TMNF paks, which key/path is needed, which BlockInfo fields GBX.NET
-  exposes. Write a tiny extractor that dumps names + units + clips to JSON. If it works,
+  exposes. Also the game's connector types (user: yellow = road, blue = tilted road,
+  red/white/black = dirt road, …) and each checkpoint's intended orientation. Write a tiny extractor that dumps names + units + clips to JSON. If it works,
   👤 user runs it locally against their TMNF install and commits the dump to
   `data/raw/`. Record findings in decisions.md. Also look for each block's copper
   cost (map price, decision 36) and what decides road variants/sub-variants.
-- [ ] **3.3 Fallback / cross-check: pygbx data.** (See "Research notes" below.) Use pygbx's
+  *Done (session 6, decisions 48, 49): `extract-blocks --packs <Packs folder>` works on
+  the user's TMNF Stadium.pak: 308 BlockInfos, no errors, dump in
+  `data/raw/tmnf-blocks.json`. Clips per cell are in N, E, S, W order; 8 road connector
+  types; ground-only/air-only follows from which unit lists exist. Matches both
+  reference maps. Not answered: sub-variants (open question 2), real copper prices
+  (open question 5), checkpoint intended orientation (open question 6).*
+- [x] **3.3 Fallback / cross-check: pygbx data.** *Not needed (session 6): 3.2 worked
+  and matches the reference maps.* (See "Research notes" below.) Use pygbx's
   Stadium block names + unit offsets only to cross-check 3.2 or as fallback if 3.2 fails.
-- [ ] **3.4 Seed set of Stadium road blocks** from 3.2/3.3 data + reference maps: road
+- [x] **3.4 Seed set of Stadium road blocks** from 3.2/3.3 data + reference maps: road
   straight, start, finish, checkpoint, smallest curve, slope up/down. Road only
-  (decision 20). Create `data/catalog/stadium.json` with provenance per entry. 👤 user
+  (decision 20). Create `data/catalog/Stadium.json` with provenance per entry. 👤 user
   confirms anything that data can't tell us (e.g. which clip = drivable road end).
-- [ ] **3.5 Catalog loader + schema validation.** Load catalog, reject malformed entries
-  with clear errors. Tests with the seed set.
-- [ ] **3.6 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
+  From the dump: connectors = sides with a clip, type = clip name (decision 49); cells
+  and connectors from the **ground** units for ground blocks (ground and air versions
+  can differ, e.g. `StadiumRoadMainBiSlopeStart`); `placement` from which unit lists
+  exist; `cost` left out until open question 5 is answered.
+  *Done (session 6, decision 50): 7 blocks — start, finish, checkpoint, straight
+  (`StadiumRoadMain` variant 3), GT curve 2, slope base, slope straight. The slopes are
+  marked unconfirmed (open question 7).*
+- [x] **3.5 Catalog loader + schema validation.** Load catalog, reject malformed entries
+  with clear errors. Tests with the seed set. *Done (session 6): `Core/Catalog`
+  (`BlockCatalog`, strict `CatalogJson` reader, errors with `checkId`, JSON Pointer
+  `path` and block id). A test checks every catalog block against the game data dump.*
+- [x] **3.6 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
   connector math (position + rotation). Test: build → read back → compare. Also
   set the map's copper price from the catalog's block costs if 3.2 found them
-  (decision 36).
-- [ ] **3.7 👤 In-game test** of a builder-generated track with a curve and a slope.
+  (decision 36). *Done (session 6, decision 51): `Core/Building/TrackBuilder` +
+  `build <spec>`. Positions come from the spec, so the builder only looks up names and
+  variants, sets the ground flag and picks sub-variants. Demo spec = demo track = the
+  user's hand-built straight; reference spec = reference map except one sub-variant.
+  Copper price not set (open question 5).*
+- [x] **3.7 👤 In-game test** of a builder-generated track with a curve and a slope.
+  *Part 1 ready (session 6): `testdata/specs/curves-test.spec.json` → "TMMaker curves
+  test", 18 blocks: 2 right + 2 left GT curves, straights facing North/East/West, a
+  checkpoint. Positions computed by chaining connectors with the catalog's rotation rule
+  (the same helper reproduces the reference map exactly). **User: works flawlessly,
+  nothing looks wrong** (left turns, East/West straights, checkpoint all fine).
+  Part 2: `testdata/specs/slopes-test.spec.json` → "TMMaker slopes test", 19 blocks:
+  S-slope up, long slope start, straight slope, crest, valley, long slope end, straight
+  on top (y = 5), and all of it back down to a checkpoint and finish. **User:
+  perfectly smooth, everything looks how it should** (so slope variant 0 and road
+  floating without pillars are fine).* **Phase 3 complete.**
 
 ## Phase 4 — Validator: geometry & connectivity (one check per task)
 
 Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `message`,
 `expected`, `actual`, `delta`), unit tests for pass + fail cases.
 
-- [ ] **4.1 Validation result model + `validate` CLI** printing JSON. No checks yet.
-- [ ] **4.2 Start and finish exist** (exactly one start, ≥1 finish, start first).
-- [ ] **4.3 Connector compatibility** (exit of piece *i* matches entry of *i+1*: position,
-  direction, height, surface).
-- [ ] **4.4 Grid bounds** (all blocks inside the environment's map size, from data).
-- [ ] **4.5 No self-intersection** (occupied grid cells don't overlap; include clearance
-  rules if the catalog defines them).
-- [ ] **4.6 Checkpoints are reachable** — checkpoints are optional, ordinary blocks with
+- [x] **4.1 Validation result model + `validate` CLI** printing JSON. No checks yet.
+  *Done (session 6, decision 56): `Core/Validation` (`ValidationResult` with errors and
+  warnings, `TrackValidator` running a fixed list of checks, `ValidationJson`).
+  `validate` prints JSON, exit 4 when invalid; spec reading errors and unknown blocks
+  come back as validation errors. `build` validates first and refuses invalid specs.*
+- [x] **4.2 Start and finish exist** (exactly one start, ≥1 finish, start first).
+  *Done: `track.start-first`, `track.extra-start`, `track.finish-last`,
+  `track.finish-early` (decision 57).*
+- [x] **4.3 Connector compatibility** (exit of piece *i* matches entry of *i+1*: position,
+  direction, height, connector type). An incline mismatch is a **warning**, not an
+  error (decision 53), so the result model (4.1) needs warnings as well as errors.
+  *Done: `Core/Geometry/Placement` (rotation rule), `TrackPath` (follows the track),
+  checks `geometry.connector` (expected/actual end + delta), `geometry.connector-type`,
+  warning `geometry.incline`. All three in-game-tested specs pass with no warnings.*
+- [x] **4.4 Grid bounds** (all blocks inside the environment's map size, from data).
+  *Done: `geometry.out-of-bounds` (every cell, incl. gates; nothing below `groundY`),
+  plus the catalog's per-block rules `geometry.placement` (ground/air only) and
+  `geometry.direction` (allowed rotations).*
+- [x] **4.5 No self-intersection** (occupied grid cells don't overlap; include clearance
+  rules if the catalog defines them). *Done: `geometry.overlap`, once per pair of
+  pieces, on the later one. No clearance rules in the catalog yet.*
+- [x] **4.6 Checkpoints are reachable** — checkpoints are optional, ordinary blocks with
   no spacing rules; only check that each one lies on the driven path (decision 21).
+  *Done: `track.checkpoint-unreachable`, naming the nearest road break before or after
+  the checkpoint.* **Phase 4 complete.**
 
 ## Phase 5 — Random generator (minimal)
 
-- [ ] **5.1 Seeded RNG wrapper** with deterministic behavior across platforms; tests.
-- [ ] **5.2 Random walk over raw catalog blocks** producing a spec that passes Phase 4
+- [x] **5.1 Seeded RNG wrapper** with deterministic behavior across platforms; tests.
+  *Done: `Core/Generation/SeededRandom` (xoshiro256** + SplitMix64, decision 58); output
+  pinned by a test and cross-checked against a Python implementation.*
+- [x] **5.2 Random walk over raw catalog blocks** producing a spec that passes Phase 4
   checks (backtracking on failure). Params: environment, target length, seed.
   Until physics exists, length = piece count; switch to estimated driving time in 7.x
-  (decision 22).
-- [ ] **5.3 `generate` CLI → spec JSON; `build` CLI → .Gbx.** Test: same seed = same bytes.
-- [ ] **5.4 👤 In-game test** of 3 random seeds. **Milestone A: random driveable-ish track.**
+  (decision 22). *Done (decision 59): `Core/Generation/RandomGenerator`, depth-first
+  random walk with backtracking; every result passes the validator with no warnings.
+  Blocks are picked uniformly, so 7 of 9 choices are slopes → very hilly tracks; the
+  mix is for track types (Phase 8).*
+- [x] **5.3 `generate` CLI → spec JSON; `build` CLI → .Gbx.** Test: same seed = same bytes.
+  *Done: `generate --environment --seed [--length 20] --output`; test: generate +
+  build twice → identical map bytes.*
+- [x] **5.4 👤 In-game test** of 3 random seeds. **Milestone A: random driveable-ish track.**
+  *Done (session 6): seeds 1, 2, 3, length 30 all drive and check all boxes; seed 2 is
+  a "holy rollercoaster" (needs lots of braking for the slopes — physics, Phase 7).
+  4 of 5 checkpoints were backwards: they were entered from their North end. Fixed:
+  the generator honours `intendedEntry`, the validator warns (`track.orientation`),
+  generator version 0.2.0 (decision 60).* **Milestone A reached.**
 
 ## Phase 6 — Prefabs
 
@@ -155,6 +217,10 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 ## Later (not scheduled yet)
 
 - AI mode: agent-facing docs for the spec + validator errors; MCP server wrapper.
+- Blocks without connectors: concrete platform blocks that form a drivable surface by
+  being placed next to each other, their walls/decorations, the checkpoint without road
+  (ground only), scenery (castles, trees; ground only). Needs its own rules beyond a
+  chain of connected pieces (catalog doc, "Not covered").
 - Other TMUF environments (bonus) — catalog + physics data per environment.
 
 ---
@@ -184,12 +250,24 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    when slopes/jumps arrive (decision 20).
 2. **Road sub-variant rules:** in a straight line the editor stores sub-variant 2 next to
    start/finish and 0 between roads (decision 35), but the curve map has 3 next to the
-   start. What decides it for other neighbours? Answer via BlockInfo data (3.2) or more
+   start. What decides it for other neighbours? The BlockInfo dump (3.2) has no variant
+   data, so: more
    reference maps before the builder places roads next to curves/checkpoints.
-3. **Block ids in specs:** `testdata/specs/reference-stadium.spec.json` uses placeholder
-   ids (`road-start`, …) until the catalog defines real ids (task 3.4); rename them then.
+3. ~~Block ids in specs~~ — answered in 3.4: the catalog uses the same ids as the
+   reference spec (`road-start`, `road-straight`, `road-curve-gt2`, …), nothing to rename.
 4. **Template leftovers:** the copper price (decision 36) and the thumbnail image are
-   the template's, not recomputed. Harmless in both in-game tests.
+   the template's, not recomputed. Harmless in all in-game tests; the user noticed the
+   thumbnail (shows their first test map) — not worth fixing now, maybe not fixable.
+5. **Copper prices:** the game files give 100 for almost every block (0 for grass,
+   dirt, water), but the user's 6-block map showed 329 C, not 600. The real price
+   must be computed differently (maybe per cell or with a formula). Needs a few more
+   hand-built maps with known prices, or a source that explains the formula.
+6. ~~Checkpoint intended orientation~~ — confirmed in-game (task 5.4): entering from
+   the local South end is the intended way (decision 60).
+7. ~~Slopes~~ — answered by the user's description of the 7 slope blocks (decision 52):
+   connectors now have an `incline` (flat/up/down).
+8. ~~Elevated road without pillars~~ — the slopes test (road floating at y = 2 and 5)
+   drove perfectly and looked right; pillars are not needed (see open question 1).
 
 ## Answered (session 2)
 
