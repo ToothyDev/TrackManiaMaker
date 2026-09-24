@@ -1,0 +1,49 @@
+{
+  "formatVersion": 1,
+  "name": "TMMakerTest",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 19,
+      "y": 1,
+      "z": 16,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 19,
+      "y": 1,
+      "z": 17,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 19,
+      "y": 1,
+      "z": 18,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 18,
+      "y": 1,
+      "z": 19,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 17,
+      "y": 1,
+      "z": 20,
+      "direction": "East"
+    },
+    {
+      "block": "road-finish",
+      "x": 16,
+      "y": 1,
+      "z": 20,
+      "direction": "East"
+    }
+  ]
+}

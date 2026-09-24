@@ -147,3 +147,28 @@ bottom. Format: **Decision** — reason. (Date, session)
     (task 3.6). Source: tmnf.miraheze.org/wiki/Coppers.
 37. **LICENSE is the verbatim GPL-3.0 text** taken from Ubuntu's
     `/usr/share/common-licenses/GPL-3` (gnu.org is blocked in the cloud container).
+
+## Session 5 — Phase 2: track spec format (2026-09-24)
+
+38. **East = −X** — the user confirmed the reference map's GT curve is a right turn. The
+    car drives North (+Z) into it and leaves towards −X, and the blocks after it are
+    stored as "East", so the game's East is −X (North = +Z, decision 33).
+39. **Every spec piece stores its grid position and rotation** (as the game stores the
+    block) instead of being placed purely by chaining — user's choice: explicit positions
+    allow elevated/floating pieces and gaps, are easy to debug and to write for an AI agent.
+    The redundancy is intended: the connector check (task 4.3) verifies that consecutive
+    pieces really connect. There is no separate or default start position; the first
+    piece's position is the start (user: "too important" to leave to a default).
+40. **Left/right is not a spec field or parameter** — with position + rotation stored, the
+    turn direction already follows from placement (which end touches the previous piece),
+    exactly like in the game, so a separate setting could only contradict it. A mirrored
+    shape that is its own game block is a separate catalog id.
+41. **Spec reading is strict; `name` is an optional spec field** — unknown/duplicate
+    fields, nulls, decimals and bad directions are errors (user agreed), since silently
+    ignoring a typo builds a different track than intended. The map name lives in the
+    spec because the spec should describe the whole map on its own (user left it to us).
+42. **Spec JSON is read and written by hand-written code on `JsonDocument` /
+    `Utf8JsonWriter`, not System.Text.Json serialization** — strictness (unknown and
+    duplicate fields, no decimals), error paths as JSON Pointers and the exact output
+    layout (field order, sorted params, `\n`, final newline) are explicit and tested
+    instead of depending on serializer settings.

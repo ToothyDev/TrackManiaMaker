@@ -1,0 +1,186 @@
+# Track spec format
+
+**Status: approved (task 2.1, with the user's answers from the review), implemented in
+task 2.2** (`src/TrackManiaMaker.Core/Specs/`).
+
+A **track spec** is a small JSON file that describes one track: which environment it is
+for, and every piece from start to finish with its position on the grid. Everything
+flows through it:
+
+```
+generator (random now, AI agent later) → track spec (JSON) → validator → builder → .Gbx
+```
+
+Each piece is saved **with its coordinates and rotation**, the same way the game stores
+a block. That keeps the spec explicit: elevated or floating pieces are just a higher
+`y`, and a gap can be expressed by where the next piece is. The validator checks that
+consecutive pieces really connect (task 4.3). The spec does **not** hold road
+variants/sub-variants: the builder picks those from the neighbours, like the editor does
+(decisions 33, 35).
+
+## Contents
+
+- [Top level](#top-level)
+- [Pieces](#pieces)
+- [Reading and writing](#reading-and-writing)
+- [Examples](#examples)
+- [How errors point at pieces](#how-errors-point-at-pieces)
+- [Not covered (on purpose)](#not-covered-on-purpose)
+
+## Top level
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `formatVersion` | yes | integer | Version of this format, currently `1`. Raised only when the format changes in a way old files can't be read with. |
+| `name` | no | string | Map name shown in the game. When missing, the builder derives one (e.g. from the file name). |
+| `environment` | yes | string | Environment id, e.g. `"Stadium"`. Picks the catalog, physics table and map template. |
+| `trackType` | no | string | Track type id (tech, fullspeed, dirt, …; Phase 8). |
+| `generator` | no | object | Who made the spec and how to make it again. Missing for hand-written or AI-written specs. |
+| `pieces` | yes | array | The pieces in driving order: start first, finish last. |
+
+`generator` object:
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `name` | yes | string | Which generator, e.g. `"random"`. |
+| `version` | yes | string | Generator version. Raised whenever a change makes the same seed produce a different track. |
+| `seed` | yes | integer | `0` to `2147483647`. |
+| `options` | no | object | The other generator inputs (e.g. `{"length": 20}`), so the run can be repeated exactly. Values: strings or integers. |
+
+Same generator name, version, seed and options + same catalog → identical spec, byte
+for byte (decision 13).
+
+## Pieces
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `block` | one of `block`/`prefab` | string | Catalog block id (Phase 3): a single block used as a piece. |
+| `prefab` | one of `block`/`prefab` | string | Prefab id (Phase 6): several blocks with parameters. |
+| `x`, `y`, `z` | yes | integers | Grid position in block units, exactly as the game stores it. For a block that covers several cells it is the cell the game stores (in the reference map: the smallest x/z of the footprint, decision 33). For a prefab it is the position of its anchor block (defined with the prefab format, task 6.1). |
+| `direction` | yes | `"North"`, `"East"`, `"South"`, `"West"` | Rotation as the game stores it. North = +Z, East = −X (decisions 33, 38). |
+| `params` | no | object | Parameter name → value (string or integer), one of the options the catalog/prefab lists (decision 12). Missing parameters use the defaults. |
+
+Rules:
+
+- The first piece's position is the start of the track. There is no separate start
+  field, and there is no "default placement": every spec says exactly where it is.
+- The first piece must be a start, the last a finish; checkpoints are ordinary pieces in
+  between (decision 21). The validator checks this (task 4.2), not the reader.
+- **Left or right** is not a field or parameter. It follows from the piece's rotation
+  and from which end touches the previous piece, as in the game. A mirrored shape that is
+  its own game block is simply a different block id.
+
+## Reading and writing
+
+Reading is strict, because a mistake silently producing a different track is worse
+than an error (especially for an AI agent writing specs):
+
+- Unknown fields, duplicate fields, missing required fields, wrong types, both or
+  neither of `block`/`prefab`, empty ids, a `formatVersion` other than `1`, a direction
+  that isn't one of the four names, decimal numbers and `null` values are all errors.
+- Field order and whitespace don't matter.
+
+Writing is stable, so the same spec always gives the same bytes:
+
+- UTF-8 without BOM, `\n` line endings, 2-space indent, final newline.
+- Fields in the order of the tables above; `params`/`options` keys in alphabetical
+  order. Optional fields that are not set are left out (never `null`).
+
+## Examples
+
+Block and prefab ids are **placeholders** until the catalog (tasks 3.1, 3.4) and the
+prefab list (task 6.1) exist. The examples are shown compact; written files put every
+field on its own line.
+
+### 1. The demo track (what `build --demo` makes today)
+
+```json
+{
+  "formatVersion": 1,
+  "name": "Demo",
+  "environment": "Stadium",
+  "pieces": [
+    { "block": "road-start",    "x": 16, "y": 1, "z": 13, "direction": "North" },
+    { "block": "road-straight", "x": 16, "y": 1, "z": 14, "direction": "North" },
+    { "block": "road-straight", "x": 16, "y": 1, "z": 15, "direction": "North" },
+    { "block": "road-straight", "x": 16, "y": 1, "z": 16, "direction": "North" },
+    { "block": "road-finish",   "x": 16, "y": 1, "z": 17, "direction": "North" }
+  ]
+}
+```
+
+### 2. The user's reference map
+
+Start, 2 straights, GT curve (a right turn), checkpoint, finish — the exact positions
+and rotations stored in `testdata/reference-stadium.Challenge.Gbx` (decision 33).
+
+```json
+{
+  "formatVersion": 1,
+  "name": "TMMakerTest",
+  "environment": "Stadium",
+  "pieces": [
+    { "block": "road-start",      "x": 19, "y": 1, "z": 16, "direction": "North" },
+    { "block": "road-straight",   "x": 19, "y": 1, "z": 17, "direction": "North" },
+    { "block": "road-straight",   "x": 19, "y": 1, "z": 18, "direction": "North" },
+    { "block": "road-curve-gt2",  "x": 18, "y": 1, "z": 19, "direction": "East" },
+    { "block": "road-checkpoint", "x": 17, "y": 1, "z": 20, "direction": "East" },
+    { "block": "road-finish",     "x": 16, "y": 1, "z": 20, "direction": "East" }
+  ]
+}
+```
+
+### 3. A generated track with prefabs (Phase 6 onward, positions illustrative)
+
+```json
+{
+  "formatVersion": 1,
+  "environment": "Stadium",
+  "trackType": "tech",
+  "generator": { "name": "random", "version": "0.3.0", "seed": 12345, "options": { "length": 6 } },
+  "pieces": [
+    { "prefab": "start",      "x": 10, "y": 1, "z": 4,  "direction": "North" },
+    { "prefab": "straight",   "x": 10, "y": 1, "z": 5,  "direction": "North", "params": { "length": 3 } },
+    { "prefab": "curve",      "x": 9,  "y": 1, "z": 8,  "direction": "East",  "params": { "radius": 2 } },
+    { "prefab": "checkpoint", "x": 8,  "y": 1, "z": 9,  "direction": "East" },
+    { "prefab": "ramp-jump",  "x": 7,  "y": 1, "z": 9,  "direction": "East",  "params": { "gap": 2 } },
+    { "prefab": "finish",     "x": 2,  "y": 1, "z": 9,  "direction": "East" }
+  ]
+}
+```
+
+## How errors point at pieces
+
+Every error names the piece by its **0-based position in `pieces`** (`pieceIndex`; the
+start is 0) and the exact field as a JSON Pointer (`path`), so an AI agent knows what
+to change. Errors about the spec as a whole have no `pieceIndex`. For a prefab piece,
+`blockIndex` says which of its blocks is affected (0-based, prefab order).
+
+Reading errors (task 2.2) already have `checkId`, `path`, `pieceIndex` and `message`,
+e.g. `spec.unknown-field` at `/pieces/2/parms`. The full validation result, with
+`expected`/`actual`/`delta`, is task 4.1; roughly:
+
+```json
+{
+  "valid": false,
+  "errors": [
+    {
+      "pieceIndex": 4,
+      "path": "/pieces/4",
+      "checkId": "geometry.connector",
+      "message": "Piece 4 does not start where piece 3 ends.",
+      "expected": { "x": 16, "y": 1, "z": 20 },
+      "actual": { "x": 17, "y": 1, "z": 20 },
+      "delta": { "x": 1 }
+    }
+  ]
+}
+```
+
+## Not covered (on purpose)
+
+- **Multilap tracks and branches/shortcuts.** A spec is one line from start to finish.
+- **Scenery** (blocks that are not part of the driven line).
+- **Road variants, pillars/supports under elevated pieces** — the builder's job.
+- **Mood, medal times, author.** Mood comes from the map template, medal times stay
+  empty (the map must be validated in-game), the author is a CLI option.
