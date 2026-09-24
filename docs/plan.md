@@ -10,10 +10,11 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 
 ## Phase 0 — Environment & scaffold
 
-- [ ] **0.1 .NET SDK in the cloud container.** `dotnet` is not installed (checked in
-  session 1). Add a SessionStart hook (`.claude/settings.json` + `scripts/`) that installs
-  the .NET 10 SDK via `dotnet-install.sh --channel 10.0` only if missing (decision 18).
-  Verify `dotnet --version`. Document in CLAUDE.md.
+- [x] **0.1 .NET SDK in the cloud container.** SessionStart hook
+  (`.claude/settings.json` → `scripts/install-dotnet.sh`) installs Ubuntu's
+  `dotnet-sdk-10.0` package via apt when no .NET 10 SDK is present (cloud sessions only).
+  `dotnet-install.sh` does not work here: its download host is blocked (decision 26).
+  Verified: SDK 10.0.112 installs in ~30 s; NuGet restore + an xUnit test run work.
 - [ ] **0.2 Solution scaffold.** `TrackManiaMaker.sln` with `src/TrackManiaMaker.Core`
   (classlib), `src/TrackManiaMaker.Cli` (console), `tests/TrackManiaMaker.Tests` (xUnit).
   Nullable + warnings-as-errors on. One trivial passing test. Build + test green.

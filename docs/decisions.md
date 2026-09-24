@@ -62,3 +62,11 @@ bottom. Format: **Decision** — reason. (Date, session)
 25. **User provides TMNF game files for block-data extraction** — Claude may receive the
     Stadium pak (or extracted BlockInfo files) for task 3.2. Game files are copyrighted:
     keep them out of git (`gamefiles/` is gitignored); only our extracted JSON is committed.
+
+## Session 3 — task 0.1 (2026-09-24)
+
+26. **.NET SDK comes from Ubuntu's `dotnet-sdk-10.0` apt package, not `dotnet-install.sh`**
+    — the cloud container's network policy blocks `builds.dotnet.microsoft.com` (where
+    `dotnet-install.sh` downloads from), while the Ubuntu archive is reachable and ships
+    .NET 10 for 24.04. The hook only runs in cloud sessions (`CLAUDE_CODE_REMOTE=true`)
+    so it never touches a developer's own machine.

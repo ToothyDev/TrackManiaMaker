@@ -29,7 +29,9 @@ dotnet test
 dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 ```
 
-If `dotnet` is missing in the cloud container, see task 0.1 in `docs/plan.md`.
+In cloud sessions the .NET 10 SDK is installed automatically by a SessionStart hook
+(`scripts/install-dotnet.sh`, apt package `dotnet-sdk-10.0`, decision 26). If `dotnet`
+is still missing, run `CLAUDE_CODE_REMOTE=true scripts/install-dotnet.sh` manually.
 
 ## Workflow for every session
 
