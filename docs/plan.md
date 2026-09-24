@@ -201,8 +201,14 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
   connecting reuse the block code), `PrefabExpansion` (prefab piece → its blocks where the
   game stores them). A test checks the expanded blocks cover exactly the prefab's cells in
   all 4 directions.*
-- [ ] **6.4 Validator, builder and generator use expanded tracks**: prefab pieces in
+- [x] **6.4 Validator, builder and generator use expanded tracks**: prefab pieces in
   specs are checked, built and can be picked by the generator next to blocks.
+  *Done: `validate`/`build`/`generate` load `data/prefabs/<Environment>.json`. A prefab
+  piece is placed and connected as its shape; the ground/air rule is checked for each
+  block inside it, and such errors carry `blockIndex`. The builder writes the blocks in
+  driving order (a prefab entered through its exit is written last block first). The
+  generator treats each prefab as one option next to the blocks, variant picked at
+  random among those that fit. Tracks without prefabs come out exactly as before.*
 - [ ] **6.5 👤 Loop prefab** from a user-built reference map (start → loop → finish).
 - [ ] **6.6 👤 Wallride prefab(s)** from a user-built reference map (quarter pipe +
   wallride blocks); may need a new connector type if entered from platform, and a

@@ -1,6 +1,7 @@
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Core.Validation;
 
 namespace TrackManiaMaker.Core.Prefabs;
 
@@ -35,5 +36,27 @@ public static class PrefabExpansion
         if (reversed)
             blocks.Reverse();
         return blocks;
+    }
+
+    /// <summary>
+    /// Every game block of a track in driving order (decision 62). <paramref name="shapes"/> is
+    /// each piece's catalog block, or its prefab variant's shape; <paramref name="variants"/>
+    /// the variant (null for block pieces). Unresolved pieces (null shape) are left out. A
+    /// prefab entered through its exit is driven last block first.
+    /// </summary>
+    public static IReadOnlyList<ExpandedBlock> ExpandTrack(TrackSpec spec, IReadOnlyList<CatalogBlock?> shapes, IReadOnlyList<PrefabVariant?> variants, TrackPath path)
+    {
+        var result = new List<ExpandedBlock>();
+        for (var i = 0; i < spec.Pieces.Count; i++)
+        {
+            var piece = spec.Pieces[i];
+            if (shapes[i] is not { } shape)
+                continue;
+            if (variants[i] is { } variant)
+                result.AddRange(Expand(i, piece, variant, reversed: i > 0 && path.Links[i - 1]?.Entry.Index == 1));
+            else
+                result.Add(new ExpandedBlock(i, null, shape, piece.X, piece.Y, piece.Z, piece.Direction));
+        }
+        return result;
     }
 }

@@ -35,6 +35,11 @@ for the roadmap.
   blocks in the right place; no two pieces in the same spot; every checkpoint on the
   driven line; a checkpoint driven through backwards is a warning. Physics (speed,
   jumps) comes later.
+- ✅ **Prefabs** (internally): elements made of several blocks that must sit exactly
+  right, like a loop's two halves ([docs/prefab-format.md](docs/prefab-format.md),
+  `data/prefabs/Stadium.json`). A track description can use them as pieces; they are
+  checked, built and picked by `generate` like blocks. No prefabs are defined yet: each
+  one is copied from a map built in the game.
 
 **Not yet** (planned, see the roadmap):
 
@@ -44,7 +49,7 @@ for the roadmap.
   drive.
 
 - ❌ Physics checks (speed, jumps), track types (tech, fullspeed, dirt)
-- ❌ Loops, wallrides, jumps, dirt and other surfaces
+- ❌ Loops and wallrides (need hand-built reference maps), jumps, dirt and other surfaces
 
 ## Requirements
 

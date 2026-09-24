@@ -67,11 +67,11 @@ public class ValidatorTests
     }
 
     [Fact]
-    public void Prefab_IsNotSupportedYet()
+    public void UnknownPrefab_IsAnError()
     {
         var spec = ValidatorTestData.Straight().With(1, new SpecPiece { Prefab = "curve", X = 16, Y = 1, Z = 11, Direction = Direction.North });
 
-        Assert.Contains(ValidatorTestData.Validate(spec).Errors, e => e.CheckId == "spec.prefab-not-supported" && e.PieceIndex == 1);
+        Assert.Contains(ValidatorTestData.Validate(spec).Errors, e => e.CheckId == "spec.unknown-prefab" && e.PieceIndex == 1 && e.Path == "/pieces/1/prefab");
     }
 
     [Fact]
