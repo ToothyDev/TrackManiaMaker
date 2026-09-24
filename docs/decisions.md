@@ -228,3 +228,16 @@ bottom. Format: **Decision** — reason. (Date, session)
     - The copper price in the files is 100 for nearly every block, which doesn't match
       the prices the game shows (open question 5), so it isn't used yet.
     - The dump has no variant data, so sub-variants stay open (open question 2).
+50. **First Stadium catalog (`data/catalog/Stadium.json`, task 3.4)** — only blocks whose
+    shape is in the game data *and* whose use we know: start, finish, checkpoint, straight,
+    GT curve 2, and (marked unconfirmed) slope base and slope straight.
+    - **Straight road = `StadiumRoadMain` with variant 3.** In the game data this block
+      has road clips on all 4 sides: it is the editor's "smart" road that becomes a
+      straight, corner or crossing depending on its neighbours, which the variant number
+      stores. We only know the straight's variant (decision 33), so the catalog exposes
+      just that, with North/South connectors. Other variants need reference maps.
+    - Connector type = clip name (`StadiumRoadMainClip`, decision 49).
+    - Start, finish and checkpoint include their upper cell (the gate), so the overlap
+      check (task 4.5) sees it.
+    - Checkpoint `intendedEntry` = South, unconfirmed (open question 6).
+    - Ids are the same as the placeholders in the reference spec, so specs don't change.

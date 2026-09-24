@@ -90,7 +90,7 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 - [x] **3.3 Fallback / cross-check: pygbx data.** *Not needed (session 6): 3.2 worked
   and matches the reference maps.* (See "Research notes" below.) Use pygbx's
   Stadium block names + unit offsets only to cross-check 3.2 or as fallback if 3.2 fails.
-- [ ] **3.4 Seed set of Stadium road blocks** from 3.2/3.3 data + reference maps: road
+- [x] **3.4 Seed set of Stadium road blocks** from 3.2/3.3 data + reference maps: road
   straight, start, finish, checkpoint, smallest curve, slope up/down. Road only
   (decision 20). Create `data/catalog/Stadium.json` with provenance per entry. 👤 user
   confirms anything that data can't tell us (e.g. which clip = drivable road end).
@@ -98,6 +98,9 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   and connectors from the **ground** units for ground blocks (ground and air versions
   can differ, e.g. `StadiumRoadMainBiSlopeStart`); `placement` from which unit lists
   exist; `cost` left out until open question 5 is answered.
+  *Done (session 6, decision 50): 7 blocks — start, finish, checkpoint, straight
+  (`StadiumRoadMain` variant 3), GT curve 2, slope base, slope straight. The slopes are
+  marked unconfirmed (open question 7).*
 - [ ] **3.5 Catalog loader + schema validation.** Load catalog, reject malformed entries
   with clear errors. Tests with the seed set.
 - [ ] **3.6 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
@@ -206,8 +209,8 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    start. What decides it for other neighbours? The BlockInfo dump (3.2) has no variant
    data, so: more
    reference maps before the builder places roads next to curves/checkpoints.
-3. **Block ids in specs:** `testdata/specs/reference-stadium.spec.json` uses placeholder
-   ids (`road-start`, …) until the catalog defines real ids (task 3.4); rename them then.
+3. ~~Block ids in specs~~ — answered in 3.4: the catalog uses the same ids as the
+   reference spec (`road-start`, `road-straight`, `road-curve-gt2`, …), nothing to rename.
 4. **Template leftovers:** the copper price (decision 36) and the thumbnail image are
    the template's, not recomputed. Harmless in both in-game tests.
 5. **Copper prices:** the game files give 100 for almost every block (0 for grass,
@@ -218,6 +221,10 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    (North and South), so it doesn't say which way a checkpoint faces. Assume the block's
    own direction (enter from local South, like the start/finish) until the user
    checks in-game.
+7. **👤 Slopes:** `StadiumRoadMainSlopeBase` and `StadiumRoadMainSlopeStraight` both climb
+   one level over one cell and use the regular road connector at both ends, so the data
+   can't tell a flat end from a sloped end. Which blocks, in which order, make a road go
+   up a slope and level out again (and down again)?
 
 ## Answered (session 2)
 
