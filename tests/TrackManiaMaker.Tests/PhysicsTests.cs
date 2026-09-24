@@ -222,6 +222,18 @@ public class PhysicsTests
         Assert.Contains(PhysicsTestData.ValidateWithPhysics(spec, weak).Errors, e => e.CheckId == "physics.stuck" && e.PieceIndex == 1);
     }
 
+    /// <summary>The calibration map (task 7.7): the crest after the long run-up launches the car over the hill.</summary>
+    [Fact]
+    public void PhysicsTestMap_FliesOverTheHill()
+    {
+        var spec = ReadSpec("physics-test.spec.json");
+
+        var flight = Assert.Single(PhysicsTestData.Simulate(spec).Flights);
+
+        Assert.Equal("road-slope-crest", spec.Pieces[flight.TakeoffPiece].Block);
+        Assert.Equal("road-straight", spec.Pieces[flight.LandingPiece!.Value].Block);
+    }
+
     [Fact]
     public void MeasuredNumbers_ChangeTheResult_WithoutCodeChanges()
     {
@@ -260,7 +272,8 @@ public class PhysicsTests
     [InlineData("reference-stadium.spec.json")]
     [InlineData("curves-test.spec.json")]
     [InlineData("slopes-test.spec.json")]
-    public void InGameTestedSpecs_PassPhysics(string name)
+    [InlineData("physics-test.spec.json")]
+    public void TestSpecs_PassPhysics(string name)
     {
         var result = PhysicsTestData.ValidateWithPhysics(ReadSpec(name));
 

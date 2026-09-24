@@ -240,6 +240,15 @@ physics reads the expanded block list (decision 62) instead of the pieces.
   rule. Generator version 0.4.0. Tracks are still hilly: the block mix is Phase 8.*
 - [ ] **7.7 👤 Calibration hook-up:** user supplies measured data; confirm it drops into the
   table with no code change.
+  *Hook-up done: `analyze-replay` measures gravity, acceleration and braking by speed
+  from any replay; the numbers are copied into `data/physics/Stadium.json` with
+  `"source": "measured"` (a test shows a changed number changes the result, no code
+  involved). Calibration map `testdata/specs/physics-test.spec.json` ("TMMaker physics
+  test"): 17 straights of full throttle, a checkpoint, a braking zone, two GT2 curves, a
+  checkpoint, and a crest that should launch the car ~134 m at ~245 km/h. Waiting for
+  👤 the user's replay of it (and any autosaved replays, especially of TrackMaster's
+  014) to replace the estimates: braking, acceleration above 200 km/h, grip in GT
+  curves, the crest's real shape.*
 
 ## Phase 8 — Track types
 
@@ -303,6 +312,14 @@ physics reads the expanded block list (decision 62) instead of the pieces.
    connectors now have an `incline` (flat/up/down).
 8. ~~Elevated road without pillars~~ — the slopes test (road floating at y = 2 and 5)
    drove perfectly and looked right; pillars are not needed (see open question 1).
+
+11. **Physics format review (task 7.1):** [docs/physics-format.md](physics-format.md) and
+    the rules in decisions 74–77 (numbered 11+ because Phase 6 uses 9 and 10).
+12. **Replays for calibration (task 7.7):** the user's replay of "TMMaker physics test"
+    (driving instructions in the PR), and autosaved replays (`Tracks\Replays\Autosaves\`)
+    of maps in their collection, especially TrackMaster's 014.
+13. **Real maps in the repository:** may maps from the user's collection (made by other
+    people) be committed as test data, or only the specs we import from them?
 
 ## Answered (session 2)
 
