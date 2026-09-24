@@ -23,7 +23,7 @@ for the roadmap.
 - ✅ **Block catalog** (internally): the game blocks the tool may use, with their
   size and connectors, taken from the game data
   ([docs/catalog-format.md](docs/catalog-format.md), `data/catalog/Stadium.json`). So far:
-  start, finish, checkpoint, straight road, GT curve 2 and the 7 road slope blocks.
+  start, finish, checkpoint, straight road, GT curves 2 to 5 and the 7 road slope blocks.
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built

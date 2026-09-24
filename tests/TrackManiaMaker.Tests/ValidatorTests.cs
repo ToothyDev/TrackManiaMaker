@@ -46,6 +46,7 @@ public class ValidatorTests
     [InlineData("reference-stadium.spec.json")]
     [InlineData("curves-test.spec.json")]
     [InlineData("slopes-test.spec.json")]
+    [InlineData("gt-curves-test.spec.json")]
     public void TestedSpecs_AreValid(string name)
     {
         var result = ValidatorTestData.Validate(ValidatorTestData.ReadSpec(name));

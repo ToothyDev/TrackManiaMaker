@@ -21,7 +21,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.2.0";
+    public const string Version = "0.3.0";
 
     public const int MinLength = 2;
 

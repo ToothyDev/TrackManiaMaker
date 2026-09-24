@@ -248,6 +248,291 @@
       ]
     },
     {
+      "id": "road-curve-gt3",
+      "gameName": "StadiumRoadMainGTCurve3",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 2
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "East",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 2,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "GT curve, fits in 3 x 3; the footprint follows the arc.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "prefab format review (task 6.1)",
+          "note": "curves like GT curve 2, with increasingly big radii"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "road-curve-gt4",
+      "gameName": "StadiumRoadMainGTCurve4",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 3
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 3
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "East",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 3,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "GT curve, fits in 4 x 4; the footprint follows the arc.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "prefab format review (task 6.1)",
+          "note": "curves like GT curve 2, with increasingly big radii"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
+      "id": "road-curve-gt5",
+      "gameName": "StadiumRoadMainGTCurve5",
+      "role": "normal",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "z": 3
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "z": 4
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "z": 4
+        }
+      ],
+      "connectors": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "side": "East",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "z": 4,
+          "side": "North",
+          "type": "StadiumRoadMainClip",
+          "flow": "both"
+        }
+      ],
+      "description": "GT curve, fits in 5 x 5; the footprint follows the arc.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "user",
+          "ref": "prefab format review (task 6.1)",
+          "note": "curves like GT curve 2, with increasingly big radii"
+        }
+      ],
+      "unconfirmed": [
+        "variant"
+      ]
+    },
+    {
       "id": "road-slope-base",
       "gameName": "StadiumRoadMainSlopeBase",
       "role": "normal",

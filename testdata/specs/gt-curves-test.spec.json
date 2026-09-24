@@ -1,0 +1,112 @@
+{
+  "formatVersion": 1,
+  "name": "GT curves test",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 14,
+      "y": 1,
+      "z": 2,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 14,
+      "y": 1,
+      "z": 3,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt3",
+      "x": 12,
+      "y": 1,
+      "z": 4,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 11,
+      "y": 1,
+      "z": 6,
+      "direction": "East"
+    },
+    {
+      "block": "road-curve-gt3",
+      "x": 8,
+      "y": 1,
+      "z": 6,
+      "direction": "West"
+    },
+    {
+      "block": "road-straight",
+      "x": 8,
+      "y": 1,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt4",
+      "x": 8,
+      "y": 1,
+      "z": 10,
+      "direction": "South"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 12,
+      "y": 1,
+      "z": 13,
+      "direction": "West"
+    },
+    {
+      "block": "road-curve-gt4",
+      "x": 13,
+      "y": 1,
+      "z": 13,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 16,
+      "y": 1,
+      "z": 17,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt5",
+      "x": 12,
+      "y": 1,
+      "z": 18,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 11,
+      "y": 1,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "road-curve-gt5",
+      "x": 6,
+      "y": 1,
+      "z": 22,
+      "direction": "West"
+    },
+    {
+      "block": "road-straight",
+      "x": 6,
+      "y": 1,
+      "z": 27,
+      "direction": "North"
+    },
+    {
+      "block": "road-finish",
+      "x": 6,
+      "y": 1,
+      "z": 28,
+      "direction": "North"
+    }
+  ]
+}

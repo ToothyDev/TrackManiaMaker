@@ -56,6 +56,7 @@ public class RandomGeneratorTests
         var used = Enumerable.Range(0, 10).SelectMany(seed => RandomGenerator.Generate(Stadium, seed, 30).Pieces).Select(p => p.Block).ToHashSet();
 
         Assert.Contains("road-curve-gt2", used);
+        Assert.Contains("road-curve-gt5", used);
         Assert.Contains("road-checkpoint", used);
         Assert.Contains("road-slope-straight", used);
     }

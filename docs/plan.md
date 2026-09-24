@@ -190,6 +190,10 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
   physics and building.*
 - [ ] **6.2 GT curves 3, 4, 5 in the catalog** (user: "just curves of increasingly big
   radii") + 👤 in-game test map.
+  *Catalog entries added from the game data (cells + road ends, variant 0 assumed like
+  GT curve 2, marked unconfirmed); `testdata/specs/gt-curves-test.spec.json` drives
+  each new curve left and right; generator version 0.3.0 (the curves change what
+  seeds give). Waiting for the 👤 in-game test.*
 - [ ] **6.3 Prefab loader + expansion** (prefab + params → blocks in driving order with
   piece/block index), `data/prefabs/Stadium.json` (empty list). Tests with test prefabs.
 - [ ] **6.4 Validator, builder and generator use expanded tracks**: prefab pieces in
