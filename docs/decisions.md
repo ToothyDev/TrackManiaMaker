@@ -126,3 +126,24 @@ bottom. Format: **Decision** — reason. (Date, session)
 34. **In-game test 1 (demo with variant-0 roads):** map is listed with the right name, has
     no password, placement and start direction are correct, map can be validated; roads
     showed as separate single pieces (fixed by decision 33).
+
+## Session 4c — in-game test 2, README (2026-09-24)
+
+35. **Straight road sub-variants follow the editor's choice** — the user rebuilt the demo
+    by hand (`testdata/reference-stadium-straight.Challenge.Gbx`: start, 3 ×
+    `StadiumRoadMain`, finish along +Z). The editor stored variant 3 for all straights,
+    sub-variant **2** for the pieces next to the start/finish and **0** for the one between
+    two roads. Our demo (sub-variant 3 everywhere) drove fine but its road textures looked
+    slightly odd, so the demo now copies the editor's values and a test checks it equals
+    the hand-built map. Still unexplained: the curve map has sub-variant 3 next to the
+    start. Sub-variants for other neighbours (curves, checkpoints) must come from
+    reference maps or BlockInfo data, not guesses.
+36. **Coppers (map price) are not recalculated yet** — coppers are TMNF's in-game
+    currency; a map's price is the sum of its blocks' costs and is stored in the map
+    (header `Cost` + `price` in the header XML). Ours keeps the template's value (the demo
+    showed 618 C from the old template while the user's own map showed 329 C). It doesn't
+    affect driving or validation. We don't know per-block costs, so we don't invent them:
+    they should come with the BlockInfo data (task 3.2) and the builder then sums them
+    (task 3.6). Source: tmnf.miraheze.org/wiki/Coppers.
+37. **LICENSE is the verbatim GPL-3.0 text** taken from Ubuntu's
+    `/usr/share/common-licenses/GPL-3` (gnu.org is blocked in the cloud container).

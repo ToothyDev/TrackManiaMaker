@@ -3,7 +3,7 @@ namespace TrackManiaMaker.Core.Maps;
 /// <summary>
 /// Hard-coded demo track for the map-writing round trip (task 1.3): start, N straight
 /// road blocks, finish, in one line on the ground. Block names come from a real TMNF
-/// map (decisions 30, 33); the catalog replaces this in Phase 3.
+/// map (decisions 30, 33, 35); the catalog replaces this in Phase 3.
 /// </summary>
 public static class DemoTrack
 {
@@ -14,10 +14,12 @@ public static class DemoTrack
     /// <summary>
     /// Stored shape of a straight <see cref="RoadBlock"/>: the editor picks variant/sub-variant
     /// from the neighbours and the game uses what is stored (variant 0 shows a lone piece).
-    /// Values from the user's reference map, first straight after the start (decision 33).
+    /// Values from the user's hand-built straight (decision 35): variant 3; sub-variant 2
+    /// next to the start/finish, 0 between two roads.
     /// </summary>
     public const byte StraightVariant = 3;
-    public const byte StraightSubVariant = 3;
+    public const byte StraightSubVariantNextToStartOrFinish = 2;
+    public const byte StraightSubVariantBetweenRoads = 0;
 
     /// <summary>Ground height of Stadium road blocks in the reference map (y = 1; y = 0 is below ground).</summary>
     public const int GroundY = 1;
@@ -39,7 +41,15 @@ public static class DemoTrack
             if (i == length - 1)
                 block = block with { Name = FinishBlock };
             else if (i > 0)
-                block = block with { Name = RoadBlock, Variant = StraightVariant, SubVariant = StraightSubVariant };
+            {
+                var besideStartOrFinish = i == 1 || i == length - 2;
+                block = block with
+                {
+                    Name = RoadBlock,
+                    Variant = StraightVariant,
+                    SubVariant = besideStartOrFinish ? StraightSubVariantNextToStartOrFinish : StraightSubVariantBetweenRoads,
+                };
+            }
             blocks.Add(block);
         }
         return blocks;

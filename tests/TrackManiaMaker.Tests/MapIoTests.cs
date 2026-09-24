@@ -13,6 +13,10 @@ public class MapIoTests
     public static readonly string Reference =
         Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium.Challenge.Gbx");
 
+    /// <summary>User-made map: start, 3 straights, finish in one line (decision 35).</summary>
+    public static readonly string ReferenceStraight =
+        Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium-straight.Challenge.Gbx");
+
     [Fact]
     public void Read_ReferenceMap_ListsExactBlocks()
     {
@@ -89,8 +93,17 @@ public class MapIoTests
             blocks.Select(b => b.Name));
         Assert.All(blocks, b => Assert.Equal((16, DemoTrack.GroundY, "North"), (b.X, b.Y, b.Direction)));
         Assert.Equal(Enumerable.Range(blocks[0].Z, 5), blocks.Select(b => b.Z));
-        Assert.All(blocks.Where(b => b.Name == DemoTrack.RoadBlock),
-            b => Assert.Equal((DemoTrack.StraightVariant, DemoTrack.StraightSubVariant), (b.Variant, b.SubVariant)));
+    }
+
+    [Fact]
+    public void DemoTrack_MatchesUsersHandBuiltStraight()
+    {
+        var manual = MapReader.Read(ReferenceStraight).Blocks;
+        var demo = DemoTrack.Create(straights: 3);
+
+        // Same blocks, shapes and directions; only the position on the map differs.
+        var (dx, dz) = (manual[0].X - demo[0].X, manual[0].Z - demo[0].Z);
+        Assert.Equal(manual, demo.Select(b => b with { X = b.X + dx, Z = b.Z + dz }));
     }
 
     [Fact]

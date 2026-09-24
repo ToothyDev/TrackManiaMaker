@@ -23,7 +23,7 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 - [x] **0.3 CLI skeleton.** `generate`, `validate`, `build` commands parse their args and
   print "not implemented" (exit code 1). Uses `System.CommandLine` 2.0.12 (decision 27).
   Tests cover `--help`, per-command help, arg parsing and a missing required option.
-- [ ] **0.4 README.** Create `README.md` for users: what the tool can do today (and what
+- [x] **0.4 README.** Create `README.md` for users: what the tool can do today (and what
   not yet), how to install/build it, and how to use each CLI command with examples
   (e.g. `build --demo`), plus the license (GPL-3.0, decision 29; add a `LICENSE` file).
   From then on it is **kept up to date**: every task that adds or changes functionality
@@ -48,8 +48,9 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 - [x] **1.4 👤 In-game test 1.** Name, no password, placement, start direction and
   validation all OK; roads showed as separate single pieces → fixed via the road
   variant from the reference map (decision 34).
-- [ ] **1.5 👤 In-game test 2.** Same demo map rebuilt with variant-3 straights: does the
-  road now look like one connected straight from start to finish?
+- [x] **1.5 👤 In-game test 2.** Road is connected and straight. Road textures looked
+  slightly odd compared with the user's hand-built copy → sub-variants now copied from
+  it (decision 35); a test checks the demo equals the hand-built map.
 
 ## Phase 2 — Track spec format (doc first)
 
@@ -71,7 +72,8 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   does it open TMNF paks, which key/path is needed, which BlockInfo fields GBX.NET
   exposes. Write a tiny extractor that dumps names + units + clips to JSON. If it works,
   👤 user runs it locally against their TMNF install and commits the dump to
-  `data/raw/`. Record findings in decisions.md.
+  `data/raw/`. Record findings in decisions.md. Also look for each block's copper
+  cost (map price, decision 36) and what decides road variants/sub-variants.
 - [ ] **3.3 Fallback / cross-check: pygbx data.** (See "Research notes" below.) Use pygbx's
   Stadium block names + unit offsets only to cross-check 3.2 or as fallback if 3.2 fails.
 - [ ] **3.4 Seed set of Stadium road blocks** from 3.2/3.3 data + reference maps: road
@@ -81,7 +83,9 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
 - [ ] **3.5 Catalog loader + schema validation.** Load catalog, reject malformed entries
   with clear errors. Tests with the seed set.
 - [ ] **3.6 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
-  connector math (position + rotation). Test: build → read back → compare.
+  connector math (position + rotation). Test: build → read back → compare. Also
+  set the map's copper price from the catalog's block costs if 3.2 found them
+  (decision 36).
 - [ ] **3.7 👤 In-game test** of a builder-generated track with a curve and a slope.
 
 ## Phase 4 — Validator: geometry & connectivity (one check per task)
@@ -175,12 +179,12 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 
 1. **Elevated road / pillars:** decided to start on flat ground at base height; revisit
    when slopes/jumps arrive (decision 20).
-2. **Road sub-variant:** straight `StadiumRoadMain` is variant 3, but the reference map
-   has sub-variants 3 and 2 on two neighbouring straights. What decides the sub-variant?
-   The demo uses 3 everywhere; check in 1.5, later from BlockInfo data (3.2).
-3. **Template leftovers:** the header `price` (coppers) and the thumbnail image are the
-   template's, not recomputed. Seems harmless so far (test 1 was fine); the editor
-   recomputes them on save.
+2. **Road sub-variant rules:** in a straight line the editor stores sub-variant 2 next to
+   start/finish and 0 between roads (decision 35), but the curve map has 3 next to the
+   start. What decides it for other neighbours? Answer via BlockInfo data (3.2) or more
+   reference maps before the builder places roads next to curves/checkpoints.
+3. **Template leftovers:** the copper price (decision 36) and the thumbnail image are
+   the template's, not recomputed. Harmless in both in-game tests.
 
 ## Answered (session 2)
 
