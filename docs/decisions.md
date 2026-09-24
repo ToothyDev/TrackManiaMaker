@@ -397,3 +397,153 @@ bottom. Format: **Decision** — reason. (Date, session)
     `out`), as tested. A test checks every layout against the map block by block.
     More layouts only come from more hand-built maps. The map's turbo roulettes before
     the wallrides are speed, i.e. physics (Phase 7).
+
+## Session 8 — Phase 7: physics research, real maps (2026-09-24)
+
+Phase 7 ran in parallel with Phase 6 (decisions 61–66); Phase 7's start at 70 so the two
+branches didn't collide.
+
+70. **Physics numbers are measured from replays, not taken from the web or the game's
+    tuning file** (task 7.0) —
+    - *Web:* still no published TMNF car numbers. Search snippets only repeat the speed
+      cap (1000 km/h); the TM wikis (tmnf.miraheze.org, trackmania.fandom.com) and
+      tmnf.exchange are blocked by the cloud container's network policy.
+    - *Game files:* TMNF keeps the car's physics in a tuning file (class
+      `CSceneVehicleCarTuning`). GBX.NET knows only its name (it reads ManiaPlanet's
+      successor, `CPlugVehicleCarPhyTuning`), so it can't be read; and its parameters
+      would only help together with a full copy of the game's physics code.
+    - *Replays:* a TMNF replay stores the car's position, velocity and gas/brake/steer
+      input 10 times a second, plus the map it was driven on. GBX.NET reads these
+      samples; they are zlib-compressed, and we plug in .NET's own zlib instead of the
+      GBX.NET.ZLib package, whose zlib code (DotNetZip) is Ms-PL, which can't be mixed
+      with GPL-3.0. `analyze-replay` measures gravity, flat-road acceleration and braking
+      from the samples automatically. The game autosaves the player's best replay of
+      every map they finish, and the user can drive test maps we make, so measured data
+      is easy to get without TMInterface.
+71. **First measured numbers** (from the TMNF replay "CGameCtnReplayRecord TMF 001" in
+    GBX.NET's repository, `Tests/GBX.NET.Tests/Files/Gbx/CGameCtnReplayRecord/`: Stadium,
+    8.73 s; used for measuring only and not committed, its license is unclear):
+    - **Gravity in the air ≈ 24 m/s², 2.5 × Earth's** (`analyze-replay`: 23.8 from 33
+      samples; fitting the two free falls by hand: 24.4 each).
+    - **Flat-road full throttle:** 15.8 m/s² up to 50 km/h, ≈ 15.5 up to 100 km/h
+      (corrected for a slight downhill), ≈ 9.5 at 150–168 km/h (in a corner), ≈ 8–9 at
+      177–199 km/h (on a climb, corrected by gravity × grade). No data above 200 km/h.
+    - **Blocks are 32 m wide and 8 m high:** car positions / 32 fall in the right block
+      columns, and the car climbs a slope at 0.24 m per m ≈ one level (8 m) per block
+      (32 m).
+    - **Crests launch the car:** at ~195 km/h it flew ~43 m over two crest blocks.
+    - **A 1 × 1 corner was taken at 147–168 km/h** on a ~37 m radius (sideways
+      acceleration ≈ 48 m/s²), using the road before and after it.
+    - A road turbo added 73 km/h in 0.4 s (for later). No braking on the ground.
+72. **Real maps become test cases via `import`** (task 7.0b) — the user's collection
+    (167 certified maps) shows what drivable tracks look like, so the rules must accept
+    them. The importer starts at the start block and follows road ends through catalog
+    blocks (same game name and variant) to a finish; everything else (scenery, pillars,
+    unused road) is dropped. A road that continues with an unknown block stops the import
+    with the names of the unknown blocks there. Only "TrackMaster's 014" (by tutur,
+    author time 22.92 s) imports fully today; we commit its spec (our block ids and
+    positions), not the map file, which is someone else's work.
+73. **Tight corner = `StadiumRoadMain` variant 2** (`road-corner`, road ends on its local
+    North and East sides) — seen in two maps by different authors (TrackMaster's 014, 11
+    times, and the replay's map), each time joining exactly those two neighbours; the game
+    data has road clips on all 4 sides of this "smart" road block (decision 50). The
+    editor stored sub-variant 0 for all of them; the builder's rule gives 2 (textures only,
+    open question 2). Generator version 0.3.0 (the corner changes what seeds give).
+
+## Session 8b — Phase 7: physics table, simulation, checks (2026-09-24)
+
+74. **Physics table = one JSON file per environment with a source on every number**
+    (`data/physics/Stadium.json`, [docs/physics-format.md](physics-format.md), task 7.1)
+    — every value is `{value, source, ref, note}` with source `measured`, `derived`,
+    `published`, `user` or `estimate`, and each point of the acceleration curve has its
+    own source (low speeds are measured, high speeds guessed). Units are fixed by the
+    format (m, s, m/s², speeds in km/h), not written in the file. Best estimates go in
+    the values; caution goes in explicit `margins` (curves at 90 % of the grip limit,
+    minimum speeds beaten by 10 %, 8 m of road after a landing), so a measurement can
+    replace a value without double-counting caution. Strict reader like the catalog's.
+    Not measured yet and so estimated: braking (15 m/s²), acceleration above 200 km/h,
+    gate height, bump height.
+75. **The car drives a racing line, not the road's centre line** — with the centre line,
+    TrackMaster's 014 (a staircase of 1 × 1 corners with checkpoints between them) came
+    out at 34 s against its 22.92 s author time, because drivers cut straight through such
+    zigzags. The racing line is the centre line smoothed by a moving average (± 24 m, 4
+    passes, ≈ a bell curve), then kept within 16 m (half a cell) of the centre.
+    Clamping between passes was tried first: it makes the line trace the road's inner
+    edge with 5–20 m radii, so it is done once, at the end. A curve's speed limit is
+    √(grip × radius) with the radius measured on the racing line. With the measured grip
+    (48 m/s²), smoothing 24 m is the value that fits both real data points: TrackMaster's
+    014 takes 25.0 s at the grip limit (9 % slower than the author) and 27.0 s with the
+    90 % margin, and a lone 1 × 1 corner is taken on a 31 m radius at 140 km/h (replay:
+    ~37 m, 147–168 km/h). Heights and slopes come from the centre line: between two road
+    ends the road follows a cubic curve set by their heights and slopes (the real block
+    shapes are unknown; e.g. the crest then peaks 2 m above its ends).
+76. **A "natural" run decides physics errors: full throttle, braking only for curves,
+    never for crests** (tasks 7.2–7.5) — a careful driver can always brake enough on a
+    plain road, so checking "can some driver make it" would never fail. What makes
+    tracks bad in practice (the "holy rollercoaster" of task 5.4) is a crest or slope
+    that launches the car, at the speed it naturally has there, into a curve or over a
+    gate. So the simulation brakes as late as possible for curves (backward pass from the
+    curve limits), goes full throttle otherwise, and lets the car fly wherever speed² ×
+    the road's downward curvature exceeds gravity. In the air the car can't brake or
+    steer; it flies straight on (no air drag, the longest flight) and keeps the part of
+    its velocity along the road when it lands. Errors: `physics.landing` (flies over a
+    curve or lands less than 8 m before one), `physics.gate-overflight` (passes a
+    checkpoint or the finish more than 6 m above the road — flying through a gate low is
+    fine, as the in-game-tested slopes track does at ~285 km/h), `physics.curve-speed`
+    (arrives at a curve too fast after a flight; not repeated for a curve already named by
+    a landing error), `physics.min-speed` (for loops later), `physics.stuck`. Flights
+    lower than 0.5 m are bumps and ignored. There are no physics warnings. The run's time
+    is the estimated driving time (`validate` prints it as `estimatedSeconds`,
+    `simulate` prints the whole run). The physics checks run only when the geometry
+    checks found no errors.
+77. **The generator checks physics while it builds, and its length is driving time**
+    (task 7.6, generator version 0.4.0) — after each block it simulates the track so far
+    (ending at the new block's exit) and drops the block if the run breaks a physics rule;
+    flights reaching past the end aren't judged until the track grows. Blocks are added
+    until the simulated run takes the wanted time (`generate --time`, default 30 s,
+    replacing `--length`), then the finish. Re-simulating the whole track at each step is
+    simple and exact but grows with the square of the length: ~0.3 s for a 30 s track,
+    ~2 s for 60 s. Generated tracks never fly into curves any more, but they are still
+    hilly (about 7 of 13 blocks are slopes); how often slopes appear is a track-type
+    choice (Phase 8). Known limit: the arcs use `Math.Sin`/`Cos`, whose last digit may
+    differ between CPU types, which could in theory flip a borderline decision; `Sqrt`
+    and the random numbers are exact everywhere (decision 58).
+78. **Calibrated with the user's replays; braking and grip are speed curves** (task 7.7)
+    — the user drove "TMMaker physics test" (keyboard) and sent 486 autosaved replays
+    (321 Stadium). `analyze-replay` now also takes a folder and pools all its Stadium
+    replays, ignores samples after the finish (the car isn't driven then), and measures
+    cornering grip (speed × how fast the direction of travel turns, full steering, flat
+    road; 90th percentile). What they show:
+    - **Acceleration comes in gears, it doesn't fade out:** 15.8 m/s² up to 100 km/h, 10.9
+      to 200, 7.0 to 400, 5.6 to at least 700 (each the median of hundreds of samples),
+      with a short pause at each shift. The guess "0 at 330 km/h" was wrong.
+    - **Braking is strong and grows with speed:** 34 m/s² at 60 km/h to 54 at 300 (clean
+      run), ~60 at 500 (pooled). The guess was 15.
+    - **Grip grows with speed (downforce):** 55 m/s² at 110 km/h, 75 at 260, 99 at 410,
+      131 at 590. So `braking` and `cornerGrip` became curves like `acceleration` (a
+      format change the user left to us); a curve's speed limit solves v² = grip(v) × r.
+    - Gravity stays 24 (23.9 in the new clean run); the pooled 28 includes loops and
+      wallrides where the road pushes the car around.
+    - **The model now matches real runs:** TrackMaster's 014 simulates at 23.7 s (the
+      user drove 23.64 s, the author 22.92 s), without refitting the racing line. On the
+      calibration map the car flew ~247 m off the crest at 336 km/h; the model, which
+      reaches the crest at 282 km/h, flies 167 m — scaled by speed² that is ~237 m.
+    The user allowed committing maps from their collection; `testdata/maps/` holds
+    TrackMaster's 014 and `testdata/replays/` the user's two runs, both read by tests.
+79. **Phase 6 and 7 merged: physics sees a prefab as one piece; the generator skips
+    hopeless options** (generator version 0.5.0) —
+    - The physics check runs on the pieces as the validator places them, so a prefab
+      piece is its outside shape (decision 62's expanded blocks aren't used yet). A piece
+      whose exit isn't straight ahead or a quarter turn (a loop comes out beside where it
+      went in, a wallride may turn back) gets a straight line between its road ends, at
+      least one cell long, and counts as a hazard like a curve: no flight may pass over
+      or land right before it. Minimum speeds for loops and wallrides (Phase 6 note:
+      the user needed turbo roulettes before wallrides) still need measuring.
+    - With the measured, higher speeds, crests throw the car 150–250 m, and the
+      generator spent most of its time trying curves and gates that such a flight would
+      pass over, each costing a full simulation (up to a minute for one track). Now,
+      while the car is still in the air at the end of the track so far, only plain
+      straight-on pieces are tried, and a start spot gets at most 1500 simulations before
+      the next spot is tried. Simulating only the last few pieces was tried too; it let
+      invalid tracks through, so every step still simulates the whole track. A 30 s
+      track takes about a second, a 60 s one 2–9 s.

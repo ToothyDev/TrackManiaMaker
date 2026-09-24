@@ -29,12 +29,38 @@ public class CliTests
     [InlineData("generate")]
     [InlineData("validate")]
     [InlineData("build")]
+    [InlineData("simulate")]
+    [InlineData("import")]
+    [InlineData("analyze-replay")]
     public void CommandHelp_Works(string command)
     {
         var (exitCode, output, _) = Run(command, "--help");
 
         Assert.Equal(0, exitCode);
         Assert.Contains(command, output);
+    }
+
+    [Fact]
+    public void Simulate_PrintsTheSpeedProfile()
+    {
+        var spec = Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "slopes-test.spec.json");
+
+        var (exitCode, output, _) = Run("simulate", spec);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("\"estimatedSeconds\"", output);
+        Assert.Contains("\"flights\"", output);
+    }
+
+    [Fact]
+    public void Validate_IncludesPhysics()
+    {
+        var spec = Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "real", "trackmaster-014.spec.json");
+
+        var (exitCode, output, _) = Run("validate", spec);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("\"estimatedSeconds\"", output);
     }
 
     [Fact]

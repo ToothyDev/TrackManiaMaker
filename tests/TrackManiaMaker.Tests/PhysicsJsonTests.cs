@@ -1,0 +1,86 @@
+using System.Text.Json.Nodes;
+using TrackManiaMaker.Core.Physics;
+using static TrackManiaMaker.Tests.ValidatorTestData;
+
+namespace TrackManiaMaker.Tests;
+
+public class PhysicsJsonTests
+{
+    private static string StadiumJson => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "physics", "Stadium.json"));
+
+    /// <summary>The Stadium table with one change made to its JSON.</summary>
+    private static PhysicsFormatException Broken(Action<JsonObject> change)
+    {
+        var json = JsonNode.Parse(StadiumJson)!.AsObject();
+        change(json);
+        return Assert.Throws<PhysicsFormatException>(() => PhysicsJson.Read(json.ToJsonString()));
+    }
+
+    [Fact]
+    public void StadiumTable_EveryValueHasAKnownSource()
+    {
+        var t = PhysicsJson.Read(StadiumJson);
+
+        PhysicsValue[] values = [t.CellWidth, t.CellHeight, t.Gravity, t.SlopeGrade, t.MaxSpeed,
+            t.LineOffset, t.LineSmoothing, t.StartRun, t.FinishRun, t.BumpHeight, t.GateHeight,
+            t.Margins.CurveSpeed, t.Margins.MinSpeed, t.Margins.LandingClearance];
+        Assert.All(values, v => Assert.Contains(v.Source, PhysicsJson.Sources));
+        Assert.All(t.Acceleration.Points.Concat(t.Braking.Points).Concat(t.CornerGrip.Points), p => Assert.Contains(p.Source, PhysicsJson.Sources));
+    }
+
+    [Fact]
+    public void UnknownField_IsAnError()
+    {
+        var e = Broken(j => j["gravityy"] = 1);
+
+        Assert.Equal("physics.unknown-field", e.CheckId);
+        Assert.Equal("/gravityy", e.Path);
+    }
+
+    [Fact]
+    public void MissingValue_IsAnError()
+    {
+        var e = Broken(j => j.Remove("braking"));
+
+        Assert.Equal("physics.missing-field", e.CheckId);
+        Assert.Equal("/braking", e.Path);
+    }
+
+    [Fact]
+    public void UnknownSource_IsAnError()
+    {
+        var e = Broken(j => j["gravity"]!["source"] = "guess");
+
+        Assert.Equal("physics.invalid-value", e.CheckId);
+        Assert.Equal("/gravity/source", e.Path);
+    }
+
+    [Fact]
+    public void ImpossibleNumber_IsAnError()
+    {
+        Assert.Equal("/gravity/value", Broken(j => j["gravity"]!["value"] = -24).Path);
+        Assert.Equal("/margins/curveSpeed/value", Broken(j => j["margins"]!["curveSpeed"]!["value"] = 1.5).Path);
+    }
+
+    [Fact]
+    public void CurveSpeeds_MustGoUp()
+    {
+        var e = Broken(j => j["acceleration"]!["points"]![2]!["speed"] = 10);
+
+        Assert.Equal("/acceleration/points/2/speed", e.Path);
+    }
+
+    [Fact]
+    public void BlockNotInTheCatalog_IsAnError()
+    {
+        var json = JsonNode.Parse(StadiumJson)!.AsObject();
+        json["blocks"] = new JsonObject { ["road-loop"] = new JsonObject { ["minEntrySpeed"] = new JsonObject { ["value"] = 200, ["source"] = "estimate" } } };
+        var dir = Directory.CreateTempSubdirectory();
+        File.WriteAllText(Path.Combine(dir.FullName, "Stadium.json"), json.ToJsonString());
+
+        var e = Assert.Throws<PhysicsFormatException>(() => PhysicsJson.LoadForEnvironment(dir.FullName, Stadium));
+
+        Assert.Equal("physics.unknown-block", e.CheckId);
+        dir.Delete(recursive: true);
+    }
+}

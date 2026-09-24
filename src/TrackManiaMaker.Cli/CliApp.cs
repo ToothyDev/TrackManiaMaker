@@ -5,15 +5,17 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.GameData;
 using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Maps;
+using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
+using TrackManiaMaker.Core.Replays;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
 
 namespace TrackManiaMaker.Cli;
 
 /// <summary>
-/// Defines the command-line interface: <c>generate</c>, <c>validate</c>, <c>build</c>, and the
-/// data tool <c>extract-blocks</c>.
+/// Defines the command-line interface: <c>generate</c>, <c>validate</c>, <c>build</c>, <c>simulate</c>, and the
+/// data tools <c>extract-blocks</c>, <c>import</c> and <c>analyze-replay</c>.
 /// </summary>
 public static class CliApp
 {
@@ -31,7 +33,10 @@ public static class CliApp
         root.Subcommands.Add(BuildGenerateCommand());
         root.Subcommands.Add(BuildValidateCommand());
         root.Subcommands.Add(BuildBuildCommand());
+        root.Subcommands.Add(BuildSimulateCommand());
         root.Subcommands.Add(BuildExtractBlocksCommand());
+        root.Subcommands.Add(BuildImportCommand());
+        root.Subcommands.Add(BuildAnalyzeReplayCommand());
         return root;
     }
 
@@ -71,16 +76,126 @@ public static class CliApp
         return command;
     }
 
-    public const int DefaultLength = 20;
+    private static Command BuildImportCommand()
+    {
+        var map = new Argument<FileInfo>("map") { Description = "Map file (.Challenge.Gbx) to import." };
+        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the track spec (JSON).", Required = true };
+
+        var command = new Command("import", "Turn a map's road (start to finish, catalog blocks only) into a track spec.") { map, output };
+        command.SetAction(parseResult =>
+        {
+            var error = parseResult.InvocationConfiguration.Error;
+            try
+            {
+                var info = MapReader.Read(parseResult.GetRequiredValue(map).FullName);
+                var catalogPath = Path.Combine(CatalogDirectory, info.Environment + ".json");
+                if (!File.Exists(catalogPath))
+                {
+                    error.WriteLine($"There is no catalog for environment '{info.Environment}'.");
+                    return ErrorExitCode;
+                }
+                var trackSpec = MapImporter.Import(info, CatalogJson.Load(catalogPath));
+                var outputFile = parseResult.GetRequiredValue(output);
+                File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
+                var authorTime = info.AuthorTime is { } at ? $", author time {at.TotalSeconds:0.00} s" : "";
+                parseResult.InvocationConfiguration.Output.WriteLine(
+                    $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces{authorTime}) to {outputFile.FullName}");
+                return 0;
+            }
+            catch (ImportException e)
+            {
+                error.WriteLine($"Can't import: {e.Message}");
+                return InvalidTrackExitCode;
+            }
+            catch (Exception e) when (e is CatalogFormatException or IOException)
+            {
+                error.WriteLine(Describe(e));
+                return ErrorExitCode;
+            }
+        });
+        return command;
+    }
+
+    private static Command BuildAnalyzeReplayCommand()
+    {
+        var replay = new Argument<string>("replay") { Description = "Replay file (.Replay.Gbx), or a folder: then all Stadium replays in it are measured together." };
+        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the measured numbers (JSON; for one replay also all its samples).", Required = true };
+
+        var command = new Command("analyze-replay", "Measure physics numbers (gravity, acceleration, braking, cornering grip) from replays.") { replay, output };
+        command.SetAction(parseResult =>
+        {
+            var path = parseResult.GetRequiredValue(replay);
+            var outputFile = parseResult.GetRequiredValue(output);
+            var log = parseResult.InvocationConfiguration.Output;
+            ReplaySummary summary;
+            if (Directory.Exists(path))
+            {
+                var runs = new List<(string, ReplayInfo)>();
+                var measured = new List<RunMeasurements>();
+                var skipped = new List<(string, string)>();
+                foreach (var file in Directory.GetFiles(path, "*", SearchOption.AllDirectories)
+                    .Where(f => f.EndsWith(".Replay.Gbx", StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(f => f, StringComparer.Ordinal))
+                {
+                    var name = Path.GetRelativePath(path, file);
+                    try
+                    {
+                        var info = ReplayReader.Read(file);
+                        if (info.Map?.Environment != "Stadium")
+                        {
+                            skipped.Add((name, $"environment {info.Map?.Environment ?? "unknown"}"));
+                            continue;
+                        }
+                        runs.Add((name, info));
+                        measured.Add(ReplayAnalysis.Measure(info.Samples, info.RaceTime?.TotalSeconds));
+                    }
+                    catch (Exception e)
+                    {
+                        skipped.Add((name, $"{e.GetType().Name}: {e.Message}"));
+                    }
+                }
+                summary = ReplayAnalysis.Summarize(measured);
+                File.WriteAllBytes(outputFile.FullName, ReplayJson.WritePooled(runs, skipped, summary));
+                log.WriteLine($"{runs.Count} Stadium replays measured, {skipped.Count} skipped (other environments or unreadable).");
+            }
+            else
+            {
+                ReplayInfo info;
+                try
+                {
+                    info = ReplayReader.Read(path);
+                }
+                catch (Exception e)
+                {
+                    parseResult.InvocationConfiguration.Error.WriteLine($"Could not read the replay: {e.GetType().Name}: {e.Message}");
+                    return ErrorExitCode;
+                }
+                summary = ReplayAnalysis.Summarize(info.Samples, info.RaceTime?.TotalSeconds);
+                File.WriteAllBytes(outputFile.FullName, ReplayJson.Write(info, summary));
+                log.WriteLine($"Map '{info.Map?.Name}', {info.Samples.Count} samples, race time {info.RaceTime?.TotalSeconds:0.000} s.");
+            }
+
+            log.WriteLine($"Top speed {summary.TopSpeedKmh:0} km/h.");
+            log.WriteLine(summary.Gravity is { } g ? $"Gravity in the air: {g:0.0} m/s² ({summary.GravitySamples} samples)." : "Gravity: no free fall found.");
+            foreach (var (name, bands) in new[] { ("Acceleration", summary.Acceleration), ("Braking", summary.Braking), ("Cornering grip", summary.Cornering) })
+                log.WriteLine($"{name} on flat road: " + (bands.Count == 0 ? "none found."
+                    : string.Join(", ", bands.Select(b => $"{b.FromKmh:0}-{b.ToKmh:0} km/h: {b.Value:0.0} m/s² ({b.Count})"))));
+            log.WriteLine($"Wrote {outputFile.FullName}");
+            return 0;
+        });
+        return command;
+    }
+
+    public const int DefaultSeconds = 30;
 
     private static Command BuildGenerateCommand()
     {
         var environment = new Option<string>("--environment") { Description = "Game environment (from the catalog).", Required = true };
         var seed = new Option<int>("--seed") { Description = "Random seed (0 or more); same seed + inputs = same track.", Required = true };
-        var length = new Option<int>("--length") { Description = $"Number of pieces including start and finish (default {DefaultLength}).", DefaultValueFactory = _ => DefaultLength };
+        var time = new Option<int>("--time") { Description = $"Wanted driving time in seconds (default {DefaultSeconds}).", DefaultValueFactory = _ => DefaultSeconds };
         var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the track spec (JSON).", Required = true };
 
-        var command = new Command("generate", "Generate a random track spec.") { environment, seed, length, output };
+        var command = new Command("generate", "Generate a random track spec.") { environment, seed, time, output };
         command.SetAction(parseResult =>
         {
             var error = parseResult.InvocationConfiguration.Error;
@@ -101,16 +216,22 @@ public static class CliApp
             try
             {
                 var catalog = CatalogJson.Load(catalogPath);
-                var trackSpec = RandomGenerator.Generate(catalog, seedValue, parseResult.GetValue(length), LoadPrefabs(catalog));
+                if (LoadPhysics(catalog) is not { } physics)
+                {
+                    error.WriteLine($"There is no physics table for environment '{env}'.");
+                    return UsageErrorExitCode;
+                }
+                var trackSpec = RandomGenerator.Generate(catalog, physics, seedValue, parseResult.GetValue(time), LoadPrefabs(catalog));
                 var outputFile = parseResult.GetRequiredValue(output);
                 File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
+                var seconds = TrackValidator.Validate(trackSpec, catalog, LoadPrefabs(catalog), physics).Profile?.Seconds ?? 0;
                 parseResult.InvocationConfiguration.Output.WriteLine(
-                    $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces) to {outputFile.FullName}");
+                    $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces, about {seconds:0.0} s) to {outputFile.FullName}");
                 return 0;
             }
-            catch (Exception e) when (e is GenerationException or CatalogFormatException or PrefabFormatException or IOException)
+            catch (Exception e) when (e is GenerationException or CatalogFormatException or PrefabFormatException or PhysicsFormatException or IOException)
             {
-                error.WriteLine(e is CatalogFormatException or PrefabFormatException ? Describe(e) : e.Message);
+                error.WriteLine(e is GenerationException ? e.Message : Describe(e));
                 return ErrorExitCode;
             }
         });
@@ -130,7 +251,39 @@ public static class CliApp
                 parseResult.InvocationConfiguration.Output.Write(ValidationJson.WriteString(result));
                 return result.Valid ? 0 : InvalidTrackExitCode;
             }
-            catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or IOException)
+            catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or PhysicsFormatException or IOException)
+            {
+                parseResult.InvocationConfiguration.Error.WriteLine(Describe(e));
+                return ErrorExitCode;
+            }
+        });
+        return command;
+    }
+
+    private static Command BuildSimulateCommand()
+    {
+        var spec = new Argument<FileInfo>("spec") { Description = "Track spec (JSON) to simulate." };
+
+        var command = new Command("simulate", "Simulate a run on a track: speed per piece, flights, estimated driving time (JSON).") { spec };
+        command.SetAction(parseResult =>
+        {
+            var output = parseResult.InvocationConfiguration.Output;
+            try
+            {
+                var (trackSpec, _, _, result) = LoadAndValidate(parseResult.GetRequiredValue(spec));
+                if (result.Profile is not { } profile)
+                {
+                    output.Write(ValidationJson.WriteString(result));
+                    parseResult.InvocationConfiguration.Error.WriteLine(result.Valid
+                        ? "No physics table for this environment."
+                        : "The track's geometry has errors (see above); fix them first.");
+                    return result.Valid ? ErrorExitCode : InvalidTrackExitCode;
+                }
+                output.Write(System.Text.Encoding.UTF8.GetString(
+                    SpeedProfileJson.Write(profile, [.. trackSpec!.Pieces.Select(p => p.Block ?? p.Prefab ?? "")])));
+                return result.Valid ? 0 : InvalidTrackExitCode;
+            }
+            catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or PhysicsFormatException or IOException)
             {
                 parseResult.InvocationConfiguration.Error.WriteLine(Describe(e));
                 return ErrorExitCode;
@@ -192,7 +345,7 @@ public static class CliApp
 
         var catalog = CatalogJson.Load(catalogPath);
         var prefabs = LoadPrefabs(catalog);
-        return (trackSpec, catalog, prefabs, TrackValidator.Validate(trackSpec, catalog, prefabs));
+        return (trackSpec, catalog, prefabs, TrackValidator.Validate(trackSpec, catalog, prefabs, LoadPhysics(catalog)));
     }
 
     /// <summary>The environment's prefabs from <c>data/prefabs/</c>; none if it has no prefab file.</summary>
@@ -200,6 +353,12 @@ public static class CliApp
         File.Exists(Path.Combine(PrefabDirectory, catalog.Environment + ".json"))
             ? PrefabJson.LoadForEnvironment(PrefabDirectory, catalog)
             : PrefabLibrary.Empty(catalog.Environment);
+
+    /// <summary>The environment's physics table, or null when there is none (then only geometry is checked).</summary>
+    public static PhysicsTable? LoadPhysics(BlockCatalog catalog) =>
+        File.Exists(Path.Combine(PhysicsDirectory, catalog.Environment + ".json"))
+            ? PhysicsJson.LoadForEnvironment(PhysicsDirectory, catalog)
+            : null;
 
     /// <summary>Validates a spec and, only if it is valid, builds it into a map (decisions 5, 51).</summary>
     private static int BuildSpec(ParseResult parseResult, FileInfo specFile, FileInfo outputFile)
@@ -224,7 +383,7 @@ public static class CliApp
             output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks) to {outputFile.FullName}");
             return 0;
         }
-        catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or BuildException or IOException)
+        catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or PhysicsFormatException or BuildException or IOException)
         {
             error.WriteLine(Describe(e));
             return ErrorExitCode;
@@ -235,6 +394,7 @@ public static class CliApp
     {
         CatalogFormatException c => $"Catalog error {c.CheckId} at '{c.Path}': {c.Message}",
         PrefabFormatException p => $"Prefab error {p.CheckId} at '{p.Path}': {p.Message}",
+        PhysicsFormatException p => $"Physics table error {p.CheckId} at '{p.Path}': {p.Message}",
         BuildException b => $"Build error {b.CheckId}: {b.Message}",
         _ => e.Message,
     };
@@ -251,6 +411,9 @@ public static class CliApp
 
     /// <summary>Prefabs, shipped in <c>data/prefabs/</c> next to the executable.</summary>
     public static string PrefabDirectory => Path.Combine(AppContext.BaseDirectory, "data", "prefabs");
+
+    /// <summary>Physics tables, shipped in <c>data/physics/</c> next to the executable.</summary>
+    public static string PhysicsDirectory => Path.Combine(AppContext.BaseDirectory, "data", "physics");
 
     /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
     public static string TemplatePath(string environment) =>

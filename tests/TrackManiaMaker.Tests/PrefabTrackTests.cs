@@ -129,7 +129,7 @@ public class PrefabTrackTests
     [Fact]
     public void Generator_PlacesPrefabs()
     {
-        var specs = Enumerable.Range(0, 10).Select(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, seed, 20, Bend)).ToList();
+        var specs = Enumerable.Range(0, 10).Select(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 20, Bend)).ToList();
 
         var prefabPieces = specs.SelectMany(s => s.Pieces).Where(p => p.Prefab is not null).ToList();
         Assert.Contains(prefabPieces, p => p.Params is null || p.Params["length"] == 1);
@@ -178,7 +178,7 @@ public class LoopPrefabTests
     [Fact]
     public void LoopHalves_AreNotPlacedAlone()
     {
-        var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, seed, 25, Prefabs).Pieces).ToList();
+        var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 25, Prefabs).Pieces).ToList();
 
         Assert.DoesNotContain(pieces, p => p.Block is "road-loop-left-half" or "road-loop-right-half");
         Assert.Contains(pieces, p => p.Prefab == "loop");
@@ -248,7 +248,7 @@ public class WallridePrefabTests
     [Fact]
     public void Generator_UsesWallrides_AndNeverStuntBlocksAlone()
     {
-        var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, seed, 25, Prefabs).Pieces).ToList();
+        var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 25, Prefabs).Pieces).ToList();
 
         Assert.Contains(pieces, p => p.Prefab == "wallride");
         Assert.DoesNotContain(pieces, p => p.Block is { } id && id.StartsWith("platform-"));

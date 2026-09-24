@@ -1,5 +1,6 @@
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation.Checks;
@@ -11,8 +12,9 @@ namespace TrackManiaMaker.Core.Validation;
 /// prefab piece its variant's shape (null when the piece can't be resolved; that is already
 /// reported, and checks skip such pieces). A prefab piece is placed and connected like one
 /// big block; <see cref="Expanded"/> has the game blocks inside it (decision 62).
+/// <see cref="Physics"/> is the physics table (null = no physics checks).
 /// </summary>
-public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IReadOnlyList<CatalogBlock?> blocks, IReadOnlyList<PrefabVariant?> variants)
+public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IReadOnlyList<CatalogBlock?> blocks, IReadOnlyList<PrefabVariant?> variants, PhysicsTable? physics = null)
 {
     public TrackSpec Spec { get; } = spec;
     public BlockCatalog Catalog { get; } = catalog;
@@ -20,6 +22,11 @@ public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IRea
 
     /// <summary>Each piece's prefab variant (null for block pieces and unresolved pieces).</summary>
     public IReadOnlyList<PrefabVariant?> Variants { get; } = variants;
+
+    public PhysicsTable? Physics { get; } = physics;
+
+    /// <summary>The simulated run, set by the physics check when it ran.</summary>
+    public SpeedProfile? Profile { get; set; }
 
     public List<ValidationIssue> Errors { get; } = [];
     public List<ValidationIssue> Warnings { get; } = [];
@@ -55,10 +62,12 @@ public static class TrackValidator
         BoundsCheck.Run,
         OverlapCheck.Run,
         CheckpointCheck.Run,
+        PhysicsCheck.Run,
     ];
 
     /// <param name="prefabs">The environment's prefabs; null = none (tracks of blocks only).</param>
-    public static ValidationResult Validate(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs = null)
+    /// <param name="physics">The physics table; with it the physics checks run too, after the geometry ones.</param>
+    public static ValidationResult Validate(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs = null, PhysicsTable? physics = null)
     {
         if (spec.Environment != catalog.Environment)
             return ValidationResult.FromError(new ValidationIssue("spec.environment",
@@ -93,10 +102,10 @@ public static class TrackValidator
             }
         }
 
-        var context = new ValidationContext(spec, catalog, blocks, variants);
+        var context = new ValidationContext(spec, catalog, blocks, variants, physics);
         context.Errors.AddRange(errors);
         foreach (var check in Checks)
             check(context);
-        return new ValidationResult(context.Errors, context.Warnings);
+        return new ValidationResult(context.Errors, context.Warnings, context.Profile);
     }
 }
