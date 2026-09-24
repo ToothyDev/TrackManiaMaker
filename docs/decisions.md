@@ -376,3 +376,50 @@ so the two branches don't collide.
     data has road clips on all 4 sides of this "smart" road block (decision 50). The
     editor stored sub-variant 0 for all of them; the builder's rule gives 2 (textures only,
     open question 2). Generator version 0.3.0 (the corner changes what seeds give).
+
+## Session 8b — Phase 7: physics table, simulation, checks (2026-09-24)
+
+74. **Physics table = one JSON file per environment with a source on every number**
+    (`data/physics/Stadium.json`, [docs/physics-format.md](physics-format.md), task 7.1)
+    — every value is `{value, source, ref, note}` with source `measured`, `derived`,
+    `published`, `user` or `estimate`, and each point of the acceleration curve has its
+    own source (low speeds are measured, high speeds guessed). Units are fixed by the
+    format (m, s, m/s², speeds in km/h), not written in the file. Best estimates go in
+    the values; caution goes in explicit `margins` (curves at 90 % of the grip limit,
+    minimum speeds beaten by 10 %, 8 m of road after a landing), so a measurement can
+    replace a value without double-counting caution. Strict reader like the catalog's.
+    Not measured yet and so estimated: braking (15 m/s²), acceleration above 200 km/h,
+    gate height, bump height.
+75. **The car drives a racing line, not the road's centre line** — with the centre line,
+    TrackMaster's 014 (a staircase of 1 × 1 corners with checkpoints between them) came
+    out at 34 s against its 22.92 s author time, because drivers cut straight through such
+    zigzags. The racing line is the centre line smoothed by a moving average (± 24 m, 4
+    passes, ≈ a bell curve), then kept within 16 m (half a cell) of the centre.
+    Clamping between passes was tried first: it makes the line trace the road's inner
+    edge with 5–20 m radii, so it is done once, at the end. A curve's speed limit is
+    √(grip × radius) with the radius measured on the racing line. With the measured grip
+    (48 m/s²), smoothing 24 m is the value that fits both real data points: TrackMaster's
+    014 takes 25.0 s at the grip limit (9 % slower than the author) and 27.0 s with the
+    90 % margin, and a lone 1 × 1 corner is taken on a 31 m radius at 140 km/h (replay:
+    ~37 m, 147–168 km/h). Heights and slopes come from the centre line: between two road
+    ends the road follows a cubic curve set by their heights and slopes (the real block
+    shapes are unknown; e.g. the crest then peaks 2 m above its ends).
+76. **A "natural" run decides physics errors: full throttle, braking only for curves,
+    never for crests** (tasks 7.2–7.5) — a careful driver can always brake enough on a
+    plain road, so checking "can some driver make it" would never fail. What makes
+    tracks bad in practice (the "holy rollercoaster" of task 5.4) is a crest or slope
+    that launches the car, at the speed it naturally has there, into a curve or over a
+    gate. So the simulation brakes as late as possible for curves (backward pass from the
+    curve limits), goes full throttle otherwise, and lets the car fly wherever speed² ×
+    the road's downward curvature exceeds gravity. In the air the car can't brake or
+    steer; it flies straight on (no air drag, the longest flight) and keeps the part of
+    its velocity along the road when it lands. Errors: `physics.landing` (flies over a
+    curve or lands less than 8 m before one), `physics.gate-overflight` (passes a
+    checkpoint or the finish more than 6 m above the road — flying through a gate low is
+    fine, as the in-game-tested slopes track does at ~285 km/h), `physics.curve-speed`
+    (arrives at a curve too fast after a flight; not repeated for a curve already named by
+    a landing error), `physics.min-speed` (for loops later), `physics.stuck`. Flights
+    lower than 0.5 m are bumps and ignored. There are no physics warnings. The run's time
+    is the estimated driving time (`validate` prints it as `estimatedSeconds`,
+    `simulate` prints the whole run). The physics checks run only when the geometry
+    checks found no errors.

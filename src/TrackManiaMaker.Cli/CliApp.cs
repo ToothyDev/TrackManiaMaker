@@ -5,6 +5,7 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.GameData;
 using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Maps;
+using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Replays;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
@@ -12,7 +13,7 @@ using TrackManiaMaker.Core.Validation;
 namespace TrackManiaMaker.Cli;
 
 /// <summary>
-/// Defines the command-line interface: <c>generate</c>, <c>validate</c>, <c>build</c>, and the
+/// Defines the command-line interface: <c>generate</c>, <c>validate</c>, <c>build</c>, <c>simulate</c>, and the
 /// data tools <c>extract-blocks</c>, <c>import</c> and <c>analyze-replay</c>.
 /// </summary>
 public static class CliApp
@@ -31,6 +32,7 @@ public static class CliApp
         root.Subcommands.Add(BuildGenerateCommand());
         root.Subcommands.Add(BuildValidateCommand());
         root.Subcommands.Add(BuildBuildCommand());
+        root.Subcommands.Add(BuildSimulateCommand());
         root.Subcommands.Add(BuildExtractBlocksCommand());
         root.Subcommands.Add(BuildImportCommand());
         root.Subcommands.Add(BuildAnalyzeReplayCommand());
@@ -205,7 +207,39 @@ public static class CliApp
                 parseResult.InvocationConfiguration.Output.Write(ValidationJson.WriteString(result));
                 return result.Valid ? 0 : InvalidTrackExitCode;
             }
-            catch (Exception e) when (e is CatalogFormatException or IOException)
+            catch (Exception e) when (e is CatalogFormatException or PhysicsFormatException or IOException)
+            {
+                parseResult.InvocationConfiguration.Error.WriteLine(Describe(e));
+                return ErrorExitCode;
+            }
+        });
+        return command;
+    }
+
+    private static Command BuildSimulateCommand()
+    {
+        var spec = new Argument<FileInfo>("spec") { Description = "Track spec (JSON) to simulate." };
+
+        var command = new Command("simulate", "Simulate a run on a track: speed per piece, flights, estimated driving time (JSON).") { spec };
+        command.SetAction(parseResult =>
+        {
+            var output = parseResult.InvocationConfiguration.Output;
+            try
+            {
+                var (trackSpec, _, result) = LoadAndValidate(parseResult.GetRequiredValue(spec));
+                if (result.Profile is not { } profile)
+                {
+                    output.Write(ValidationJson.WriteString(result));
+                    parseResult.InvocationConfiguration.Error.WriteLine(result.Valid
+                        ? "No physics table for this environment."
+                        : "The track's geometry has errors (see above); fix them first.");
+                    return result.Valid ? ErrorExitCode : InvalidTrackExitCode;
+                }
+                output.Write(System.Text.Encoding.UTF8.GetString(
+                    SpeedProfileJson.Write(profile, [.. trackSpec!.Pieces.Select(p => p.Block ?? p.Prefab ?? "")])));
+                return result.Valid ? 0 : InvalidTrackExitCode;
+            }
+            catch (Exception e) when (e is CatalogFormatException or PhysicsFormatException or IOException)
             {
                 parseResult.InvocationConfiguration.Error.WriteLine(Describe(e));
                 return ErrorExitCode;
@@ -265,8 +299,14 @@ public static class CliApp
                 $"There is no catalog for environment '{trackSpec.Environment}'.", Path: "/environment")));
 
         var catalog = CatalogJson.Load(catalogPath);
-        return (trackSpec, catalog, TrackValidator.Validate(trackSpec, catalog));
+        return (trackSpec, catalog, TrackValidator.Validate(trackSpec, catalog, LoadPhysics(catalog)));
     }
+
+    /// <summary>The environment's physics table, or null when there is none (then only geometry is checked).</summary>
+    public static PhysicsTable? LoadPhysics(BlockCatalog catalog) =>
+        File.Exists(Path.Combine(PhysicsDirectory, catalog.Environment + ".json"))
+            ? PhysicsJson.LoadForEnvironment(PhysicsDirectory, catalog)
+            : null;
 
     /// <summary>Validates a spec and, only if it is valid, builds it into a map (decisions 5, 51).</summary>
     private static int BuildSpec(ParseResult parseResult, FileInfo specFile, FileInfo outputFile)
@@ -291,7 +331,7 @@ public static class CliApp
             output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks) to {outputFile.FullName}");
             return 0;
         }
-        catch (Exception e) when (e is CatalogFormatException or BuildException or IOException)
+        catch (Exception e) when (e is CatalogFormatException or PhysicsFormatException or BuildException or IOException)
         {
             error.WriteLine(Describe(e));
             return ErrorExitCode;
@@ -301,6 +341,7 @@ public static class CliApp
     private static string Describe(Exception e) => e switch
     {
         CatalogFormatException c => $"Catalog error {c.CheckId} at '{c.Path}': {c.Message}",
+        PhysicsFormatException p => $"Physics table error {p.CheckId} at '{p.Path}': {p.Message}",
         BuildException b => $"Build error {b.CheckId}: {b.Message}",
         _ => e.Message,
     };
@@ -314,6 +355,9 @@ public static class CliApp
 
     /// <summary>Block catalogs, shipped in <c>data/catalog/</c> next to the executable.</summary>
     public static string CatalogDirectory => Path.Combine(AppContext.BaseDirectory, "data", "catalog");
+
+    /// <summary>Physics tables, shipped in <c>data/physics/</c> next to the executable.</summary>
+    public static string PhysicsDirectory => Path.Combine(AppContext.BaseDirectory, "data", "physics");
 
     /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
     public static string TemplatePath(string environment) =>

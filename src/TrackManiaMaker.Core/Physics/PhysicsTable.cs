@@ -1,0 +1,97 @@
+namespace TrackManiaMaker.Core.Physics;
+
+/// <summary>
+/// One number of the physics table with where it came from (docs/physics-format.md):
+/// <c>measured</c>, <c>derived</c>, <c>published</c>, <c>user</c> or <c>estimate</c>.
+/// </summary>
+public sealed record PhysicsValue(double Value, string Source, string? Ref = null, string? Note = null)
+{
+    public static implicit operator double(PhysicsValue v) => v.Value;
+}
+
+/// <summary>A value that depends on speed: points (km/h → value), joined by straight lines, flat beyond the ends.</summary>
+public sealed record PhysicsCurve(IReadOnlyList<CurvePoint> Points)
+{
+    public double At(double speedKmh)
+    {
+        if (speedKmh <= Points[0].SpeedKmh)
+            return Points[0].Value;
+        for (var i = 1; i < Points.Count; i++)
+        {
+            var (a, b) = (Points[i - 1], Points[i]);
+            if (speedKmh <= b.SpeedKmh)
+                return a.Value + (b.Value - a.Value) * (speedKmh - a.SpeedKmh) / (b.SpeedKmh - a.SpeedKmh);
+        }
+        return Points[^1].Value;
+    }
+}
+
+public sealed record CurvePoint(double SpeedKmh, double Value, string Source, string? Ref = null, string? Note = null);
+
+/// <summary>Safety margins (decision 9): how much of a limit the checks allow.</summary>
+public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpeed, PhysicsValue LandingClearance);
+
+/// <summary>Physics facts about one catalog block beyond its shape (e.g. a loop's minimum speed).</summary>
+public sealed record BlockPhysics(PhysicsValue? MinEntrySpeed = null, PhysicsValue? MaxSpeed = null);
+
+/// <summary>
+/// The physics table of one environment (docs/physics-format.md, <c>data/physics/</c>):
+/// pure data, so measured numbers replace estimates without code changes (decision 8).
+/// Units: metres, seconds, m/s² — except speeds, which are km/h like the game shows them.
+/// </summary>
+public sealed record PhysicsTable
+{
+    public const int CurrentFormatVersion = 1;
+
+    public int FormatVersion { get; init; } = CurrentFormatVersion;
+    public required string Environment { get; init; }
+
+    /// <summary>Width (and depth) of one grid cell, m.</summary>
+    public required PhysicsValue CellWidth { get; init; }
+
+    /// <summary>Height of one grid level, m.</summary>
+    public required PhysicsValue CellHeight { get; init; }
+
+    /// <summary>Gravity, m/s², in the air and pulling along slopes.</summary>
+    public required PhysicsValue Gravity { get; init; }
+
+    /// <summary>Rise per metre where a road end is sloped (incline up/down).</summary>
+    public required PhysicsValue SlopeGrade { get; init; }
+
+    /// <summary>The game's speed cap, km/h.</summary>
+    public required PhysicsValue MaxSpeed { get; init; }
+
+    /// <summary>Full-throttle acceleration on flat road by speed (km/h → m/s²); negative = the car slows down.</summary>
+    public required PhysicsCurve Acceleration { get; init; }
+
+    /// <summary>Full-brake deceleration on flat road, m/s².</summary>
+    public required PhysicsValue Braking { get; init; }
+
+    /// <summary>Largest sideways acceleration in a curve, m/s².</summary>
+    public required PhysicsValue CornerGrip { get; init; }
+
+    /// <summary>How far (m) the racing line may stray from the road's centre line (cutting corners).</summary>
+    public required PhysicsValue LineOffset { get; init; }
+
+    /// <summary>Half-width (m) of the moving average that smooths the centre line into the racing line.</summary>
+    public required PhysicsValue LineSmoothing { get; init; }
+
+    /// <summary>Road (m) from where the car starts to the start block's exit.</summary>
+    public required PhysicsValue StartRun { get; init; }
+
+    /// <summary>Road (m) from the finish block's entry to the finish line.</summary>
+    public required PhysicsValue FinishRun { get; init; }
+
+    /// <summary>A "flight" that never gets higher than this (m) above the road is only a bump.</summary>
+    public required PhysicsValue BumpHeight { get; init; }
+
+    /// <summary>A car flying over a checkpoint or the finish higher than this (m) above the road misses it.</summary>
+    public required PhysicsValue GateHeight { get; init; }
+
+    public required PhysicsMargins Margins { get; init; }
+
+    /// <summary>Extra facts per catalog block id.</summary>
+    public required IReadOnlyDictionary<string, BlockPhysics> Blocks { get; init; }
+
+    public const double KmhPerMs = 3.6;
+}

@@ -1,0 +1,278 @@
+using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Physics;
+using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.ValidatorTestData;
+
+namespace TrackManiaMaker.Tests;
+
+/// <summary>The Stadium physics table and a way to write tracks as a chain of blocks.</summary>
+public static class PhysicsTestData
+{
+    public static PhysicsTable Table { get; } =
+        PhysicsJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "physics"), Stadium);
+
+    /// <summary>
+    /// A track from the start at (16, 1, 2) facing North, then each block joined to the
+    /// previous one through its connector <c>entry</c> (so a curve turns one way or the other).
+    /// </summary>
+    public static TrackSpec Chain(params (string Block, int Entry)[] blocks)
+    {
+        var start = Piece("road-start", 16, 1, 2);
+        var pieces = new List<SpecPiece> { start };
+        var placed = Placement.Place(Stadium.Find("road-start")!, start);
+        WorldConnector? entered = null;
+        foreach (var (id, entryIndex) in blocks)
+        {
+            var exit = TrackPath.Exits(placed, entered).Single();
+            var block = Stadium.Find(id)!;
+            var found = false;
+            foreach (var direction in Enum.GetValues<Direction>())
+            {
+                var local = Placement.Place(block, 0, 0, 0, direction).Connectors[entryIndex];
+                if (local.Side != Placement.Opposite(exit.Side))
+                    continue;
+                var piece = Piece(id, exit.Target.X - local.Cell.X, exit.Target.Y - local.Cell.Y, exit.Target.Z - local.Cell.Z, direction);
+                pieces.Add(piece);
+                placed = Placement.Place(block, piece);
+                entered = placed.Connectors[entryIndex];
+                found = true;
+                break;
+            }
+            Assert.True(found, $"{id} can't be entered through connector {entryIndex}");
+        }
+        return new TrackSpec { Environment = "Stadium", Pieces = pieces };
+    }
+
+    public static (string, int) S => ("road-straight", 0);
+
+    public static (string, int)[] Straights(int n) => [.. Enumerable.Repeat(S, n)];
+
+    public static SpeedProfile Simulate(TrackSpec spec, PhysicsTable? table = null) =>
+        TrackPhysics.Simulate(spec, Stadium, table ?? Table) ?? throw new InvalidOperationException("not drivable");
+
+    public static ValidationResult ValidateWithPhysics(TrackSpec spec, PhysicsTable? table = null) =>
+        TrackValidator.Validate(spec, Stadium, table ?? Table);
+}
+
+public class PhysicsTests
+{
+    private static readonly (string, int) Finish = ("road-finish", 0);
+
+    /// <summary>A climb, a crest and the way back down to the ground (all joints smooth).</summary>
+    private static readonly (string, int)[] Hill =
+    [
+        ("road-slope-long-start", 0), ("road-slope-straight", 0), ("road-slope-crest", 0),
+        ("road-slope-straight", 1), ("road-slope-long-start", 1),
+    ];
+
+    [Fact]
+    public void StadiumTable_Loads()
+    {
+        var t = PhysicsTestData.Table;
+
+        Assert.Equal("Stadium", t.Environment);
+        Assert.Equal(32, t.CellWidth.Value);
+        Assert.Equal(8, t.CellHeight.Value);
+        Assert.Equal("measured", t.Gravity.Source);
+        Assert.Equal(0, t.Acceleration.Points[0].SpeedKmh);
+        Assert.All(t.Acceleration.Points.Where(p => p.SpeedKmh > 200), p => Assert.Equal("estimate", p.Source));
+    }
+
+    [Fact]
+    public void Curve_IsInterpolatedAndFlatBeyondTheEnds()
+    {
+        var curve = new PhysicsCurve([new CurvePoint(0, 10, "estimate"), new CurvePoint(100, 0, "estimate")]);
+
+        Assert.Equal(10, curve.At(-5));
+        Assert.Equal(5, curve.At(50), 9);
+        Assert.Equal(0, curve.At(500));
+    }
+
+    [Fact]
+    public void StraightTrack_Accelerates_AndItsLengthIsTheRoad()
+    {
+        var profile = PhysicsTestData.Simulate(PhysicsTestData.Chain([.. PhysicsTestData.Straights(10), Finish]));
+
+        var t = PhysicsTestData.Table;
+        Assert.InRange(profile.Metres, t.StartRun + 10 * 32 + t.FinishRun - 1, t.StartRun + 10 * 32 + t.FinishRun + 1);
+        Assert.Empty(profile.Problems);
+        Assert.Empty(profile.Flights);
+        for (var i = 1; i < profile.Pieces.Count; i++)
+            Assert.True(profile.Pieces[i].EntryKmh > profile.Pieces[i - 1].EntryKmh);
+        // 15.8 m/s² at the start: 100 km/h takes a little under 2 s, 350 m about 7.5 s.
+        Assert.InRange(profile.Seconds, 6.5, 9);
+    }
+
+    [Theory]
+    [InlineData("road-curve-gt2", 48)]
+    [InlineData("road-corner", 16)]
+    public void WithoutSmoothing_CurvesTurnOnTheirCentreLine(string curve, double radius)
+    {
+        var table = PhysicsTestData.Table with { LineSmoothing = new PhysicsValue(0, "estimate") };
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(3), (curve, 0), .. PhysicsTestData.Straights(3), Finish]);
+
+        var profile = PhysicsTestData.Simulate(spec, table);
+
+        var limit = table.Margins.CurveSpeed * Math.Sqrt(table.CornerGrip * radius) * 3.6;
+        Assert.Equal(limit, profile.Pieces[4].LimitKmh, 0);
+        Assert.True(profile.Pieces[4].MinKmh <= limit + SpeedSimulation.ToleranceKmh);
+    }
+
+    [Fact]
+    public void RacingLine_TakesCurvesFasterThanTheCentreLine()
+    {
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(3), ("road-corner", 0), .. PhysicsTestData.Straights(3), Finish]);
+        var centre = PhysicsTestData.Table with { LineSmoothing = new PhysicsValue(0, "estimate") };
+
+        Assert.True(PhysicsTestData.Simulate(spec).Pieces[4].LimitKmh > PhysicsTestData.Simulate(spec, centre).Pieces[4].LimitKmh + 20);
+    }
+
+    [Fact]
+    public void Slope_ClimbsOneLevelAtTheTableGrade()
+    {
+        var spec = PhysicsTestData.Chain([S2, ("road-slope-long-start", 0), ("road-slope-long-end", 0), S2, Finish]);
+
+        var profile = PhysicsTestData.Simulate(spec);
+
+        // Climbing costs speed compared with the same track kept flat.
+        var flat = PhysicsTestData.Simulate(PhysicsTestData.Chain([.. PhysicsTestData.Straights(6), Finish]));
+        Assert.True(profile.Seconds > flat.Seconds);
+        Assert.Empty(profile.Problems);
+    }
+
+    private static (string, int) S2 => PhysicsTestData.S;
+
+    [Fact]
+    public void Crest_LaunchesTheCar()
+    {
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(6), .. Hill, .. PhysicsTestData.Straights(6), Finish]);
+
+        var profile = PhysicsTestData.Simulate(spec);
+
+        var flight = Assert.Single(profile.Flights);
+        Assert.Equal(9, flight.TakeoffPiece); // the crest
+        Assert.True(flight.Metres > 32);
+        Assert.Null(flight.CurveHit);
+        Assert.Empty(profile.Problems);
+    }
+
+    [Fact]
+    public void SlowCrest_IsNoFlight()
+    {
+        var spec = PhysicsTestData.Chain([.. Hill, .. PhysicsTestData.Straights(2), Finish]);
+        var slow = PhysicsTestData.Table with
+        {
+            Acceleration = new PhysicsCurve([new CurvePoint(0, 15.8, "estimate"), new CurvePoint(80, 15, "estimate"), new CurvePoint(100, -20, "estimate")]),
+        };
+
+        Assert.Empty(PhysicsTestData.Simulate(spec, slow).Flights);
+    }
+
+    [Fact]
+    public void CurveRightAfterACrest_IsALandingError()
+    {
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(12), .. Hill, ("road-curve-gt2", 0), .. PhysicsTestData.Straights(2), Finish]);
+
+        var result = PhysicsTestData.ValidateWithPhysics(spec);
+
+        var error = Assert.Single(result.Errors);
+        Assert.Equal("physics.landing", error.CheckId);
+        Assert.Equal(15, error.PieceIndex);
+        Assert.Equal(18, error.Actual!["curvePiece"]!.GetValue<int>());
+        Assert.True(error.Delta!["metres"]!.GetValue<double>() > 0);
+    }
+
+    [Fact]
+    public void HighFlightOverAGate_IsAnError()
+    {
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(12), .. Hill, ("road-checkpoint", 0), .. PhysicsTestData.Straights(2), Finish]);
+        // Weaker gravity: the car flies past the whole checkpoint instead of landing in it.
+        var lowGate = PhysicsTestData.Table with { GateHeight = new PhysicsValue(0.1, "estimate"), Gravity = new PhysicsValue(14, "estimate") };
+
+        Assert.True(PhysicsTestData.ValidateWithPhysics(spec).Valid);
+        var error = Assert.Single(PhysicsTestData.ValidateWithPhysics(spec, lowGate).Errors);
+        Assert.Equal("physics.gate-overflight", error.CheckId);
+        Assert.Equal(18, error.Actual!["gatePiece"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void BlockEnteredTooSlowly_IsAMinSpeedError()
+    {
+        var spec = PhysicsTestData.Chain([S2, ("road-checkpoint", 0), .. PhysicsTestData.Straights(2), Finish]);
+        var table = PhysicsTestData.Table with
+        {
+            Blocks = new Dictionary<string, BlockPhysics> { ["road-checkpoint"] = new(MinEntrySpeed: new PhysicsValue(300, "estimate")) },
+        };
+
+        var error = Assert.Single(PhysicsTestData.ValidateWithPhysics(spec, table).Errors);
+
+        Assert.Equal("physics.min-speed", error.CheckId);
+        Assert.Equal(2, error.PieceIndex);
+        Assert.Equal(330, error.Expected!["minKmh"]!.GetValue<double>(), 1);
+    }
+
+    [Fact]
+    public void ClimbTooSteepForTheEngine_IsStuck()
+    {
+        var spec = PhysicsTestData.Chain([("road-slope-base2", 0), S2, Finish]);
+        var weak = PhysicsTestData.Table with { Acceleration = new PhysicsCurve([new CurvePoint(0, 1, "estimate")]) };
+
+        Assert.Contains(PhysicsTestData.ValidateWithPhysics(spec, weak).Errors, e => e.CheckId == "physics.stuck" && e.PieceIndex == 1);
+    }
+
+    [Fact]
+    public void MeasuredNumbers_ChangeTheResult_WithoutCodeChanges()
+    {
+        var spec = ReadSpec(Path.Combine("real", "trackmaster-014.spec.json"));
+        var grippier = PhysicsTestData.Table with { CornerGrip = new PhysicsValue(60, "measured", "a replay") };
+
+        Assert.True(PhysicsTestData.Simulate(spec, grippier).Seconds < PhysicsTestData.Simulate(spec).Seconds - 1);
+    }
+
+    [Fact]
+    public void Simulation_IsDeterministic()
+    {
+        var spec = ReadSpec("slopes-test.spec.json");
+
+        var blocks = spec.Pieces.Select(p => p.Block!).ToList();
+
+        Assert.Equal(SpeedProfileJson.Write(PhysicsTestData.Simulate(spec), blocks), SpeedProfileJson.Write(PhysicsTestData.Simulate(spec), blocks));
+        Assert.Equal(PhysicsTestData.Simulate(spec), PhysicsTestData.Simulate(spec), new ProfileComparer());
+    }
+
+    /// <summary>
+    /// The user's certified map (TrackMaster's 014, author time 22.92 s) passes the physics
+    /// checks, and the estimated time for a careful driver (90 % of the grip limit) is a bit
+    /// slower than the author's, not faster and not far off (decision 75).
+    /// </summary>
+    [Fact]
+    public void TrackMaster014_PassesPhysics_WithATimeNearTheAuthorTime()
+    {
+        var result = PhysicsTestData.ValidateWithPhysics(ReadSpec(Path.Combine("real", "trackmaster-014.spec.json")));
+
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.InRange(result.Profile!.Seconds, 22.92, 22.92 * 1.25);
+    }
+
+    [Theory]
+    [InlineData("reference-stadium.spec.json")]
+    [InlineData("curves-test.spec.json")]
+    [InlineData("slopes-test.spec.json")]
+    public void InGameTestedSpecs_PassPhysics(string name)
+    {
+        var result = PhysicsTestData.ValidateWithPhysics(ReadSpec(name));
+
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.Empty(result.Warnings);
+    }
+
+    private sealed class ProfileComparer : IEqualityComparer<SpeedProfile>
+    {
+        public bool Equals(SpeedProfile? a, SpeedProfile? b) =>
+            a is not null && b is not null && a.Seconds == b.Seconds && a.Pieces.SequenceEqual(b.Pieces) && a.Flights.SequenceEqual(b.Flights);
+
+        public int GetHashCode(SpeedProfile p) => p.Pieces.Count;
+    }
+}

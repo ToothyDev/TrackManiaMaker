@@ -1,5 +1,6 @@
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation.Checks;
 
@@ -7,13 +8,18 @@ namespace TrackManiaMaker.Core.Validation;
 
 /// <summary>
 /// What the checks work on: the spec, its catalog and each piece's catalog block (null when
-/// the piece can't be resolved; that is already reported, and checks skip such pieces).
+/// the piece can't be resolved; that is already reported, and checks skip such pieces), and
+/// the physics table (null = no physics checks).
 /// </summary>
-public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IReadOnlyList<CatalogBlock?> blocks)
+public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IReadOnlyList<CatalogBlock?> blocks, PhysicsTable? physics = null)
 {
     public TrackSpec Spec { get; } = spec;
     public BlockCatalog Catalog { get; } = catalog;
     public IReadOnlyList<CatalogBlock?> Blocks { get; } = blocks;
+    public PhysicsTable? Physics { get; } = physics;
+
+    /// <summary>The simulated run, set by the physics check when it ran.</summary>
+    public SpeedProfile? Profile { get; set; }
 
     public List<ValidationIssue> Errors { get; } = [];
     public List<ValidationIssue> Warnings { get; } = [];
@@ -45,9 +51,11 @@ public static class TrackValidator
         BoundsCheck.Run,
         OverlapCheck.Run,
         CheckpointCheck.Run,
+        PhysicsCheck.Run,
     ];
 
-    public static ValidationResult Validate(TrackSpec spec, BlockCatalog catalog)
+    /// <summary>Checks a spec; with a physics table, the physics checks run too (after the geometry ones).</summary>
+    public static ValidationResult Validate(TrackSpec spec, BlockCatalog catalog, PhysicsTable? physics = null)
     {
         if (spec.Environment != catalog.Environment)
             return ValidationResult.FromError(new ValidationIssue("spec.environment",
@@ -66,10 +74,10 @@ public static class TrackValidator
                     $"Piece {i}: block '{piece.Block}' is not in the {catalog.Environment} catalog.", i, ValidationContext.PiecePath(i) + "/block"));
         }
 
-        var context = new ValidationContext(spec, catalog, blocks);
+        var context = new ValidationContext(spec, catalog, blocks, physics);
         context.Errors.AddRange(errors);
         foreach (var check in Checks)
             check(context);
-        return new ValidationResult(context.Errors, context.Warnings);
+        return new ValidationResult(context.Errors, context.Warnings, context.Profile);
     }
 }

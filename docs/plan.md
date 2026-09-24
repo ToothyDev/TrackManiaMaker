@@ -216,10 +216,24 @@ physics reads the expanded block list (decision 62) instead of the pieces.
 - [ ] **7.1 📝👤 Physics table format + initial conservative values.** `data/physics/Stadium.json`:
   e.g. max speed, acceleration per surface/slope, speed loss per curve radius, gravity,
   jump model inputs, safety margins. Values from user or clearly marked "estimate".
-- [ ] **7.2 Speed simulation along a spec** (pure function: speed in/out per piece).
-- [ ] **7.3 Check: curve radius vs. entry speed.**
-- [ ] **7.4 Check: jump distance / height / landing zone.**
-- [ ] **7.5 Check: loops/wallrides minimum entry speed.**
+  *Draft done (decision 74): [docs/physics-format.md](physics-format.md), waiting for the
+  user's review. Every number has a source; measured: gravity, acceleration up to 200
+  km/h, grip, block size, slope grade, start/finish run; estimates: braking, acceleration
+  above 200 km/h, margins, gate and bump height.*
+- [x] **7.2 Speed simulation along a spec** (pure function: speed in/out per piece).
+  *Done (decisions 75, 76): `Core/Physics` — `DrivingLine` (centre line from the catalog
+  shapes, then a smoothed racing line), `SpeedSimulation` (natural run: full throttle,
+  late braking for curves, flights at crests), `simulate <spec>` prints speeds per piece,
+  flights and the estimated time. TrackMaster's 014: 27.0 s estimated, author time
+  22.92 s.*
+- [x] **7.3 Check: curve radius vs. entry speed.** *Done: `physics.curve-speed` — only
+  possible after a flight, since the natural driver brakes for curves.*
+- [x] **7.4 Check: jump distance / height / landing zone.** *Done for crests and slopes
+  (the only things that launch the car so far): `physics.landing`,
+  `physics.gate-overflight`. Jumps over gaps need ramp blocks (Phase 6 later).*
+- [x] **7.5 Check: loops/wallrides minimum entry speed.** *Done as data:
+  `blocks.<id>.minEntrySpeed` in the physics table → `physics.min-speed`. No loop in the
+  catalog on this branch; the loop halves (Phase 6) need a measured minimum speed.*
 - [ ] **7.6 Generator respects physics checks; length becomes estimated driving time.**
 - [ ] **7.7 👤 Calibration hook-up:** user supplies measured data; confirm it drops into the
   table with no code change.

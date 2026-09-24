@@ -34,8 +34,14 @@ for the roadmap.
   previous one (position, height, direction, road type; a slope change at a joint is
   a warning); everything inside the map and not below ground; ground-only/air-only
   blocks in the right place; no two pieces in the same spot; every checkpoint on the
-  driven line; a checkpoint driven through backwards is a warning. Physics (speed,
-  jumps) comes later.
+  driven line; a checkpoint driven through backwards is a warning. **Physics:** a
+  simulated run (full throttle, braking for curves) must not fly off a crest into a curve
+  or over a checkpoint, arrive at a curve too fast after a flight, or fail to climb.
+- ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the
+  car flies and how far, and the estimated time. Numbers come from a physics table
+  ([docs/physics-format.md](docs/physics-format.md), `data/physics/Stadium.json`),
+  partly measured from a replay, partly estimated. On "TrackMaster's 014" the estimate
+  is 27.0 s; the author's time is 22.92 s.
 
 - ✅ **Measure physics from replays** (`analyze-replay`): gravity, acceleration and
   braking, measured from the car's recorded movement.
@@ -52,7 +58,7 @@ for the roadmap.
   block about equally often, so for now they are very hilly. Tested in-game: they
   drive.
 
-- ❌ Physics checks (speed, jumps), track types (tech, fullspeed, dirt)
+- ❌ Track types (tech, fullspeed, dirt)
 - ❌ Loops, wallrides, jumps, dirt and other surfaces
 
 ## Requirements
@@ -107,12 +113,26 @@ Running the same command twice gives byte-identical files.
 dotnet run --project src/TrackManiaMaker.Cli -- validate testdata/specs/curves-test.spec.json
 ```
 
-Prints the result as JSON: `valid`, then a list of `errors` (the track won't be built)
+Prints the result as JSON: `valid`, the `estimatedSeconds` of a careful run (when the
+track's geometry is fine), then a list of `errors` (the track won't be built)
 and `warnings` (it will, but drives worse, e.g. a sloped road end joined to a flat
 one). Each entry says which piece (`pieceIndex`, 0 = the start), which field (`path`),
 which rule (`checkId`), what's wrong (`message`) and where useful what was expected,
 what was found and the difference (`expected`, `actual`, `delta`). A spec file that
 can't even be read gives the same kind of JSON.
+
+### `simulate` – speeds and driving time
+
+```
+dotnet run --project src/TrackManiaMaker.Cli -- simulate testdata/specs/slopes-test.spec.json
+```
+
+Prints a simulated run as JSON: the estimated time and length, then for every piece the
+speed going in and out, the lowest and highest speed, the curve's speed limit, the time
+spent and how far the car flew there, and a list of `flights` (where the car takes off,
+how fast, how far and high it flies, where it lands). The simulated driver keeps full
+throttle and brakes only for curves, as late as possible, taking them at 90 % of the
+grip limit.
 
 ### `generate` – make a random track
 

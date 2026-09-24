@@ -22,8 +22,9 @@ public sealed record ValidationIssue(
 /// <summary>
 /// The outcome of validating a spec. Errors make a track invalid (it is never built);
 /// warnings only point out lower driving quality, e.g. an incline mismatch (decision 53).
+/// <see cref="Profile"/> is the simulated run when the physics checks ran.
 /// </summary>
-public sealed record ValidationResult(IReadOnlyList<ValidationIssue> Errors, IReadOnlyList<ValidationIssue> Warnings)
+public sealed record ValidationResult(IReadOnlyList<ValidationIssue> Errors, IReadOnlyList<ValidationIssue> Warnings, Physics.SpeedProfile? Profile = null)
 {
     public bool Valid => Errors.Count == 0;
 
@@ -46,6 +47,8 @@ public static class ValidationJson
         {
             w.WriteStartObject();
             w.WriteBoolean("valid", result.Valid);
+            if (result.Profile is { } profile && double.IsFinite(profile.Seconds))
+                w.WriteNumber("estimatedSeconds", Math.Round(profile.Seconds, 2));
             WriteIssues(w, "errors", result.Errors);
             WriteIssues(w, "warnings", result.Warnings);
             w.WriteEndObject();

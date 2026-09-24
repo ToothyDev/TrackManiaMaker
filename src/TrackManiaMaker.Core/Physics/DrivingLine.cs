@@ -1,0 +1,289 @@
+using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Specs;
+
+namespace TrackManiaMaker.Core.Physics;
+
+/// <summary>
+/// One point of the driving line, about every metre: which piece it is in, the horizontal
+/// distance driven from the start (m), the road's height (m), its grade (rise per metre, in
+/// driving direction), its vertical curvature (1/m; negative = crest), and the radius (m) the
+/// car turns on there (0 = straight).
+/// </summary>
+public readonly record struct LinePoint(int Piece, double S, double Height, double Grade, double Curvature, double TurnRadius);
+
+/// <summary>What a piece means for driving: a curve, a gate (checkpoint, finish) or plain road.</summary>
+public enum PieceKind
+{
+    Road,
+    Curve,
+    Gate,
+}
+
+/// <summary>
+/// The line a car drives along a track (decision 75). First the road's centre line, from the
+/// catalog's shapes alone:
+/// <list type="bullet">
+/// <item>road ends sit in the middle of a cell side, at the height of the cell's floor;</item>
+/// <item>a piece whose exit points the same way as its entry is straight, a quarter turn is
+///   a circle arc through both ends (GT curve 2: radius 1.5 cells, the 1 × 1 corner: 0.5);</item>
+/// <item>heights follow a smooth curve (cubic) from the entry's height and grade to the
+///   exit's, where a sloped road end has the table's <c>slopeGrade</c>.</item>
+/// </list>
+/// Then the racing line: the centre line smoothed (a moving average over ± <c>lineSmoothing</c>
+/// metres, a few times), then pulled back to at most <c>lineOffset</c> from the centre, so
+/// drivers cut corners and drive straight through zigzags, as they do in the game.
+/// Distances and turn radii come from the racing line, heights from the centre line.
+/// </summary>
+public sealed class DrivingLine
+{
+    /// <summary>Largest distance (m) between two points of the centre line.</summary>
+    public const double Step = 1.0;
+
+    /// <summary>How often the moving average is applied; 4 box filters ≈ a smooth bell-shaped one.</summary>
+    public const int SmoothingPasses = 4;
+
+    /// <summary>Points (each side) used to measure how sharply the racing line turns.</summary>
+    public const int RadiusSpan = 6;
+
+    /// <summary>Turns wider than this radius (m) count as straight.</summary>
+    public const double StraightRadius = 10_000;
+
+    private DrivingLine(IReadOnlyList<LinePoint> points, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint)
+    {
+        Points = points;
+        Kinds = kinds;
+        FirstPoint = firstPoint;
+    }
+
+    public IReadOnlyList<LinePoint> Points { get; }
+
+    /// <summary>Per piece: curve, gate or plain road.</summary>
+    public IReadOnlyList<PieceKind> Kinds { get; }
+
+    /// <summary>Per piece: index of its first point (its entry). The last piece ends at the last point.</summary>
+    public IReadOnlyList<int> FirstPoint { get; }
+
+    /// <summary>
+    /// Builds the line for a track whose pieces all join (the geometry checks passed):
+    /// <paramref name="links"/>[i] = (exit of piece i, entry of piece i + 1).
+    /// </summary>
+    public static DrivingLine Build(
+        IReadOnlyList<CatalogBlock> blocks,
+        IReadOnlyList<(WorldConnector Exit, WorldConnector Entry)> links,
+        PhysicsTable physics)
+    {
+        if (blocks.Count < 2 || links.Count != blocks.Count - 1)
+            throw new ArgumentException("A driving line needs a start, a finish and a link between each two pieces.");
+
+        var centre = new List<CentrePoint>();
+        var kinds = new List<PieceKind>();
+        var firstPoint = new List<int>();
+        for (var i = 0; i < blocks.Count; i++)
+        {
+            WorldConnector? entry = i > 0 ? links[i - 1].Entry : null;
+            WorldConnector? exit = i + 1 < blocks.Count ? links[i].Exit : null;
+            var segment = Segment(entry, exit, physics);
+            kinds.Add(segment.Radius > 0 ? PieceKind.Curve
+                : blocks[i].Role is BlockRole.Checkpoint or BlockRole.Finish ? PieceKind.Gate
+                : PieceKind.Road);
+            firstPoint.Add(centre.Count);
+
+            var n = Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
+            var last = i + 1 == blocks.Count;
+            for (var k = 0; k < n + (last ? 1 : 0); k++)
+                centre.Add(segment.At(i, (double)k / n));
+        }
+        return new DrivingLine(Race(centre, physics), kinds, firstPoint);
+    }
+
+    /// <summary>A point of the road's centre line: position (m) and height profile.</summary>
+    private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature);
+
+    /// <summary>Smooths the centre line into the racing line and measures distances and turn radii along it.</summary>
+    private static List<LinePoint> Race(List<CentrePoint> centre, PhysicsTable physics)
+    {
+        var n = centre.Count;
+
+        // Continue the line straight beyond both ends, so the moving average isn't cut off there.
+        var window = physics.LineSmoothing.Value;
+        var pad = (int)Math.Ceiling(window * SmoothingPasses / Step);
+        var (sx, sz) = Unit(centre[1].X - centre[0].X, centre[1].Z - centre[0].Z);
+        var (ex, ez) = Unit(centre[n - 1].X - centre[n - 2].X, centre[n - 1].Z - centre[n - 2].Z);
+        var m = n + 2 * pad;
+        var x = new double[m];
+        var z = new double[m];
+        for (var i = 0; i < m; i++)
+        {
+            if (i < pad)
+                (x[i], z[i]) = (centre[0].X - sx * Step * (pad - i), centre[0].Z - sz * Step * (pad - i));
+            else if (i >= pad + n)
+                (x[i], z[i]) = (centre[n - 1].X + ex * Step * (i - pad - n + 1), centre[n - 1].Z + ez * Step * (i - pad - n + 1));
+            else
+                (x[i], z[i]) = (centre[i - pad].X, centre[i - pad].Z);
+        }
+        var cs = new double[m];
+        for (var i = 1; i < m; i++)
+            cs[i] = cs[i - 1] + Math.Sqrt(Sq(x[i] - x[i - 1]) + Sq(z[i] - z[i - 1]));
+
+        if (window > 0)
+        {
+            for (var pass = 0; pass < SmoothingPasses; pass++)
+            {
+                var (nx, nz) = (new double[m], new double[m]);
+                int lo = 0, hi = 0;
+                double sumX = 0, sumZ = 0;
+                for (var i = 0; i < m; i++)
+                {
+                    while (hi < m && cs[hi] <= cs[i] + window) { sumX += x[hi]; sumZ += z[hi]; hi++; }
+                    while (cs[lo] < cs[i] - window) { sumX -= x[lo]; sumZ -= z[lo]; lo++; }
+                    (nx[i], nz[i]) = (sumX / (hi - lo), sumZ / (hi - lo));
+                }
+                (x, z) = (nx, nz);
+            }
+        }
+        x = x[pad..(pad + n)];
+        z = z[pad..(pad + n)];
+
+        // Never further from the centre line than the offset limit (once, after smoothing:
+        // clamping between passes makes the line trace the road's inner edge).
+        var offset = physics.LineOffset.Value;
+        for (var i = 0; i < n; i++)
+        {
+            var (dx, dz) = (x[i] - centre[i].X, z[i] - centre[i].Z);
+            var d = Math.Sqrt(dx * dx + dz * dz);
+            if (d > offset)
+                (x[i], z[i]) = (centre[i].X + dx * offset / d, centre[i].Z + dz * offset / d);
+        }
+
+        var points = new List<LinePoint>(n);
+        double s = 0;
+        for (var i = 0; i < n; i++)
+        {
+            if (i > 0)
+                s += Math.Sqrt(Sq(x[i] - x[i - 1]) + Sq(z[i] - z[i - 1]));
+            var (a, b) = (Math.Max(0, i - RadiusSpan), Math.Min(n - 1, i + RadiusSpan));
+            var radius = Circumradius(x[a], z[a], x[i], z[i], x[b], z[b]);
+            var c = centre[i];
+            points.Add(new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius));
+        }
+        return points;
+    }
+
+    /// <summary>Radius of the circle through three points (infinite when they lie on a line).</summary>
+    private static double Circumradius(double ax, double az, double bx, double bz, double cx, double cz)
+    {
+        var ab = Math.Sqrt(Sq(bx - ax) + Sq(bz - az));
+        var bc = Math.Sqrt(Sq(cx - bx) + Sq(cz - bz));
+        var ca = Math.Sqrt(Sq(ax - cx) + Sq(az - cz));
+        var cross = Math.Abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax));
+        return cross < 1e-9 ? double.PositiveInfinity : ab * bc * ca / (2 * cross);
+    }
+
+    private static double Sq(double v) => v * v;
+
+    private static (double X, double Z) Unit(double x, double z)
+    {
+        var d = Math.Sqrt(x * x + z * z);
+        return d > 0 ? (x / d, z / d) : (0, 1);
+    }
+
+    /// <summary>One piece of the centre line: where it starts, which way it goes, how it turns and climbs.</summary>
+    private sealed record SegmentShape(
+        double Length, double Radius, (double X, double Z) Start, (double X, double Z) HeadingIn, (double X, double Z) HeadingOut,
+        double H0, double H1, double G0, double G1)
+    {
+        /// <summary>The point at fraction <paramref name="t"/> of the piece (cubic Hermite for the heights).</summary>
+        public CentrePoint At(int piece, double t)
+        {
+            var (l, t2, t3) = (Length, t * t, t * t * t);
+            var h = (2 * t3 - 3 * t2 + 1) * H0 + (t3 - 2 * t2 + t) * l * G0 + (-2 * t3 + 3 * t2) * H1 + (t3 - t2) * l * G1;
+            var dh = ((6 * t2 - 6 * t) * H0 + (3 * t2 - 4 * t + 1) * l * G0 + (-6 * t2 + 6 * t) * H1 + (3 * t2 - 2 * t) * l * G1) / l;
+            var ddh = ((12 * t - 6) * H0 + (6 * t - 4) * l * G0 + (-12 * t + 6) * H1 + (6 * t - 2) * l * G1) / (l * l);
+
+            double x, z;
+            if (Radius == 0)
+                (x, z) = (Start.X + HeadingIn.X * t * l, Start.Z + HeadingIn.Z * t * l);
+            else
+            {
+                // Quarter circle turning from HeadingIn towards HeadingOut; its centre lies Radius towards HeadingOut.
+                var angle = t * Math.PI / 2;
+                var (cx, cz) = (Start.X + HeadingOut.X * Radius, Start.Z + HeadingOut.Z * Radius);
+                x = cx - Radius * HeadingOut.X * Math.Cos(angle) + Radius * HeadingIn.X * Math.Sin(angle);
+                z = cz - Radius * HeadingOut.Z * Math.Cos(angle) + Radius * HeadingIn.Z * Math.Sin(angle);
+            }
+            return new CentrePoint(piece, x, z, h, dh, ddh);
+        }
+    }
+
+    private static SegmentShape Segment(WorldConnector? entry, WorldConnector? exit, PhysicsTable physics)
+    {
+        double width = physics.CellWidth, height = physics.CellHeight, grade = physics.SlopeGrade;
+
+        if (entry is null && exit is null)
+            throw new ArgumentException("A piece needs an entry or an exit.");
+        if (entry is null)
+        {
+            // The start: from the spawn point straight to the exit.
+            var h = exit!.Cell.Y * height;
+            var g = Sign(exit.Incline) * grade;
+            var (px, pz) = Point(exit, width);
+            var d = Heading(exit.Side);
+            var run = physics.StartRun.Value;
+            return new SegmentShape(run, 0, (px - d.X * run, pz - d.Z * run), d, d, h - g * run, h, g, g);
+        }
+        if (exit is null)
+        {
+            // The finish: from the entry straight to the finish line.
+            var h = entry.Cell.Y * height;
+            var g = -Sign(entry.Incline) * grade;
+            var d = Heading(Placement.Opposite(entry.Side));
+            return new SegmentShape(physics.FinishRun, 0, Point(entry, width), d, d, h, h + g * physics.FinishRun, g, g);
+        }
+
+        var (ex, ez) = Point(entry, width);
+        var (xx, xz) = Point(exit, width);
+        var chord = Math.Sqrt((xx - ex) * (xx - ex) + (xz - ez) * (xz - ez));
+        var headingIn = Placement.Opposite(entry.Side);
+        var headingOut = exit.Side;
+        double length, radius;
+        if (headingIn == headingOut)
+            (length, radius) = (chord, 0);
+        else if (headingOut != Placement.Opposite(headingIn))
+        {
+            radius = chord / Math.Sqrt(2);
+            length = Math.PI / 2 * radius;
+        }
+        else
+            throw new ArgumentException("A piece that turns the car around is not supported.");
+
+        var dIn = radius == 0 && chord > 0 ? ((xx - ex) / chord, (xz - ez) / chord) : Heading(headingIn);
+        return new SegmentShape(length, radius, (ex, ez), dIn, Heading(headingOut),
+            entry.Cell.Y * height, exit.Cell.Y * height,
+            -Sign(entry.Incline) * grade, Sign(exit.Incline) * grade);
+    }
+
+    /// <summary>Unit vector of a direction in (x, z): North = +Z, East = −X.</summary>
+    private static (double X, double Z) Heading(Direction d) => d switch
+    {
+        Direction.North => (0, 1),
+        Direction.East => (-1, 0),
+        Direction.South => (0, -1),
+        _ => (1, 0),
+    };
+
+    /// <summary>The middle of the connector's cell side, in metres.</summary>
+    private static (double X, double Z) Point(WorldConnector c, double width)
+    {
+        var (dx, dz) = Heading(c.Side);
+        return ((c.Cell.X + 0.5 + dx / 2) * width, (c.Cell.Z + 0.5 + dz / 2) * width);
+    }
+
+    /// <summary>+1 when the road rises driving out through this road end, −1 when it falls.</summary>
+    private static int Sign(Incline incline) => incline switch
+    {
+        Incline.Up => 1,
+        Incline.Down => -1,
+        _ => 0,
+    };
+}
