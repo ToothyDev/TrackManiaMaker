@@ -155,13 +155,15 @@ public class TrackBuilderTests
         {
             var specPath = Path.Combine(dir, "bad.spec.json");
             File.WriteAllText(specPath, """{ "formatVersion": 1, "environment": "Stadium", "pieces": [], "colour": 1 }""");
+            var output = new StringWriter();
             var error = new StringWriter();
 
             var exitCode = CliApp.BuildRootCommand().Parse(["build", specPath, "--output", Path.Combine(dir, "x.Gbx")])
-                .Invoke(new InvocationConfiguration { Output = new StringWriter(), Error = error });
+                .Invoke(new InvocationConfiguration { Output = output, Error = error });
 
-            Assert.Equal(CliApp.ErrorExitCode, exitCode);
-            Assert.Contains("spec.unknown-field", error.ToString());
+            Assert.Equal(CliApp.InvalidTrackExitCode, exitCode);
+            Assert.Contains("spec.unknown-field", output.ToString());
+            Assert.Contains("Not built", error.ToString());
         }
         finally
         {

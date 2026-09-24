@@ -156,9 +156,11 @@ start is 0) and the exact field as a JSON Pointer (`path`), so an AI agent knows
 to change. Errors about the spec as a whole have no `pieceIndex`. For a prefab piece,
 `blockIndex` says which of its blocks is affected (0-based, prefab order).
 
-Reading errors (task 2.2) already have `checkId`, `path`, `pieceIndex` and `message`,
-e.g. `spec.unknown-field` at `/pieces/2/parms`. The full validation result, with
-`expected`/`actual`/`delta`, is task 4.1; roughly:
+Reading errors (task 2.2) have `checkId`, `path`, `pieceIndex` and `message`, e.g.
+`spec.unknown-field` at `/pieces/2/parms`; `validate` reports them in the same JSON as
+the checks. The validation result (task 4.1) adds `expected`/`actual`/`delta` where
+useful, and a list of `warnings` (lower driving quality, the track is still built,
+decision 53):
 
 ```json
 {
@@ -173,7 +175,8 @@ e.g. `spec.unknown-field` at `/pieces/2/parms`. The full validation result, with
       "actual": { "x": 17, "y": 1, "z": 20 },
       "delta": { "x": 1 }
     }
-  ]
+  ],
+  "warnings": []
 }
 ```
 

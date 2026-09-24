@@ -280,3 +280,13 @@ bottom. Format: **Decision** — reason. (Date, session)
     request, so each new test map replaces the previous one in their tracks folder.
 55. **Slopes test passed in-game:** every slope block behaves as described, joints are
     smooth, and road floating without pillars is fine. Slope variant 0 is confirmed.
+
+## Session 6c — Phase 4: validator (2026-09-24)
+
+56. **Validation result = errors + warnings; `validate` always answers in JSON** —
+    errors block building, warnings (e.g. an incline mismatch, decision 53) don't. A
+    spec that can't be read or names an unknown environment/block is reported as a
+    validation error in the same JSON instead of a plain message, so an AI agent gets
+    one format for every problem. Only a broken catalog or an unreadable file (not the
+    spec's fault) is a plain error (exit code 3). `build` now runs the validator first
+    and refuses invalid specs (exit code 4), closing the gap left in decision 51.

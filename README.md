@@ -26,13 +26,15 @@ for the roadmap.
   start, finish, checkpoint, straight road, GT curve 2 and the 7 road slope blocks.
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
-  the blocks in the catalog. Not checked against the rules yet (that's `validate`,
-  coming next), so a wrong spec gives a broken map.
+  the blocks in the catalog. The track is checked first (`validate`) and not built
+  if it has errors.
+- 🚧 **Check a track against the rules** (`validate`): prints the result as JSON. The
+  checks themselves are being added one by one (Phase 4); so far only unknown blocks
+  are caught.
 
 **Not yet** (planned, see the roadmap):
 
 - ❌ Random track generation (`generate`)
-- ❌ Checking tracks against the rules (`validate`)
 - ❌ Curves, slopes, jumps, loops, track types (tech, fullspeed, dirt)
 
 ## Requirements
@@ -81,9 +83,22 @@ dotnet run --project src/TrackManiaMaker.Cli -- build --demo --output demo.Chall
 
 Running the same command twice gives byte-identical files.
 
-### `generate` and `validate`
+### `validate` – check a track description
 
-Their options are already in place (see `--help`), but they only print
+```
+dotnet run --project src/TrackManiaMaker.Cli -- validate testdata/specs/curves-test.spec.json
+```
+
+Prints the result as JSON: `valid`, then a list of `errors` (the track won't be built)
+and `warnings` (it will, but drives worse, e.g. a sloped road end joined to a flat
+one). Each entry says which piece (`pieceIndex`, 0 = the start), which field (`path`),
+which rule (`checkId`), what's wrong (`message`) and where useful what was expected,
+what was found and the difference (`expected`, `actual`, `delta`). A spec file that
+can't even be read gives the same kind of JSON.
+
+### `generate`
+
+Its options are already in place (see `--help`), but it only prints
 "not implemented yet".
 
 ### `extract-blocks` – read block data from the game
@@ -123,7 +138,8 @@ It will be calculated once we have each block's price from the game data.
 | 0 | Success |
 | 1 | Command not implemented yet |
 | 2 | Wrong usage (e.g. `build` without a spec and without `--demo`, or no `packlist.dat` in `--packs`) |
-| 3 | Input could not be used: a spec/catalog error, or game files that can't be read |
+| 3 | Input could not be used: a broken catalog, a file that can't be read, or game files that can't be read |
+| 4 | The track is invalid (`validate`, or `build` refusing an invalid track) |
 
 ## How it works (short)
 

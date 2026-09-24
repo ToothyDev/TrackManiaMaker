@@ -5,6 +5,7 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.GameData;
 using TrackManiaMaker.Core.Maps;
 using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Core.Validation;
 
 namespace TrackManiaMaker.Cli;
 
@@ -17,6 +18,7 @@ public static class CliApp
     public const int NotImplementedExitCode = 1;
     public const int UsageErrorExitCode = 2;
     public const int ErrorExitCode = 3;
+    public const int InvalidTrackExitCode = 4;
 
     /// <summary>The demo track is data-free by design (task 1.3); the catalog replaces it in Phase 3.</summary>
     private const string DemoEnvironment = "Stadium";
@@ -85,7 +87,20 @@ public static class CliApp
         var spec = new Argument<FileInfo>("spec") { Description = "Track spec (JSON) to validate." };
 
         var command = new Command("validate", "Validate a track spec and print the result as JSON.") { spec };
-        command.SetAction(NotImplemented);
+        command.SetAction(parseResult =>
+        {
+            try
+            {
+                var (_, _, result) = LoadAndValidate(parseResult.GetRequiredValue(spec));
+                parseResult.InvocationConfiguration.Output.Write(ValidationJson.WriteString(result));
+                return result.Valid ? 0 : InvalidTrackExitCode;
+            }
+            catch (Exception e) when (e is CatalogFormatException or IOException)
+            {
+                parseResult.InvocationConfiguration.Error.WriteLine(Describe(e));
+                return ErrorExitCode;
+            }
+        });
         return command;
     }
 
@@ -118,40 +133,67 @@ public static class CliApp
     }
 
     /// <summary>
-    /// Builds a spec into a map. Not validated yet: the validator (Phase 4) will be run here
-    /// first, and invalid specs refused (decision 51).
+    /// Reads a spec and validates it against its environment's catalog. A spec that can't be
+    /// read, or has no catalog, is reported as a validation error, so an agent always gets
+    /// JSON back. A broken catalog or an unreadable file throws (it's not the spec's fault).
     /// </summary>
-    private static int BuildSpec(ParseResult parseResult, FileInfo specFile, FileInfo outputFile)
+    private static (TrackSpec? Spec, BlockCatalog? Catalog, ValidationResult Result) LoadAndValidate(FileInfo specFile)
     {
-        var error = parseResult.InvocationConfiguration.Error;
+        TrackSpec trackSpec;
         try
         {
-            var trackSpec = SpecJson.Read(File.ReadAllBytes(specFile.FullName));
-            var catalog = CatalogJson.LoadForEnvironment(CatalogDirectory, trackSpec.Environment);
-            var blocks = TrackBuilder.ToBlocks(trackSpec, catalog);
-            var name = trackSpec.Name ?? MapNameFromFile(specFile.Name);
-            MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec));
-            parseResult.InvocationConfiguration.Output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks) to {outputFile.FullName}");
-            return 0;
+            trackSpec = SpecJson.Read(File.ReadAllBytes(specFile.FullName));
         }
         catch (SpecFormatException e)
         {
-            error.WriteLine($"Spec error {e.CheckId} at '{e.Path}': {e.Message}");
+            return (null, null, ValidationResult.FromError(new ValidationIssue(e.CheckId, e.Message, e.PieceIndex, e.Path)));
         }
-        catch (CatalogFormatException e)
-        {
-            error.WriteLine($"Catalog error {e.CheckId} at '{e.Path}': {e.Message}");
-        }
-        catch (BuildException e)
-        {
-            error.WriteLine($"Build error {e.CheckId}: {e.Message}");
-        }
-        catch (IOException e)
-        {
-            error.WriteLine(e.Message);
-        }
-        return ErrorExitCode;
+
+        var catalogPath = Path.Combine(CatalogDirectory, trackSpec.Environment + ".json");
+        if (!File.Exists(catalogPath))
+            return (trackSpec, null, ValidationResult.FromError(new ValidationIssue("spec.unknown-environment",
+                $"There is no catalog for environment '{trackSpec.Environment}'.", Path: "/environment")));
+
+        var catalog = CatalogJson.Load(catalogPath);
+        return (trackSpec, catalog, TrackValidator.Validate(trackSpec, catalog));
     }
+
+    /// <summary>Validates a spec and, only if it is valid, builds it into a map (decisions 5, 51).</summary>
+    private static int BuildSpec(ParseResult parseResult, FileInfo specFile, FileInfo outputFile)
+    {
+        var output = parseResult.InvocationConfiguration.Output;
+        var error = parseResult.InvocationConfiguration.Error;
+        try
+        {
+            var (trackSpec, catalog, result) = LoadAndValidate(specFile);
+            if (!result.Valid)
+            {
+                output.Write(ValidationJson.WriteString(result));
+                error.WriteLine($"Not built: the track has {result.Errors.Count} error(s), see above.");
+                return InvalidTrackExitCode;
+            }
+
+            var blocks = TrackBuilder.ToBlocks(trackSpec!, catalog!);
+            var name = trackSpec!.Name ?? MapNameFromFile(specFile.Name);
+            MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec));
+            if (result.Warnings.Count > 0)
+                output.Write(ValidationJson.WriteString(result));
+            output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks) to {outputFile.FullName}");
+            return 0;
+        }
+        catch (Exception e) when (e is CatalogFormatException or BuildException or IOException)
+        {
+            error.WriteLine(Describe(e));
+            return ErrorExitCode;
+        }
+    }
+
+    private static string Describe(Exception e) => e switch
+    {
+        CatalogFormatException c => $"Catalog error {c.CheckId} at '{c.Path}': {c.Message}",
+        BuildException b => $"Build error {b.CheckId}: {b.Message}",
+        _ => e.Message,
+    };
 
     /// <summary>"my-track.spec.json" or "my-track.json" → "my-track".</summary>
     public static string MapNameFromFile(string fileName)
