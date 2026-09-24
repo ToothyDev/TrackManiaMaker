@@ -28,12 +28,12 @@ for the roadmap.
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built
   if it has errors.
-- 🚧 **Check a track against the rules** (`validate`): prints the result as JSON. The
-  checks themselves are being added one by one (Phase 4); so far: unknown blocks,
-  start first, finish last, every piece joins the previous one (position, height,
-  direction, road type; a slope change at a joint is a warning), everything inside the
-  map and not below ground, ground-only/air-only blocks in the right place, no two
-  pieces in the same spot.
+- ✅ **Check a track against the rules** (`validate`): prints the result as JSON.
+  Checks: known blocks only; start first and finish last; every piece joins the
+  previous one (position, height, direction, road type; a slope change at a joint is
+  a warning); everything inside the map and not below ground; ground-only/air-only
+  blocks in the right place; no two pieces in the same spot; every checkpoint on the
+  driven line. Physics (speed, jumps) comes later.
 
 **Not yet** (planned, see the roadmap):
 

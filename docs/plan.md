@@ -151,8 +151,10 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - [x] **4.5 No self-intersection** (occupied grid cells don't overlap; include clearance
   rules if the catalog defines them). *Done: `geometry.overlap`, once per pair of
   pieces, on the later one. No clearance rules in the catalog yet.*
-- [ ] **4.6 Checkpoints are reachable** — checkpoints are optional, ordinary blocks with
+- [x] **4.6 Checkpoints are reachable** — checkpoints are optional, ordinary blocks with
   no spacing rules; only check that each one lies on the driven path (decision 21).
+  *Done: `track.checkpoint-unreachable`, naming the nearest road break before or after
+  the checkpoint.* **Phase 4 complete.**
 
 ## Phase 5 — Random generator (minimal)
 

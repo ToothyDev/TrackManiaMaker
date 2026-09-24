@@ -44,6 +44,7 @@ public static class TrackValidator
         ConnectorCheck.Run,
         BoundsCheck.Run,
         OverlapCheck.Run,
+        CheckpointCheck.Run,
     ];
 
     public static ValidationResult Validate(TrackSpec spec, BlockCatalog catalog)
