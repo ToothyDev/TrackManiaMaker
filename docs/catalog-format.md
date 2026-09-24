@@ -104,8 +104,8 @@ from North faces East = −X):
 - Each connector side turns the same way: North → East → South → West → North.
 - After turning, the footprint is shifted so its smallest `x` and `z` are `0` again:
   the game stores that corner as the block's coordinate (seen for the GT curve in the
-  reference map, decision 33). **To confirm** with the game data (task 3.2) and the
-  builder's read-back tests (task 3.6).
+  reference map, decision 33). The game's block data agrees (decision 49); the
+  builder's read-back tests (task 3.6) will check it for more blocks.
 
 So a world position = the spec piece's `x, y, z` + the turned, shifted local position.
 
@@ -149,10 +149,9 @@ The catalog is written by hand (from the extracted data), so there is no writer.
 
 ## Example
 
-**Illustrative:** the names, variant and positions are from the user's reference maps
-(decisions 33, 35), but the curve's cells and connectors are inferred from where the
-blocks around it sit and still have to be confirmed by the game data (task 3.2). The
-real file is task 3.4.
+The names, variant, cells and connectors are from the user's reference maps and the
+game's block data (decisions 33, 35, 49). The real file is task 3.4, and there the
+connector type will be the game's clip name (decision 49) instead of `"road"`.
 
 ```json
 {
@@ -194,8 +193,7 @@ real file is task 3.4.
         { "x": 0, "y": 0, "z": 0, "side": "East",  "type": "road", "flow": "both" },
         { "x": 1, "y": 0, "z": 1, "side": "North", "type": "road", "flow": "both" }
       ],
-      "sources": [{ "type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx", "note": "name; cells and connectors inferred from the neighbouring blocks" }],
-      "unconfirmed": ["cells", "connectors"]
+      "sources": [{ "type": "blockinfo", "ref": "data/raw/tmnf-blocks.json" }]
     },
     {
       "id": "road-finish",

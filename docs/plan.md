@@ -72,7 +72,7 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   North-facing local grid; rotation rule; grid size + ground level; `placement`
   (any/ground/air); `intendedEntry` for checkpoints; per-block `sources` and
   `unconfirmed` (decisions 43–47).
-- [ ] **3.2 Block data from the game files (spike).** GBX.NET.PAK can read Nadeo `.pak`
+- [x] **3.2 Block data from the game files (spike).** GBX.NET.PAK can read Nadeo `.pak`
   files; TMNF's Stadium pak contains the BlockInfo files with block units (footprint)
   and clips (connectors) — the authoritative source. Find out (docs/small samples only):
   does it open TMNF paks, which key/path is needed, which BlockInfo fields GBX.NET
@@ -81,18 +81,23 @@ Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for u
   👤 user runs it locally against their TMNF install and commits the dump to
   `data/raw/`. Record findings in decisions.md. Also look for each block's copper
   cost (map price, decision 36) and what decides road variants/sub-variants.
-  *Extractor written (session 6, decision 48): `extract-blocks --packs <Packs folder>
-  --output data/raw/tmnf-blocks.json` reads `packlist.dat` for the keys, opens every
-  pak, and dumps every BlockInfo (name, collection, class, copper price, waypoint type,
-  ground/air cells with clips) plus per-pak file counts by class. Untested on real
-  files: waiting on 👤 the user to run it and commit the JSON; then look at the data
-  (connector types, checkpoint orientation, sub-variants) and finish this task.*
-- [ ] **3.3 Fallback / cross-check: pygbx data.** (See "Research notes" below.) Use pygbx's
+  *Done (session 6, decisions 48, 49): `extract-blocks --packs <Packs folder>` works on
+  the user's TMNF Stadium.pak: 308 BlockInfos, no errors, dump in
+  `data/raw/tmnf-blocks.json`. Clips per cell are in N, E, S, W order; 8 road connector
+  types; ground-only/air-only follows from which unit lists exist. Matches both
+  reference maps. Not answered: sub-variants (open question 2), real copper prices
+  (open question 5), checkpoint intended orientation (open question 6).*
+- [x] **3.3 Fallback / cross-check: pygbx data.** *Not needed (session 6): 3.2 worked
+  and matches the reference maps.* (See "Research notes" below.) Use pygbx's
   Stadium block names + unit offsets only to cross-check 3.2 or as fallback if 3.2 fails.
 - [ ] **3.4 Seed set of Stadium road blocks** from 3.2/3.3 data + reference maps: road
   straight, start, finish, checkpoint, smallest curve, slope up/down. Road only
   (decision 20). Create `data/catalog/Stadium.json` with provenance per entry. 👤 user
   confirms anything that data can't tell us (e.g. which clip = drivable road end).
+  From the dump: connectors = sides with a clip, type = clip name (decision 49); cells
+  and connectors from the **ground** units for ground blocks (ground and air versions
+  can differ, e.g. `StadiumRoadMainBiSlopeStart`); `placement` from which unit lists
+  exist; `cost` left out until open question 5 is answered.
 - [ ] **3.5 Catalog loader + schema validation.** Load catalog, reject malformed entries
   with clear errors. Tests with the seed set.
 - [ ] **3.6 Builder: spec of raw blocks → .Gbx.** Place catalog blocks via GBX.NET using
@@ -198,12 +203,21 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
    when slopes/jumps arrive (decision 20).
 2. **Road sub-variant rules:** in a straight line the editor stores sub-variant 2 next to
    start/finish and 0 between roads (decision 35), but the curve map has 3 next to the
-   start. What decides it for other neighbours? Answer via BlockInfo data (3.2) or more
+   start. What decides it for other neighbours? The BlockInfo dump (3.2) has no variant
+   data, so: more
    reference maps before the builder places roads next to curves/checkpoints.
 3. **Block ids in specs:** `testdata/specs/reference-stadium.spec.json` uses placeholder
    ids (`road-start`, …) until the catalog defines real ids (task 3.4); rename them then.
 4. **Template leftovers:** the copper price (decision 36) and the thumbnail image are
    the template's, not recomputed. Harmless in both in-game tests.
+5. **Copper prices:** the game files give 100 for almost every block (0 for grass,
+   dirt, water), but the user's 6-block map showed 329 C, not 600. The real price
+   must be computed differently (maybe per cell or with a formula). Needs a few more
+   hand-built maps with known prices, or a source that explains the formula.
+6. **Checkpoint intended orientation:** the block data has two identical road clips
+   (North and South), so it doesn't say which way a checkpoint faces. Assume the block's
+   own direction (enter from local South, like the start/finish) until the user
+   checks in-game.
 
 ## Answered (session 2)
 

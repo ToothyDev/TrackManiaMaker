@@ -18,8 +18,8 @@ for the roadmap.
   learn the game's real block names and shapes.
 - ✅ **Read block data from the game files** (`extract-blocks`): each block's name, the
   grid cells it covers, its connectors ("clips") and its copper price, straight from
-  TMNF's own `.pak` files. This feeds the block catalog. *Not yet tried on real game
-  files.*
+  TMNF's own `.pak` files. This feeds the block catalog. Tested on TMNF's
+  `Stadium.pak`: 308 blocks.
 - ✅ **Track spec format** (internally): a track is described as a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)). The tool
   can read and write these files; the commands don't use them yet.
@@ -90,7 +90,7 @@ dotnet run --project src/TrackManiaMaker.Cli -- extract-blocks --packs "C:\Progr
 | `--output`, `-o` | Where to write the JSON (required). |
 
 Only facts about the blocks (names, sizes, connectors, prices) are written, no game
-content. Blocks or paks that can't be read are listed with an `error` field instead of
+content. The result for Stadium is already in `data/raw/tmnf-blocks.json`. Blocks or paks that can't be read are listed with an `error` field instead of
 stopping the run.
 
 ### Playing a generated map
