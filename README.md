@@ -25,7 +25,7 @@ for the roadmap.
   ([docs/catalog-format.md](docs/catalog-format.md), `data/catalog/Stadium.json`). So far:
   start, finish, checkpoint, straight road, GT curves 2 to 5, the 7 road slope blocks
   the two loop halves, and the platform pieces for wallrides (road-to-platform, quarter
-  pipe, curved walls).
+  pipe, curved and straight walls).
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built
@@ -42,7 +42,7 @@ for the roadmap.
   `data/prefabs/Stadium.json`). A track description can use them as pieces; they are
   checked, built and picked by `generate` like blocks. Each one is copied from a map
   built in the game. So far: the road loop (left or right) and the platform wallride
-  (90° or 180° turn, either way round, 3 wall heights, 2–5 quarter pipes).
+  (90° or 180°, left or right).
 
 **Not yet** (planned, see the roadmap):
 

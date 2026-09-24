@@ -211,7 +211,7 @@ guessed (hard rule).
 | Prefab | What we know from the game data | Needed from the user |
 |---|---|---|
 | `loop` ✅ | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | Done from the user's loop map (decision 64): parameter `side` (left/right). |
-| `wallride` ✅ | `StadiumPlatformLoopStart` (quarter pipe), `StadiumPlatformGTCurve2Wall1/2/4`: no road ends. | Done from the user's wallride map (decision 65): parameters `height` (1/2/4), `run` (2–5 quarter pipes), `turn` (90/180). Stunt-block version, radius-3 and straight walls, 270° later. |
+| `wallride` ✅ | `StadiumPlatformLoopStart` (quarter pipe), `StadiumPlatformGTCurve2Wall1/2/4`, `StadiumPlatformWall2/4`: no road ends. | Done from the user's hand-fixed wallrides (decision 66): parameters `angle` (90/180) and `turn` (left/right), the 4 layouts copied exactly. Stunt-block version, radius-3 walls, 270° later. |
 | ramp / jump | `StadiumRamp` (one road end), `StadiumRampLow`, `StadiumCircuitRampBig`, `StadiumCircuitRampSmall1x05/1x1` (no road ends). | Later, see "Gaps" below. |
 
 ## Not covered (on purpose)

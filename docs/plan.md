@@ -212,19 +212,21 @@ Each check: pure function, structured JSON error (`pieceIndex`, `checkId`, `mess
 - [x] **6.5 👤 Loop prefab** from a user-built reference map (start → loop → finish).
   *Done (decision 64); in-game test of `testdata/specs/loops-test.spec.json` (a left
   loop, then a right loop) passed.*
-- [ ] **6.6 👤 Wallride prefab(s)** from a user-built reference map (quarter pipe +
+- [x] **6.6 👤 Wallride prefab(s)** from a user-built reference map (quarter pipe +
   wallride blocks); may need a new connector type if entered from platform, and a
   catalog format change: blocks without road ends can't be in the catalog yet.
-  *Done (decision 65), waiting for the 👤 in-game test of
-  `testdata/specs/wallrides-test.spec.json` (on the ground): right U-turn exactly as the
-  user built it, checkpoint, right 90° (4 high, 3 quarter pipes), left 90° (1 high, 2
-  quarter pipes), left U-turn (2 high, 5 quarter pipes).*
-- Later (need reference maps): stunt-block wallride (`StadiumCircuitBase` +
+  *Done (decisions 65, 66): the first, derived version failed in-game (misaligned
+  exits, a too-thin wall); the prefab is now the user's 4 hand-fixed layouts (left/right
+  × 90°/180°), copied exactly. **Phase 6 complete.***
+- Later (need hand-built maps; prefabs are a side quest, user): stunt-block wallride (`StadiumCircuitBase` +
   `StadiumCircuitLoopStart` + platform walls), wallrides with radius-3 walls
   (`…GTCurve3Wall*`) or straight walls, 270° turns.
 - Later: ramp/jump prefabs (need the "cells kept empty" rule, prefab-format.md).
 
 ## Phase 7 — Physics
+
+Note from Phase 6: loops and wallrides need enough entry speed; the user added turbo
+roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them work.
 
 - [ ] **7.0 Physics research (time-boxed).** Look for published TMNF Stadium car numbers
   (top speed by surface, acceleration curve, braking, grip/turn radius vs. speed,

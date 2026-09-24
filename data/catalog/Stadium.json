@@ -1585,6 +1585,78 @@
           "note": "variant 0, the 4-high version, on top of the quarter pipes"
         }
       ]
+    },
+    {
+      "id": "platform-wall-h2",
+      "gameName": "StadiumPlatformWall2",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "connectors": [],
+      "description": "Straight platform wall, 2 high, no road ends. Air only. On top of quarter pipes it leads into and out of a curved wall.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx",
+          "note": "variant 0, on top of quarter pipes next to curved walls"
+        }
+      ]
+    },
+    {
+      "id": "platform-wall-h4",
+      "gameName": "StadiumPlatformWall4",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "z": 0
+        }
+      ],
+      "connectors": [],
+      "description": "Straight platform wall, 4 high, no road ends. Air only. On top of quarter pipes it leads into and out of a curved wall.",
+      "sources": [
+        {
+          "type": "blockinfo",
+          "ref": "data/raw/tmnf-blocks.json"
+        },
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx",
+          "note": "variant 0, on top of quarter pipes next to curved walls"
+        }
+      ]
     }
   ]
 }

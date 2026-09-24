@@ -191,22 +191,47 @@ public class WallridePrefabTests
     private static PrefabLibrary Prefabs =>
         PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), PrefabJsonTests.Stadium);
 
-    [Fact]
-    public void Wallride180_ExpandsToTheReferenceMapsBlocks()
+    /// <summary>The user's fixed test map holds one of each layout, at these spots (decision 66).</summary>
+    [Theory]
+    [InlineData("right", 180, 2, 19, Direction.North)]
+    [InlineData("right", 90, 2, 11, Direction.South)]
+    [InlineData("left", 90, 9, 10, Direction.North)]
+    [InlineData("left", 180, 9, 1, Direction.South)]
+    public void Wallride_ExpandsToTheUsersFixedBlocks(string turn, int angle, int x, int z, Direction direction)
     {
         var piece = new SpecPiece
         {
-            Prefab = "wallride", X = 12, Y = 5, Z = 7, Direction = Direction.East,
-            Params = new Dictionary<string, ParamValue> { ["height"] = 4, ["run"] = 3, ["turn"] = 180 },
+            Prefab = "wallride", X = x, Y = 1, Z = z, Direction = direction,
+            Params = new Dictionary<string, ParamValue> { ["angle"] = angle, ["turn"] = turn },
         };
         var variant = Prefabs.Find("wallride")!.Resolve(piece.Params).Variant!;
 
         var expanded = PrefabExpansion.Expand(0, piece, variant)
-            .Select(b => (b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString()));
+            .Select(b => (b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString())).ToList();
 
-        var reference = TrackManiaMaker.Core.Maps.MapReader.Read(Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium-wallride.Challenge.Gbx"))
-            .Blocks.Where(b => b.Name.StartsWith("StadiumPlatform")).Select(b => (b.Name, b.X, b.Y, b.Z, b.Direction));
-        Assert.Equal(reference.OrderBy(b => b).ToList(), expanded.OrderBy(b => b).ToList());
+        var reference = TrackManiaMaker.Core.Maps.MapReader.Read(Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium-wallrides-fixed.Challenge.Gbx"))
+            .Blocks.Select(b => (b.Name, b.X, b.Y, b.Z, b.Direction)).ToHashSet();
+        Assert.All(expanded, b => Assert.Contains(b, reference));
+        Assert.Equal(expanded.Count, expanded.Distinct().Count());
+    }
+
+    [Fact]
+    public void Wallrides_UseEveryPlatformBlockOfTheFixedMap()
+    {
+        var platformBlocks = TrackManiaMaker.Core.Maps.MapReader.Read(Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium-wallrides-fixed.Challenge.Gbx"))
+            .Blocks.Count(b => b.Name.StartsWith("StadiumPlatform"));
+
+        Assert.Equal(platformBlocks, Prefabs.Find("wallride")!.Variants.Sum(v => v.Blocks.Count));
+    }
+
+    [Fact]
+    public void Wallrides_NeverUseAThinWallOnItsOwn()
+    {
+        foreach (var variant in Prefabs.Find("wallride")!.Variants)
+        {
+            var thin = variant.Blocks.Where(b => b.Block.Id == "platform-wall-curve2-h1").ToList();
+            Assert.True(thin.Count == 0 || thin.Count >= 2, "a 1-high wall only as part of a stack");
+        }
     }
 
     [Fact]

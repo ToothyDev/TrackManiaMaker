@@ -380,3 +380,20 @@ bottom. Format: **Decision** — reason. (Date, session)
     halves mirror each other, driving the prefab the other way is the mirrored wallride
     (matches the user's first map, where `…Mirror` had the quarter pipes on the right),
     so both ends are `both` and one prefab gives left and right turns.
+
+## Session 7d — wallride test (2026-09-24)
+
+66. **The wallride prefab is the user's four fixed layouts, copied exactly; no derived
+    variants** (replaces the parameters and the mirroring of decision 65) — in-game, the
+    generated wallrides were too slow (expected, no physics yet) and their exits (wall →
+    quarter pipes) were misaligned; the user fixed the map by hand
+    (`testdata/reference-stadium-wallrides-fixed.Challenge.Gbx`): straight walls
+    (`StadiumPlatformWall2/4`) on top of the quarter pipes next to the curved walls, one
+    U-turn's curved walls raised by a level, and the 1-high curved wall stacked 3 times
+    (user: "too thin to be rideable on its own; only as an extension of a wall, or 2–3×").
+    Those fixes follow no rule Claude can verify, and the user wants little effort spent
+    on prefabs ("a side quest"). So `wallride` has `angle` (90/180) × `turn`
+    (left/right) = exactly the 4 fixed layouts, each driven one way (entry `in`, exit
+    `out`), as tested. A test checks every layout against the map block by block.
+    More layouts only come from more hand-built maps. The map's turbo roulettes before
+    the wallrides are speed, i.e. physics (Phase 7).

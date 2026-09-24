@@ -31,9 +31,8 @@
       "z": 19,
       "direction": "North",
       "params": {
-        "height": 4,
-        "run": 3,
-        "turn": 180
+        "angle": 180,
+        "turn": "right"
       }
     },
     {
@@ -64,9 +63,8 @@
       "z": 11,
       "direction": "South",
       "params": {
-        "height": 4,
-        "run": 3,
-        "turn": 90
+        "angle": 90,
+        "turn": "right"
       }
     },
     {
@@ -90,9 +88,8 @@
       "z": 10,
       "direction": "North",
       "params": {
-        "height": 1,
-        "run": 2,
-        "turn": 90
+        "angle": 90,
+        "turn": "left"
       }
     },
     {
@@ -116,9 +113,8 @@
       "z": 1,
       "direction": "South",
       "params": {
-        "height": 2,
-        "run": 5,
-        "turn": 180
+        "angle": 180,
+        "turn": "left"
       }
     },
     {
