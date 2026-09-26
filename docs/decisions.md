@@ -547,3 +547,59 @@ branches didn't collide.
       the next spot is tried. Simulating only the last few pieces was tried too; it let
       invalid tracks through, so every step still simulates the whole track. A 30 s
       track takes about a second, a 60 s one 2–9 s.
+
+## Session 9 — Phase 8: track types (2026-09-26)
+
+80. **A track type = a weight per part + an optional speed range, as data; the validator
+    ignores it** (tasks 8.1, 8.2, generator version 0.6.0) —
+    - **Weights** (whole numbers) order the parts the walk tries at each step: a weighted
+      shuffle, drawing each place among the parts left in proportion to their weight.
+      Integer weights keep it the same on every machine (decision 58). The walk still
+      backtracks through every part with weight > 0, so weights change what tracks look
+      like without making a type fail more often. Parts not listed get weight 0: a new
+      catalog block must be added to a type on purpose, not show up in fullspeed tracks by
+      accident. Start and finish aren't weighed.
+    - **Speed range**, checked on the simulated run after each piece, like the physics
+      rules: `maxSpeed` (tech: 250 km/h, the top speed of TrackMaster's 014, a real tech
+      map) and `minSpeed` (fullspeed: 180 km/h, not dropping below it once reached,
+      finish block excepted). Weights alone gave fullspeed tracks that were barely
+      faster than tech ones (avg 155–227 vs 150–180 km/h), because big curves chained
+      into U-turns and loops/wallrides (a sharp kink to physics, decision 79) force hard
+      braking. With the floor: avg 250–290 km/h; generation takes up to ~30 s for some
+      seeds (more options get simulated and dropped). 180 was as fast as 220 and quicker
+      to generate.
+    - **Not a validator rule:** a type is a style, and a tech-looking hand-made track
+      shouldn't fail validation for being "not tech". AI mode can still ask for a type
+      later via the generator.
+    - Without `--type` the generator does exactly what 0.5.0 did (plain shuffle, same
+      random numbers), so old seeds keep their tracks; the version still goes up
+      because typed tracks are new output.
+    - **Dirt** can't be defined yet: no dirt blocks (task 9.4), and "≥ 40 % dirt" needs a
+      share rule, which weights can't guarantee (task 8.3).
+81. **Prefabs can require how they are approached; the wallride needs 2 straight cells or a
+    curve its own way** (generator version 0.7.0) — in-game, fullspeed seed 3 had two right
+    curves straight into a left-turning wallride: "too little space to get up", barely
+    drivable. The user: a curve isn't the problem as such; a curve turning the same way as
+    the wallride "gently flings you outwards" up the quarter pipe and works. So the prefab
+    format got an optional `approach` (`straightCells`, `curveParam`), a change to the
+    prefab format made for this finding: going back from the prefab over straight pieces
+    (slopes count), enough straight cells is fine; the first curve met must turn the way the
+    `curveParam` parameter says (`turn` for the wallride); a curve the other way, another
+    prefab or the start first is not. Checked by the validator (`track.approach`, an
+    error: the track is barely drivable) and followed by the generator. It is geometry,
+    not physics: the model can't see the quarter pipe yet. **2 cells is a guess** (the
+    failing track had 0); the loop has no rule (no complaint so far). The failing track is
+    kept as `testdata/specs/wallride-bad-approach.spec.json`; the in-game-tested
+    `wallrides-test` still passes. Tracks without wallrides are unchanged.
+82. **The wallride also needs 2 straight cells or a same-way curve after it; dynamic
+    prefabs are planned** (generator version 0.8.0) — the retest (seed 12, a left curve
+    into a left wallride) was drivable but clunky: the layout's quarter-pipe run-up is
+    short, the wall a bit clunky, and the exit has too few quarter pipes to get down
+    before a fairly tight right curve. The user: it depends on the wallride, but the best
+    general rule after it is "a straight or a same-way curve". So prefabs got an optional
+    `departure`, the same fields as `approach` (checked as `track.departure`, the finish
+    ends it). The short quarter pipes are the fixed layouts' own; the user doesn't want new
+    hand-built layouts but prefabs built by the generator from configurable parts (task
+    10.1). Also fixed: an approach running into the start or a prefab was let through by
+    the first version of decision 81's check (a wallride right after the start).
+

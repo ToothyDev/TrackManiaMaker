@@ -23,14 +23,9 @@ for the roadmap.
 - ✅ **Block catalog** (internally): the game blocks the tool may use, with their
   size and connectors, taken from the game data
   ([docs/catalog-format.md](docs/catalog-format.md), `data/catalog/Stadium.json`). So far:
-<<<<<<< HEAD
-  start, finish, checkpoint, straight road, tight 1 × 1 corner, GT curve 2 and the 7
-  road slope blocks.
-=======
-  start, finish, checkpoint, straight road, GT curves 2 to 5, the 7 road slope blocks
-  the two loop halves, and the platform pieces for wallrides (road-to-platform, quarter
-  pipe, curved and straight walls).
->>>>>>> origin/main
+  start, finish, checkpoint, straight road, tight 1 × 1 corner, GT curves 2 to 5, the 7
+  road slope blocks, the two loop halves, and the platform pieces for wallrides
+  (road-to-platform, quarter pipe, curved and straight walls).
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built
@@ -40,8 +35,8 @@ for the roadmap.
   previous one (position, height, direction, road type; a slope change at a joint is
   a warning); everything inside the map and not below ground; ground-only/air-only
   blocks in the right place; no two pieces in the same spot; every checkpoint on the
-<<<<<<< HEAD
-  driven line; a checkpoint driven through backwards is a warning. **Physics:** a
+  driven line; a checkpoint driven through backwards is a warning; a wallride needs 2
+  cells of straight road (or a curve turning its way) before it and after it. **Physics:** a
   simulated run (full throttle, braking for curves) must not fly off a crest into a curve
   or over a checkpoint, arrive at a curve too fast after a flight, or fail to climb.
 - ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the
@@ -50,7 +45,6 @@ for the roadmap.
   measured from the user's replays (acceleration, braking, grip, gravity). On
   "TrackMaster's 014" the estimate is 23.7 s; the user drove it in 23.64 s, the author
   in 22.92 s.
-
 - ✅ **Measure physics from replays** (`analyze-replay`): gravity, acceleration and
   braking, measured from the car's recorded movement.
 - ✅ **Turn a real map into a track description** (`import`): follows the road of a
@@ -58,9 +52,6 @@ for the roadmap.
   catalog; scenery is left out. Used to test the rules on maps known to be drivable,
   e.g. "TrackMaster's 014" from the user's collection
   (`testdata/specs/real/trackmaster-014.spec.json`).
-=======
-  driven line; a checkpoint driven through backwards is a warning. Physics (speed,
-  jumps) comes later.
 - ✅ **Prefabs** (internally): elements made of several blocks that must sit exactly
   right, like a loop's two halves ([docs/prefab-format.md](docs/prefab-format.md),
   `data/prefabs/Stadium.json`). A track description can use them as pieces; they are
@@ -68,22 +59,20 @@ for the roadmap.
   built in the game. So far: the road loop (left or right) and the platform wallride
   (90° or 180°, left or right). **Very early stage:** a foundation only, far from the
   intended variety.
->>>>>>> origin/main
+- ✅ **Random tracks** (`generate`): a random track description from a seed and a
+  driving time, always passing the checks, physics included (no crest throws the car
+  into a curve). Same seed = same track. Tested in-game (before physics): they drive.
+- ✅ **Track types** (`generate --type`): **tech** (mostly tight corners and small
+  curves, never faster than 250 km/h) and **fullspeed** (big curves, straights, loops
+  and wallrides, no tight corners, never below 180 km/h once up to speed). A type is
+  data ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`):
+  how often each block or prefab is picked, plus a speed range. Without `--type`,
+  every block is picked about equally often, so tracks are very hilly.
 
 **Not yet** (planned, see the roadmap):
 
-- ✅ **Random tracks** (`generate`): a random track description from a seed and a
-  driving time, always passing the checks, physics included (no crest throws the car
-  into a curve). Same seed = same track. Tracks use every catalog block about equally
-  often, so for now they are very hilly. Tested in-game (before physics): they drive.
-
-<<<<<<< HEAD
-- ❌ Track types (tech, fullspeed, dirt)
-- ❌ Loops, wallrides, jumps, dirt and other surfaces
-=======
-- ❌ Physics checks (speed, jumps), track types (tech, fullspeed, dirt)
+- ❌ The dirt track type (needs dirt blocks in the catalog)
 - ❌ Stunt-block wallrides, jumps, dirt and other surfaces
->>>>>>> origin/main
 
 ## Requirements
 
@@ -169,10 +158,11 @@ dotnet run --project src/TrackManiaMaker.Cli -- build random.spec.json --output 
 |---|---|
 | `--environment` | Which catalog to use, e.g. `Stadium` (required). |
 | `--seed` | Any number from 0 up (required). Same seed + time = same track, byte for byte. |
+| `--type` | Track type: `tech` or `fullspeed` (optional; see [docs/track-types.md](docs/track-types.md)). |
 | `--time` | Wanted driving time in seconds (default 30). Blocks are added until a careful simulated run takes at least this long (see `simulate`), so the real time is roughly this, a bit less for a fast driver. |
 | `--output`, `-o` | Where to write the track description (required). |
 
-The track description records the seed and time, so it can be made again.
+The track description records the seed, time and type, so it can be made again.
 
 ### `import` – turn a map into a track description
 
@@ -259,7 +249,7 @@ password and ID are reset. Map files are read and written with
 src/TrackManiaMaker.Core   map and replay reading, map writing, track spec, catalog, validator, physics, generator
 src/TrackManiaMaker.Cli    the command-line tool
 tests/                     automated tests
-data/                      block catalog, physics table, map templates, raw game data
+data/                      block catalog, prefabs, physics table, track types, map templates, raw game data
 testdata/                  reference maps made in the TMNF editor, test track specs
 docs/                      brief, plan, design decisions
 ```

@@ -33,6 +33,23 @@ public sealed class TrackPath
         return new TrackPath(links);
     }
 
+    /// <summary>
+    /// Which way a piece entered through <paramref name="entry"/> and left through
+    /// <paramref name="exit"/> turns: "straight" (slopes too), "left", "right" or "back".
+    /// </summary>
+    public static string TurnOf(WorldConnector entry, WorldConnector exit)
+    {
+        var heading = Placement.Opposite(entry.Side);
+        return exit.Side == heading ? "straight"
+            : exit.Side == Placement.Turn(heading, 1) ? "right"
+            : exit.Side == Placement.Turn(heading, 3) ? "left"
+            : "back";
+    }
+
+    /// <summary>Cells of road a straight piece covers from <paramref name="entry"/> to <paramref name="exit"/>.</summary>
+    public static int StraightCells(WorldConnector entry, WorldConnector exit) =>
+        Math.Abs(exit.Cell.X - entry.Cell.X) + Math.Abs(exit.Cell.Z - entry.Cell.Z) + 1;
+
     /// <summary>Connectors a car can leave <paramref name="piece"/> through, given how it came in.</summary>
     public static IEnumerable<WorldConnector> Exits(PlacedBlock piece, WorldConnector? entered) =>
         piece.Connectors.Where(c => c.CanExit && c.Index != entered?.Index);

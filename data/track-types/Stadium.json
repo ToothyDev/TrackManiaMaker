@@ -1,0 +1,44 @@
+{
+  "formatVersion": 1,
+  "environment": "Stadium",
+  "types": {
+    "fullspeed": {
+      "description": "Big blocks, very high speed, stunts: large-radius curves, loops and wallrides; no tight corners.",
+      "minSpeed": 180,
+      "weights": {
+        "road-straight": 8,
+        "road-checkpoint": 4,
+        "road-curve-gt3": 4,
+        "road-curve-gt4": 8,
+        "road-curve-gt5": 8,
+        "road-slope-base": 1,
+        "road-slope-base2": 1,
+        "road-slope-straight": 1,
+        "road-slope-long-start": 2,
+        "road-slope-long-end": 2,
+        "road-slope-crest": 1,
+        "road-slope-valley": 1,
+        "loop": 3,
+        "wallride": 3
+      }
+    },
+    "tech": {
+      "description": "Many tricky turns, braking, ideal-line demands: small and medium curves, lower speeds.",
+      "maxSpeed": 250,
+      "weights": {
+        "road-straight": 6,
+        "road-checkpoint": 4,
+        "road-corner": 12,
+        "road-curve-gt2": 10,
+        "road-curve-gt3": 2,
+        "road-slope-base": 1,
+        "road-slope-base2": 1,
+        "road-slope-straight": 1,
+        "road-slope-long-start": 1,
+        "road-slope-long-end": 1,
+        "road-slope-crest": 1,
+        "road-slope-valley": 1
+      }
+    }
+  }
+}

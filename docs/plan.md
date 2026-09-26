@@ -297,11 +297,32 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
 
 ## Phase 8 — Track types
 
-- [ ] **8.1 📝👤 Track type definitions as data.** Draft from the user's description, then
+- [x] **8.1 📝👤 Track type definitions as data.** Draft from the user's description, then
   user reviews: **tech** = many tricky turns, braking, ideal-line demands, small/medium
   curves, lower speeds; **fullspeed** = big blocks, big maps, very high speed, many stunts
   (wallrides, big loops, combined elements), large radii; **dirt** = ≥ ~40% of the track is dirt blocks (decision 24).
-- [ ] **8.2 Generator honors track type.** **Milestone B: random mode complete.**
+  *Drafted (decision 80): [docs/track-types.md](track-types.md), `data/track-types/Stadium.json`
+  — per type, a weight per block/prefab and an optional speed range (tech ≤ 250 km/h,
+  fullspeed ≥ 180 km/h once reached). Dirt waits for dirt blocks (9.4).
+  In-game (user): **tech works**; fullspeed seed 3 was "a bit undrivable": right curves
+  straight into a left-turning wallride leave no room to get up the quarter pipe. Fixed
+  with a prefab approach rule (decision 81, generator 0.7.0). Retest (seed 12): drivable
+  but clunky — the wallride's own quarter-pipe run-up and exit are short (the fixed layout,
+  see 10.1), and its exit went straight into a curve the other way. Fixed with a departure
+  rule (decision 82, generator 0.8.0). Retest (seed 16): "still very clunky and feels
+  computer generated", but **good enough for now** (user) — the rest is task 10.1. The user wonders whether a type should be a
+  fixed set of blocks, and finds the set small (Phase 9 grows it) — fine for now.*
+- [x] **8.2 Generator honors track type.** *Done: `generate --type tech|fullspeed`,
+  generator version 0.6.0 (without `--type` the tracks are the same as 0.5.0 gave).
+  Tests: typed tracks are valid, use only their type's parts, tech stays under its
+  ceiling and is slower than fullspeed, fullspeed stays above its floor.*
+  **Milestone B reached** (random mode complete for tech and fullspeed); dirt follows 9.4 (task 8.3).
+- [ ] **8.3 Dirt track type** (after 9.4 adds dirt blocks): needs a "minimum share of a
+  surface" field, since weights alone can't guarantee ≥ 40 %.
+- Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
+  applies), at 60–80 km/h — probably too slow. Needs the loop's measured minimum speed
+  (`blocks.<id>.minEntrySpeed`, task 7.5); until then the in-game fullspeed test uses a
+  seed without a loop.
 
 ## Phase 9 — More blocks (proposed, session 8)
 
@@ -318,6 +339,18 @@ missing block where a real map's road stops):
 - [ ] **9.4 Tilted road (banked turns), dirt road, platform** — each a family with its own
   connector type and transition blocks.
 - [ ] **9.5 Ramps / jumps** (needs gaps in specs, Phase 6's "cells kept empty").
+
+## Phase 10 — Dynamic prefabs (user, after the fullspeed wallride test)
+
+> The prefab system is "kind of clunky": prefabs are hard-copied, static layouts. The
+> wallride's quarter-pipe run-up and exit are too short, and there is no way to make them
+> longer without a new hand-built layout per case.
+
+- [ ] **10.1 📝👤 Dynamic prefabs.** Let the generator build a prefab from parts as needed
+  instead of copying fixed layouts: e.g. for the wallride, several configurations (entry
+  and exit quarter-pipe run length, wall radius and height, angle, turn), assembled by
+  rules; similar per prefab as needed. Doc first (how a prefab's parts and assembly rules
+  are described as data; which reference maps are needed), user reviews, then tasks.
 
 ## Later (not scheduled yet)
 
@@ -386,6 +419,9 @@ missing block where a real map's road stops):
     of maps in their collection, especially TrackMaster's 014.
 13. ~~Real maps in the repository~~ — allowed by the user. Was: may maps from the user's collection (made by other
     people) be committed as test data, or only the specs we import from them?
+14. ~~Track types (task 8.1)~~ — tech works; fullspeed "good enough for now" after the
+    wallride rules (decisions 81, 82). The doc's questions (speed limits, per-type prefab
+    parameters, fixed block sets) stay open until more blocks and dynamic prefabs exist.
 
 ## Answered (session 2)
 

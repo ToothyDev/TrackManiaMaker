@@ -193,9 +193,10 @@ public static class CliApp
         var environment = new Option<string>("--environment") { Description = "Game environment (from the catalog).", Required = true };
         var seed = new Option<int>("--seed") { Description = "Random seed (0 or more); same seed + inputs = same track.", Required = true };
         var time = new Option<int>("--time") { Description = $"Wanted driving time in seconds (default {DefaultSeconds}).", DefaultValueFactory = _ => DefaultSeconds };
+        var trackType = new Option<string>("--type") { Description = "Track type (from data/track-types/, e.g. tech, fullspeed); default: every block equally likely." };
         var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the track spec (JSON).", Required = true };
 
-        var command = new Command("generate", "Generate a random track spec.") { environment, seed, time, output };
+        var command = new Command("generate", "Generate a random track spec.") { environment, seed, time, trackType, output };
         command.SetAction(parseResult =>
         {
             var error = parseResult.InvocationConfiguration.Error;
@@ -221,7 +222,21 @@ public static class CliApp
                     error.WriteLine($"There is no physics table for environment '{env}'.");
                     return UsageErrorExitCode;
                 }
-                var trackSpec = RandomGenerator.Generate(catalog, physics, seedValue, parseResult.GetValue(time), LoadPrefabs(catalog));
+                TrackType? type = null;
+                if (parseResult.GetValue(trackType) is { } typeId)
+                {
+                    var typesPath = Path.Combine(TrackTypeDirectory, env + ".json");
+                    var types = File.Exists(typesPath) ? TrackTypeJson.LoadForEnvironment(TrackTypeDirectory, catalog, LoadPrefabs(catalog)) : null;
+                    type = types?.Find(typeId);
+                    if (type is null)
+                    {
+                        error.WriteLine(types is null
+                            ? $"There are no track types for environment '{env}'."
+                            : $"Unknown track type '{typeId}'; {env} has: {string.Join(", ", types.Types.Keys)}.");
+                        return UsageErrorExitCode;
+                    }
+                }
+                var trackSpec = RandomGenerator.Generate(catalog, physics, seedValue, parseResult.GetValue(time), LoadPrefabs(catalog), type);
                 var outputFile = parseResult.GetRequiredValue(output);
                 File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
                 var seconds = TrackValidator.Validate(trackSpec, catalog, LoadPrefabs(catalog), physics).Profile?.Seconds ?? 0;
@@ -229,7 +244,7 @@ public static class CliApp
                     $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces, about {seconds:0.0} s) to {outputFile.FullName}");
                 return 0;
             }
-            catch (Exception e) when (e is GenerationException or CatalogFormatException or PrefabFormatException or PhysicsFormatException or IOException)
+            catch (Exception e) when (e is GenerationException or CatalogFormatException or PrefabFormatException or PhysicsFormatException or TrackTypeFormatException or IOException)
             {
                 error.WriteLine(e is GenerationException ? e.Message : Describe(e));
                 return ErrorExitCode;
@@ -395,6 +410,7 @@ public static class CliApp
         CatalogFormatException c => $"Catalog error {c.CheckId} at '{c.Path}': {c.Message}",
         PrefabFormatException p => $"Prefab error {p.CheckId} at '{p.Path}': {p.Message}",
         PhysicsFormatException p => $"Physics table error {p.CheckId} at '{p.Path}': {p.Message}",
+        TrackTypeFormatException t => $"Track type error {t.CheckId} at '{t.Path}': {t.Message}",
         BuildException b => $"Build error {b.CheckId}: {b.Message}",
         _ => e.Message,
     };
@@ -414,6 +430,9 @@ public static class CliApp
 
     /// <summary>Physics tables, shipped in <c>data/physics/</c> next to the executable.</summary>
     public static string PhysicsDirectory => Path.Combine(AppContext.BaseDirectory, "data", "physics");
+
+    /// <summary>Track types, shipped in <c>data/track-types/</c> next to the executable.</summary>
+    public static string TrackTypeDirectory => Path.Combine(AppContext.BaseDirectory, "data", "track-types");
 
     /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
     public static string TemplatePath(string environment) =>

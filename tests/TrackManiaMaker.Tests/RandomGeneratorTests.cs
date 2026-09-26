@@ -140,6 +140,15 @@ public class GenerateCommandTests
         }
     }
 
+    [Fact]
+    public void UnknownTrackType_IsAUsageError()
+    {
+        var (exitCode, error) = Run("generate", "--environment", "Stadium", "--seed", "1", "--type", "dirt", "--output", Path.Combine(Path.GetTempPath(), "unused.json"));
+
+        Assert.Equal(TrackManiaMaker.Cli.CliApp.UsageErrorExitCode, exitCode);
+        Assert.Contains("fullspeed, tech", error);
+    }
+
     [Theory]
     [InlineData("Desert", "0")]
     [InlineData("Stadium", "-1")]

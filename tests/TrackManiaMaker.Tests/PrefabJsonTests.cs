@@ -131,6 +131,10 @@ public class PrefabJsonTests
     [InlineData("\"when\": { \"length\": 2 }", "\"when\": { \"size\": 2 }", "prefab.unknown-field")]
     [InlineData("\"id\": \"bend\"", "\"id\": \"road-straight\"", "prefab.duplicate-value")]
     [InlineData("\"id\": \"bend\"", "\"id\": \"bend\", \"colour\": \"red\"", "prefab.unknown-field")]
+    [InlineData("\"id\": \"bend\"", "\"id\": \"bend\", \"approach\": { \"straightCells\": 0 }", "prefab.invalid-value")]
+    [InlineData("\"id\": \"bend\"", "\"id\": \"bend\", \"approach\": { \"straightCells\": 2, \"curveParam\": \"length\" }", "prefab.invalid-value")]
+    [InlineData("\"id\": \"bend\"", "\"id\": \"bend\", \"approach\": { \"straightCells\": 2, \"speed\": 1 }", "prefab.unknown-field")]
+    [InlineData("\"id\": \"bend\"", "\"id\": \"bend\", \"departure\": { \"straightCells\": -1 }", "prefab.invalid-value")]
     [InlineData("\"sources\": [{ \"type\": \"user\", \"ref\": \"test\" }]", "\"sources\": []", "prefab.invalid-value")]
     [InlineData("\"environment\": \"Stadium\"", "\"environment\": \"Desert\"", "prefab.invalid-value")]
     public void BrokenFile_IsAnError(string find, string replace, string checkId)

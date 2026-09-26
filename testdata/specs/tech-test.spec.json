@@ -1,0 +1,254 @@
+{
+  "formatVersion": 1,
+  "name": "Random tech 1",
+  "environment": "Stadium",
+  "generator": {
+    "name": "random",
+    "version": "0.8.0",
+    "seed": 1,
+    "options": {
+      "time": 30,
+      "type": "tech"
+    }
+  },
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 20,
+      "y": 1,
+      "z": 7,
+      "direction": "South"
+    },
+    {
+      "block": "road-straight",
+      "x": 20,
+      "y": 1,
+      "z": 6,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 20,
+      "y": 1,
+      "z": 5,
+      "direction": "South"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 19,
+      "y": 1,
+      "z": 3,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt3",
+      "x": 16,
+      "y": 1,
+      "z": 3,
+      "direction": "West"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 16,
+      "y": 1,
+      "z": 6,
+      "direction": "South"
+    },
+    {
+      "block": "road-straight",
+      "x": 18,
+      "y": 1,
+      "z": 7,
+      "direction": "East"
+    },
+    {
+      "block": "road-corner",
+      "x": 19,
+      "y": 1,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 18,
+      "y": 1,
+      "z": 8,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 17,
+      "y": 1,
+      "z": 9,
+      "direction": "West"
+    },
+    {
+      "block": "road-corner",
+      "x": 16,
+      "y": 1,
+      "z": 9,
+      "direction": "West"
+    },
+    {
+      "block": "road-straight",
+      "x": 16,
+      "y": 1,
+      "z": 10,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt3",
+      "x": 14,
+      "y": 1,
+      "z": 11,
+      "direction": "East"
+    },
+    {
+      "block": "road-corner",
+      "x": 13,
+      "y": 1,
+      "z": 13,
+      "direction": "South"
+    },
+    {
+      "block": "road-corner",
+      "x": 13,
+      "y": 1,
+      "z": 12,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 11,
+      "y": 1,
+      "z": 11,
+      "direction": "South"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 11,
+      "y": 1,
+      "z": 9,
+      "direction": "West"
+    },
+    {
+      "block": "road-corner",
+      "x": 13,
+      "y": 1,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "block": "road-corner",
+      "x": 13,
+      "y": 1,
+      "z": 10,
+      "direction": "South"
+    },
+    {
+      "block": "road-corner",
+      "x": 14,
+      "y": 1,
+      "z": 10,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 14,
+      "y": 1,
+      "z": 9,
+      "direction": "South"
+    },
+    {
+      "block": "road-corner",
+      "x": 14,
+      "y": 1,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 12,
+      "y": 1,
+      "z": 7,
+      "direction": "South"
+    },
+    {
+      "block": "road-corner",
+      "x": 12,
+      "y": 1,
+      "z": 6,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 10,
+      "y": 1,
+      "z": 6,
+      "direction": "West"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 10,
+      "y": 1,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 10,
+      "y": 1,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "block": "road-corner",
+      "x": 10,
+      "y": 1,
+      "z": 10,
+      "direction": "East"
+    },
+    {
+      "block": "road-slope-base",
+      "x": 9,
+      "y": 1,
+      "z": 10,
+      "direction": "East"
+    },
+    {
+      "block": "road-corner",
+      "x": 8,
+      "y": 2,
+      "z": 10,
+      "direction": "South"
+    },
+    {
+      "block": "road-slope-long-start",
+      "x": 8,
+      "y": 2,
+      "z": 8,
+      "direction": "South"
+    },
+    {
+      "block": "road-slope-long-end",
+      "x": 8,
+      "y": 3,
+      "z": 6,
+      "direction": "South"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 7,
+      "y": 4,
+      "z": 4,
+      "direction": "North"
+    },
+    {
+      "block": "road-finish",
+      "x": 6,
+      "y": 4,
+      "z": 4,
+      "direction": "East"
+    }
+  ]
+}
