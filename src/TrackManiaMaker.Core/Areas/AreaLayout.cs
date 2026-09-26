@@ -10,8 +10,12 @@ namespace TrackManiaMaker.Core.Areas;
 /// (0, 0, 0), driving North (+Z); West (+X) is on the left. <see cref="Shape"/> is how it looks
 /// from outside (its floor cells, the empty cells above them, an entry and an exit road end),
 /// placed and connected like a prefab; <see cref="Variant"/> holds the floor blocks inside it.
+/// <see cref="Floor"/>, <see cref="Ring"/> and <see cref="Ends"/> (level 0 of the layout's grid):
+/// the floor cells, the border ring beside its sides (part of the shape) and the cells beyond
+/// its two ends that get border pieces when free (<see cref="AreaBorders"/>).
 /// </summary>
-public sealed record AreaLayout(CatalogArea Area, int Width, int Shift, IReadOnlyList<AreaStep> Path, CatalogBlock Shape, PrefabVariant Variant)
+public sealed record AreaLayout(CatalogArea Area, int Width, int Shift, IReadOnlyList<AreaStep> Path, CatalogBlock Shape, PrefabVariant Variant,
+    IReadOnlyList<GridCell> Floor, IReadOnlyList<GridCell> Ring, IReadOnlyList<GridCell> Ends)
 {
     /// <summary>Whether the line turns at all (then it counts as a curve for the physics).</summary>
     public bool Turns => Path.Any(s => s.Turn != AreaTurn.Straight);
@@ -61,6 +65,9 @@ public static class AreaLayouts
             if (step.Cells < 1)
                 return (null, $"Path step {i}: {step.Cells} cells; a step is at least 1 cell.");
             var inside = step.Turn == AreaTurn.Left ? left : step.Turn == AreaTurn.Right ? right : 0;
+            if (step.Floor is { } stripId && !area.Strips.Any(b => b.Id == stripId))
+                return (null, $"Path step {i}: '{stripId}' is not a strip block of area '{area.Id}' " +
+                    $"(strips: {(area.Strips.Count == 0 ? "none" : string.Join(", ", area.Strips.Select(b => b.Id)))}).");
             if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
                 return (null, $"Path step {i}: a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
                     $"{inside} extra cell(s) on its inside; use size {inside + 2} or more.");
@@ -70,8 +77,19 @@ public static class AreaLayouts
         var points = new List<(double X, double Z, int Hx, int Hz)>();
         var (px, pz, hx, hz) = (0.5, 0.0, 0, 1);
         points.Add((px, pz, hx, hz));
+        // Strips (decision 97): their cells (every row of the step, the band's full width) and where the line reaches them.
+        var strips = new Dictionary<(int X, int Z), (CatalogBlock Block, Direction Direction)>();
+        var effects = new List<(int Point, string Block)>();
         foreach (var step in path)
         {
+            if (step.Turn == AreaTurn.Straight && step.Floor is { } stripId)
+            {
+                var strip = area.Strips.First(b => b.Id == stripId);
+                for (var k = 0; k < step.Cells; k++)
+                    for (var j = -right; j <= left; j++)
+                        strips[((int)Math.Floor(px + hx * (k + 0.5) + hz * j), (int)Math.Floor(pz + hz * (k + 0.5) - hx * j))] = (strip, Side(hx, hz));
+                effects.Add(((points.Count - 1 + LineEvery - 1) / LineEvery, strip.Id));
+            }
             if (step.Turn == AreaTurn.Straight)
             {
                 var n = (int)Math.Round(step.Cells / Step);
@@ -119,10 +137,10 @@ public static class AreaLayouts
         if (cells.Contains((0, -1)) || cells.Contains(Neighbour(exitCell, hx, hz)))
             return (null, "The path runs back into the area's own entry or exit.");
 
+        var (ring, ends) = area.Border is not null ? Ring(cells, left, right, exitCell, hx, hz) : ([], []);
         var ordered = cells.OrderBy(c => c.Z).ThenBy(c => c.X).ToList();
-        var shapeCells = ordered.Select(c => new GridCell(c.X, 0, c.Z))
-            .Concat(Enumerable.Range(1, area.Clearance).SelectMany(y => ordered.Select(c => new GridCell(c.X, y, c.Z))))
-            .ToList();
+        var footprint = ordered.Concat(ring).ToList();
+        var shapeCells = Enumerable.Range(0, area.Clearance + 1).SelectMany(y => footprint.Select(c => new GridCell(c.X, y, c.Z))).ToList();
         var shape = new CatalogBlock
         {
             Id = area.Id,
@@ -138,16 +156,51 @@ public static class AreaLayouts
             Sources = area.Sources,
             Description = area.Description,
         };
+        var floor = ordered.Select(c => strips.TryGetValue(c, out var strip)
+            ? new PrefabBlock(strip.Block, c.X, 0, c.Z, strip.Direction)
+            : new PrefabBlock(area.Floor, c.X, 0, c.Z, Direction.North));
         var variant = new PrefabVariant
         {
             When = new Dictionary<string, ParamValue>(),
-            Blocks = [.. ordered.Select(c => new PrefabBlock(area.Floor, c.X, 0, c.Z, Direction.North))],
+            Blocks = [.. floor],
             ConnectorBlocks = [ordered.IndexOf((0, 0)), ordered.IndexOf(exitCell)],
             Shape = shape,
             Line = [.. points.Where((_, i) => i % LineEvery == 0 || i == points.Count - 1).Select(p => (p.X, p.Z))],
+            LineEffects = effects.Count == 0 ? null : effects,
         };
-        return (new AreaLayout(area, width, shift, path, shape, variant), null);
+        GridCell At((int X, int Z) c) => new(c.X, 0, c.Z);
+        return (new AreaLayout(area, width, shift, path, shape, variant, [.. ordered.Select(At)], [.. ring.Select(At)], [.. ends.Select(At)]), null);
     }
+
+    /// <summary>
+    /// The border ring's cells (task 8.6, decision 95): every cell touching the floor, sides or
+    /// corners, except the row behind the entry and the row beyond the exit (corners included),
+    /// where the neighbouring pieces join — those are the <c>ends</c>, closed later where free
+    /// (<see cref="AreaBorders.Place"/>). A cell the floor surrounds on three sides or two
+    /// opposite ones (a one-cell notch) becomes floor itself: <paramref name="cells"/> gets it.
+    /// </summary>
+    private static (List<(int X, int Z)> Ring, List<(int X, int Z)> Ends) Ring(HashSet<(int X, int Z)> cells,
+        int left, int right, (int X, int Z) exitCell, int hx, int hz)
+    {
+        var ends = new List<(int X, int Z)>();
+        for (var k = -right - 1; k <= left + 1; k++)
+        {
+            ends.Add((k, -1));
+            ends.Add((exitCell.X + hx + k * hz, exitCell.Z + hz - k * hx));
+        }
+        var open = ends.ToHashSet();
+        while (true)
+        {
+            var ring = cells.SelectMany(Around).Where(c => !cells.Contains(c) && !open.Contains(c)).Distinct().OrderBy(c => c.Z).ThenBy(c => c.X).ToList();
+            var notches = ring.Where(c => AreaBorders.IsNotch(c, cells.Contains)).ToList();
+            if (notches.Count == 0)
+                return (ring, [.. ends.Distinct().Where(c => !cells.Contains(c))]);
+            cells.UnionWith(notches);
+        }
+    }
+
+    private static IEnumerable<(int X, int Z)> Around((int X, int Z) c) =>
+        from dx in new[] { -1, 0, 1 } from dz in new[] { -1, 0, 1 } where dx != 0 || dz != 0 select (c.X + dx, c.Z + dz);
 
     /// <summary>
     /// The shifts an area of this width and path allows: from all extra cells on the right

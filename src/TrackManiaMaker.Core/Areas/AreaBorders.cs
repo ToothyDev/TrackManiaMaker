@@ -1,0 +1,127 @@
+using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Prefabs;
+using TrackManiaMaker.Core.Specs;
+
+namespace TrackManiaMaker.Core.Areas;
+
+/// <summary>Which border piece a cell beside the floor gets (decision 95).</summary>
+public enum BorderPiece
+{
+    /// <summary>Floor on one side (the piece's North).</summary>
+    Straight,
+
+    /// <summary>Floor on two neighbouring sides (the piece's North and West).</summary>
+    InnerCorner,
+
+    /// <summary>Floor only diagonally (beyond the piece's North-East corner).</summary>
+    OuterCorner,
+}
+
+/// <summary>
+/// The border ring around platform areas (task 8.6, decision 95), as in the user's maps: a
+/// piece in each cell touching the floor, facing it. Each area reserves the ring beside its
+/// sides (<see cref="AreaLayout.Ring"/>); which piece goes where is decided for the whole
+/// track at once, from the floor of all areas together, so that where two areas of different
+/// widths meet (or an area meets a narrow piece) the rows at their ends are closed too
+/// (<see cref="AreaLayout.Ends"/>, wherever those cells are free) and the corners fit.
+/// </summary>
+public static class AreaBorders
+{
+    /// <summary>
+    /// The piece for a cell beside the floor, turned to face it, or null when it touches no
+    /// floor or only in a way no piece fits (then <see cref="IsNotch"/> or several diagonals).
+    /// </summary>
+    public static (BorderPiece Piece, Direction Direction)? Choose((int X, int Z) cell, Func<(int X, int Z), bool> isFloor)
+    {
+        var floor = FloorSides(cell, isFloor);
+        if (floor.Count == 1)
+            return (BorderPiece.Straight, floor[0]);
+        if (floor.Count == 2 && floor[1] != Placement.Opposite(floor[0]))
+            // The inner corner has the floor North and West: turned so that West lands on the
+            // first of the two sides clockwise.
+            return (BorderPiece.InnerCorner, Placement.Turn(floor[0], 3) == floor[1] ? floor[0] : floor[1]);
+        if (floor.Count > 0)
+            return null;
+        // Only diagonal floor: the outer corner has it beyond its North-East corner.
+        var corners = Enum.GetValues<Direction>().Where(d => isFloor(Beside(Beside(cell, d), Placement.Turn(d, 1)))).ToList();
+        return corners.Count == 1 ? (BorderPiece.OuterCorner, corners[0]) : null;
+    }
+
+    /// <summary>A cell the floor surrounds on three sides or two opposite ones: no border piece fits, it becomes floor.</summary>
+    public static bool IsNotch((int X, int Z) cell, Func<(int X, int Z), bool> isFloor) =>
+        FloorSides(cell, isFloor) is var f && (f.Count >= 3 || f.Count == 2 && f[1] == Placement.Opposite(f[0]));
+
+    /// <summary>
+    /// The border blocks of a track's areas. <paramref name="areas"/>: each area piece's index,
+    /// layout and spec piece; <paramref name="occupied"/>: every cell any piece covers. A cell of an
+    /// area's ring always gets its piece (it is the area's own); a cell at an area's end only when
+    /// it and the levels above it are free and inside the map. Cells where no piece fits become
+    /// floor when free (a notch the seam between two areas makes).
+    /// </summary>
+    public static IReadOnlyList<ExpandedBlock> Place(IReadOnlyList<(int Index, AreaLayout Layout, SpecPiece Piece)> areas, ISet<GridCell> occupied, CatalogGrid grid)
+    {
+        // Floor per level, of all areas: a seam is judged from both sides.
+        var floor = new Dictionary<int, HashSet<(int, int)>>();
+        var candidates = new List<(int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own)>();
+        var seen = new HashSet<(int, int, int)>();
+        // Every area's own ring before any end: an end cell may be a neighbour's ring cell.
+        foreach (var own in new[] { true, false })
+            foreach (var (index, layout, piece) in areas)
+            {
+                var toWorld = Placement.Transform(layout.Shape.Cells, piece.X, piece.Y, piece.Z, piece.Direction);
+                if (own)
+                {
+                    if (!floor.TryGetValue(piece.Y, out var level))
+                        floor[piece.Y] = level = [];
+                    level.UnionWith(layout.Floor.Select(c => toWorld(c)).Select(c => (c.X, c.Z)));
+                }
+                if (layout.Area.Border is null)
+                    continue;
+                foreach (var c in (own ? layout.Ring : layout.Ends).Select(c => toWorld(c)))
+                    if (seen.Add((c.X, piece.Y, c.Z)))
+                        candidates.Add((index, layout.Area, piece.Y, (c.X, c.Z), own));
+            }
+
+        bool Free((int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own) c) =>
+            c.Own || (c.Cell.X >= 0 && c.Cell.X < grid.SizeX && c.Cell.Z >= 0 && c.Cell.Z < grid.SizeZ && c.Y + c.Area.Clearance < grid.SizeY
+                && Enumerable.Range(0, c.Area.Clearance + 1).All(dy => !occupied.Contains(new GridCell(c.Cell.X, c.Y + dy, c.Cell.Z))));
+        var usable = candidates.Where(Free).ToList();
+
+        // Notches first (they change which pieces fit around them), until none are left.
+        var filled = new List<(int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own)>();
+        while (usable.Where(c => !floor[c.Y].Contains(c.Cell) && IsNotch(c.Cell, floor[c.Y].Contains)).ToList() is { Count: > 0 } notches)
+            foreach (var n in notches)
+            {
+                floor[n.Y].Add(n.Cell);
+                filled.Add(n);
+            }
+
+        var blocks = new List<ExpandedBlock>();
+        foreach (var f in filled)
+            blocks.Add(new ExpandedBlock(f.Index, null, f.Area.Floor, f.Cell.X, f.Y, f.Cell.Z, Direction.North));
+        foreach (var c in usable)
+        {
+            if (floor[c.Y].Contains(c.Cell) || Choose(c.Cell, floor[c.Y].Contains) is not { } choice)
+                continue;
+            var border = c.Area.Border!;
+            var block = choice.Piece switch
+            {
+                BorderPiece.Straight => border.Straight,
+                BorderPiece.InnerCorner => border.InnerCorner,
+                _ => border.OuterCorner,
+            };
+            blocks.Add(new ExpandedBlock(c.Index, null, block, c.Cell.X, c.Y, c.Cell.Z, choice.Direction));
+        }
+        return blocks;
+    }
+
+    private static List<Direction> FloorSides((int X, int Z) cell, Func<(int X, int Z), bool> isFloor) =>
+        [.. Enum.GetValues<Direction>().Where(d => isFloor(Beside(cell, d)))];
+
+    internal static (int X, int Z) Beside((int X, int Z) c, Direction d)
+    {
+        var n = Placement.Neighbour(new GridCell(c.X, 0, c.Z), d);
+        return (n.X, n.Z);
+    }
+}

@@ -94,13 +94,16 @@ for the roadmap.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).
+  Every platform area is ringed by the circuit border pieces (straight, inner and outer
+  corners), also where areas of different widths meet; only the cells where the track goes
+  on stay open. Turbos on the platform are strips across the whole area
+  (`{"straight": 1, "floor": "circuit-turbo"}` in the path).
 
 **Not yet** (planned, see the roadmap):
 
-- ❌ Border walls along platform areas (their edges are open drops for now)
 - ❌ Jumps over gaps, and tracks that cross themselves (X crossings)
 - ❌ Ramps and jumps (the ramp blocks are in the catalog but never picked yet)
-- ❌ Decorations (border walls, signs, pillars)
+- ❌ Decorations (signs, pillars)
 
 ## Requirements
 

@@ -58,10 +58,27 @@ public sealed record CatalogArea
     public required CatalogBlock Floor { get; init; }
     public required string ConnectorType { get; init; }
     public int Clearance { get; init; }
+
+    /// <summary>The border pieces lining the area's sides (task 8.6), or null for open edges.</summary>
+    public AreaBorder? Border { get; init; }
+
+    /// <summary>
+    /// Blocks an area's straight step may lay as a strip across its whole width (task 8.6,
+    /// decision 97), e.g. turbos: one cell, road ends of the area's type on South and North.
+    /// </summary>
+    public IReadOnlyList<CatalogBlock> Strips { get; init; } = [];
     public required IReadOnlyDictionary<int, int> WidthWeights { get; init; }
     public string? Description { get; init; }
     public required IReadOnlyList<CatalogSource> Sources { get; init; }
 }
+
+/// <summary>
+/// The pieces of an area's border (task 8.6, decision 95), each one cell across, standing in
+/// the ring of cells around the floor: <see cref="Straight"/> has the floor on its North side,
+/// <see cref="InnerCorner"/> on its North and West sides, <see cref="OuterCorner"/> only
+/// diagonally, beyond its North-East corner.
+/// </summary>
+public sealed record AreaBorder(CatalogBlock Straight, CatalogBlock InnerCorner, CatalogBlock OuterCorner);
 
 /// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
 public sealed record CatalogGrid(int SizeX, int SizeY, int SizeZ, int GroundY);

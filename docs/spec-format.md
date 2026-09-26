@@ -84,7 +84,7 @@ turn inside one cell.
 | `area` | yes | string | Catalog area id, e.g. `"platform-area"`. |
 | `width` | yes | integer | Cells across the driving line, 1–12. |
 | `shift` | no | integer | Moves the band sideways by whole cells, positive = to the left of the line. Default 0. |
-| `path` | yes | array | The driving line from the entry: steps `{"straight": n}` (n cells on), `{"left": n}` / `{"right": n}` (a quarter turn the size of an n × n GT curve: radius n − ½ cells). |
+| `path` | yes | array | The driving line from the entry: steps `{"straight": n}` (n cells on), `{"left": n}` / `{"right": n}` (a quarter turn the size of an n × n GT curve: radius n − ½ cells). A straight step may add `"floor": "<block id>"`, one of the catalog area's `strips`: its cells, the band's whole width, are that block instead of the area's floor, turned to the driving direction, and the car gets the block's effect where the line reaches it, e.g. `{"straight": 1, "floor": "circuit-turbo"}` = a turbo strip (decision 97). |
 | `x`, `y`, `z`, `direction` | yes | | Placed like a prefab: the area is laid out entered from the South into its first cell, driving North, then turned by `direction` and moved so the smallest x/z of all its cells is at `x`/`z`; `y` is the floor's level. |
 
 How the floor is laid: the line starts in the middle of the entry cell's South side. Every
@@ -94,6 +94,13 @@ right when there is no turn); `shift` moves them. A turn of size n ends in the m
 a cell side again, where the next piece joins through the area's exit (type of the
 catalog area, flat, entry and exit one way only). The cells above the floor (the area's
 `clearance`) belong to the piece too, so nothing is built on the driving surface.
+If the catalog area has a `border` (task 8.6, decision 95), a ring of border pieces lies in
+the cells touching the floor, facing it: a straight piece beside a side, an inner corner
+where the floor touches two sides, an outer corner where it only touches diagonally. A cell
+the floor surrounds on three sides or two opposite ones becomes floor. The row behind the
+entry and the row beyond the exit stay open, where the neighbouring pieces join. The ring
+and its clearance belong to the piece (so `x`/`z` is the smallest x/z including the ring),
+derived like the floor and not listed in the spec.
 
 The validator reports `spec.unknown-area`, and `spec.invalid-area` (at `width`, `shift`
 or `path`) for a turn tighter than the band inside it (size ≥ extra cells on its inside + 2),

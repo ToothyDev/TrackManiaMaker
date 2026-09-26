@@ -91,6 +91,8 @@ public static class SpecJson
                     {
                         w.WriteStartObject();
                         w.WriteNumber(step.Turn.ToString().ToLowerInvariant(), step.Cells);
+                        if (step.Floor is { } floor)
+                            w.WriteString("floor", floor);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -238,7 +240,11 @@ public static class SpecJson
         };
     }
 
-    /// <summary>An area's path: a non-empty array of one-field objects, e.g. <c>{"straight": 2}</c>, <c>{"left": 6}</c>.</summary>
+    /// <summary>
+    /// An area's path: a non-empty array of steps, each one of <c>straight</c>/<c>left</c>/<c>right</c>
+    /// with its size, e.g. <c>{"straight": 2}</c>, <c>{"left": 6}</c>; a straight step may add a
+    /// <c>floor</c> block, e.g. <c>{"straight": 1, "floor": "circuit-turbo"}</c>.
+    /// </summary>
     private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
     {
         if (element.ValueKind != JsonValueKind.Array)
@@ -251,11 +257,22 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            var f = Fields(item, stepPath, names);
-            if (f.Count != 1)
+            var f = Fields(item, stepPath, [.. names, "floor"]);
+            var turns = f.Where(p => p.Key != "floor").ToList();
+            if (turns.Count != 1)
                 throw new SpecFormatException("spec.invalid-value", stepPath, $"A path step has exactly one of: {string.Join(", ", names)}.");
-            var (name, value) = f.First();
-            steps.Add(new AreaStep(Enum.Parse<AreaTurn>(name, ignoreCase: true), Int(value, stepPath + "/" + name)));
+            var (name, value) = turns[0];
+            var turn = Enum.Parse<AreaTurn>(name, ignoreCase: true);
+            string? floor = null;
+            if (f.TryGetValue("floor", out var floorElement))
+            {
+                if (turn != AreaTurn.Straight)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/floor", "Only a straight step can have its own floor.");
+                floor = floorElement.ValueKind == JsonValueKind.String && floorElement.GetString() is { Length: > 0 } text
+                    ? text
+                    : throw WrongType(stepPath + "/floor", "a block id (text)", floorElement);
+            }
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor));
         }
         return steps;
     }

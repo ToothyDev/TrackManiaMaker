@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.10.0";
+    public const string Version = "0.12.0";
 
     public const int MinSeconds = 1;
 
@@ -78,7 +78,10 @@ public static class RandomGenerator
         // is only used inside a prefab.
         // Weight 0 = never picked: a block whose behaviour isn't modelled yet, or a part the
         // track type doesn't list.
-        var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2)
+        // A strip block of an area the type lays (a turbo, decision 97) comes only as a strip
+        // across that area, never as a one-cell piece of its own.
+        var strips = catalog.Areas.Where(a => type?.Weight(a.Id) > 0).SelectMany(a => a.Strips).Select(b => b.Id).ToHashSet();
+        var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2 && !strips.Contains(b.Id))
             .Select(b => new Part(b.Id, [(b, null)], type?.Weight(b.Id) ?? b.Weight))
             .Concat((prefabs?.Prefabs ?? []).Select(p => new Part(p.Id, [.. p.Variants.Select(v => (v.Shape, (PrefabVariant?)v))], type?.Weight(p.Id) ?? p.Weight, p)))
             // Areas only where a track type asks for them: untyped tracks stay as they were.
@@ -353,6 +356,25 @@ public static class RandomGenerator
                         AddStraight(steps, random.Next(3));
                     }
                 }
+                // A strip (a turbo, decision 97), as often as the type weighs the strip block against
+                // the area: in a straight area anywhere, else after the turns (not right before one).
+                if (PickStrip(area) is { } strip)
+                {
+                    if (kind == 0 || fit is null)
+                    {
+                        var cells = steps[0].Cells;
+                        var before = random.Next(cells);
+                        steps.Clear();
+                        AddStraight(steps, before);
+                        steps.Add(new AreaStep(AreaTurn.Straight, 1, strip));
+                        AddStraight(steps, cells - 1 - before);
+                    }
+                    else
+                    {
+                        steps.Add(new AreaStep(AreaTurn.Straight, 1, strip));
+                        AddStraight(steps, random.Next(2));
+                    }
+                }
                 // The band centred, or all on one side of the line: along a map edge only one of them fits.
                 var (min, max) = Areas.AreaLayouts.ShiftRange(width, steps);
                 foreach (var shift in new[] { 0, min, max }.Distinct())
@@ -360,6 +382,26 @@ public static class RandomGenerator
                         layouts.Add(layout);
             }
             return layouts;
+        }
+
+        /// <summary>
+        /// A strip block for one layout of <paramref name="area"/>, or null (most layouts): the
+        /// strips' type weights against the area's own, e.g. a turbo 3 to an area 30 → one in 10.
+        /// </summary>
+        private string? PickStrip(CatalogArea area)
+        {
+            var strips = area.Strips.Select(b => (b.Id, Weight: type?.Weight(b.Id) ?? 0)).Where(s => s.Weight > 0).ToList();
+            var total = strips.Sum(s => s.Weight);
+            if (total == 0)
+                return null;
+            var pick = random.Next(Math.Max(total, type!.Weight(area.Id)));
+            foreach (var (id, weight) in strips)
+            {
+                if (pick < weight)
+                    return id;
+                pick -= weight;
+            }
+            return null;
         }
 
         private static void AddStraight(List<AreaStep> steps, int cells)

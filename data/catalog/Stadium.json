@@ -3633,6 +3633,22 @@
       ]
     },
     {
+      "id": "circuit-border-corner-out",
+      "gameName": "StadiumCircuitBorderCornerOut",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Outer corner of a platform border: the border turns around a floor corner that touches this cell only diagonally (its North-East corner). Lines platform areas (task 8.6).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps its North and East neighbours are border pieces and the floor lies diagonally North-East (decision 95); too few crossings for road ends"}
+      ]
+    },
+    {
       "id": "platform-to-road",
       "gameName": "StadiumPlatformToRoadMain",
       "role": "normal",
@@ -3659,11 +3675,16 @@
       "floor": "circuit-base",
       "connectorType": "platform-surface",
       "clearance": 1,
+      "border": {"straight": "circuit-border-straight", "innerCorner": "circuit-border-corner-in", "outerCorner": "circuit-border-corner-out"},
+      "strips": ["circuit-turbo"],
       "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
       "description": "Open platform floor: circuit-base on every cell, crossed along the piece's own line.",
       "sources": [
         {"type": "survey", "ref": "docs/platform-areas.md", "note": "widths across the driving direction in 174 full-speed replays: 2 20 %, 3 24 %, 4 16 %, 5 10 %, 6 6 %, 7+ 10 %"},
-        {"type": "user", "ref": "docs/decisions.md", "note": "decision 94: weighted towards 3 cells, wider sections allowed; the cell above the floor stays empty (the road surface is 6.7 m up the cell)"}
+        {"type": "user", "ref": "docs/decisions.md", "note": "decision 94: weighted towards 3 cells, wider sections allowed; the cell above the floor stays empty (the road surface is 6.7 m up the cell)"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "border: in the user's maps a CircuitBorderStraight has floor on its North side and void on its South, border pieces left and right; CornerIn has floor North and West; CornerOut has border pieces North and East, the floor diagonally North-East (decision 95)"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "decision 97: turbos on the platform are a strip across the whole area, not a one-cell neck"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "decision 95: the circuit border pieces (not StadiumPlatformWallBorder), on both sides of the platform, not where another piece joins"}
       ]
     }
   ]

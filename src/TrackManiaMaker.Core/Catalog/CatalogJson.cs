@@ -26,7 +26,8 @@ public sealed class CatalogFormatException(string checkId, string path, string m
 public static partial class CatalogJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "blocks", "areas"];
-    private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "widthWeights", "description", "sources"];
+    private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner"];
+    private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "widthWeights", "description", "sources"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     private static readonly string[] BlockFields =
         ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "description", "sources", "unconfirmed"];
@@ -167,6 +168,39 @@ public static partial class CatalogJson
         var clearance = f.OptionalInt("clearance") ?? 0;
         if (clearance < 0)
             throw new CatalogFormatException("catalog.invalid-value", path + "/clearance", "clearance must not be negative.");
+        AreaBorder? border = null;
+        if (f.Optional("border") is { } borderElement)
+        {
+            var bPath = path + "/border";
+            var bf = new Reader(Fields(borderElement, bPath, BorderFields, null), bPath, null);
+            CatalogBlock Piece(string field)
+            {
+                var pieceId = bf.RequiredText(field);
+                var piece = blocks.FirstOrDefault(b => b.Id == pieceId)
+                    ?? throw new CatalogFormatException("catalog.invalid-value", bPath + "/" + field, $"Unknown block '{pieceId}'.");
+                if (piece.Cells.Any(c => c.X != 0 || c.Z != 0 || c.Y < 0 || c.Y > clearance))
+                    throw new CatalogFormatException("catalog.invalid-value", bPath + "/" + field,
+                        $"A border piece is one cell across and at most the floor plus its clearance ({clearance}) high; '{pieceId}' is not.");
+                return piece;
+            }
+            border = new AreaBorder(Piece("straight"), Piece("innerCorner"), Piece("outerCorner"));
+        }
+
+        var strips = new List<CatalogBlock>();
+        if (f.Optional("strips") is { } stripsElement)
+            foreach (var (s, sPath) in Array(stripsElement, path + "/strips", null, allowEmpty: true))
+            {
+                var stripId = Text(s, sPath, null);
+                var strip = blocks.FirstOrDefault(b => b.Id == stripId)
+                    ?? throw new CatalogFormatException("catalog.invalid-value", sPath, $"Unknown block '{stripId}'.");
+                bool End(Direction side) => strip.Connectors.Any(c => c.Side == side && c.Type == type && c.Incline == Incline.Flat && c.Cell == new GridCell(0, 0, 0));
+                if (strip.Cells.Count != 1 || strip.Role != BlockRole.Normal || !End(Direction.South) || !End(Direction.North))
+                    throw new CatalogFormatException("catalog.invalid-value", sPath,
+                        $"A strip block is one cell, a normal block, with flat road ends of type '{type}' on its South and North sides; '{stripId}' is not.");
+                if (strips.Contains(strip))
+                    throw new CatalogFormatException("catalog.duplicate-value", sPath, $"'{stripId}' is listed twice.");
+                strips.Add(strip);
+            }
 
         var weightsElement = f.Required("widthWeights");
         var weights = new SortedDictionary<int, int>();
@@ -203,6 +237,8 @@ public static partial class CatalogJson
             Floor = floor,
             ConnectorType = type,
             Clearance = clearance,
+            Border = border,
+            Strips = strips,
             WidthWeights = weights,
             Description = f.OptionalText("description"),
             Sources = sources,

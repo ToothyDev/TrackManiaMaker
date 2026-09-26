@@ -8,9 +8,10 @@ namespace TrackManiaMaker.Core.Physics;
 /// One point of the driving line, about every metre: which piece it is in, the horizontal
 /// distance driven from the start (m), the road's height (m), its grade (rise per metre, in
 /// driving direction), its vertical curvature (1/m; negative = crest), and the radius (m) the
-/// car turns on there (0 = straight).
+/// car turns on there (0 = straight). <see cref="Effect"/>: the block whose effect (a turbo)
+/// starts here although the piece doesn't change, e.g. a turbo strip in an area (decision 97).
 /// </summary>
-public readonly record struct LinePoint(int Piece, double S, double Height, double Grade, double Curvature, double TurnRadius);
+public readonly record struct LinePoint(int Piece, double S, double Height, double Grade, double Curvature, double TurnRadius, string? Effect = null);
 
 /// <summary>What a piece means for driving: a curve, a gate (checkpoint, finish) or plain road.</summary>
 public enum PieceKind
@@ -73,27 +74,31 @@ public sealed class DrivingLine
         IReadOnlyList<CatalogBlock> blocks,
         IReadOnlyList<(WorldConnector Exit, WorldConnector Entry)> links,
         PhysicsTable physics,
-        IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? lines = null)
+        IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? lines = null,
+        IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? effects = null)
     {
         if (blocks.Count < 2 || links.Count != blocks.Count - 1)
             throw new ArgumentException("A driving line needs a start, a finish and a link between each two pieces.");
         var ends = new List<(WorldConnector?, WorldConnector?)>();
         for (var i = 0; i < blocks.Count; i++)
             ends.Add((i > 0 ? links[i - 1].Entry : null, i + 1 < blocks.Count ? links[i].Exit : null));
-        return FromEnds(blocks, ends, physics, lines);
+        return FromEnds(blocks, ends, physics, lines, effects);
     }
 
     /// <summary>
     /// Builds the line through the given road ends of each piece: no entry = the start (the
     /// line begins at the spawn point), no exit = the finish (it ends at the finish line).
     /// A last piece with an exit ends the line at that exit (an unfinished track).
-    /// <paramref name="lines"/>: per piece, an area's own line in cells (null = from its road ends).
+    /// <paramref name="lines"/>: per piece, an area's own line in cells (null = from its road ends);
+    /// <paramref name="effects"/>: per piece, blocks along that line whose effect the car gets
+    /// (index of the line point where it starts, block id).
     /// </summary>
     public static DrivingLine FromEnds(
         IReadOnlyList<CatalogBlock> blocks,
         IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends,
         PhysicsTable physics,
-        IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? lines = null)
+        IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? lines = null,
+        IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? effects = null)
     {
         if (blocks.Count < 2 || ends.Count != blocks.Count)
             throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
@@ -113,14 +118,18 @@ public sealed class DrivingLine
 
             var n = Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
             var last = i + 1 == blocks.Count;
+            var effectAt = new Dictionary<int, string>();
+            if (effects?[i] is { } pieceEffects && segment.Poly is { } poly)
+                foreach (var (point, block) in pieceEffects)
+                    effectAt.TryAdd(Math.Clamp((int)Math.Ceiling(poly.Along(point) / segment.Length * n - 1e-9), 0, n - 1), block);
             for (var k = 0; k < n + (last ? 1 : 0); k++)
-                centre.Add(segment.At(i, (double)k / n));
+                centre.Add(segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k) });
         }
         return new DrivingLine(Race(centre, physics), kinds, firstPoint);
     }
 
     /// <summary>A point of the road's centre line: position (m) and height profile.</summary>
-    private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature);
+    private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature, string? Effect = null);
 
     /// <summary>Smooths the centre line into the racing line and measures distances and turn radii along it.</summary>
     private static List<LinePoint> Race(List<CentrePoint> centre, PhysicsTable physics)
@@ -187,7 +196,7 @@ public sealed class DrivingLine
             var (a, b) = (Math.Max(0, i - RadiusSpan), Math.Min(n - 1, i + RadiusSpan));
             var radius = Circumradius(x[a], z[a], x[i], z[i], x[b], z[b]);
             var c = centre[i];
-            points.Add(new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius));
+            points.Add(new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect));
         }
         return points;
     }
@@ -255,6 +264,9 @@ public sealed class DrivingLine
         }
 
         public double Length => along[^1];
+
+        /// <summary>Distance (m) along the line to its point <paramref name="index"/>.</summary>
+        public double Along(int index) => along[Math.Clamp(index, 0, along.Length - 1)];
 
         /// <summary>Total change of direction (radians) along the line.</summary>
         public double Turning()

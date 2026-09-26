@@ -215,6 +215,9 @@ BLOCKS = [
      {'surface': ['1,0,2 North', '2,0,2 North', '2,0,1 West', '2,0,2 West']}),
     ('StadiumCircuitBorderGTCurve4In', 0, 'circuit-border-curve-gt4', 'Platform area (4 x 4) with a curved border wall.',
      {'surface': ['1,0,3 North', '2,0,3 North', '3,0,2 North', '2,0,3 West', '3,0,1 West', '3,0,2 West']}),
+    ('StadiumCircuitBorderCornerOut', 0, 'circuit-border-corner-out', 'Outer corner of a platform border: the border turns around a floor corner '
+     'that touches this cell only diagonally (its North-East corner). Lines platform areas (task 8.6).',
+     {'weight': 0, 'note': 'placement: in the user\'s maps its North and East neighbours are border pieces and the floor lies diagonally North-East (decision 95); too few crossings for road ends'}),
     ('StadiumPlatformToRoadMain', 0, 'platform-to-road', 'Platform to road: the road end is one level above the platform cell.',
      {'surface': ['0,0,0 South']}),
 ]
@@ -346,6 +349,8 @@ def main():
         entry['description'] = description
         sources = [{'type': 'blockinfo', 'ref': DUMP}]
         survey_note = 'slopes of the road ends, driving direction' if not opts.get('surface') else 'platform road ends, slopes, driving direction'
+        if 'note' in opts:
+            survey_note = opts['note']
         sources.append({'type': 'survey', 'ref': SURVEY, 'note': survey_note + ('; ' + '; '.join(notes) if notes else '')})
         entry['sources'] = sources
         if unconfirmed:
@@ -422,11 +427,16 @@ AREAS = [
         'floor': 'circuit-base',
         'connectorType': 'platform-surface',
         'clearance': 1,
+        'border': {'straight': 'circuit-border-straight', 'innerCorner': 'circuit-border-corner-in', 'outerCorner': 'circuit-border-corner-out'},
+        'strips': ['circuit-turbo'],
         'widthWeights': {'2': 20, '3': 40, '4': 16, '5': 10, '6': 6, '7': 3, '8': 2},
         'description': 'Open platform floor: circuit-base on every cell, crossed along the piece\'s own line.',
         'sources': [
             {'type': 'survey', 'ref': 'docs/platform-areas.md', 'note': 'widths across the driving direction in 174 full-speed replays: 2 20 %, 3 24 %, 4 16 %, 5 10 %, 6 6 %, 7+ 10 %'},
             {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 94: weighted towards 3 cells, wider sections allowed; the cell above the floor stays empty (the road surface is 6.7 m up the cell)'},
+            {'type': 'survey', 'ref': 'data/raw/stadium-survey.json', 'note': 'border: in the user\'s maps a CircuitBorderStraight has floor on its North side and void on its South, border pieces left and right; CornerIn has floor North and West; CornerOut has border pieces North and East, the floor diagonally North-East (decision 95)'},
+            {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 97: turbos on the platform are a strip across the whole area, not a one-cell neck'},
+            {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 95: the circuit border pieces (not StadiumPlatformWallBorder), on both sides of the platform, not where another piece joins'},
         ],
     },
 ]

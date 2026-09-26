@@ -350,12 +350,17 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   wallride. `testdata/specs/platform-area-test.spec.json` (seed 7). In-game test 👤
   done (demo.Challenge.Gbx = `platform-area-test`, fullspeed seed 7, 30 s): "drivable, of course very basic, but good progress"; no wallrides in it. Generation is slow (5–60 s,
   seed 2 finds none) → 11.1.*
-- [ ] **8.6 Border walls for platform areas** (user: part of this or a tracked task).
+- [x] **8.6 Border walls for platform areas** (user: part of this or a tracked task).
   Areas have open edges; real full-speed maps line some edges with
   `StadiumPlatformWallBorder` (5 % of what lies beside a driven floor cell) or quarter
-  pipes (20 %, → 10.1). Needs the wall block's shape/placement from the game data and
-  the user's maps, catalog entries, and a rule for which edges get one (outside of
-  turns?). Ask the user which edges.
+  pipes (20 %, → 10.1). *User: walls on either side, except where the track goes on
+  (e.g. into a quarter pipe on that side). **Done (decision 95):** first with `StadiumPlatformWallBorder` — the
+  user: wrong walls, and placed the circuit border pieces beside the map. Now a ring of
+  `StadiumCircuitBorder` Straight / CornerIn / CornerOut around the floor (measured in the
+  user's maps: outside the floor, facing it); ends open. Generator 0.11.0; fewer
+  fullspeed seeds find a track (2, 3, 6 of 0–8 don't) → 11.1. In-game test 👤 pending:
+  demo.Challenge.Gbx = `platform-area-test` (fullspeed seed 7, regenerated). Open: diagonal
+  and GT curve borders for smoother turns (ask the user).*
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
   applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
   generated (9.11).*
@@ -429,11 +434,22 @@ physics data. Decisions 83–91.
   crossing block driven twice, or one piece passing over/under another at a crossing.
   Today every cell belongs to one piece (the overlap check) and junction/crossing blocks
   are out of all track types (9.10). Needs a spec/validator rule for a piece visited twice.
+- [ ] **9.13 Tilted and sloped platform pieces** (user, session 11: must-have for this
+  PR). About a third of full-speed driving time is on platform blocks the catalog lacks:
+  platform turbos up/down/left/right, banked and sloped platform checkpoints,
+  `PlatformSlope2Straight`, `PlatformBiSlope2End`, `CircuitLoopStart`, `PlatformLoopEnd`,
+  `PlatformRoad`, `PlatformGTCurve3Wall1/2/4`, `PlatformWallPub2`, `PlatformWall1/2/4`,
+  and 36 of 42 circuit border pieces (the sloped ones). Needs a way to describe a tilted
+  platform surface (today only the flat `platform-surface`). See handoff.md "Block coverage".
+- [ ] **9.14 Every block in the user's maps is covered** (user, session 11: final check of
+  this PR). Every Stadium block in the survey (the user's maps) is either in the catalog
+  or listed as excluded with a reason (decoration, water, not drivable, …); a test fails
+  on any block that is neither.
 - [x] **9.7 Docs:** README (survey, import --replay, new blocks), catalog-format.md
   (connectorPairs, weight, survey source, platform-surface), physics-format.md (surfaces,
   turbo, freeWheel, maxSpeed), prefab-format.md (weight).
-- Later (new phase, user: mostly for the AI mode): decorations — platform border walls,
-  signs, pillars; the generator can't place them smartly yet.
+- Later (new phase, user: mostly for the AI mode): decorations — signs, pillars
+  (platform border walls: 8.6); the generator can't place them smartly yet.
 
 ## Phase 10 — Dynamic prefabs (user, after the fullspeed wallride test)
 

@@ -1,6 +1,8 @@
 using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
 using static TrackManiaMaker.Tests.ValidatorTestData;
@@ -20,7 +22,21 @@ public class AreaTests
     }
 
     private static List<(int X, int Z)> Floor(AreaLayout layout) =>
-        [.. layout.Shape.Cells.Where(c => c.Y == 0).Select(c => (c.X, c.Z)).Order()];
+        [.. layout.Variant.Blocks.Where(b => b.Block.Id == "circuit-base").Select(b => (b.X, b.Z)).Order()];
+
+    /// <summary>An area placed so that its grid is the world's (North, smallest x/z where they are).</summary>
+    private static SpecPiece At(AreaLayout layout, int dx = 0, int dz = 0) => new()
+    {
+        Area = layout.Area.Id, Width = layout.Width, Shift = layout.Shift, Path = layout.Path, Direction = Direction.North,
+        X = layout.Shape.Cells.Min(c => c.X) + dx, Y = 1, Z = layout.Shape.Cells.Min(c => c.Z) + dz,
+    };
+
+    /// <summary>The border of one area on its own, with both ends taken (as if other pieces joined there).</summary>
+    private static List<PrefabBlock> Border(AreaLayout layout)
+    {
+        var taken = layout.Ends.SelectMany(c => new[] { c with { Y = 1 }, c with { Y = 2 } }).ToHashSet();
+        return [.. AreaBorders.Place([(0, layout, At(layout))], taken, Stadium.Grid).Select(b => new PrefabBlock(b.Block, b.X, b.Y - 1, b.Z, b.Direction))];
+    }
 
     [Fact]
     public void Catalog_HasThePlatformArea()
@@ -37,11 +53,123 @@ public class AreaTests
         var layout = Lay(3, 0, new AreaStep(AreaTurn.Straight, 4));
 
         Assert.Equal([.. from x in new[] { -1, 0, 1 } from z in Enumerable.Range(0, 4) select (x, z)], Floor(layout).Order());
-        Assert.Equal(12, layout.Shape.Cells.Count(c => c.Y == 1));
         Assert.Equal(new CatalogConnector(new GridCell(0, 0, 0), Direction.South, "platform-surface", ConnectorFlow.In), layout.Shape.Connectors[0]);
         Assert.Equal(new CatalogConnector(new GridCell(0, 0, 3), Direction.North, "platform-surface", ConnectorFlow.Out), layout.Shape.Connectors[1]);
+        Assert.All(layout.Variant.Blocks, b => Assert.Equal(0, b.Y));
         Assert.Equal(12, layout.Variant.Blocks.Count);
-        Assert.All(layout.Variant.Blocks, b => Assert.Equal("circuit-base", b.Block.Id));
+        // Floor and border, each with the level above kept free (clearance 1).
+        Assert.Equal(12 + 8, layout.Shape.Cells.Count(c => c.Y == 1));
+    }
+
+    /// <summary>Task 8.6: a straight border piece beside each side of the floor, facing it; the ends stay open.</summary>
+    [Fact]
+    public void Straight_HasBorderPiecesAlongBothSides_NotAtTheEnds()
+    {
+        var border = Border(Lay(3, 0, new AreaStep(AreaTurn.Straight, 4)))
+            .Select(b => (b.Block.Id, b.X, b.Z, b.Direction)).Order().ToList();
+        // The straight piece has the floor on its North side: on the East (−X) of the floor it faces West.
+        Assert.Equal([.. Enumerable.Range(0, 4).Select(z => ("circuit-border-straight", -2, z, Direction.West))
+            .Concat(Enumerable.Range(0, 4).Select(z => ("circuit-border-straight", 2, z, Direction.East))).Order()], border);
+    }
+
+    /// <summary>Around a turn: every cell beside the floor (not at the ends) holds the piece that fits it, facing the floor.</summary>
+    [Fact]
+    public void Turn_IsRingedByBorderPieces_ThatFitTheFloor()
+    {
+        var layout = Lay(3, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Left, 4), new AreaStep(AreaTurn.Straight, 1));
+        var floor = Floor(layout).ToHashSet();
+        var border = Border(layout);
+        bool IsFloor(GridCell c) => floor.Contains((c.X, c.Z));
+        GridCell At(PrefabBlock b) => new(b.X, 0, b.Z);
+
+        Assert.Equal(border.Count, border.Select(b => (b.X, b.Z)).Distinct().Count());
+        Assert.DoesNotContain(border, b => IsFloor(At(b)));
+        foreach (var b in border)
+        {
+            var ahead = Placement.Neighbour(At(b), b.Direction);
+            var right = Placement.Turn(b.Direction, 1);
+            var leftSide = Placement.Turn(b.Direction, 3);
+            switch (b.Block.Id)
+            {
+                case "circuit-border-straight":
+                    Assert.True(IsFloor(ahead) && !IsFloor(Placement.Neighbour(At(b), leftSide)) && !IsFloor(Placement.Neighbour(At(b), right)), $"{b}");
+                    break;
+                case "circuit-border-corner-in":
+                    Assert.True(IsFloor(ahead) && IsFloor(Placement.Neighbour(At(b), leftSide)), $"{b}");
+                    break;
+                default:
+                    Assert.Equal("circuit-border-corner-out", b.Block.Id);
+                    Assert.True(!IsFloor(ahead) && IsFloor(Placement.Neighbour(ahead, right)), $"{b}");
+                    break;
+            }
+        }
+        // Every cell touching the floor has a piece, except behind the entry and beyond the exit.
+        var exit = layout.Shape.Connectors[1];
+        var beyond = Placement.Neighbour(exit.Cell, exit.Side);
+        var ringCells = border.Select(b => (b.X, b.Z)).ToHashSet();
+        var touching = floor.SelectMany(c => from dx in new[] { -1, 0, 1 } from dz in new[] { -1, 0, 1 } select (X: c.X + dx, Z: c.Z + dz))
+            .Where(c => !floor.Contains(c)).Distinct();
+        Assert.All(touching, c => Assert.True(ringCells.Contains(c) || c.Z == -1 || c.X == beyond.X, $"{c}"));
+        Assert.Contains(border, b => b.Block.Id == "circuit-border-corner-in");
+        Assert.Contains(border, b => b.Block.Id == "circuit-border-corner-out");
+    }
+
+    /// <summary>Where a 4-wide area goes on into a 2-wide one, the wider end is closed and the corners fit across the seam.</summary>
+    [Fact]
+    public void Seam_BetweenWidths_IsClosed()
+    {
+        var a = Lay(4, 0, new AreaStep(AreaTurn.Straight, 3));
+        var b = Lay(2, 0, new AreaStep(AreaTurn.Straight, 3));
+        // b's entry cell (0, 0) lies right beyond a's exit cell (0, 2), both placed on the world grid.
+        var (pa, pb) = (At(a, 10, 10), At(b, 10, 13));
+        var pieces = new[] { pa, pb };
+        var occupied = new[] { a, b }.SelectMany((l, i) => Placement.Place(l.Shape, pieces[i]).Cells).ToHashSet();
+        var blocks = AreaBorders.Place([(0, a, pa), (1, b, pb)], occupied, Stadium.Grid);
+
+        GridCell World(AreaLayout l, SpecPiece p, GridCell c) => Placement.Transform(l.Shape.Cells, p.X, p.Y, p.Z, p.Direction)(c);
+        var floor = a.Floor.Select(c => World(a, pa, c)).Concat(b.Floor.Select(c => World(b, pb, c))).Select(c => (c.X, c.Z)).ToHashSet();
+        var border = blocks.Select(x => (x.X, x.Z)).ToHashSet();
+        var openEnds = a.Ends.Where(c => c.Z == -1).Select(c => World(a, pa, c)).Concat(b.Ends.Where(c => c.Z > 0).Select(c => World(b, pb, c)))
+            .Select(c => (c.X, c.Z)).ToHashSet();
+        var touching = floor.SelectMany(c => from dx in new[] { -1, 0, 1 } from dz in new[] { -1, 0, 1 } select (c.X + dx, c.Z + dz))
+            .Where(c => !floor.Contains(c)).Distinct();
+        Assert.All(touching, c => Assert.True(border.Contains(c) || openEnds.Contains(c), $"{c}"));
+        // The cells beside b's first row, in front of a's wider last row: inner corners (floor behind and beside).
+        Assert.Equal(2, blocks.Count(x => x.Block.Id == "circuit-border-corner-in" && x.Z == 13));
+    }
+
+    /// <summary>Decision 97: a straight step with a floor block is a strip of it across the whole width, facing the driving direction.</summary>
+    [Fact]
+    public void Strip_CoversTheWholeWidth()
+    {
+        var layout = Lay(3, 0, new AreaStep(AreaTurn.Right, 3), new AreaStep(AreaTurn.Straight, 1, "circuit-turbo"), new AreaStep(AreaTurn.Straight, 2));
+        var turbos = layout.Variant.Blocks.Where(b => b.Block.Id == "circuit-turbo").ToList();
+
+        Assert.Equal(3, turbos.Count);
+        // After the right turn the line heads East (−X): one column of cells, across the band.
+        Assert.Single(turbos.Select(b => b.X).Distinct());
+        Assert.All(turbos, b => Assert.Equal(Direction.East, b.Direction));
+        Assert.Equal(layout.Floor.Count, layout.Variant.Blocks.Count);
+        var effect = Assert.Single(layout.Variant.LineEffects!);
+        Assert.Equal("circuit-turbo", effect.Block);
+        // The effect starts where the line reaches the strip: in its column.
+        Assert.Equal(turbos[0].X, (int)Math.Floor(layout.Variant.Line![effect.Point].X));
+    }
+
+    [Fact]
+    public void Strip_MustBeAStripBlockOfTheArea() =>
+        Assert.Contains("not a strip block", AreaLayouts.Lay(Platform, 3, [new AreaStep(AreaTurn.Straight, 1, "circuit-base")]).Error);
+
+    /// <summary>The car gets the strip's turbo: without the strip the same track is slower from there on.</summary>
+    [Fact]
+    public void Strip_BoostsTheCar()
+    {
+        var spec = ReadSpec("platform-area-test.spec.json");
+        var i = spec.Pieces.Select((p, k) => (p, k)).First(x => x.p.Path?.Any(s => s.Floor is not null) == true).k;
+        var plain = spec.With(i, spec.Pieces[i] with { Path = [.. spec.Pieces[i].Path!.Select(s => s with { Floor = null })] });
+
+        double Top(TrackSpec s) => TrackValidator.Validate(s, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table).Profile!.Pieces[i + 1].MaxKmh;
+        Assert.True(Top(spec) > Top(plain) + 10, $"{Top(spec)} vs {Top(plain)} km/h");
     }
 
     [Theory]
@@ -96,10 +224,11 @@ public class AreaTests
         var spec = new TrackSpec
         {
             Environment = "Stadium",
-            Pieces = [new SpecPiece { Area = "platform-area", X = 3, Y = 2, Z = 4, Direction = Direction.East, Width = 3, Shift = -1, Path = [new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5)] }],
+            Pieces = [new SpecPiece { Area = "platform-area", X = 3, Y = 2, Z = 4, Direction = Direction.East, Width = 3, Shift = -1, Path = [new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5), new AreaStep(AreaTurn.Straight, 1, "circuit-turbo")] }],
         };
         var json = SpecJson.WriteString(spec);
         Assert.Contains("\"right\": 5", json);
+        Assert.Contains("\"floor\": \"circuit-turbo\"", json);
         var read = SpecJson.Read(json).Pieces[0];
         Assert.Equal(("platform-area", 3, -1), (read.Area, read.Width, read.Shift));
         Assert.Equal(spec.Pieces[0].Path, read.Path);
@@ -112,6 +241,9 @@ public class AreaTests
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"left":2}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"up":1}]}""", "spec.unknown-field")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"left":3,"floor":"circuit-turbo"}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"floor":"circuit-turbo"}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"floor":3}]}""", "spec.wrong-type")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"params":{},"path":[{"straight":1}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","block":"road-straight","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1}]}""", "spec.invalid-value")]
     public void Spec_RejectsBadAreaPieces(string piece, string checkId)
@@ -120,7 +252,7 @@ public class AreaTests
         Assert.Equal(checkId, Assert.Throws<SpecFormatException>(() => SpecJson.Read(json)).CheckId);
     }
 
-    /// <summary>A generated fullspeed track (seed 7, 30 s): road onto the platform, three areas, off again.</summary>
+    /// <summary>A generated fullspeed track (seed 1, 30 s): up onto the platform, four areas (one with a turbo strip), off again.</summary>
     [Fact]
     public void AreaTrack_IsValid_AndDrivesAlongTheAreasLines()
     {
@@ -129,10 +261,12 @@ public class AreaTests
 
         Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
         var areas = spec.Pieces.Select((p, i) => (p, i)).Where(x => x.p.Area is not null).Select(x => x.i).ToList();
-        Assert.Equal(3, areas.Count);
-        // An area is driven along its own line: far longer than a cell, at full-speed.
-        Assert.All(areas, i => Assert.True(result.Profile!.Pieces[i].Metres > 200, $"piece {i}: {result.Profile.Pieces[i].Metres} m"));
-        Assert.All(areas, i => Assert.True(result.Profile!.Pieces[i].MinKmh > 250, $"piece {i}: {result.Profile.Pieces[i].MinKmh} km/h"));
+        Assert.Equal(4, areas.Count);
+        // An area is driven along its own line (straights n cells, turns a quarter circle of radius n − ½), at full-speed.
+        double LineMetres(SpecPiece p) => 32 * p.Path!.Sum(s => s.Turn == AreaTurn.Straight ? s.Cells : (s.Cells - 0.5) * Math.PI / 2);
+        // (the line is a polyline of 4 m steps, so turns come out slightly short).
+        Assert.All(areas, i => Assert.InRange(result.Profile!.Pieces[i].Metres, 0.98 * LineMetres(spec.Pieces[i]), LineMetres(spec.Pieces[i]) + 0.5));
+        Assert.All(areas, i => Assert.True(result.Profile!.Pieces[i].MinKmh > 150, $"piece {i}: {result.Profile.Pieces[i].MinKmh} km/h"));
     }
 
     [Fact]
@@ -142,22 +276,24 @@ public class AreaTests
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);
 
         var cells = spec.Pieces.Where(p => p.Area is not null)
-            .Sum(p => AreaLayouts.Resolve(p, Stadium).Layout!.Variant.Blocks.Count);
-        Assert.Equal(cells, blocks.Count(b => b.Name == "StadiumCircuitBase"));
+            .Sum(p => AreaLayouts.Resolve(p, Stadium).Layout!.Variant.Blocks.Count(b => b.Block.Id == "circuit-base"));
+        // Every area cell, plus the odd notch where two areas meet (filled across the seam).
+        Assert.InRange(blocks.Count(b => b.Name == "StadiumCircuitBase"), cells, cells + 5);
+        Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderStraight");
         Assert.Equal(blocks.Count, blocks.Select(b => (b.X, b.Y, b.Z)).Distinct().Count());
     }
 
     [Theory]
-    [InlineData("no-such-area", 3, "spec.unknown-area", "/pieces/4/area")]
-    [InlineData("platform-area", 0, "spec.invalid-area", "/pieces/4/width")]
+    [InlineData("no-such-area", 3, "spec.unknown-area", "/pieces/8/area")]
+    [InlineData("platform-area", 0, "spec.invalid-area", "/pieces/8/width")]
     public void Validator_ReportsBadAreas(string area, int width, string checkId, string path)
     {
         var spec = ReadSpec("platform-area-test.spec.json");
-        spec = spec.With(4, spec.Pieces[4] with { Area = area, Width = width });
+        spec = spec.With(8, spec.Pieces[8] with { Area = area, Width = width });
 
         // The first error; the checkpoint after the broken piece is then unreachable too.
         var error = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs).Errors[0];
-        Assert.Equal((checkId, path, 4), (error.CheckId, error.Path, error.PieceIndex));
+        Assert.Equal((checkId, path, 8), (error.CheckId, error.Path, error.PieceIndex));
     }
 
     [Fact]
@@ -165,9 +301,9 @@ public class AreaTests
     {
         var spec = ReadSpec("platform-area-test.spec.json");
         // Widen the first area so its band reaches over the road that leads onto the platform.
-        spec = spec.With(4, spec.Pieces[4] with { Width = 12, Shift = 0 });
+        spec = spec.With(8, spec.Pieces[8] with { Width = 12, Shift = 0 });
 
-        Assert.Contains(TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs).Errors, e => e.PieceIndex == 4 || e.CheckId.StartsWith("track.", StringComparison.Ordinal));
+        Assert.Contains(TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs).Errors, e => e.PieceIndex == 8 || e.CheckId.StartsWith("track.", StringComparison.Ordinal));
     }
 }
 

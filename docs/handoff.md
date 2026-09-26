@@ -1,10 +1,24 @@
-# Handoff — after session 10 (task 8.5, platform areas)
+# Handoff — session 11 (task 8.6 border walls; 9.13 and 9.14 next, same PR)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 94 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 95 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`).
 
-## This session
+## Session 11 (so far)
+
+- **8.6 done** (decision 95): first `StadiumPlatformWallBorder` (user: wrong walls); now a
+  ring of circuit border pieces (Straight / CornerIn / CornerOut) around each area's floor,
+  ends open. Measured from the user's maps: the pieces sit outside the floor, facing it.
+  The user's reference map with every border piece: uploaded in session 11 (not in the
+  repo). Generator 0.11.0, `platform-area-test` regenerated. demo.Challenge.Gbx = it,
+  in-game test pending. Cost: seeds 2, 3, 6 find no fullspeed track; tests use 0, 1, 4.
+- **User: 9.13 (tilted/sloped platform pieces) and 9.14 (every block in the user's maps is
+  in the catalog or excluded with a reason) are must-haves for this PR.** Next: 9.13.
+- User asked whether `data/raw/stadium-survey.json` (32 000 lines) can go: recommended
+  keeping it (catalog script + catalog test + 9.14 read it; no map content in it); offered
+  to write it one line per block. Awaiting answer.
+
+## Session 10
 
 - **8.5 done** (decision 94): wide **platform areas** — spec piece `area` (width, shift,
   path of straight/left/right steps), catalog `areas` (platform-area on circuit-base,

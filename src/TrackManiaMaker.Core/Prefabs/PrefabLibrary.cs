@@ -96,6 +96,12 @@ public sealed record PrefabVariant
     public IReadOnlyList<(double X, double Z)>? Line { get; init; }
 
     /// <summary>
+    /// Blocks along an area's line whose effect the car gets (a turbo strip, decision 97): the
+    /// index in <see cref="Line"/> of the point where the line reaches the block, and its id.
+    /// </summary>
+    public IReadOnlyList<(int Point, string Block)>? LineEffects { get; init; }
+
+    /// <summary>
     /// The prefab's approach rule for this variant (null = any way): <c>StraightCells</c> of
     /// straight road before it, unless the curve before it turns <c>CurveTurn</c> ("left" or
     /// "right"; null = no curve is enough).

@@ -61,8 +61,10 @@ public sealed record SpecPiece
 /// One step of an area's driving line: <see cref="AreaTurn.Straight"/> = <see cref="Cells"/>
 /// cells straight on; <see cref="AreaTurn.Left"/>/<see cref="AreaTurn.Right"/> = a quarter turn
 /// the size of a GT curve of <see cref="Cells"/> × <see cref="Cells"/> (radius Cells − ½ cells).
+/// A straight step may name a <see cref="Floor"/>: a strip of that catalog block across the
+/// whole width instead of the area's own floor, e.g. a turbo (task 8.6, decision 97).
 /// </summary>
-public sealed record AreaStep(AreaTurn Turn, int Cells);
+public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null);
 
 public enum AreaTurn
 {

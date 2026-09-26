@@ -776,3 +776,80 @@ Stadium) and asked for every drivable block in the generator.
       (seed 2). A look-ahead that forbade leaving the platform while the share couldn't be
       reached any more made every seed fail (too pessimistic) and was dropped. Speed is
       task 11.1; tests generate each fullspeed seed once per run and use seeds 0, 1, 3.
+
+## Session 11 — task 8.6: border walls (2026-09-26)
+
+95. **Platform areas are ringed by the circuit border pieces, both sides, not at the ends**
+    (task 8.6; user: "walls on either side, except when transitioning into a quarter pipe
+    on that side etc"). First try: `StadiumPlatformWallBorder` (the most placed wall block in
+    the user's maps). The user's in-game check: wrong kind of wall. They placed every
+    border piece they meant beside the map (`StadiumCircuitBorder` Straight, CornerIn,
+    CornerOut, DiagIn/Out, GTCurve2–4 In/Out).
+    - **Where the pieces go** (measured in the user's maps, 3 × 3 neighbourhood in the
+      piece's North frame): a `CircuitBorderStraight` has plain floor on its North side,
+      void on its South, border pieces left and right. A `CornerIn` has the floor on its
+      North and West sides. A `CornerOut` has border pieces North and East, and the floor
+      only diagonally beyond its North-East corner. So the border is a **ring of cells
+      outside the floor**, not the floor's own edge cells. Replays agree: flat-floor
+      samples inside a straight piece lie almost only in its North fifth, and cars ride
+      5–8 m up the rest (a banked wall two levels tall: the floor level plus the one
+      above, which fits the area's clearance of 1). Replacing edge floor cells would have
+      taken most of an edge cell away from the driving line, e.g. on 2-wide areas.
+    - **Rule**: every cell touching the floor (sides or corners) gets the piece that fits:
+      straight (floor on one side), inner corner (on two neighbouring sides), outer corner
+      (only diagonally). Pieces face the floor. A cell the floor surrounds on three sides
+      or two opposite ones (a one-cell notch) becomes floor, so every ring cell fits a
+      piece. The row behind the entry and the row beyond the exit stay open, corners
+      included, because the neighbouring pieces join there. The next piece may be another
+      area with a wider row. Any future side connection (a quarter pipe off the edge,
+      10.1) must leave its cells out the same way.
+    - **Not used yet**: diagonal (DiagIn/Out) and GT curve borders, which would give smoother
+      walls on turns than the stair steps of corners; `StadiumPlatformWallBorder`, which
+      is dropped from the catalog.
+    - **Data, not code**: the catalog area names its `border` pieces (new optional field
+      `{straight, innerCorner, outerCorner}`; each one cell across, no taller than floor +
+      clearance). `circuit-border-corner-out` is new in the catalog with weight 0 and no road
+      ends (too few crossings measured). The ring is derived from the area like the floor,
+      not listed in the spec. The spec format is unchanged, but the area's stored x/z is
+      still the smallest x/z of *all* its cells, which now include the ring, so older area
+      specs shift by one cell. Generator 0.11.0; `platform-area-test` regenerated
+      (fullspeed seed 7: five areas).
+    - **Cost**: the ring makes each area 2 cells wider, so fewer layouts fit. Fullspeed
+      30 s: seeds 2, 3 and 6 of 0–8 find no track (before: only seed 2). Generation takes
+      about 15–75 s (before 5–60 s). The fullspeed tests now use seeds 0, 1, 4. → 11.1.
+    - **Physics unchanged**: the checked line stays on the floor. Where two areas of
+      different widths meet, the wider row's overhang stays open (known limit).
+
+96. **Area borders are chosen for the whole track at once** (task 8.6, user's in-game check of
+    decision 95: "when the width of the sections change, there are areas left without any
+    walls"). Each area still reserves the ring beside its sides (its shape), but the builder
+    picks the pieces from the floor of *all* areas together (`AreaBorders.Place`), and also
+    closes the rows beyond each area's two ends wherever those cells are free (not covered by
+    any piece, the level above too, inside the map). So a 4-wide area going on into a 2-wide
+    one gets its overhang closed, and the ring cells beside the narrower area's first row
+    become inner corners. A notch the seam makes (floor on three sides or two opposite ones)
+    becomes floor. The ring is decoration: the validator doesn't check it (the reserved ring
+    is in the shapes; the end cells are only used when free), and the spec doesn't list it.
+
+97. **Turbos on the platform are strips across a whole area** (user, in-game check: "a 4 wide
+    area that goes into a 1 wide turbo and right back onto a 3 wide area … turbos should
+    generally just be a strip of the same width as the area"). An area path's straight step
+    may name a `floor` block (spec: `{"straight": 1, "floor": "circuit-turbo"}`): every cell
+    of those rows, the band's full width, is that block, turned to the driving direction.
+    - **Catalog**: the area lists its `strips` (one-cell normal blocks with flat road ends of the
+      area's type on South and North). Stadium: `circuit-turbo` only; `platform-turbo` is the
+      thin platform set and would look out of place in a `circuit-base` floor.
+    - **Physics**: the area's variant carries `LineEffects` (index of the line point where the
+      strip starts, block id); the driving line tags that point (`LinePoint.Effect`) and the
+      simulation starts the block's turbo there, as it does on entering a turbo piece.
+    - **Generator** (0.12.0): a type that lays an area no longer picks its strip blocks as
+      one-cell pieces. Each drawn layout gets a strip with the chance strip weight ÷ area
+      weight: in a straight area anywhere, after the turns otherwise (not right before one,
+      cf. 9.9). Fullspeed: `circuit-turbo` 10 (was 3, one-cell), so about one area in three;
+      `platform-turbo` 2 removed.
+    - **Seeds**: fullspeed tests use 1, 12, 13 (quick; 2–7 and 14 find no 30 s track, 0 and 11
+      pass the 65 % rule mostly through road wallrides). `platform-area-test` = fullspeed
+      seed 1 (four areas, widths 2 → 3 → 6 → 2, a turbo strip in the 6-wide one).
+    - **Not yet**: platform checkpoints and slopes are still one-cell pieces between areas
+      (necks); checkpoints on the racing line inside areas are the next step (user's idea).
+

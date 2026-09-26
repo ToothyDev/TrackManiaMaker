@@ -128,6 +128,7 @@ public static class SpeedSimulation
         double time = 0, boostUntil = 0, boost = 0; // boost = the turbo's strength while it lasts
         double? coast = null; // engine off after free wheel: the car's deceleration on flat road
         var piece0 = -1;
+        var effect0 = 0;
         while (i0 < n - 1)
         {
             var p = pts[i0];
@@ -147,6 +148,11 @@ public static class SpeedSimulation
                     coast = fw;
             }
             piece0 = Math.Max(piece0, p.Piece);
+            // A block along an area's line (a turbo strip, decision 97); a flight may have skipped some.
+            for (; effect0 <= i0; effect0++)
+                if (pts[effect0].Effect is { } id && physics.Blocks.TryGetValue(id, out var along)
+                    && along.Turbo is { } alongStrength && physics.Turbo is { } alongTurbo)
+                    (boost, boostUntil) = (alongStrength, time + alongTurbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
 
             if (i0 > 0 && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade))
             {

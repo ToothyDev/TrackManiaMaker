@@ -155,6 +155,8 @@ An **area** is open floor the car crosses in any direction, like the Stadium pla
 | `floor` | yes | string | Catalog block placed on every cell of the area. Must be one cell with flat road ends of `connectorType` only. |
 | `connectorType` | yes | string | Type of the area's entry and exit road ends; any piece with such a road end joins it. |
 | `clearance` | no | integer | Levels above every floor cell that must stay empty so the surface can be driven on. Default 0. Stadium: 1 (the platform's road surface is 6.7 m up its cell). |
+| `border` | no | object | The border ring around the floor (task 8.6, decision 95): `straight`, `innerCorner`, `outerCorner`, each a catalog block one cell across and no taller than the floor plus `clearance`. The ring lies in the cells touching the floor: a straight piece has the floor on its North side, an inner corner on its North and West sides, an outer corner only diagonally beyond its North-East corner (each turned to fit). Default: open edges. Stadium: `circuit-border-straight`, `circuit-border-corner-in`, `circuit-border-corner-out`. |
+| `strips` | no | array of strings | Blocks a straight step of the area's path may lay as a strip across the whole width (decision 97), e.g. turbos. Each must be a normal one-cell block with flat road ends of `connectorType` on its South and North sides. Default: none. Stadium: `circuit-turbo`. |
 | `widthWeights` | yes | object | Width in cells (`"1"`–`"12"`) → how often the random generator picks it. Stadium: measured in the user's full-speed replays, weighted towards 3 (user). |
 | `description` | no | string | Free text. |
 | `sources` | yes | array | Provenance, as for blocks. |
@@ -163,7 +165,10 @@ An **area** is open floor the car crosses in any direction, like the Stadium pla
 "areas": [
   {
     "id": "platform-area", "floor": "circuit-base", "connectorType": "platform-surface",
-    "clearance": 1, "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
+    "clearance": 1,
+    "border": {"straight": "circuit-border-straight", "innerCorner": "circuit-border-corner-in", "outerCorner": "circuit-border-corner-out"},
+    "strips": ["circuit-turbo"],
+    "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
     "sources": [ … ]
   }
 ]

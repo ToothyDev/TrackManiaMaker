@@ -68,9 +68,12 @@ border pieces are out). It starts 2 levels up (`startHeight`), so it can drop on
 platform right away, and at least **65 %** of the driven distance is on the platform or
 on wallrides (`minShare` with `parts: ["wallride"]`; the user: "65 % platform, quarter
 pipes, wallrides, similar — just not too much road"). Typical result: a short road
-start, 3–6 areas at 300–650 km/h with checkpoints and turbos between them, then road with
-wallrides to the finish. Generating a 30 s fullspeed track takes 5–60 s, and some seeds
-find none (task 11.1).
+start, 3–6 areas at 300–650 km/h with checkpoints between them, then road with wallrides
+to the finish. Areas are ringed by circuit border walls (decisions 95, 96). **Turbos** come
+as a strip across a whole area (decision 97; user: "turbos should generally just be a strip
+of the same width as the area"): `circuit-turbo` 10 against the area's 30, so about one
+area in three has one; `platform-turbo` (a one-cell neck of the thin platform set) is out.
+Generating a 30 s fullspeed track takes about 15–75 s, and some seeds find none (task 11.1).
 
 ### dirt — at least 50 % of the track on dirt (user, task 8.3)
 

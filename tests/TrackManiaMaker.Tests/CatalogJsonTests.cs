@@ -36,6 +36,30 @@ public class CatalogJsonTests
         }
         """;
 
+    /// <summary>Task 8.6: an area's border names three known pieces, each one cell across and no taller than floor + clearance.</summary>
+    [Theory]
+    [InlineData("wall", 1, null, null)]
+    [InlineData("no-such-block", 1, "innerCorner", "Unknown block")]
+    [InlineData("wall", 0, "straight", "at most the floor plus its clearance")]
+    public void AreaBorder_IsChecked(string corner, int clearance, string? field, string? error)
+    {
+        const string wall = """{ "id": "wall", "gameName": "Wall", "role": "normal", "cells": [{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 1, "z": 0 }], "connectors": [], "sources": [{ "type": "user", "ref": "test" }] },""";
+        var areas = $$"""
+            , "areas": [{ "id": "floor", "floor": "road-straight", "connectorType": "road", "clearance": {{clearance}},
+                          "border": { "straight": "wall", "innerCorner": "{{corner}}", "outerCorner": "wall" },
+                          "widthWeights": { "3": 1 }, "sources": [{ "type": "user", "ref": "test" }] }] }
+            """;
+        var json = Minimal.Replace("\"blocks\": [", "\"blocks\": [" + wall).TrimEnd()[..^1] + areas;
+        if (error is null)
+        {
+            Assert.Equal("wall", CatalogJson.Read(json).FindArea("floor")!.Border!.InnerCorner.Id);
+            return;
+        }
+        var e = Assert.Throws<CatalogFormatException>(() => CatalogJson.Read(json));
+        Assert.Equal("/areas/0/border/" + field, e.Path);
+        Assert.Contains(error, e.Message);
+    }
+
     [Fact]
     public void StadiumCatalog_Loads()
     {
