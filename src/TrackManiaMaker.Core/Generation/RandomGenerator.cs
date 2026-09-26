@@ -4,6 +4,7 @@ using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using TrackManiaMaker.Core.Validation.Checks;
 
 namespace TrackManiaMaker.Core.Generation;
 
@@ -28,7 +29,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.6.0";
+    public const string Version = "0.7.0";
 
     public const int MinSeconds = 1;
 
@@ -145,7 +146,7 @@ public static class RandomGenerator
             {
                 if (--budget < 0)
                     return false;
-                if (!Fits(candidate) || (flying[^1] && !Straight(candidate)))
+                if (!Fits(candidate) || (flying[^1] && !Straight(candidate)) || !Approached(candidate))
                     continue;
                 if (--simulations < 0)
                     return false;
@@ -170,6 +171,26 @@ public static class RandomGenerator
         private static bool Straight(Candidate c) =>
             c.Variant is null && c.Block.Role == BlockRole.Normal
             && TrackPath.Exits(c.Placed, c.Entry).All(e => e.Side == Placement.Opposite(c.Entry!.Side));
+
+        /// <summary>A prefab with an approach rule is reached the way it needs (the validator's <c>track.approach</c>).</summary>
+        private bool Approached(Candidate c) =>
+            c.Variant?.Approach is not { } rule || ApproachCheck.Evaluate(rule, Before(c)).Ok;
+
+        /// <summary>The pieces before <paramref name="c"/>, nearest first, as <see cref="ApproachCheck.Evaluate"/> takes them.</summary>
+        private IEnumerable<(WorldConnector, WorldConnector)?> Before(Candidate c)
+        {
+            var next = c.Entry!;
+            for (var k = path.Count - 1; k >= 0; k--)
+            {
+                var piece = path[k];
+                if (piece.Entry is null || piece.Variant is not null)
+                    break;
+                var exit = TrackPath.Exits(piece.Placed, piece.Entry).First(e => e.Target == next.Cell && e.Side == Placement.Opposite(next.Side));
+                yield return (piece.Entry, exit);
+                next = piece.Entry;
+            }
+            yield return null;
+        }
 
         /// <summary>
         /// Simulates the track so far (it ends at the last piece's exit, or at the finish line).

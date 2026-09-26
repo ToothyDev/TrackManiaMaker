@@ -29,7 +29,8 @@ public sealed class PrefabFormatException(string checkId, string path, string me
 public static partial class PrefabJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
-    private static readonly string[] PrefabFields = ["id", "description", "params", "variants", "sources", "unconfirmed"];
+    private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
+    private static readonly string[] PrefabFields = ["id", "description", "approach", "params", "variants", "sources", "unconfirmed"];
     private static readonly string[] ParamFields = ["name", "options", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
@@ -163,8 +164,28 @@ public static partial class PrefabJson
                 unconfirmed.Add(name);
             }
 
+        PrefabApproach? approach = null;
+        if (f.Optional("approach") is { } approachElement)
+        {
+            var aPath = path + "/approach";
+            var af = new Reader(Fields(approachElement, aPath, ApproachFields, id), aPath, id);
+            var cells = Int(af.Required("straightCells"), aPath + "/straightCells", id);
+            if (cells < 1)
+                throw new PrefabFormatException("prefab.invalid-value", aPath + "/straightCells", $"straightCells must be 1 or more, not {cells}.", id);
+            var curveParam = af.OptionalText("curveParam");
+            if (curveParam is not null
+                && parameters.FirstOrDefault(p => p.Name == curveParam)?.Options.All(o => o.Text is "left" or "right") != true)
+                throw new PrefabFormatException("prefab.invalid-value", aPath + "/curveParam",
+                    $"curveParam must name a parameter whose options are \"left\" and/or \"right\".", id);
+            approach = new PrefabApproach(cells, curveParam);
+        }
+
         // The shape of each variant carries the prefab's sources.
-        variants = [.. variants.Select(v => v with { Shape = v.Shape with { Sources = sources } })];
+        variants = [.. variants.Select(v => v with
+        {
+            Shape = v.Shape with { Sources = sources },
+            Approach = approach is null ? null : (approach.StraightCells, approach.CurveParam is { } cp ? v.When[cp].Text : null),
+        })];
 
         return new Prefab
         {
@@ -174,6 +195,7 @@ public static partial class PrefabJson
             Variants = variants,
             Sources = sources,
             Unconfirmed = unconfirmed,
+            Approach = approach,
         };
     }
 

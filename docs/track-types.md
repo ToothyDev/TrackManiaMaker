@@ -77,6 +77,16 @@ changes when physics looks inside prefabs.
 type needs a new field (a minimum share of the track on a surface), because weights
 alone can't guarantee a share.
 
+## In-game test (task 8.1)
+
+- **tech** (seed 1): works.
+- **fullspeed** (seed 3): "a bit undrivable": two right curves straight into a
+  left-turning wallride leave too little room to get up the quarter pipe. That is a rule
+  about the wallride, not the type, so it became the prefab's `approach` rule (decision
+  81): 2 straight cells before it, or a curve turning the wallride's way. Retest: seed 12.
+- The user isn't sure types should be a fixed set of blocks, and finds the set small
+  (Phase 9 adds blocks); fine for now.
+
 ## File
 
 `data/track-types/<Environment>.json`. The reader is strict: unknown or duplicate

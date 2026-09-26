@@ -303,8 +303,12 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   (wallrides, big loops, combined elements), large radii; **dirt** = ≥ ~40% of the track is dirt blocks (decision 24).
   *Drafted (decision 80): [docs/track-types.md](track-types.md), `data/track-types/Stadium.json`
   — per type, a weight per block/prefab and an optional speed range (tech ≤ 250 km/h,
-  fullspeed ≥ 180 km/h once reached). Dirt waits for dirt blocks (9.4). Waiting for 👤 the
-  user's review of the doc and an in-game test of one tech and one fullspeed track.*
+  fullspeed ≥ 180 km/h once reached). Dirt waits for dirt blocks (9.4).
+  In-game (user): **tech works**; fullspeed seed 3 was "a bit undrivable": right curves
+  straight into a left-turning wallride leave no room to get up the quarter pipe. Fixed
+  with a prefab approach rule (decision 81, generator 0.7.0); 👤 retest with fullspeed
+  seed 12 (a left curve into a left wallride). The user wonders whether a type should be a
+  fixed set of blocks, and finds the set small (Phase 9 grows it) — fine for now.*
 - [x] **8.2 Generator honors track type.** *Done: `generate --type tech|fullspeed`,
   generator version 0.6.0 (without `--type` the tracks are the same as 0.5.0 gave).
   Tests: typed tracks are valid, use only their type's parts, tech stays under its

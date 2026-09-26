@@ -115,6 +115,7 @@
     {
       "id": "wallride",
       "description": "Platform wallride: off the road onto quarter pipes, up onto a curved wall that turns the car 90 or 180 degrees to the left or right, down the quarter pipes on the other side and back onto road. The four layouts are copied from the user's fixed test map; each is driven one way.",
+      "approach": { "straightCells": 2, "curveParam": "turn" },
       "params": [
         {
           "name": "angle",

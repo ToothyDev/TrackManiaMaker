@@ -62,6 +62,7 @@ public static class TrackValidator
         BoundsCheck.Run,
         OverlapCheck.Run,
         CheckpointCheck.Run,
+        ApproachCheck.Run,
         PhysicsCheck.Run,
     ];
 

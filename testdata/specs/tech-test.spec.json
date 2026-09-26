@@ -4,7 +4,7 @@
   "environment": "Stadium",
   "generator": {
     "name": "random",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "seed": 1,
     "options": {
       "time": 30,
