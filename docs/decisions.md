@@ -591,4 +591,15 @@ branches didn't collide.
     failing track had 0); the loop has no rule (no complaint so far). The failing track is
     kept as `testdata/specs/wallride-bad-approach.spec.json`; the in-game-tested
     `wallrides-test` still passes. Tracks without wallrides are unchanged.
+82. **The wallride also needs 2 straight cells or a same-way curve after it; dynamic
+    prefabs are planned** (generator version 0.8.0) — the retest (seed 12, a left curve
+    into a left wallride) was drivable but clunky: the layout's quarter-pipe run-up is
+    short, the wall a bit clunky, and the exit has too few quarter pipes to get down
+    before a fairly tight right curve. The user: it depends on the wallride, but the best
+    general rule after it is "a straight or a same-way curve". So prefabs got an optional
+    `departure`, the same fields as `approach` (checked as `track.departure`, the finish
+    ends it). The short quarter pipes are the fixed layouts' own; the user doesn't want new
+    hand-built layouts but prefabs built by the generator from configurable parts (task
+    10.1). Also fixed: an approach running into the start or a prefab was let through by
+    the first version of decision 81's check (a wallride right after the start).
 

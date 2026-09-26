@@ -36,7 +36,7 @@ for the roadmap.
   a warning); everything inside the map and not below ground; ground-only/air-only
   blocks in the right place; no two pieces in the same spot; every checkpoint on the
   driven line; a checkpoint driven through backwards is a warning; a wallride needs 2
-  cells of straight road before it or a curve turning its way. **Physics:** a
+  cells of straight road (or a curve turning its way) before it and after it. **Physics:** a
   simulated run (full throttle, braking for curves) must not fly off a crest into a curve
   or over a checkpoint, arrive at a curve too fast after a flight, or fail to climb.
 - ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the

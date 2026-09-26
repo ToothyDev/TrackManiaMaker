@@ -29,7 +29,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.7.0";
+    public const string Version = "0.8.0";
 
     public const int MinSeconds = 1;
 
@@ -146,7 +146,7 @@ public static class RandomGenerator
             {
                 if (--budget < 0)
                     return false;
-                if (!Fits(candidate) || (flying[^1] && !Straight(candidate)) || !Approached(candidate))
+                if (!Fits(candidate) || (flying[^1] && !Straight(candidate)) || !Approached(candidate) || !Departed(candidate))
                     continue;
                 if (--simulations < 0)
                     return false;
@@ -175,6 +175,37 @@ public static class RandomGenerator
         /// <summary>A prefab with an approach rule is reached the way it needs (the validator's <c>track.approach</c>).</summary>
         private bool Approached(Candidate c) =>
             c.Variant?.Approach is not { } rule || ApproachCheck.Evaluate(rule, Before(c)).Ok;
+
+        /// <summary>
+        /// The road after the last prefab with a departure rule still keeps it with
+        /// <paramref name="c"/> added (the validator's <c>track.departure</c>). A finish ends it.
+        /// </summary>
+        private bool Departed(Candidate c)
+        {
+            var from = path.FindLastIndex(p => p.Variant?.Departure is not null);
+            return from < 0 || c.Block.Role == BlockRole.Finish
+                || ApproachCheck.Evaluate(path[from].Variant!.Departure!.Value, After(from, c)).Ok;
+        }
+
+        /// <summary>The pieces after path[<paramref name="from"/>] up to <paramref name="c"/>, nearest first.</summary>
+        private IEnumerable<(WorldConnector, WorldConnector)?> After(int from, Candidate c)
+        {
+            for (var k = from + 1; k <= path.Count; k++)
+            {
+                var piece = k < path.Count ? path[k] : c;
+                if (piece.Variant is not null)
+                {
+                    yield return null;
+                    yield break;
+                }
+                var exit = k + 1 < path.Count
+                    ? TrackPath.Exits(piece.Placed, piece.Entry).First(e => e.Target == path[k + 1].Entry!.Cell)
+                    : k + 1 == path.Count
+                        ? TrackPath.Exits(piece.Placed, piece.Entry).First(e => e.Target == c.Entry!.Cell)
+                        : TrackPath.Exits(piece.Placed, piece.Entry).First();
+                yield return (piece.Entry!, exit);
+            }
+        }
 
         /// <summary>The pieces before <paramref name="c"/>, nearest first, as <see cref="ApproachCheck.Evaluate"/> takes them.</summary>
         private IEnumerable<(WorldConnector, WorldConnector)?> Before(Candidate c)

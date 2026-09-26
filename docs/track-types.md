@@ -83,7 +83,11 @@ alone can't guarantee a share.
 - **fullspeed** (seed 3): "a bit undrivable": two right curves straight into a
   left-turning wallride leave too little room to get up the quarter pipe. That is a rule
   about the wallride, not the type, so it became the prefab's `approach` rule (decision
-  81): 2 straight cells before it, or a curve turning the wallride's way. Retest: seed 12.
+  81): 2 straight cells before it, or a curve turning the wallride's way.
+- **fullspeed** (seed 12): drivable but clunky. The wallride's own quarter-pipe run-up and
+  exit are short (its fixed layout; dynamic prefabs are task 10.1), and it exited straight
+  into a curve the other way. Now the same rule applies after it (`departure`, decision
+  82). Retest: seed 16.
 - The user isn't sure types should be a fixed set of blocks, and finds the set small
   (Phase 9 adds blocks); fine for now.
 

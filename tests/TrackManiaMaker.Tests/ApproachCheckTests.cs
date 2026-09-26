@@ -27,12 +27,27 @@ public class ApproachCheckTests
         Assert.Equal("right", error.Actual!["curve"]?.ToString());
     }
 
+    /// <summary>The second test: a left wallride's short exit straight into a right curve was "clunky".</summary>
+    [Fact]
+    public void LeftWallrideIntoRightCurve_IsAnError()
+    {
+        var error = Assert.Single(Validate("wallride-bad-departure.spec.json").Errors);
+
+        Assert.Equal("track.departure", error.CheckId);
+        Assert.Equal(15, error.PieceIndex);
+        Assert.Equal("right", error.Actual!["curve"]?.ToString());
+    }
+
     [Fact]
     public void WallridesTestMap_StillPasses() => Assert.True(Validate("wallrides-test.spec.json").Valid);
 
     [Fact]
     public void StadiumWallride_NeedsItsApproach() =>
-        Assert.All(Prefabs.Find("wallride")!.Variants, v => Assert.Equal((2, v.When["turn"].Text), v.Approach));
+        Assert.All(Prefabs.Find("wallride")!.Variants, v =>
+        {
+            Assert.Equal((2, v.When["turn"].Text), v.Approach);
+            Assert.Equal((2, v.When["turn"].Text), v.Departure);
+        });
 
     // A piece heading North: entered on its South side.
     private static WorldConnector In => new(0, new GridCell(0, 0, 0), Direction.South, "road", ConnectorFlow.Both, Incline.Flat);
@@ -49,7 +64,9 @@ public class ApproachCheckTests
         { "straight straight", true },  // enough straight road
         { "straight left", true },      // the same-way curve may be a bit further back
         { "straight right", false },
-        { "straight start", false },    // too little road after the start
+        { "straight start", false },    // too little road after the start (or a prefab)
+        { "start", false },             // right after the start
+        { "straight", true },           // then the finish (or, while generating, nothing yet)
     };
 
     [Theory]

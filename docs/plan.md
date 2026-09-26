@@ -306,8 +306,11 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   fullspeed ≥ 180 km/h once reached). Dirt waits for dirt blocks (9.4).
   In-game (user): **tech works**; fullspeed seed 3 was "a bit undrivable": right curves
   straight into a left-turning wallride leave no room to get up the quarter pipe. Fixed
-  with a prefab approach rule (decision 81, generator 0.7.0); 👤 retest with fullspeed
-  seed 12 (a left curve into a left wallride). The user wonders whether a type should be a
+  with a prefab approach rule (decision 81, generator 0.7.0). Retest (seed 12): drivable
+  but clunky — the wallride's own quarter-pipe run-up and exit are short (the fixed layout,
+  see 10.1), and its exit went straight into a curve the other way. Fixed with a departure
+  rule (decision 82, generator 0.8.0); 👤 retest with fullspeed seed 16 (a curve into a
+  right wallride, then straight checkpoints). The user wonders whether a type should be a
   fixed set of blocks, and finds the set small (Phase 9 grows it) — fine for now.*
 - [x] **8.2 Generator honors track type.** *Done: `generate --type tech|fullspeed`,
   generator version 0.6.0 (without `--type` the tracks are the same as 0.5.0 gave).
@@ -336,6 +339,18 @@ missing block where a real map's road stops):
 - [ ] **9.4 Tilted road (banked turns), dirt road, platform** — each a family with its own
   connector type and transition blocks.
 - [ ] **9.5 Ramps / jumps** (needs gaps in specs, Phase 6's "cells kept empty").
+
+## Phase 10 — Dynamic prefabs (user, after the fullspeed wallride test)
+
+> The prefab system is "kind of clunky": prefabs are hard-copied, static layouts. The
+> wallride's quarter-pipe run-up and exit are too short, and there is no way to make them
+> longer without a new hand-built layout per case.
+
+- [ ] **10.1 📝👤 Dynamic prefabs.** Let the generator build a prefab from parts as needed
+  instead of copying fixed layouts: e.g. for the wallride, several configurations (entry
+  and exit quarter-pipe run length, wall radius and height, angle, turn), assembled by
+  rules; similar per prefab as needed. Doc first (how a prefab's parts and assembly rules
+  are described as data; which reference maps are needed), user reviews, then tasks.
 
 ## Later (not scheduled yet)
 

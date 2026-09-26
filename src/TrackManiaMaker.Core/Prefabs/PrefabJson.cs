@@ -30,7 +30,7 @@ public static partial class PrefabJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
     private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
-    private static readonly string[] PrefabFields = ["id", "description", "approach", "params", "variants", "sources", "unconfirmed"];
+    private static readonly string[] PrefabFields = ["id", "description", "approach", "departure", "params", "variants", "sources", "unconfirmed"];
     private static readonly string[] ParamFields = ["name", "options", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
@@ -164,27 +164,15 @@ public static partial class PrefabJson
                 unconfirmed.Add(name);
             }
 
-        PrefabApproach? approach = null;
-        if (f.Optional("approach") is { } approachElement)
-        {
-            var aPath = path + "/approach";
-            var af = new Reader(Fields(approachElement, aPath, ApproachFields, id), aPath, id);
-            var cells = Int(af.Required("straightCells"), aPath + "/straightCells", id);
-            if (cells < 1)
-                throw new PrefabFormatException("prefab.invalid-value", aPath + "/straightCells", $"straightCells must be 1 or more, not {cells}.", id);
-            var curveParam = af.OptionalText("curveParam");
-            if (curveParam is not null
-                && parameters.FirstOrDefault(p => p.Name == curveParam)?.Options.All(o => o.Text is "left" or "right") != true)
-                throw new PrefabFormatException("prefab.invalid-value", aPath + "/curveParam",
-                    $"curveParam must name a parameter whose options are \"left\" and/or \"right\".", id);
-            approach = new PrefabApproach(cells, curveParam);
-        }
+        var approach = ReadApproach(f.Optional("approach"), path + "/approach", id, parameters);
+        var departure = ReadApproach(f.Optional("departure"), path + "/departure", id, parameters);
 
         // The shape of each variant carries the prefab's sources.
         variants = [.. variants.Select(v => v with
         {
             Shape = v.Shape with { Sources = sources },
             Approach = approach is null ? null : (approach.StraightCells, approach.CurveParam is { } cp ? v.When[cp].Text : null),
+            Departure = departure is null ? null : (departure.StraightCells, departure.CurveParam is { } dp ? v.When[dp].Text : null),
         })];
 
         return new Prefab
@@ -196,7 +184,27 @@ public static partial class PrefabJson
             Sources = sources,
             Unconfirmed = unconfirmed,
             Approach = approach,
+            Departure = departure,
         };
+    }
+
+    /// <summary>An <c>approach</c> or <c>departure</c> rule (decisions 81, 82), or null when absent.</summary>
+    private static PrefabApproach? ReadApproach(JsonElement? element, string aPath, string id, List<PrefabParam> parameters)
+    {
+        if (element is not { } approachElement)
+            return null;
+        {
+            var af = new Reader(Fields(approachElement, aPath, ApproachFields, id), aPath, id);
+            var cells = Int(af.Required("straightCells"), aPath + "/straightCells", id);
+            if (cells < 1)
+                throw new PrefabFormatException("prefab.invalid-value", aPath + "/straightCells", $"straightCells must be 1 or more, not {cells}.", id);
+            var curveParam = af.OptionalText("curveParam");
+            if (curveParam is not null
+                && parameters.FirstOrDefault(p => p.Name == curveParam)?.Options.All(o => o.Text is "left" or "right") != true)
+                throw new PrefabFormatException("prefab.invalid-value", aPath + "/curveParam",
+                    $"curveParam must name a parameter whose options are \"left\" and/or \"right\".", id);
+            return new PrefabApproach(cells, curveParam);
+        }
     }
 
     private static PrefabParam ReadParam(JsonElement element, string path, string id)

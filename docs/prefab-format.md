@@ -60,6 +60,7 @@ of the same environment. The spec's `environment` picks both files.
 | `id` | yes | string | Our id, used in specs: lowercase letters, digits and `-`, e.g. `loop`. Must not be the id of a catalog block, so an id always means one thing. |
 | `description` | no | string | A short note for people. |
 | `approach` | no | object | How the car must arrive (decision 81): `straightCells` (1 or more) cells of straight road right before the entry, or, if `curveParam` names a `left`/`right` parameter, a curve turning that way (straight road may lie between it and the prefab). Checked as `track.approach`; the generator follows it. |
+| `departure` | no | object | The same for the road after the exit (decision 82): `straightCells` of straight road, or a curve turning the `curveParam` way, before anything else; the finish ends it. Checked as `track.departure`. |
 | `params` | no | array | The parameters (below). None = the prefab has exactly one variant. |
 | `variants` | yes | array | One arrangement per combination of parameter values (below). |
 | `sources` | yes | array | Where the arrangement comes from, same fields as in the catalog ([Provenance](catalog-format.md#provenance)). Usually a reference map built by the user. |

@@ -35,6 +35,9 @@ public sealed record Prefab
     /// <summary>How the car must arrive (decision 81); null = any way.</summary>
     public PrefabApproach? Approach { get; init; }
 
+    /// <summary>How the road must go on after the exit (decision 82); null = any way.</summary>
+    public PrefabApproach? Departure { get; init; }
+
     /// <summary>
     /// The variant a spec piece's <paramref name="values"/> pick (missing parameters use their
     /// default), or an error message naming the offending parameter.
@@ -58,9 +61,9 @@ public sealed record Prefab
 }
 
 /// <summary>
-/// How the car must arrive at a prefab: after at least <see cref="StraightCells"/> cells of
-/// straight road, or straight out of a curve that turns the way parameter
-/// <see cref="CurveParam"/> says ("left"/"right"), which throws the car the right way.
+/// How the car must arrive at a prefab (or leave it): after (before) at least
+/// <see cref="StraightCells"/> cells of straight road, or straight out of (into) a curve that
+/// turns the way parameter <see cref="CurveParam"/> says ("left"/"right").
 /// </summary>
 public sealed record PrefabApproach(int StraightCells, string? CurveParam);
 
@@ -88,6 +91,9 @@ public sealed record PrefabVariant
     /// "right"; null = no curve is enough).
     /// </summary>
     public (int StraightCells, string? CurveTurn)? Approach { get; init; }
+
+    /// <summary>The same for the road after the exit (decision 82).</summary>
+    public (int StraightCells, string? CurveTurn)? Departure { get; init; }
 
     public bool Matches(IReadOnlyDictionary<string, ParamValue> values) =>
         When.Count == values.Count && When.All(w => values.TryGetValue(w.Key, out var v) && v == w.Value);

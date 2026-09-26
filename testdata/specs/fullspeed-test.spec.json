@@ -1,11 +1,11 @@
 {
   "formatVersion": 1,
-  "name": "Random fullspeed 12",
+  "name": "Random fullspeed 16",
   "environment": "Stadium",
   "generator": {
     "name": "random",
-    "version": "0.7.0",
-    "seed": 12,
+    "version": "0.8.0",
+    "seed": 16,
     "options": {
       "time": 30,
       "type": "fullspeed"
@@ -14,203 +14,182 @@
   "pieces": [
     {
       "block": "road-start",
-      "x": 18,
-      "y": 1,
-      "z": 1,
-      "direction": "East"
-    },
-    {
-      "block": "road-curve-gt3",
-      "x": 15,
-      "y": 1,
-      "z": 1,
-      "direction": "West"
-    },
-    {
-      "block": "road-curve-gt4",
-      "x": 15,
-      "y": 1,
-      "z": 4,
-      "direction": "South"
-    },
-    {
-      "block": "road-curve-gt5",
-      "x": 19,
-      "y": 1,
-      "z": 7,
-      "direction": "North"
-    },
-    {
-      "block": "road-straight",
-      "x": 23,
-      "y": 1,
-      "z": 12,
-      "direction": "North"
-    },
-    {
-      "block": "road-curve-gt5",
-      "x": 23,
-      "y": 1,
-      "z": 13,
-      "direction": "South"
-    },
-    {
-      "block": "road-curve-gt4",
-      "x": 28,
-      "y": 1,
-      "z": 14,
-      "direction": "East"
-    },
-    {
-      "block": "road-slope-long-start",
-      "x": 31,
-      "y": 1,
-      "z": 12,
-      "direction": "South"
-    },
-    {
-      "block": "road-slope-long-end",
-      "x": 31,
-      "y": 2,
-      "z": 10,
-      "direction": "South"
-    },
-    {
-      "block": "road-straight",
-      "x": 31,
-      "y": 3,
-      "z": 9,
-      "direction": "North"
-    },
-    {
-      "block": "road-slope-long-end",
-      "x": 31,
-      "y": 2,
-      "z": 7,
-      "direction": "North"
-    },
-    {
-      "block": "road-slope-long-start",
       "x": 31,
       "y": 1,
       "z": 5,
-      "direction": "North"
-    },
-    {
-      "block": "road-curve-gt4",
-      "x": 28,
-      "y": 1,
-      "z": 1,
-      "direction": "North"
-    },
-    {
-      "block": "road-straight",
-      "x": 27,
-      "y": 1,
-      "z": 1,
-      "direction": "West"
-    },
-    {
-      "block": "road-curve-gt4",
-      "x": 23,
-      "y": 1,
-      "z": 1,
-      "direction": "West"
-    },
-    {
-      "prefab": "wallride",
-      "x": 22,
-      "y": 1,
-      "z": 5,
-      "direction": "East",
-      "params": {
-        "angle": 90,
-        "turn": "left"
-      }
+      "direction": "East"
     },
     {
       "block": "road-curve-gt5",
       "x": 26,
       "y": 1,
-      "z": 7,
-      "direction": "North"
+      "z": 5,
+      "direction": "West"
     },
     {
-      "block": "road-checkpoint",
-      "x": 30,
+      "block": "road-curve-gt4",
+      "x": 23,
       "y": 1,
-      "z": 12,
-      "direction": "North"
+      "z": 10,
+      "direction": "East"
     },
     {
-      "block": "road-slope-base2",
-      "x": 30,
+      "block": "road-curve-gt3",
+      "x": 20,
       "y": 1,
-      "z": 13,
-      "direction": "North"
-    },
-    {
-      "block": "road-straight",
-      "x": 30,
-      "y": 3,
-      "z": 14,
+      "z": 11,
       "direction": "South"
     },
     {
       "block": "road-straight",
-      "x": 30,
-      "y": 3,
-      "z": 15,
+      "x": 20,
+      "y": 1,
+      "z": 10,
       "direction": "South"
     },
     {
       "block": "road-slope-long-start",
-      "x": 30,
-      "y": 3,
-      "z": 16,
-      "direction": "North"
-    },
-    {
-      "block": "road-slope-long-end",
-      "x": 30,
-      "y": 4,
-      "z": 18,
-      "direction": "North"
-    },
-    {
-      "block": "road-slope-base",
-      "x": 30,
-      "y": 5,
-      "z": 20,
-      "direction": "North"
-    },
-    {
-      "block": "road-straight",
-      "x": 30,
-      "y": 6,
-      "z": 21,
+      "x": 20,
+      "y": 1,
+      "z": 8,
       "direction": "South"
     },
     {
-      "block": "road-straight",
-      "x": 30,
-      "y": 6,
-      "z": 22,
+      "block": "road-slope-long-end",
+      "x": 20,
+      "y": 2,
+      "z": 6,
+      "direction": "South"
+    },
+    {
+      "block": "road-curve-gt5",
+      "x": 16,
+      "y": 3,
+      "z": 1,
       "direction": "North"
     },
     {
+      "block": "road-curve-gt5",
+      "x": 11,
+      "y": 3,
+      "z": 1,
+      "direction": "West"
+    },
+    {
+      "block": "road-curve-gt4",
+      "x": 8,
+      "y": 3,
+      "z": 6,
+      "direction": "East"
+    },
+    {
+      "block": "road-curve-gt3",
+      "x": 5,
+      "y": 3,
+      "z": 7,
+      "direction": "South"
+    },
+    {
+      "block": "road-curve-gt5",
+      "x": 5,
+      "y": 3,
+      "z": 2,
+      "direction": "West"
+    },
+    {
+      "block": "road-slope-base",
+      "x": 10,
+      "y": 3,
+      "z": 2,
+      "direction": "West"
+    },
+    {
       "block": "road-straight",
-      "x": 30,
-      "y": 6,
-      "z": 23,
+      "x": 11,
+      "y": 4,
+      "z": 2,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 12,
+      "y": 4,
+      "z": 2,
+      "direction": "West"
+    },
+    {
+      "block": "road-slope-base",
+      "x": 13,
+      "y": 4,
+      "z": 2,
+      "direction": "West"
+    },
+    {
+      "block": "road-straight",
+      "x": 14,
+      "y": 5,
+      "z": 2,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 15,
+      "y": 5,
+      "z": 2,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 16,
+      "y": 5,
+      "z": 2,
+      "direction": "East"
+    },
+    {
+      "block": "road-curve-gt4",
+      "x": 17,
+      "y": 5,
+      "z": 2,
       "direction": "North"
+    },
+    {
+      "prefab": "wallride",
+      "x": 17,
+      "y": 5,
+      "z": 6,
+      "direction": "North",
+      "params": {
+        "angle": 90,
+        "turn": "right"
+      }
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 16,
+      "y": 5,
+      "z": 9,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 15,
+      "y": 5,
+      "z": 9,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 14,
+      "y": 5,
+      "z": 9,
+      "direction": "East"
     },
     {
       "block": "road-finish",
-      "x": 30,
-      "y": 6,
-      "z": 24,
-      "direction": "North"
+      "x": 13,
+      "y": 5,
+      "z": 9,
+      "direction": "East"
     }
   ]
 }
