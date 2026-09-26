@@ -297,7 +297,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
 
 ## Phase 8 — Track types
 
-- [ ] **8.1 📝👤 Track type definitions as data.** Draft from the user's description, then
+- [x] **8.1 📝👤 Track type definitions as data.** Draft from the user's description, then
   user reviews: **tech** = many tricky turns, braking, ideal-line demands, small/medium
   curves, lower speeds; **fullspeed** = big blocks, big maps, very high speed, many stunts
   (wallrides, big loops, combined elements), large radii; **dirt** = ≥ ~40% of the track is dirt blocks (decision 24).
@@ -309,14 +309,14 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   with a prefab approach rule (decision 81, generator 0.7.0). Retest (seed 12): drivable
   but clunky — the wallride's own quarter-pipe run-up and exit are short (the fixed layout,
   see 10.1), and its exit went straight into a curve the other way. Fixed with a departure
-  rule (decision 82, generator 0.8.0); 👤 retest with fullspeed seed 16 (a curve into a
-  right wallride, then straight checkpoints). The user wonders whether a type should be a
+  rule (decision 82, generator 0.8.0). Retest (seed 16): "still very clunky and feels
+  computer generated", but **good enough for now** (user) — the rest is task 10.1. The user wonders whether a type should be a
   fixed set of blocks, and finds the set small (Phase 9 grows it) — fine for now.*
 - [x] **8.2 Generator honors track type.** *Done: `generate --type tech|fullspeed`,
   generator version 0.6.0 (without `--type` the tracks are the same as 0.5.0 gave).
   Tests: typed tracks are valid, use only their type's parts, tech stays under its
   ceiling and is slower than fullspeed, fullspeed stays above its floor.*
-  **Milestone B** (random mode complete) once 8.1 is approved in-game; dirt follows 9.4.
+  **Milestone B reached** (random mode complete for tech and fullspeed); dirt follows 9.4 (task 8.3).
 - [ ] **8.3 Dirt track type** (after 9.4 adds dirt blocks): needs a "minimum share of a
   surface" field, since weights alone can't guarantee ≥ 40 %.
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
@@ -419,8 +419,9 @@ missing block where a real map's road stops):
     of maps in their collection, especially TrackMaster's 014.
 13. ~~Real maps in the repository~~ — allowed by the user. Was: may maps from the user's collection (made by other
     people) be committed as test data, or only the specs we import from them?
-14. **Track types (task 8.1):** review [docs/track-types.md](track-types.md) (weights,
-    speed limits and the questions at its end) and drive one tech and one fullspeed track.
+14. ~~Track types (task 8.1)~~ — tech works; fullspeed "good enough for now" after the
+    wallride rules (decisions 81, 82). The doc's questions (speed limits, per-type prefab
+    parameters, fixed block sets) stay open until more blocks and dynamic prefabs exist.
 
 ## Answered (session 2)
 

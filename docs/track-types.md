@@ -1,6 +1,6 @@
 # Track types
 
-**Status: draft for the user's review (task 8.1); already used by `generate --type` (task 8.2).**
+**Status: done for now (task 8.1): tech works in-game, fullspeed is "good enough for now"; used by `generate --type` (task 8.2).**
 
 A **track type** is a driving style: tech, fullspeed, dirt, … (brief: "influences which
 prefabs are chosen and how they are parameterized"). It is data, one file per
@@ -87,7 +87,8 @@ alone can't guarantee a share.
 - **fullspeed** (seed 12): drivable but clunky. The wallride's own quarter-pipe run-up and
   exit are short (its fixed layout; dynamic prefabs are task 10.1), and it exited straight
   into a curve the other way. Now the same rule applies after it (`departure`, decision
-  82). Retest: seed 16.
+  82). Retest (seed 16): "still very clunky and feels computer generated", but good
+  enough for now; better wallrides need dynamic prefabs (task 10.1).
 - The user isn't sure types should be a fixed set of blocks, and finds the set small
   (Phase 9 adds blocks); fine for now.
 
