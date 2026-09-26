@@ -26,7 +26,8 @@ public class TrackTypeTests
     [Fact]
     public void StadiumTypes_Load()
     {
-        Assert.Equal(["fullspeed", "tech"], Types.Types.Keys);
+        Assert.Equal(["dirt", "fullspeed", "tech"], Types.Types.Keys);
+        Assert.Equal(50, Types.Find("dirt")!.MinShare!.Percent);
         Assert.Equal(250, Types.Find("tech")!.MaxSpeedKmh);
         Assert.Equal(180, Types.Find("fullspeed")!.MinSpeedKmh);
         Assert.Equal(0, Types.Find("fullspeed")!.Weight("road-corner"));
@@ -72,6 +73,44 @@ public class TrackTypeTests
         }
     }
 
+    /// <summary>Only the dirt type has dirt parts (user: the other types never contain drivable dirt).</summary>
+    [Fact]
+    public void OnlyTheDirtType_UsesDirt()
+    {
+        var dirt = Types.Find("dirt")!.MinShare!;
+        foreach (var type in Types.Types.Values.Where(t => t.Id != "dirt"))
+            Assert.All(type.Weights.Where(w => w.Value > 0 && Stadium.Find(w.Key) is not null),
+                w => Assert.False(dirt.Counts(Stadium.Find(w.Key)!), $"{type.Id}: {w.Key}"));
+    }
+
+    /// <summary>At least half of a dirt track's driven distance is on dirt (task 8.3, decision 93).</summary>
+    [Fact]
+    public void DirtTracks_AreAtLeastHalfDirt()
+    {
+        var share = Types.Find("dirt")!.MinShare!;
+        for (var seed = 0; seed < 3; seed++)
+        {
+            var spec = Generate("dirt", seed);
+            var profile = Profile(spec);
+
+            var onDirt = profile.Pieces.Where(p => share.Counts(Stadium.Find(spec.Pieces[p.PieceIndex].Block!)!)).Sum(p => p.Metres);
+            Assert.True(onDirt >= 0.5 * profile.Metres, $"seed {seed}: {onDirt:0} of {profile.Metres:0} m");
+        }
+    }
+
+    /// <summary>Fullspeed goes onto the platform and off it at most once each (user, decision 93).</summary>
+    [Fact]
+    public void Fullspeed_HasAtMostTwoPlatformTransitions()
+    {
+        var limit = Types.Find("fullspeed")!.MaxTransitions!;
+        for (var seed = 0; seed < 3; seed++)
+        {
+            var spec = Generate("fullspeed", seed);
+            var transitions = spec.Pieces.Count(p => p.Block is { } b && limit.IsTransition(Stadium.Find(b)!));
+            Assert.True(transitions <= 2, $"seed {seed}: {transitions}");
+        }
+    }
+
     [Fact]
     public void SameSeedAndType_SameSpec() =>
         Assert.Equal(SpecJson.Write(Generate("tech", 9)), SpecJson.Write(Generate("tech", 9)));
@@ -89,6 +128,10 @@ public class TrackTypeTests
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"weights":{"road-straight":1}}}}""", "track-type.missing-field")]
     [InlineData("""{"formatVersion":2,"environment":"Stadium","types":{}}""", "track-type.unsupported-version")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":[],"percent":50},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":["a"],"percent":150},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":["a"]},"weights":{"road-straight":1}}}}""", "track-type.missing-field")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","maxTransitions":{"connectorTypes":["a"],"count":-1},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     public void Reader_RejectsBadFiles(string json, string checkId) =>
         Assert.Equal(checkId, Assert.Throws<TrackTypeFormatException>(() => TrackTypeJson.Read(json)).CheckId);
 

@@ -1,6 +1,6 @@
 # Track types
 
-**Status: done for now (task 8.1): tech works in-game, fullspeed is "good enough for now"; used by `generate --type` (task 8.2).**
+**Status: tech, fullspeed and dirt used by `generate --type` (tasks 8.1–8.4). Fullspeed isn't platform-based yet (task 8.5).**
 
 A **track type** is a driving style: tech, fullspeed, dirt, … (brief: "influences which
 prefabs are chosen and how they are parameterized"). It is data, one file per
@@ -14,7 +14,13 @@ code changes.
    tried twice as early as one with weight 3. Weight 0, or not listed, = never used.
    Start and finish are always used and aren't listed. The walk still backtracks when
    stuck, so a low weight means "rarely", not "only if nothing else fits".
-2. **A speed range (optional),** checked on the simulated run (the same careful driver
+2. **Surface rules (optional):**
+   - `minShare`: at least this share of the driven distance is on pieces with a road end
+     of the listed connector types (dirt). Checked once the track is a quarter of the
+     wanted time long, and over the whole finished track.
+   - `maxTransitions`: at most this many pieces join the listed connector types to another
+     type (road ↔ platform).
+3. **A speed range (optional),** checked on the simulated run (the same careful driver
    as `simulate`, decision 76) while the track is built:
    - `maxSpeed`: the car never goes faster than this.
    - `minSpeed`: once the car has reached this speed, it never drops below it again
@@ -24,58 +30,49 @@ The type is recorded in the track description (`generator.options.type`), so the
 can be made again. The validator doesn't look at types: a type is a style, not a rule
 about drivability.
 
-## The Stadium types (draft)
+## The Stadium types
 
-From the user's description (plan, task 8.1). Shares are the chance that a part is the
-first one tried at a step, ignoring those that don't fit.
+The weights are in `data/track-types/Stadium.json`; this is what they aim at (tasks 8.1,
+8.3, 8.4, decision 93). Only the dirt type has dirt parts (user: the other types never
+contain drivable dirt). T/Y junctions and crossings are left out of all three until
+dead-end branches are solved (task 9.10); the free-wheel block too.
 
 ### tech — "many tricky turns, braking, ideal-line demands, small/medium curves, lower speeds"
 
-| Part | Weight | Share |
-|---|---:|---:|
-| 1 × 1 corner | 12 | 29 % |
-| GT curve 2 | 10 | 24 % |
-| straight | 6 | 15 % |
-| checkpoint | 4 | 10 % |
-| GT curve 3 | 2 | 5 % |
-| each of the 7 slope blocks | 1 | 2 % each, 17 % together |
-| GT curves 4, 5, loop, wallride | 0 | never |
-
-**maxSpeed 250 km/h** — the simulated run of "TrackMaster's 014" (a real tech map from
-the user's collection) peaks at 249 km/h.
-
-Result (seeds 1–6, 30 s): 32–40 pieces, top speed 228–248 km/h, average 150–170 km/h,
-mostly corners and GT2 curves.
+Road only (user: tech maps are road, or nearly): 1 × 1 corners (12) and GT2 curves (10)
+first, then straights (6), checkpoints (4), GT3 curves (2), small diagonals, the banked
+road family (corners, GT2/GT3 curves, transitions, 1–3 each), slopes, holes, stretch,
+one turbo (1). **maxSpeed 250 km/h** — the simulated run of "TrackMaster's 014" (a real
+tech map) peaks at 249 km/h. Tracks generate in 1–2 s.
 
 ### fullspeed — "big blocks, big maps, very high speed, many stunts, large radii"
 
-| Part | Weight | Share |
-|---|---:|---:|
-| straight | 8 | 17 % |
-| GT curve 4 | 8 | 17 % |
-| GT curve 5 | 8 | 17 % |
-| checkpoint | 4 | 9 % |
-| GT curve 3 | 4 | 9 % |
-| loop | 3 | 6 % |
-| wallride | 3 | 6 % |
-| long slope start / end | 2 each | 9 % together |
-| the 5 other slope blocks | 1 each | 11 % together |
-| 1 × 1 corner, GT curve 2 | 0 | never |
+The user's full-speed maps mostly drive on the flat platform (in 13 full-speed replays
+the platform floor `circuit-base` is the most driven block, 13.5 % of the time), with
+very few road ↔ platform transitions — often only after the start and before the
+finish. So: platform floor (20), platform slopes, turbos and checkpoints, the platform
+onramp `platform-to-road` (8), big road curves (GT4/GT5), long diagonals, road turbos,
+banked straights and wide banked curves, loops and wallrides (3 each); no 1 × 1 corners
+or GT2 curves. **minSpeed 180 km/h**, and **maxTransitions 2** on `platform-surface`
+(onto the platform and off it once). Tracks generate in 2–70 s.
 
-**minSpeed 180 km/h** — without it, fullspeed tracks were barely faster than tech ones
-(average 155–227 km/h vs 150–180): big curves chained into U-turns, and loops and
-wallrides, which the physics model still sees as a sharp kink (decision 79), made the
-simulated driver brake hard. With it, the average is 250–290 km/h and top speed ~400.
-Side effect: loops and wallrides are rare for now (their kink means braking); that
-changes when physics looks inside prefabs.
+**Not yet platform-majority** (task 8.5): the generator lays every track as a chain of
+single cells, so on the platform it is a 32 m lane whose every turn is a 90° corner
+inside one cell, which the physics rightly finds far too tight at 180 km/h. Real maps
+use the platform as a wide open surface and turn across several cells. A rule "at least
+50 % on the platform" (`minShare`) made generation fail for every seed. About 40 % of the
+driving in the user's full-speed replays is on stunt blocks the generator can't place on
+their own yet (quarter pipes / loop starts, curved walls, flat platform road), and the
+fixed wallride layouts start and end on road, not on the platform (a platform →
+quarter pipe → wall → platform wallride is not a transition; dynamic prefabs, task 10.1).
 
-"Big maps" is not part of the type: the length is `--time`, which the user picks.
+### dirt — at least 50 % of the track on dirt (user, task 8.3)
 
-### dirt — "≥ ~40 % of the track is dirt blocks" (decision 24)
-
-**Not possible yet:** the catalog has no dirt blocks (task 9.4). When they arrive, the
-type needs a new field (a minimum share of the track on a surface), because weights
-alone can't guarantee a share.
+All dirt, high-dirt and hillside-dirt blocks, weighted by real use; plain road only to
+connect (the start and finish are road). **minShare 50 %** of the driven distance on
+pieces with a dirt road end (dirt-to-road transitions count: "dirt in some way"). The
+transitions to road have low weights so the track doesn't hop between dirt and road
+(first try: up to 16 transitions in one track, now 4–6). Tracks generate in 2–12 s.
 
 ## In-game test (task 8.1)
 
@@ -96,8 +93,8 @@ alone can't guarantee a share.
 
 `data/track-types/<Environment>.json`. The reader is strict: unknown or duplicate
 fields, `null`s, weights that aren't whole numbers from 0 to 1000, a type with all
-weights 0, `minSpeed` ≥ `maxSpeed`, and ids that aren't a usable block or prefab of the
-environment are errors.
+weights 0, `minSpeed` ≥ `maxSpeed`, ids that aren't a usable block or prefab of the environment,
+and connector types not in the catalog are errors.
 
 ```json
 {
@@ -121,6 +118,8 @@ environment are errors.
 | `types.<id>.weights` | Block id (a block with two road ends, not start/finish) or prefab id → whole number 0–1000. |
 | `types.<id>.maxSpeed` | Optional, km/h. |
 | `types.<id>.minSpeed` | Optional, km/h. |
+| `types.<id>.minShare` | Optional: `connectorTypes` (catalog connector types), `percent` (above 0, at most 100). |
+| `types.<id>.maxTransitions` | Optional: `connectorTypes`, `count` (0 or more). |
 
 ## Questions for the user
 

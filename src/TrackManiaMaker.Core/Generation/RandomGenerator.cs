@@ -151,7 +151,7 @@ public static class RandomGenerator
             {
                 if (--budget < 0)
                     return false;
-                if (!Fits(candidate) || (flying[^1] && !Straight(candidate)) || !Approached(candidate) || !Departed(candidate))
+                if (!Fits(candidate) || (flying[^1] && !Straight(candidate)) || !Approached(candidate) || !Departed(candidate) || !TransitionsLeft(candidate))
                     continue;
                 if (--simulations < 0)
                     return false;
@@ -248,7 +248,7 @@ public static class RandomGenerator
                 ends.Add((c.Entry, exit));
             }
             var profile = TrackPhysics.Simulate([.. path.Select(c => c.Block)], ends, physics, variants: [.. path.Select(c => c.Variant)]);
-            if (profile.Problems.Count > 0 || !SpeedFitsType(profile))
+            if (profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile))
                 return null;
             flying[^1] = profile.Flights.Any(f => f.LandingPiece is null);
             return times[^1] = profile.Seconds;
@@ -294,6 +294,31 @@ public static class RandomGenerator
                 foreach (var option in options)
                     yield return option;
             }
+        }
+
+        /// <summary>The track type's limit on going onto or off a surface (decision 93).</summary>
+        private bool TransitionsLeft(Candidate c) =>
+            type?.MaxTransitions is not { } limit || !limit.IsTransition(c.Block)
+            || path.Count(p => limit.IsTransition(p.Block)) < limit.Count;
+
+        /// <summary>
+        /// The track type's minimum share of a surface (dirt tracks, decision 93), by driven
+        /// distance.
+        /// </summary>
+        private bool ShareFitsType(SpeedProfile profile)
+        {
+            if (type?.MinShare is not { } share)
+                return true;
+            // While the track grows the share is checked only once it is a quarter of the wanted
+            // time long (a platform track must climb before it gets onto the platform) and without
+            // the start (there is no dirt start); the finished track must have it over its whole length.
+            var finished = path[^1].Block.Role == BlockRole.Finish;
+            if (!finished && profile.Seconds < seconds / 4.0)
+                return true;
+            var pieces = profile.Pieces.Where(p => finished || path[p.PieceIndex].Block.Role != BlockRole.Start).ToList();
+            var total = pieces.Sum(p => p.Metres);
+            var on = pieces.Where(p => share.Counts(path[p.PieceIndex].Block)).Sum(p => p.Metres);
+            return total <= 0 || on * 100 >= share.Percent * total;
         }
 
         /// <summary>

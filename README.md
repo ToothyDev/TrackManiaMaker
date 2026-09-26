@@ -80,16 +80,19 @@ for the roadmap.
   into a curve). Without `--type`, blocks and prefabs are picked weighted by how often
   real maps actually use them, so tracks look more like real ones than an even pick
   would. Same seed = same track.
-- ✅ **Track types** (`generate --type`): **tech** (mostly tight corners and small
-  curves, never faster than 250 km/h) and **fullspeed** (big curves, straights, loops
-  and wallrides, no tight corners, never below 180 km/h once up to speed). A type is
-  data ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`):
-  how often each block or prefab is picked, plus a speed range. The types only list
-  the older plain-road blocks so far, not the new turbo, banked, dirt or platform ones.
+- ✅ **Track types** (`generate --type`): **tech** (road only: mostly tight corners,
+  small curves and banked road, never faster than 250 km/h), **fullspeed** (platform,
+  big curves, turbos, loops and wallrides, no tight corners, never below 180 km/h once
+  up to speed, onto the platform and off it at most once each) and **dirt** (at least
+  half the driven distance on dirt). A type is data
+  ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`): how
+  often each block or prefab is picked, plus optional speed and surface rules. Only the
+  dirt type uses dirt. Fullspeed tracks aren't mostly platform yet: the generator lays
+  a one-cell lane, not a wide platform area.
 
 **Not yet** (planned, see the roadmap):
 
-- ❌ The dirt track type (needs a "share of dirt" rule)
+- ❌ Wide platform areas for fullspeed tracks
 - ❌ Ramps and jumps (the ramp blocks are in the catalog but never picked yet)
 - ❌ Decorations (border walls, signs, pillars)
 

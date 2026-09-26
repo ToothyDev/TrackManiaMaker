@@ -317,15 +317,27 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   Tests: typed tracks are valid, use only their type's parts, tech stays under its
   ceiling and is slower than fullspeed, fullspeed stays above its floor.*
   **Milestone B reached** (random mode complete for tech and fullspeed); dirt follows 9.4 (task 8.3).
-- [ ] **8.4 Track types use the Phase 9 blocks.** The types (decision 80) were written
-  before Phase 9 and list only the old plain-road blocks; add turbos, banked road,
-  platform etc. to tech/fullspeed (weights), with the user (decision 92).
-- [ ] **8.3 Dirt track type** (after 9.4 adds dirt blocks): needs a "minimum share of a
-  surface" field, since weights alone can't guarantee ≥ 40 %.
+- [x] **8.3 Dirt track type.** User: at least 50 % of the track is dirt "in some way";
+  the other types never contain drivable dirt. *Done (decision 93): type field
+  `minShare` (share of driven distance on pieces with a dirt road end), `generate --type
+  dirt`. First try hopped between dirt and road (up to 16 transitions); lower transition
+  weights: 4–6.*
+- [x] **8.4 Track types use the Phase 9 blocks.** *Done (decision 93): tech = road only
+  incl. diagonals and the banked family; fullspeed = platform floor/slopes/turbos/
+  checkpoints, big road curves, loops, wallrides, and `maxTransitions` 2 road ↔ platform
+  (user: full-speed maps have none or very few transitions). Not platform-majority yet →
+  8.5. In-game test of all three types pending 👤.*
+- [ ] **8.5 Platform as a wide surface (fullspeed).** User: platform blocks are open
+  flat ground; you turn however tightly your speed allows. The generator lays a one-cell
+  chain, so on the platform every turn is a 90° corner inside one cell, far too tight at
+  fullspeed; a "≥ 50 % platform" rule made every seed fail. Needs: lay platform areas
+  several cells wide and let the driving line curve across them (the "blocks without
+  connectors" idea under Later). Also the stunt blocks full-speed maps drive on (~40 %
+  of the time in the user's replays: quarter pipes/loop starts, curved walls, flat
+  platform road) can't be placed on their own yet. Design with the user first.
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
-  applies), at 60–80 km/h — probably too slow. Needs the loop's measured minimum speed
-  (`blocks.<id>.minEntrySpeed`, task 7.5); until then the in-game fullspeed test uses a
-  seed without a loop.
+  applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
+  generated (9.11).*
 
 ## Phase 9 — More blocks (session 9; handoff notes in [handoff.md](handoff.md))
 
@@ -378,6 +390,9 @@ physics data. Decisions 83–91.
   take the corner at 104 km/h, i.e. it lets braking cancel the boost. Same pattern as the
   turbo → right turn in 9.6. Check in the replays what braking on a turbo really does
   (boost keeps pushing while braking?) and fix the model so such a track fails.
+  *User's replay of it (Random 27, not in the repo): full brake from 185 km/h right on
+  the turbo, yet the car sped up to 201 km/h over the next 0.8 s; only then did it slow
+  down. So the boost beats full braking; the model must not brake during a boost.*
 - [ ] **9.10 Junctions with a dead-end branch.** A T or Y junction used as a plain road
   piece leaves one branch leading nowhere; the user doesn't know which way to go
   (`min-speed-test`: Y at piece 7, T at 41, 45, 53; 9.6 already had one, then accepted).
@@ -399,7 +414,9 @@ physics data. Decisions 83–91.
 > wallride's quarter-pipe run-up and exit are too short, and there is no way to make them
 > longer without a new hand-built layout per case.
 
-- [ ] **10.1 📝👤 Dynamic prefabs.** Let the generator build a prefab from parts as needed
+- [ ] **10.1 📝👤 Dynamic prefabs.** (User, session 9: a wallride from the platform, via
+  quarter pipes and a wall, back onto the platform is not a transition; the fixed
+  layouts start and end on road.) Let the generator build a prefab from parts as needed
   instead of copying fixed layouts: e.g. for the wallride, several configurations (entry
   and exit quarter-pipe run length, wall radius and height, angle, turn), assembled by
   rules; similar per prefab as needed. Doc first (how a prefab's parts and assembly rules

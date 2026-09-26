@@ -16,11 +16,33 @@ public sealed class TrackTypeFormatException(string checkId, string path, string
 /// A driving style (docs/track-types.md): how often the generator picks each block or prefab
 /// (<see cref="Weights"/>; missing or 0 = never) and, optionally, the highest speed the
 /// simulated run may reach (<see cref="MaxSpeedKmh"/>) and the speed it may not drop below
-/// once it got there (<see cref="MinSpeedKmh"/>).
+/// once it got there (<see cref="MinSpeedKmh"/>), and the share of the track that must be on
+/// a surface (<see cref="MinShare"/>), and how often the track may go onto or off a surface
+/// (<see cref="MaxTransitions"/>).
 /// </summary>
-public sealed record TrackType(string Id, string Description, IReadOnlyDictionary<string, int> Weights, double? MaxSpeedKmh, double? MinSpeedKmh)
+public sealed record TrackType(string Id, string Description, IReadOnlyDictionary<string, int> Weights, double? MaxSpeedKmh, double? MinSpeedKmh,
+    SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null)
 {
     public int Weight(string partId) => Weights.TryGetValue(partId, out var w) ? w : 0;
+}
+
+/// <summary>
+/// At least <see cref="Percent"/> % of the driven distance must be on pieces with a road end of
+/// one of <see cref="ConnectorTypes"/> (e.g. the dirt types: a dirt track, decision 93).
+/// </summary>
+public sealed record SurfaceShare(IReadOnlyList<string> ConnectorTypes, double Percent)
+{
+    public bool Counts(CatalogBlock block) => block.Connectors.Any(c => ConnectorTypes.Contains(c.Type));
+}
+
+/// <summary>
+/// At most <see cref="Count"/> pieces may join one of <see cref="ConnectorTypes"/> to another
+/// type (e.g. road onto the platform and back: a fullspeed track stays on it, decision 93).
+/// </summary>
+public sealed record SurfaceTransitions(IReadOnlyList<string> ConnectorTypes, int Count)
+{
+    public bool IsTransition(CatalogBlock block) =>
+        block.Connectors.Any(c => ConnectorTypes.Contains(c.Type)) && block.Connectors.Any(c => !ConnectorTypes.Contains(c.Type));
 }
 
 /// <summary>An environment's track types, by id.</summary>
@@ -41,7 +63,9 @@ public static class TrackTypeJson
     public const int MaxWeight = 1000;
 
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "types"];
-    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "weights"];
+    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "weights"];
+    private static readonly string[] ShareFields = ["connectorTypes", "percent"];
+    private static readonly string[] TransitionFields = ["connectorTypes", "count"];
 
     /// <summary>
     /// The types of an environment: <c>&lt;directory&gt;/&lt;environment&gt;.json</c>. Every weighted
@@ -55,6 +79,7 @@ public static class TrackTypeJson
             throw new TrackTypeFormatException("track-type.invalid-value", "/environment",
                 $"environment '{library.Environment}' doesn't match the file name '{catalog.Environment}'.");
         foreach (var type in library.Types.Values)
+        {
             foreach (var id in type.Weights.Keys)
             {
                 var usable = catalog.Find(id) is { } b
@@ -64,6 +89,12 @@ public static class TrackTypeJson
                     throw new TrackTypeFormatException("track-type.unknown-part", $"/types/{type.Id}/weights/{id}",
                         $"'{id}' is not a {catalog.Environment} block with two road ends (other than start and finish) or prefab.");
             }
+            foreach (var (field, connectorType) in (type.MinShare?.ConnectorTypes ?? []).Select(t => ("minShare", t))
+                         .Concat((type.MaxTransitions?.ConnectorTypes ?? []).Select(t => ("maxTransitions", t))))
+                if (!catalog.ConnectorTypes.Contains(connectorType))
+                    throw new TrackTypeFormatException("track-type.unknown-connector-type", $"/types/{type.Id}/{field}/connectorTypes",
+                        $"Connector type '{connectorType}' is not in the {catalog.Environment} catalog.");
+        }
         return library;
     }
 
@@ -116,11 +147,44 @@ public static class TrackTypeJson
             }
             if (weights.Values.All(w => w == 0))
                 throw new TrackTypeFormatException("track-type.invalid-value", path + "/weights", $"Track type '{id}' uses no block (all weights are 0).");
-            types[id] = new TrackType(id, Text(Required(tf, "description", path), path + "/description"), weights, maxSpeed, minSpeed);
+            types[id] = new TrackType(id, Text(Required(tf, "description", path), path + "/description"), weights, maxSpeed, minSpeed,
+                tf.TryGetValue("minShare", out var share) ? Share(share, path + "/minShare") : null,
+                tf.TryGetValue("maxTransitions", out var transitions) ? Transitions(transitions, path + "/maxTransitions") : null);
         }
         if (types.Count == 0)
             throw new TrackTypeFormatException("track-type.invalid-value", "/types", "There are no track types.");
         return new TrackTypeLibrary(environment, types);
+    }
+
+    private static SurfaceShare Share(JsonElement element, string path)
+    {
+        var f = Fields(element, path, ShareFields);
+        var types = ConnectorTypes(f, path);
+        var percent = Number(Required(f, "percent", path), path + "/percent");
+        if (percent is <= 0 or > 100)
+            throw new TrackTypeFormatException("track-type.invalid-value", path + "/percent", $"percent must be above 0 and at most 100, not {percent}.");
+        return new SurfaceShare(types, percent);
+    }
+
+    private static SurfaceTransitions Transitions(JsonElement element, string path)
+    {
+        var f = Fields(element, path, TransitionFields);
+        var types = ConnectorTypes(f, path);
+        var count = Integer(Required(f, "count", path), path + "/count");
+        if (count < 0)
+            throw new TrackTypeFormatException("track-type.invalid-value", path + "/count", $"count must not be negative, not {count}.");
+        return new SurfaceTransitions(types, count);
+    }
+
+    private static List<string> ConnectorTypes(Dictionary<string, JsonElement> f, string path)
+    {
+        var typesElement = Required(f, "connectorTypes", path);
+        if (typesElement.ValueKind != JsonValueKind.Array || typesElement.GetArrayLength() == 0)
+            throw new TrackTypeFormatException("track-type.invalid-value", path + "/connectorTypes", "Expected a non-empty array of connector types.");
+        var types = typesElement.EnumerateArray().Select((t, i) => Text(t, $"{path}/connectorTypes/{i}")).ToList();
+        if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
+            throw new TrackTypeFormatException("track-type.invalid-value", path + "/connectorTypes", "A connector type is listed twice.");
+        return types;
     }
 
     private static double? Speed(Dictionary<string, JsonElement> f, string name, string path)

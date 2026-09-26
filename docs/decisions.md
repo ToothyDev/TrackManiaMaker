@@ -711,3 +711,25 @@ Stadium) and asked for every drivable block in the generator.
     plain-road blocks, so typed tracks don't use the Phase 9 blocks yet (task 8.4).
     Decisions of the Phase 9 branch were renumbered from 80–88 to 83–91 (Phase 8's 80–82
     were merged first); open questions 14/15 of Phase 9 became 15/16.
+93. **Track types get surface rules; tech is road, fullspeed platform-first, dirt ≥ 50 %
+    dirt** (tasks 8.3, 8.4) — the user: dirt tracks are at least 50 % dirt "in some way",
+    no other type has drivable dirt; tech maps are road (nearly) only; full-speed maps
+    drive mostly on the flat platform with very few road ↔ platform transitions.
+    - Two optional type fields, both by catalog connector types (no surface is hardcoded):
+      `minShare` (share of the *driven distance*, from the simulated run, on pieces with a
+      road end of those types; a transition counts, being dirt "in some way") and
+      `maxTransitions` (pieces that join those types to another type). `minShare` is
+      checked as the track grows once it is a quarter of the wanted time long (checking
+      from the first piece blocked a platform track, which must climb first) and on the
+      finished track; `maxTransitions` before each piece is simulated (cheap).
+    - Weights: dirt = the dirt blocks' real-use weights, transitions lowered (with their
+      real weights the tracks hopped dirt ↔ road up to 16 times). Tech = the road family
+      incl. diagonals and banked road. Fullspeed from what the user's 13 full-speed
+      replays drive on (time per block): platform floor first (13.5 %), then platform
+      slopes/turbos/checkpoints, big road curves; `maxTransitions` 2 on
+      `platform-surface`. Junctions/crossings stay out of every type (task 9.10).
+    - **No platform share for fullspeed:** "≥ 50 % platform" made every seed fail, even
+      without the speed floor. The generator lays a one-cell chain: on the platform a
+      turn is a 90° corner inside one cell, while in the game the platform is open ground
+      you cross in wide curves (user). That needs wide platform areas (task 8.5).
+      Without the share rule, fullspeed tracks touch the platform only briefly.
