@@ -59,6 +59,7 @@ of the same environment. The spec's `environment` picks both files.
 |---|---|---|---|
 | `id` | yes | string | Our id, used in specs: lowercase letters, digits and `-`, e.g. `loop`. Must not be the id of a catalog block, so an id always means one thing. |
 | `description` | no | string | A short note for people. |
+| `weight` | no | integer ≥ 0 | How often the random generator picks this prefab, relative to the catalog's blocks and other prefabs — the same meaning as a block's `weight` (catalog format, decision 85). Default `1`. `0` = never picked. |
 | `approach` | no | object | How the car must arrive (decision 81): `straightCells` (1 or more) cells of straight road right before the entry, or, if `curveParam` names a `left`/`right` parameter, a curve turning that way (straight road may lie between it and the prefab). Checked as `track.approach`; the generator follows it. |
 | `departure` | no | object | The same for the road after the exit (decision 82): `straightCells` of straight road, or a curve turning the `curveParam` way, before anything else; the finish ends it. Checked as `track.departure`. |
 | `params` | no | array | The parameters (below). None = the prefab has exactly one variant. |
@@ -173,7 +174,7 @@ catalog's block ids), unknown block ids, an empty `options`/`variants`/`sources`
 fewer than 2 blocks, a `default` that isn't an option, a variant for a combination that
 doesn't exist, a missing or doubled combination, overlapping blocks, a grid that isn't
 normalised, a start, finish or checkpoint block, not exactly 2 road ends, a road end on a cell its
-block doesn't cover or that contradicts the block's own road end, and an
+block doesn't cover or that contradicts the block's own road end, a negative `weight`, and an
 `environment` that doesn't match the file name are all errors. Errors name the prefab
 by `id` and the field by JSON Pointer, e.g. `/prefabs/2/variants/1/blocks/0/direction`.
 
@@ -230,5 +231,5 @@ guessed (hard rule).
   entered from a platform surface rather than a road end, it needs a new connector
   type; added with that prefab.
 - **Prefabs inside prefabs.**
-- **Weights / which track type uses which prefab:** in the track types
-  ([track-types.md](track-types.md)), not here.
+- **Which track type uses which prefab:** without a track type the generator picks by
+  `weight`; a track type ([track-types.md](track-types.md)) has its own weights instead.

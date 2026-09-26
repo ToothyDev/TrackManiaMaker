@@ -234,15 +234,16 @@ public sealed class DrivingLine
 
     private static SegmentShape Segment(WorldConnector? entry, WorldConnector? exit, PhysicsTable physics)
     {
-        double width = physics.CellWidth, height = physics.CellHeight, grade = physics.SlopeGrade;
+        double width = physics.CellWidth;
 
         if (entry is null && exit is null)
             throw new ArgumentException("A piece needs an entry or an exit.");
         if (entry is null)
         {
             // The start: from the spawn point straight to the exit.
-            var h = exit!.Cell.Y * height;
-            var g = Sign(exit.Incline) * grade;
+            ArgumentNullException.ThrowIfNull(exit);
+            var h = Height(exit, physics);
+            var g = Grade(exit, physics);
             var (px, pz) = Point(exit, width);
             var d = Heading(exit.Side);
             var run = physics.StartRun.Value;
@@ -251,8 +252,8 @@ public sealed class DrivingLine
         if (exit is null)
         {
             // The finish: from the entry straight to the finish line.
-            var h = entry.Cell.Y * height;
-            var g = -Sign(entry.Incline) * grade;
+            var h = Height(entry, physics);
+            var g = -Grade(entry, physics);
             var d = Heading(Placement.Opposite(entry.Side));
             return new SegmentShape(physics.FinishRun, 0, Point(entry, width), d, d, h, h + g * physics.FinishRun, g, g);
         }
@@ -275,17 +276,20 @@ public sealed class DrivingLine
         }
         else
         {
-            // Straight on, or something a single arc can't describe (a prefab such as a loop or
-            // a wallride that comes out beside or behind where it went in): a straight line
-            // between its road ends, at least one cell long, and a hazard like a curve (decision 79).
-            complex = headingIn != headingOut || Math.Abs(alongIn - chord) > 1e-6;
+            // Straight on (a diagonal shifts sideways less than it goes forward: plain road, the
+            // racing line limits its speed), or something a single arc can't describe (a prefab
+            // such as a loop or a wallride that comes out beside or behind where it went in): a
+            // straight line between its road ends, at least one cell long, and a hazard like a
+            // curve (decision 79).
+            var sideways = Math.Sqrt(Math.Max(0, chord * chord - alongIn * alongIn));
+            complex = headingIn != headingOut || alongIn <= sideways + 1e-6;
             (length, radius) = (Math.Max(chord, complex ? width : 0), 0);
         }
 
         var dIn = radius == 0 && chord > 0 ? ((xx - ex) / chord, (xz - ez) / chord) : Heading(headingIn);
         return new SegmentShape(length, radius, (ex, ez), dIn, Heading(headingOut),
-            entry.Cell.Y * height, exit.Cell.Y * height,
-            -Sign(entry.Incline) * grade, Sign(exit.Incline) * grade, complex);
+            Height(entry, physics), Height(exit, physics),
+            -Grade(entry, physics), Grade(exit, physics), complex);
     }
 
     /// <summary>Unit vector of a direction in (x, z): North = +Z, East = −X.</summary>
@@ -303,6 +307,12 @@ public sealed class DrivingLine
         var (dx, dz) = Heading(c.Side);
         return ((c.Cell.X + 0.5 + dx / 2) * width, (c.Cell.Z + 0.5 + dz / 2) * width);
     }
+
+    /// <summary>Height (m) of the road surface at a road end: its cell's floor plus its surface's height (decision 88).</summary>
+    private static double Height(WorldConnector c, PhysicsTable physics) => c.Cell.Y * physics.CellHeight + physics.SurfaceHeight(c.Type);
+
+    /// <summary>Grade (rise per metre) driving out through a road end: its surface's slope grade, signed by its incline.</summary>
+    private static double Grade(WorldConnector c, PhysicsTable physics) => Sign(c.Incline) * physics.SurfaceGrade(c.Type);
 
     /// <summary>+1 when the road rises driving out through this road end, −1 when it falls.</summary>
     private static int Sign(Incline incline) => incline switch

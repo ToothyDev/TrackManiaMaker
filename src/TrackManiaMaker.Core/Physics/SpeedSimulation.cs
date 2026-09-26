@@ -54,7 +54,9 @@ public sealed record SpeedProfile(
 /// pure function of the line and the physics table:
 /// <list type="bullet">
 /// <item>the driver starts standing still and keeps full throttle
-///   (<see cref="PhysicsTable.Acceleration"/> minus gravity along the slope);</item>
+///   (<see cref="PhysicsTable.Acceleration"/> minus gravity along the slope); a turbo gives its
+///   boost acceleration for its boost time, and after a free wheel block the engine is off
+///   (the car coasts) until the next checkpoint (decision 89);</item>
 /// <item>they brake (<see cref="PhysicsTable.Braking"/>) as late as possible so that every
 ///   curve is taken at its limit — the sideways grip over the driven radius, times the
 ///   curve-speed margin — or at a block's measured <c>maxSpeed</c>;</item>
@@ -74,11 +76,14 @@ public static class SpeedSimulation
 
     /// <param name="startKmh">Speed at the line's first point: 0 at the start; the generator
     /// passes the known speed when it simulates only the last pieces of a track.</param>
+    /// <param name="entryBlocks">Per piece, the block whose <c>minEntrySpeed</c> applies: for a
+    /// prefab, the block its entry road end is on (e.g. the first loop half); null = the piece's own.</param>
     public static SpeedProfile Run(
         DrivingLine line,
         IReadOnlyList<CatalogBlock> blocks,
         PhysicsTable physics,
-        double startKmh = 0)
+        double startKmh = 0,
+        IReadOnlyList<string>? entryBlocks = null)
     {
         var pts = line.Points;
         var n = pts.Count;
@@ -93,10 +98,12 @@ public static class SpeedSimulation
         {
             var p = pts[i];
             var l = vMax;
-            if (p.TurnRadius > 0)
-                l = Math.Min(l, margin * CurveSpeed(physics.CornerGrip, p.TurnRadius));
+            // A block's measured top speed replaces the grip formula there (banked curves hold the
+            // car far better than flat grip, decision 90).
             if (physics.Blocks.TryGetValue(blocks[p.Piece].Id, out var bp) && bp.MaxSpeed is { } max)
                 l = Math.Min(l, margin * max / PhysicsTable.KmhPerMs);
+            else if (p.TurnRadius > 0)
+                l = Math.Min(l, margin * CurveSpeed(physics.CornerGrip, p.TurnRadius));
             limit[i] = l;
         }
 
@@ -118,10 +125,29 @@ public static class SpeedSimulation
         var problems = new List<PhysicsProblem>();
         var stuckAt = -1;
         var i0 = 0;
+        double time = 0, boostUntil = 0, boost = 0; // boost = the turbo's strength while it lasts
+        double? coast = null; // engine off after free wheel: the car's deceleration on flat road
+        var piece0 = -1;
         while (i0 < n - 1)
         {
             var p = pts[i0];
             var speed = v[i0];
+
+            // Entering pieces (a flight may skip some): a checkpoint turns the engine back on,
+            // a turbo or free wheel the car drives onto starts its effect (decision 89).
+            for (var piece = piece0 + 1; piece <= p.Piece; piece++)
+            {
+                if (blocks[piece].Role == BlockRole.Checkpoint)
+                    coast = null;
+                if (piece != p.Piece || !physics.Blocks.TryGetValue(blocks[piece].Id, out var effect))
+                    continue;
+                if (effect.Turbo is { } strength && physics.Turbo is { } turbo)
+                    (boost, boostUntil) = (strength, time + turbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
+                if (effect.FreeWheel is { } fw)
+                    coast = fw;
+            }
+            piece0 = Math.Max(piece0, p.Piece);
+
             if (i0 > 0 && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade))
             {
                 var flight = Fly(line, physics, i0, speed, airborne, v);
@@ -133,13 +159,17 @@ public static class SpeedSimulation
                         problems.Add(new PhysicsProblem("landing", f.TakeoffPiece, f.SpeedKmh, 0, f));
                     if (f.GateMissed is not null)
                         problems.Add(new PhysicsProblem("gate-overflight", f.TakeoffPiece, f.SpeedKmh, 0, f));
+                    time += f.Metres / Math.Max(1e-6, speed / Math.Sqrt(1 + p.Grade * p.Grade));
                     i0 = flight.Value.LandingPoint;
                     continue;
                 }
             }
 
             var (dist, s) = Step(p, pts[i0 + 1]);
-            var accel = physics.Acceleration.At(speed * PhysicsTable.KmhPerMs) - g * s;
+            var engine = time < boostUntil ? boost * physics.Turbo!.Acceleration.At(speed * PhysicsTable.KmhPerMs)
+                : coast is { } c ? -c
+                : physics.Acceleration.At(speed * PhysicsTable.KmhPerMs);
+            var accel = engine - g * s;
             var next = Math.Sqrt(Math.Max(0, speed * speed + 2 * accel * dist));
             if (next > back[i0 + 1])
                 next = Math.Max(back[i0 + 1], Math.Sqrt(Math.Max(0, speed * speed - 2 * (Brake(speed) + g * s) * dist)));
@@ -147,6 +177,8 @@ public static class SpeedSimulation
             if (next <= 1e-6 && stuckAt < 0)
                 stuckAt = i0;
             v[i0 + 1] = next;
+            var avg = (speed + next) / 2;
+            time += avg > 1e-6 ? dist / avg : 0;
             i0++;
         }
 
@@ -185,7 +217,7 @@ public static class SpeedSimulation
                 if ((v[worst] - limit[worst]) * kmh > ToleranceKmh)
                     problems.Add(new PhysicsProblem("curve-speed", piece, v[worst] * kmh, limit[worst] * kmh));
             }
-            if (physics.Blocks.TryGetValue(blocks[piece].Id, out var bp) && bp.MinEntrySpeed is { } minEntry)
+            if (physics.Blocks.TryGetValue(entryBlocks?[piece] ?? blocks[piece].Id, out var bp) && bp.MinEntrySpeed is { } minEntry)
             {
                 var needed = minEntry * physics.Margins.MinSpeed;
                 if (v[first] * kmh < needed - ToleranceKmh)

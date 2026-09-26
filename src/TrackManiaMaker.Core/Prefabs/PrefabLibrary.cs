@@ -27,6 +27,10 @@ public sealed record Prefab
 {
     public required string Id { get; init; }
     public string? Description { get; init; }
+
+    /// <summary>How often the random generator picks this prefab, relative to catalog blocks (0 = never; decision 85).</summary>
+    public int Weight { get; init; } = 1;
+
     public required IReadOnlyList<PrefabParam> Params { get; init; }
     public required IReadOnlyList<PrefabVariant> Variants { get; init; }
     public required IReadOnlyList<CatalogSource> Sources { get; init; }

@@ -1,5 +1,6 @@
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
 
@@ -26,13 +27,20 @@ public static class TrackPhysics
         return Simulate(blocks, placed, TrackPath.Follow(placed), physics);
     }
 
-    /// <summary>Same, for pieces already placed and followed (the validator has them).</summary>
-    public static SpeedProfile? Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<PlacedBlock?> placed, TrackPath path, PhysicsTable physics)
+    /// <summary>
+    /// Same, for pieces already placed and followed (the validator has them);
+    /// <paramref name="variants"/> = the prefab variant of each piece (null = a catalog block).
+    /// </summary>
+    public static SpeedProfile? Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<PlacedBlock?> placed, TrackPath path, PhysicsTable physics, IReadOnlyList<PrefabVariant?>? variants = null)
     {
         if (blocks.Count < 2 || placed.Any(p => p is null) || path.Links.Any(l => l is null))
             return null;
         var links = path.Links.Select(l => (l!.Exit, l.Entry)).ToList();
-        return SpeedSimulation.Run(DrivingLine.Build(blocks, links, physics), blocks, physics);
+        var entries = new WorldConnector?[blocks.Count];
+        for (var i = 1; i < blocks.Count; i++)
+            entries[i] = links[i - 1].Entry;
+        return SpeedSimulation.Run(DrivingLine.Build(blocks, links, physics), blocks, physics,
+            entryBlocks: EntryBlocks(blocks, variants, entries));
     }
 
     /// <summary>
@@ -40,6 +48,21 @@ public static class TrackPhysics
     /// the start, exit null = the finish). Used by the generator on unfinished tracks: the
     /// run then ends at the last piece's exit, and flights beyond it aren't judged yet.
     /// </summary>
-    public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0) =>
-        SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics), blocks, physics, startKmh);
+    public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0, IReadOnlyList<PrefabVariant?>? variants = null) =>
+        SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics), blocks, physics, startKmh,
+            EntryBlocks(blocks, variants, [.. ends.Select(e => e.Entry)]));
+
+    /// <summary>
+    /// Per piece, the block whose minimum entry speed applies (task 9.8): a prefab is entered on
+    /// one of its inside blocks (a loop on its first loop half, a wallride on the road-to-platform
+    /// block), so that block's value counts; a catalog block's is its own.
+    /// </summary>
+    private static IReadOnlyList<string>? EntryBlocks(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<PrefabVariant?>? variants, IReadOnlyList<WorldConnector?> entries)
+    {
+        if (variants is null)
+            return null;
+        return [.. blocks.Select((b, i) => variants[i] is { } v && entries[i] is { } e
+            ? v.Blocks[v.ConnectorBlocks[e.Index]].Block.Id
+            : b.Id)];
+    }
 }

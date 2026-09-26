@@ -1,53 +1,25 @@
 {
   "formatVersion": 1,
   "environment": "Stadium",
-  "grid": {
-    "sizeX": 32,
-    "sizeY": 32,
-    "sizeZ": 32,
-    "groundY": 1
-  },
-  "connectorTypes": [
-    "StadiumRoadMainClip"
-  ],
+  "grid": {"sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1},
+  "connectorTypes": ["StadiumRoadDirtClip", "StadiumRoadDirtHighClip", "StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight", "StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "platform-surface"],
+  "connectorPairs": [["StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight"], ["StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight"]],
   "blocks": [
     {
       "id": "road-start",
       "gameName": "StadiumRoadMainStartLine",
       "role": "start",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "out"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "out"}
       ],
       "description": "Start line; the upper cell is the gate.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium.Challenge.Gbx",
-          "note": "variant 0, drives North"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx", "note": "variant 0, drives North"}
       ]
     },
     {
@@ -56,138 +28,56 @@
       "role": "normal",
       "variant": 3,
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "Straight road. The game block has road clips on all 4 sides; variant 3 makes it a straight.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-straight.Challenge.Gbx",
-          "note": "variant 3 = straight"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-straight.Challenge.Gbx", "note": "variant 3 = straight"}
+      ],
+      "weight": 42
     },
     {
       "id": "road-checkpoint",
       "gameName": "StadiumRoadMainCheckpoint",
       "role": "checkpoint",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "intendedEntry": 0,
       "description": "Checkpoint on straight road; the upper cell is the gate.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium.Challenge.Gbx",
-          "note": "variant 0"
-        },
-        {
-          "type": "user",
-          "ref": "catalog review (task 3.1)",
-          "note": "works both ways, has an intended orientation"
-        },
-        {
-          "type": "user",
-          "ref": "random tracks in-game test (task 5.4)",
-          "note": "entered from local South = intended way; from North looks backwards"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx", "note": "variant 0"},
+        {"type": "user", "ref": "catalog review (task 3.1)", "note": "works both ways, has an intended orientation"},
+        {"type": "user", "ref": "random tracks in-game test (task 5.4)", "note": "entered from local South = intended way; from North looks backwards"}
+      ],
+      "weight": 27
     },
     {
       "id": "road-finish",
       "gameName": "StadiumRoadMainFinishLine",
       "role": "finish",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "in"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "in"}
       ],
       "description": "Finish line; the upper cell is the gate.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium.Challenge.Gbx",
-          "note": "variant 0"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx", "note": "variant 0"}
       ]
     },
     {
@@ -195,57 +85,21 @@
       "gameName": "StadiumRoadMainGTCurve2",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 1
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 1}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "East",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 1,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "GT curve, 2 x 2.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium.Challenge.Gbx",
-          "note": "variant 0, right turn when entered from the East side"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium.Challenge.Gbx", "note": "variant 0, right turn when entered from the East side"}
+      ],
+      "weight": 13
     },
     {
       "id": "road-corner",
@@ -253,516 +107,151 @@
       "role": "normal",
       "variant": 2,
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "East",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "Tight 90-degree corner in one cell: the smart road block with variant 2.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json",
-          "note": "StadiumRoadMain has road clips on all 4 sides; the corner uses North and East"
-        },
-        {
-          "type": "reference-map",
-          "ref": "user's map collection: TrackMaster's 014",
-          "note": "11 corners, all variant 2, each joining the blocks on its local North and East sides; certified map (author time 22.92 s)"
-        },
-        {
-          "type": "reference-map",
-          "ref": "GBX.NET test replay 'CGameCtnReplayRecord TMF 001' (embedded map)",
-          "note": "a variant 2 corner joining its local North and East sides, driven through in the replay"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json", "note": "StadiumRoadMain has road clips on all 4 sides; the corner uses North and East"},
+        {"type": "reference-map", "ref": "user's map collection: TrackMaster's 014", "note": "11 corners, all variant 2, each joining the blocks on its local North and East sides; certified map (author time 22.92 s)"},
+        {"type": "reference-map", "ref": "GBX.NET test replay 'CGameCtnReplayRecord TMF 001' (embedded map)", "note": "a variant 2 corner joining its local North and East sides, driven through in the replay"}
+      ],
+      "weight": 45
     },
     {
       "id": "road-curve-gt3",
       "gameName": "StadiumRoadMainGTCurve3",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 2
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 2
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2},
+        {"x": 2, "y": 0, "z": 2}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "East",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 2,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 2, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "GT curve, fits in 3 x 3; the footprint follows the arc.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "user",
-          "ref": "prefab format review (task 6.1)",
-          "note": "curves like GT curve 2, with increasingly big radii"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "user", "ref": "prefab format review (task 6.1)", "note": "curves like GT curve 2, with increasingly big radii"}
       ],
-      "unconfirmed": [
-        "variant"
-      ]
+      "unconfirmed": ["variant"],
+      "weight": 14
     },
     {
       "id": "road-curve-gt4",
       "gameName": "StadiumRoadMainGTCurve4",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 3,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 2
-        },
-        {
-          "x": 3,
-          "y": 0,
-          "z": 2
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 3
-        },
-        {
-          "x": 3,
-          "y": 0,
-          "z": 3
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 3, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 3, "y": 0, "z": 2},
+        {"x": 2, "y": 0, "z": 3},
+        {"x": 3, "y": 0, "z": 3}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "East",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        },
-        {
-          "x": 3,
-          "y": 0,
-          "z": 3,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 3, "y": 0, "z": 3, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "GT curve, fits in 4 x 4; the footprint follows the arc.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "user",
-          "ref": "prefab format review (task 6.1)",
-          "note": "curves like GT curve 2, with increasingly big radii"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "user", "ref": "prefab format review (task 6.1)", "note": "curves like GT curve 2, with increasingly big radii"}
       ],
-      "unconfirmed": [
-        "variant"
-      ]
+      "unconfirmed": ["variant"],
+      "weight": 11
     },
     {
       "id": "road-curve-gt5",
       "gameName": "StadiumRoadMainGTCurve5",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 3,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 2
-        },
-        {
-          "x": 3,
-          "y": 0,
-          "z": 2
-        },
-        {
-          "x": 4,
-          "y": 0,
-          "z": 2
-        },
-        {
-          "x": 3,
-          "y": 0,
-          "z": 3
-        },
-        {
-          "x": 4,
-          "y": 0,
-          "z": 3
-        },
-        {
-          "x": 3,
-          "y": 0,
-          "z": 4
-        },
-        {
-          "x": 4,
-          "y": 0,
-          "z": 4
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 3, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 3, "y": 0, "z": 2},
+        {"x": 4, "y": 0, "z": 2},
+        {"x": 3, "y": 0, "z": 3},
+        {"x": 4, "y": 0, "z": 3},
+        {"x": 3, "y": 0, "z": 4},
+        {"x": 4, "y": 0, "z": 4}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "East",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        },
-        {
-          "x": 4,
-          "y": 0,
-          "z": 4,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 4, "y": 0, "z": 4, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "GT curve, fits in 5 x 5; the footprint follows the arc.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "user",
-          "ref": "prefab format review (task 6.1)",
-          "note": "curves like GT curve 2, with increasingly big radii"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "user", "ref": "prefab format review (task 6.1)", "note": "curves like GT curve 2, with increasingly big radii"}
       ],
-      "unconfirmed": [
-        "variant"
-      ]
+      "unconfirmed": ["variant"],
+      "weight": 16
     },
     {
       "id": "road-loop-left-half",
       "gameName": "StadiumLoopLeft",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 2,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 2,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 2,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 2,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 3,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 3,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 4,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 4,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 5,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 5,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 5,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 6,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 6,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 7,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 7,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 8,
-          "z": 0
-        },
-        {
-          "x": 2,
-          "y": 8,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 8,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 8,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 9,
-          "z": 0
-        },
-        {
-          "x": 2,
-          "y": 9,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 9,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 9,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 10,
-          "z": 0
-        },
-        {
-          "x": 2,
-          "y": 10,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 0, "y": 3, "z": 1},
+        {"x": 1, "y": 3, "z": 1},
+        {"x": 0, "y": 4, "z": 1},
+        {"x": 1, "y": 4, "z": 1},
+        {"x": 0, "y": 5, "z": 1},
+        {"x": 1, "y": 5, "z": 1},
+        {"x": 2, "y": 5, "z": 1},
+        {"x": 1, "y": 6, "z": 1},
+        {"x": 2, "y": 6, "z": 1},
+        {"x": 1, "y": 7, "z": 1},
+        {"x": 2, "y": 7, "z": 1},
+        {"x": 1, "y": 8, "z": 0},
+        {"x": 2, "y": 8, "z": 0},
+        {"x": 1, "y": 8, "z": 1},
+        {"x": 2, "y": 8, "z": 1},
+        {"x": 1, "y": 9, "z": 0},
+        {"x": 2, "y": 9, "z": 0},
+        {"x": 1, "y": 9, "z": 1},
+        {"x": 2, "y": 9, "z": 1},
+        {"x": 1, "y": 10, "z": 0},
+        {"x": 2, "y": 10, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "Half of a road loop (3 wide, 11 high, 2 deep) with one road end; two of them, the second turned around, make a loop that comes out 4 cells to the left. Used through the loop prefab.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-loops.Challenge.Gbx",
-          "note": "variant 0; two halves touch at the top without a road end"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-loops.Challenge.Gbx", "note": "variant 0; two halves touch at the top without a road end"}
       ]
     },
     {
@@ -770,183 +259,45 @@
       "gameName": "StadiumLoopRight",
       "role": "normal",
       "cells": [
-        {
-          "x": 1,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 2,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 2,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 1,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 2,
-          "z": 0
-        },
-        {
-          "x": 2,
-          "y": 2,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 2,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 2,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 3,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 3,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 4,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 4,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 5,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 5,
-          "z": 1
-        },
-        {
-          "x": 2,
-          "y": 5,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 6,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 6,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 7,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 7,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 8,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 8,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 8,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 8,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 9,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 9,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 9,
-          "z": 1
-        },
-        {
-          "x": 1,
-          "y": 9,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 10,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 10,
-          "z": 0
-        }
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 2, "y": 2, "z": 0},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 2, "y": 2, "z": 1},
+        {"x": 1, "y": 3, "z": 1},
+        {"x": 2, "y": 3, "z": 1},
+        {"x": 1, "y": 4, "z": 1},
+        {"x": 2, "y": 4, "z": 1},
+        {"x": 0, "y": 5, "z": 1},
+        {"x": 1, "y": 5, "z": 1},
+        {"x": 2, "y": 5, "z": 1},
+        {"x": 0, "y": 6, "z": 1},
+        {"x": 1, "y": 6, "z": 1},
+        {"x": 0, "y": 7, "z": 1},
+        {"x": 1, "y": 7, "z": 1},
+        {"x": 0, "y": 8, "z": 0},
+        {"x": 1, "y": 8, "z": 0},
+        {"x": 0, "y": 8, "z": 1},
+        {"x": 1, "y": 8, "z": 1},
+        {"x": 0, "y": 9, "z": 0},
+        {"x": 1, "y": 9, "z": 0},
+        {"x": 0, "y": 9, "z": 1},
+        {"x": 1, "y": 9, "z": 1},
+        {"x": 0, "y": 10, "z": 0},
+        {"x": 1, "y": 10, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 2,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 2, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "Half of a road loop (3 wide, 11 high, 2 deep) with one road end; two of them, the second turned around, make a loop that comes out 4 cells to the right. Used through the loop prefab.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-loops.Challenge.Gbx",
-          "note": "variant 0; two halves touch at the top without a road end"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-loops.Challenge.Gbx", "note": "variant 0; two halves touch at the top without a road end"}
       ]
     },
     {
@@ -954,226 +305,83 @@
       "gameName": "StadiumRoadMainSlopeBase",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "Gentle S-shaped slope: climbs one level towards North, flat at both ends.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "user",
-          "ref": "slope descriptions (task 3.7)",
-          "note": "UI #2: like #1 but half the height, flat at both ends"
-        },
-        {
-          "type": "user",
-          "ref": "slopes in-game test (task 3.7)",
-          "note": "variant 0, drives smoothly"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "user", "ref": "slope descriptions (task 3.7)", "note": "UI #2: like #1 but half the height, flat at both ends"},
+        {"type": "user", "ref": "slopes in-game test (task 3.7)", "note": "variant 0, drives smoothly"}
+      ],
+      "weight": 10
     },
     {
       "id": "road-slope-base2",
       "gameName": "StadiumRoadMainSlopeBase2",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 2,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        },
-        {
-          "x": 0,
-          "y": 2,
-          "z": 0,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 2, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "Steep S-shaped slope: climbs two levels towards North, flat at both ends. Not for high speed.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "user",
-          "ref": "slope descriptions (task 3.7)",
-          "note": "UI #1: steep, flat at both ends, don't take it at speed"
-        },
-        {
-          "type": "user",
-          "ref": "slopes in-game test (task 3.7)",
-          "note": "variant 0, drives smoothly"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "user", "ref": "slope descriptions (task 3.7)", "note": "UI #1: steep, flat at both ends, don't take it at speed"},
+        {"type": "user", "ref": "slopes in-game test (task 3.7)", "note": "variant 0, drives smoothly"}
+      ],
+      "weight": 8
     },
     {
       "id": "road-slope-straight",
       "gameName": "StadiumRoadMainSlopeStraight",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both",
-          "incline": "down"
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both",
-          "incline": "up"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
       ],
       "description": "Straight slope: climbs one level towards North, sloped at both ends.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "user",
-          "ref": "slope descriptions (task 3.7)",
-          "note": "UI #3: goes straight up, both ends not flat"
-        },
-        {
-          "type": "user",
-          "ref": "slopes in-game test (task 3.7)",
-          "note": "variant 0, drives smoothly"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "user", "ref": "slope descriptions (task 3.7)", "note": "UI #3: goes straight up, both ends not flat"},
+        {"type": "user", "ref": "slopes in-game test (task 3.7)", "note": "variant 0, drives smoothly"}
+      ],
+      "weight": 24
     },
     {
       "id": "road-slope-long-start",
       "gameName": "StadiumRoadMainBiSlopeStart",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 1
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 1,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both",
-          "incline": "up"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 1, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
       ],
       "description": "Long slope start: 2 blocks long, climbs one level towards North; flat entry, sloped end.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "user",
-          "ref": "slope descriptions (task 3.7)",
-          "note": "UI #4: long, flat entry, sloped end"
-        },
-        {
-          "type": "user",
-          "ref": "slopes in-game test (task 3.7)",
-          "note": "variant 0, drives smoothly"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "user", "ref": "slope descriptions (task 3.7)", "note": "UI #4: long, flat entry, sloped end"},
+        {"type": "user", "ref": "slopes in-game test (task 3.7)", "note": "variant 0, drives smoothly"}
+      ],
+      "weight": 24
     },
     {
       "id": "road-slope-long-end",
@@ -1181,63 +389,22 @@
       "role": "normal",
       "placement": "air",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 1
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both",
-          "incline": "down"
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 1,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 1, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "Long slope end: 2 blocks long, climbs one level towards North; sloped entry, flat end. Air only.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "user",
-          "ref": "slope descriptions (task 3.7)",
-          "note": "UI #5: like #4 reversed, sloped entry, flat exit"
-        },
-        {
-          "type": "user",
-          "ref": "slopes in-game test (task 3.7)",
-          "note": "variant 0, drives smoothly"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "user", "ref": "slope descriptions (task 3.7)", "note": "UI #5: like #4 reversed, sloped entry, flat exit"},
+        {"type": "user", "ref": "slopes in-game test (task 3.7)", "note": "variant 0, drives smoothly"}
+      ],
+      "weight": 19
     },
     {
       "id": "road-slope-crest",
@@ -1245,141 +412,55 @@
       "role": "normal",
       "placement": "air",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both",
-          "incline": "down"
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both",
-          "incline": "down"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"}
       ],
       "description": "Crest (n shape): short, sloped at both ends, descending away from the middle. Air only.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "user",
-          "ref": "slope descriptions (task 3.7)",
-          "note": "UI #6: n-shaped crest, both ends sloped"
-        },
-        {
-          "type": "user",
-          "ref": "slopes in-game test (task 3.7)",
-          "note": "variant 0, drives smoothly"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "user", "ref": "slope descriptions (task 3.7)", "note": "UI #6: n-shaped crest, both ends sloped"},
+        {"type": "user", "ref": "slopes in-game test (task 3.7)", "note": "variant 0, drives smoothly"}
+      ],
+      "weight": 7
     },
     {
       "id": "road-slope-valley",
       "gameName": "StadiumRoadMainSlopeUBottom",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both",
-          "incline": "up"
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0,
-          "side": "North",
-          "type": "StadiumRoadMainClip",
-          "flow": "both",
-          "incline": "up"
-        }
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
       ],
       "description": "Valley (u shape): short, sloped at both ends, climbing away from the middle; dips one level below its ends.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "user",
-          "ref": "slope descriptions (task 3.7)",
-          "note": "UI #7: u-shaped valley, both ends sloped"
-        },
-        {
-          "type": "user",
-          "ref": "slopes in-game test (task 3.7)",
-          "note": "variant 0, drives smoothly"
-        }
-      ]
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "user", "ref": "slope descriptions (task 3.7)", "note": "UI #7: u-shaped valley, both ends sloped"},
+        {"type": "user", "ref": "slopes in-game test (task 3.7)", "note": "variant 0, drives smoothly"}
+      ],
+      "weight": 8
     },
     {
       "id": "platform-to-road2",
       "gameName": "StadiumPlatformToRoad2",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 1
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "Road to platform, 2 blocks long; road end on the first cell. Used at the start of a wallride with the quarter pipes on the left.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
-          "note": "variant 0, entry of the wallride"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, entry of the wallride"}
       ]
     },
     {
@@ -1387,38 +468,16 @@
       "gameName": "StadiumPlatformToRoad2Mirror",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "z": 1
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1}
       ],
       "connectors": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0,
-          "side": "South",
-          "type": "StadiumRoadMainClip",
-          "flow": "both"
-        }
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "description": "Mirror image of platform-to-road2; used where the quarter pipes are on the right.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
-          "note": "variant 0, exit of the wallride"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, exit of the wallride"}
       ]
     },
     {
@@ -1426,39 +485,16 @@
       "gameName": "StadiumPlatformLoopStart",
       "role": "normal",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 2,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 3,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
       ],
       "connectors": [],
       "description": "Platform quarter pipe, 4 high, no road ends; faces the lane it lifts the car from.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
-          "note": "variant 0, rows of 3 beside the lanes"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, rows of 3 beside the lanes"}
       ]
     },
     {
@@ -1467,38 +503,17 @@
       "role": "normal",
       "placement": "air",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 1
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1}
       ],
       "connectors": [],
       "description": "Curved platform wall (a quarter circle of radius 2), 1 high, no road ends. Air only.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
-          "note": "same footprint as the 4-high wall in the reference map"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "same footprint as the 4-high wall in the reference map"}
       ],
-      "unconfirmed": [
-        "variant"
-      ]
+      "unconfirmed": ["variant"]
     },
     {
       "id": "platform-wall-curve2-h2",
@@ -1506,53 +521,20 @@
       "role": "normal",
       "placement": "air",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1}
       ],
       "connectors": [],
       "description": "Curved platform wall (a quarter circle of radius 2), 2 high, no road ends. Air only.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
-          "note": "same footprint as the 4-high wall in the reference map"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "same footprint as the 4-high wall in the reference map"}
       ],
-      "unconfirmed": [
-        "variant"
-      ]
+      "unconfirmed": ["variant"]
     },
     {
       "id": "platform-wall-curve2-h4",
@@ -1560,79 +542,24 @@
       "role": "normal",
       "placement": "air",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 0,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 2,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 2,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 2,
-          "z": 1
-        },
-        {
-          "x": 0,
-          "y": 3,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 3,
-          "z": 0
-        },
-        {
-          "x": 1,
-          "y": 3,
-          "z": 1
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 0, "y": 3, "z": 0},
+        {"x": 1, "y": 3, "z": 0},
+        {"x": 1, "y": 3, "z": 1}
       ],
       "connectors": [],
       "description": "Curved platform wall (a quarter circle of radius 2), 4 high, no road ends. Air only.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-wallride.Challenge.Gbx",
-          "note": "variant 0, the 4-high version, on top of the quarter pipes"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, the 4-high version, on top of the quarter pipes"}
       ]
     },
     {
@@ -1641,29 +568,14 @@
       "role": "normal",
       "placement": "air",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
       ],
       "connectors": [],
       "description": "Straight platform wall, 2 high, no road ends. Air only. On top of quarter pipes it leads into and out of a curved wall.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx",
-          "note": "variant 0, on top of quarter pipes next to curved walls"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx", "note": "variant 0, on top of quarter pipes next to curved walls"}
       ]
     },
     {
@@ -1672,39 +584,3072 @@
       "role": "normal",
       "placement": "air",
       "cells": [
-        {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 1,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 2,
-          "z": 0
-        },
-        {
-          "x": 0,
-          "y": 3,
-          "z": 0
-        }
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
       ],
       "connectors": [],
       "description": "Straight platform wall, 4 high, no road ends. Air only. On top of quarter pipes it leads into and out of a curved wall.",
       "sources": [
-        {
-          "type": "blockinfo",
-          "ref": "data/raw/tmnf-blocks.json"
-        },
-        {
-          "type": "reference-map",
-          "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx",
-          "note": "variant 0, on top of quarter pipes next to curved walls"
-        }
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "reference-map", "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx", "note": "variant 0, on top of quarter pipes next to curved walls"}
+      ]
+    },
+    {
+      "id": "road-junction-t",
+      "gameName": "StadiumRoadMain",
+      "role": "normal",
+      "variant": 4,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 16,
+      "description": "T junction (smart road, variant 4): road ends North, East and South.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-crossing",
+      "gameName": "StadiumRoadMain",
+      "role": "normal",
+      "variant": 5,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 6,
+      "description": "Crossing (smart road, variant 5): road ends on all 4 sides.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-2x2",
+      "gameName": "StadiumRoadMainGTDiag2x2",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 10,
+      "description": "Diagonal S-bend: shifts the road one cell sideways over 2 cells.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-2x2-mirror",
+      "gameName": "StadiumRoadMainGTDiag2x2Mirror",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 10,
+      "description": "Mirror image of road-diag-2x2.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-3x2",
+      "gameName": "StadiumRoadMainGTDiag3x2",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 0, "z": 2},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 12,
+      "description": "Diagonal S-bend: shifts the road one cell sideways over 3 cells.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-3x2-mirror",
+      "gameName": "StadiumRoadMainGTDiag3x2Mirror",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 0, "z": 2},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 9,
+      "description": "Mirror image of road-diag-3x2.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-4x3",
+      "gameName": "StadiumRoadMainGTDiag4x3",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2},
+        {"x": 1, "y": 0, "z": 3},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 0, "z": 3}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 2, "y": 0, "z": 3, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Diagonal S-bend: shifts the road 2 cells sideways over 4 cells.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-4x3-mirror",
+      "gameName": "StadiumRoadMainGTDiag4x3Mirror",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 0, "z": 2},
+        {"x": 0, "y": 0, "z": 3},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2},
+        {"x": 1, "y": 0, "z": 3},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1}
+      ],
+      "connectors": [
+        {"x": 2, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 3, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 4,
+      "description": "Mirror image of road-diag-4x3.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-2x2-slope",
+      "gameName": "StadiumRoadMainGTDiag2x2Slope",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 1, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 7,
+      "description": "Climbing diagonal S-bend, 2 cells long, 2 levels up.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-2x2-slope-mirror",
+      "gameName": "StadiumRoadMainGTDiag2x2SlopeMirror",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 7,
+      "description": "Mirror image of road-diag-2x2-slope.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-3x2-slope",
+      "gameName": "StadiumRoadMainGTDiag3x2Slope",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 2, "z": 2},
+        {"x": 0, "y": 3, "z": 2},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 1, "y": 2, "z": 2},
+        {"x": 1, "y": 3, "z": 2}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 1, "y": 3, "z": 2, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 3,
+      "description": "Climbing diagonal S-bend, 3 cells long, 3 levels up.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-3x2-slope-mirror",
+      "gameName": "StadiumRoadMainGTDiag3x2SlopeMirror",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 2, "z": 2},
+        {"x": 0, "y": 3, "z": 2},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 1, "y": 2, "z": 2},
+        {"x": 1, "y": 3, "z": 2}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 3, "z": 2, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 4,
+      "description": "Mirror image of road-diag-3x2-slope.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-4x3-slope",
+      "gameName": "StadiumRoadMainGTDiag4x3Slope",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 1, "y": 2, "z": 2},
+        {"x": 1, "y": 3, "z": 2},
+        {"x": 1, "y": 3, "z": 3},
+        {"x": 2, "y": 2, "z": 1},
+        {"x": 2, "y": 2, "z": 2},
+        {"x": 2, "y": 3, "z": 2},
+        {"x": 2, "y": 3, "z": 3},
+        {"x": 2, "y": 4, "z": 3}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 2, "y": 4, "z": 3, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 2,
+      "description": "Climbing diagonal S-bend, 4 cells long, 4 levels up.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-diag-4x3-slope-mirror",
+      "gameName": "StadiumRoadMainGTDiag4x3SlopeMirror",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 2, "z": 2},
+        {"x": 0, "y": 3, "z": 2},
+        {"x": 0, "y": 3, "z": 3},
+        {"x": 0, "y": 4, "z": 3},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 1, "y": 2, "z": 2},
+        {"x": 1, "y": 3, "z": 2},
+        {"x": 1, "y": 3, "z": 3},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 2, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 4, "z": 3, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "Mirror image of road-diag-4x3-slope.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "road-turbo",
+      "gameName": "StadiumRoadMainTurbo",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "out"}
+      ],
+      "weight": 34,
+      "description": "Turbo pad on straight road: a speed boost, driven one way only.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-turbo-up",
+      "gameName": "StadiumRoadMainTurboUp",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "in", "incline": "down"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "out", "incline": "up"}
+      ],
+      "weight": 11,
+      "description": "Turbo on a straight slope, driven uphill.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-turbo-down",
+      "gameName": "StadiumRoadMainTurboDown",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "in", "incline": "up"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "out", "incline": "down"}
+      ],
+      "weight": 9,
+      "description": "Turbo on a straight slope, driven downhill.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-turbo-left",
+      "gameName": "StadiumRoadMainTurboLeft",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipRight", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipLeft", "flow": "out"}
+      ],
+      "weight": 3,
+      "description": "Turbo on banked road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-turbo-right",
+      "gameName": "StadiumRoadMainTurboRight",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "out"}
+      ],
+      "weight": 4,
+      "description": "Turbo on banked road (banked the other way).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-turbo-roulette",
+      "gameName": "StadiumRoadMainTurboRoulette",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "out"}
+      ],
+      "weight": 5,
+      "description": "Turbo roulette (a stronger boost) on straight road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-turbo-roulette-up",
+      "gameName": "StadiumRoadMainTurboRouletteUp",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "in", "incline": "down"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "out", "incline": "up"}
+      ],
+      "weight": 3,
+      "description": "Turbo roulette on a straight slope, driven uphill.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-turbo-roulette-down",
+      "gameName": "StadiumRoadMainTurboRouletteDown",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "out"}
+      ],
+      "weight": 1,
+      "description": "Turbo roulette on a straight slope, driven downhill.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "road-checkpoint-up",
+      "gameName": "StadiumRoadMainCheckpointUp",
+      "role": "checkpoint",
+      "placement": "air",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 4,
+      "description": "Checkpoint on a straight slope.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-checkpoint-down",
+      "gameName": "StadiumRoadMainCheckpointDown",
+      "role": "checkpoint",
+      "placement": "air",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"}
+      ],
+      "weight": 5,
+      "description": "Checkpoint on a straight slope (the other way).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-checkpoint-left",
+      "gameName": "StadiumRoadMainCheckpointLeft",
+      "role": "checkpoint",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipRight", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipLeft", "flow": "both"}
+      ],
+      "weight": 6,
+      "description": "Checkpoint on banked road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-checkpoint-right",
+      "gameName": "StadiumRoadMainCheckpointRight",
+      "role": "checkpoint",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 7,
+      "description": "Checkpoint on banked road (banked the other way).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-free-wheel",
+      "gameName": "StadiumRoadMainFW",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 11,
+      "description": "Free wheel: the engine is off after it until the next checkpoint (turbos still work).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-y-curve2-left",
+      "gameName": "StadiumRoadMainYShapedCurve2",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 7,
+      "description": "Y junction of two GT curves, driven through its East branch.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-y-curve2-right",
+      "gameName": "StadiumRoadMainYShapedCurve2",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 2, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 7,
+      "description": "Y junction of two GT curves, driven through its West branch.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-y-diag2-left",
+      "gameName": "StadiumRoadMainYShapedDiag2",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 7,
+      "description": "Y junction of two diagonals, driven through one branch.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-y-diag2-right",
+      "gameName": "StadiumRoadMainYShapedDiag2",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1}
+      ],
+      "connectors": [
+        {"x": 2, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 7,
+      "description": "Y junction of two diagonals, driven through the other branch.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-y-diag2-slope-up-left",
+      "gameName": "StadiumRoadMainYShapedDiag2SlopeUp",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 2, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"}
+      ],
+      "weight": 2,
+      "description": "Sloped Y junction of two diagonals, one branch.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-y-diag2-slope-up-right",
+      "gameName": "StadiumRoadMainYShapedDiag2SlopeUp",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 2, "y": 2, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"}
+      ],
+      "weight": 2,
+      "description": "Sloped Y junction of two diagonals, the other branch.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "road-y-diag2-slope-down-left",
+      "gameName": "StadiumRoadMainYShapedDiag2SlopeDown",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 2,
+      "description": "Sloped Y junction of two diagonals, one branch.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "road-y-diag2-slope-down-right",
+      "gameName": "StadiumRoadMainYShapedDiag2SlopeDown",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 2, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 2,
+      "description": "Sloped Y junction of two diagonals, the other branch.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "road-stretch",
+      "gameName": "StadiumRoadStretch",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 7,
+      "description": "Straight road with a stretched look.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-stretch-slope",
+      "gameName": "StadiumRoadStretchSlope",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 5,
+      "description": "Straight slope with a stretched look.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-hole",
+      "gameName": "StadiumHole",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 6,
+      "description": "Straight road with a hole in it.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-hole-pillar",
+      "gameName": "StadiumHolePillar",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 8,
+      "description": "Straight road with a hole and a pillar.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-hole-pillar2-front",
+      "gameName": "StadiumHolePillar2Front",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Straight road with a hole and 2 pillars across.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-hole-pillar2-line",
+      "gameName": "StadiumHolePillar2Line",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Straight road with a hole and 2 pillars along it.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-hole-pillar3",
+      "gameName": "StadiumHolePillar3",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 4,
+      "description": "Straight road with a hole and 3 pillars.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-hole-slope",
+      "gameName": "StadiumHoleSlope",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "Straight slope with a hole in it.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "road-hole-pillar-slope",
+      "gameName": "StadiumHolePillarSlope",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 6,
+      "description": "Straight slope with a hole and a pillar.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-hole-tilt",
+      "gameName": "StadiumHoleTilt",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 2,
+      "description": "Banked road with a hole in it.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-hole-pillar-tilt",
+      "gameName": "StadiumHolePillarTilt",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Banked road with a hole and a pillar.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-bump",
+      "gameName": "StadiumBump1",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 0,
+      "description": "Straight road with a bump (how it throws the car is not modelled yet).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "road-bump-slope",
+      "gameName": "StadiumBump1Slope",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 0,
+      "description": "Straight slope with a bump (not modelled yet).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-bump-tilt",
+      "gameName": "StadiumBump1Tilt",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 0,
+      "description": "Banked road with a bump (not modelled yet).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "road-ramp",
+      "gameName": "StadiumRamp",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 0,
+      "description": "Jump ramp: road end at its foot, the car leaves over its lip (jumps are not modelled yet).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "road-ramp-low",
+      "gameName": "StadiumRampLow",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 0,
+      "description": "Low jump ramp (jumps are not modelled yet).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-straight",
+      "gameName": "StadiumRoadTiltStraight",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 16,
+      "description": "Banked straight road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-corner",
+      "gameName": "StadiumRoadTiltCorner",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Banked tight corner, one cell.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-curve-gt2",
+      "gameName": "StadiumRoadTiltGTCurve2",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 6,
+      "description": "Banked GT curve, 2 x 2.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-curve-gt3",
+      "gameName": "StadiumRoadTiltGTCurve3",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 1, "z": 2}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 2, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Banked GT curve, 3 x 3.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-curve-gt4",
+      "gameName": "StadiumRoadTiltGTCurve4",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 0, "z": 3},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 3, "y": 0, "z": 1},
+        {"x": 3, "y": 0, "z": 2},
+        {"x": 3, "y": 0, "z": 3},
+        {"x": 3, "y": 1, "z": 1},
+        {"x": 3, "y": 1, "z": 2},
+        {"x": 3, "y": 1, "z": 3}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 3, "y": 0, "z": 3, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Banked GT curve, 4 x 4.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-transition1-left",
+      "gameName": "StadiumRoadTiltTransition1Left",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 4,
+      "description": "Road to banked road in one cell (bank to one side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-transition1-right",
+      "gameName": "StadiumRoadTiltTransition1Right",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipLeft", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Road to banked road in one cell (bank to the other side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-transition2-left",
+      "gameName": "StadiumRoadTiltTransition2Left",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 8,
+      "description": "Road to banked road over 2 cells.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-transition2-right",
+      "gameName": "StadiumRoadTiltTransition2Right",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadTiltClipLeft", "flow": "both"}
+      ],
+      "weight": 8,
+      "description": "Road to banked road over 2 cells (other side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-transition2-curve-left",
+      "gameName": "StadiumRoadTiltTransition2CurveLeft",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1}
+      ],
+      "connectors": [
+        {"x": 1, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 1, "side": "East", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Road to banked road in a curve.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-transition2-curve-right",
+      "gameName": "StadiumRoadTiltTransition2CurveRight",
+      "role": "normal",
+      "cells": [
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadTiltClipLeft", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Road to banked road in a curve (other side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-transition2-diag-left",
+      "gameName": "StadiumRoadTiltTransition2DiagLeft",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 1, "y": 1, "z": 1, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Road to banked road in a diagonal.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-transition2-diag-right",
+      "gameName": "StadiumRoadTiltTransition2DiagRight",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 1}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 1, "z": 1, "side": "North", "type": "StadiumRoadTiltClipLeft", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Road to banked road in a diagonal (other side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-corner-up-left",
+      "gameName": "StadiumRoadTiltCornerUpLeft",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"},
+        {"x": 0, "y": 1, "z": 0, "side": "West", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 8,
+      "description": "Banked corner climbing to plain road one level up.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-corner-up-right",
+      "gameName": "StadiumRoadTiltCornerUpRight",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 1, "z": 0, "side": "West", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 7,
+      "description": "Banked corner climbing to plain road one level up (other side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-corner-down-left",
+      "gameName": "StadiumRoadTiltCornerDownLeft",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 9,
+      "description": "Banked corner joining plain road at the same level.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-corner-down-right",
+      "gameName": "StadiumRoadTiltCornerDownRight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"}
+      ],
+      "weight": 8,
+      "description": "Banked corner joining plain road at the same level (other side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-curve-gt2-up-left",
+      "gameName": "StadiumRoadTiltGTCurve2UpLeft",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"},
+        {"x": 1, "y": 2, "z": 0, "side": "West", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 5,
+      "description": "Banked GT curve climbing to plain road 2 levels up.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-curve-gt2-up-right",
+      "gameName": "StadiumRoadTiltGTCurve2UpRight",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 1, "y": 2, "z": 1, "side": "West", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 5,
+      "description": "Banked GT curve climbing to plain road 2 levels up (other side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-curve-gt2-down-left",
+      "gameName": "StadiumRoadTiltGTCurve2DownLeft",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
+        {"x": 1, "y": 1, "z": 1, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 7,
+      "description": "Banked GT curve joining plain road one level down.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-curve-gt2-down-right",
+      "gameName": "StadiumRoadTiltGTCurve2DownRight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 1, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 1, "side": "East", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"}
+      ],
+      "weight": 8,
+      "description": "Banked GT curve joining plain road one level down (other side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-diag-2x2",
+      "gameName": "StadiumRoadMainGTDiag2x2Tilt",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 1, "y": 1, "z": 1, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 6,
+      "description": "Banked diagonal S-bend over 2 cells.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-diag-2x2-mirror",
+      "gameName": "StadiumRoadMainGTDiag2x2TiltMirror",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipRight", "flow": "both"},
+        {"x": 0, "y": 1, "z": 1, "side": "North", "type": "StadiumRoadTiltClipLeft", "flow": "both"}
+      ],
+      "weight": 4,
+      "description": "Mirror image of tilt-diag-2x2.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-diag-3x2",
+      "gameName": "StadiumRoadMainGTDiag3x2Tilt",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 1, "z": 2},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 2},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 1, "y": 2, "z": 2}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 1, "y": 1, "z": 2, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Banked diagonal S-bend over 3 cells.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-diag-3x2-mirror",
+      "gameName": "StadiumRoadMainGTDiag3x2TiltMirror",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 1, "z": 2},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 2, "z": 2},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 2}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipRight", "flow": "both"},
+        {"x": 0, "y": 1, "z": 2, "side": "North", "type": "StadiumRoadTiltClipLeft", "flow": "both"}
+      ],
+      "weight": 4,
+      "description": "Mirror image of tilt-diag-3x2.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "tilt-stretch",
+      "gameName": "StadiumStretchTilt",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "Banked straight road with a stretched look.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-corner",
+      "gameName": "StadiumRoadDirt",
+      "role": "normal",
+      "variant": 2,
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "Dirt road, tight corner (smart road, variant 2).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-straight",
+      "gameName": "StadiumRoadDirt",
+      "role": "normal",
+      "variant": 3,
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 7,
+      "description": "Dirt road, straight (smart road, variant 3).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-junction-t",
+      "gameName": "StadiumRoadDirt",
+      "role": "normal",
+      "variant": 4,
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 2,
+      "description": "Dirt road, T junction (variant 4).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-crossing",
+      "gameName": "StadiumRoadDirt",
+      "role": "normal",
+      "variant": 5,
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "Dirt road, crossing (variant 5).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end; no slope data for West end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-checkpoint",
+      "gameName": "StadiumRoadDirtCheckpoint",
+      "role": "checkpoint",
+      "placement": "ground",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "Checkpoint on dirt road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-diag-left",
+      "gameName": "StadiumRoadDirtDiagonaleLeft",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 0, "z": 2},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 1, "z": 2},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "Dirt road diagonal S-bend.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-diag-right",
+      "gameName": "StadiumRoadDirtDiagonaleRight",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 0, "z": 2},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 2}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 2,
+      "description": "Dirt road diagonal S-bend (other way).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-fence-straight",
+      "gameName": "StadiumRoadDirtFenceStraight",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 8,
+      "description": "Straight dirt road with fences.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-fence-corner",
+      "gameName": "StadiumRoadDirtFenceCorner",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 2,
+      "description": "Dirt road corner with fences.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-curve-gt2",
+      "gameName": "StadiumRoadDirtGTCurve2",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 2,
+      "description": "Dirt GT curve, 2 x 2.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-curve-gt3",
+      "gameName": "StadiumRoadDirtGTCurve3",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 2, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "Dirt GT curve, 3 x 3.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-hill-slope",
+      "gameName": "StadiumRoadDirtHillSlope",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 2, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "Dirt road up a hill, 2 levels.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-hill-slope2",
+      "gameName": "StadiumRoadDirtHillSlope2",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both", "incline": "up"}
+      ],
+      "weight": 7,
+      "description": "Dirt road up a hill, 2 cells long.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-hill-slope-gt2",
+      "gameName": "StadiumRoadDirtHillSlopeGT2",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 1, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 2, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "Dirt GT curve up a hill.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-hill-slope-gt2-bis",
+      "gameName": "StadiumRoadDirtHillSlopeGT2Bis",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 3, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 1, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 1, "y": 2, "z": 0, "side": "West", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "Dirt GT curve up a hill (other version).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for North end; no slope data for West end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-hill-wave",
+      "gameName": "StadiumRoadDirtHillWave",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 2, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 0,
+      "description": "Wavy dirt road over a hill (bumps not modelled yet).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-wave1",
+      "gameName": "StadiumRoadDirtWave_x1",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 0,
+      "description": "Wavy dirt road (bumps not modelled yet).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-wave2",
+      "gameName": "StadiumRoadDirtWave_x2",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 0,
+      "description": "Wavier dirt road (bumps not modelled yet).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-turbo",
+      "gameName": "StadiumRoadDirtTurbo",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "out"}
+      ],
+      "weight": 2,
+      "description": "Turbo on dirt road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-to-road",
+      "gameName": "StadiumRoadDirtToRoad",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 8,
+      "description": "Dirt road to plain road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-to-dirt-high",
+      "gameName": "StadiumRoadDirtToRoadDirtHigh",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 4,
+      "description": "Dirt road up to high dirt road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-to-dirt-high2",
+      "gameName": "StadiumRoadDirtToRoadDirtHigh2",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "Dirt road up to high dirt road over 2 cells.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-high-bridge-high",
+      "gameName": "StadiumRoadDirtToRoadDirtHighBridge",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "High dirt road crossing over dirt road, driven on top.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-high-bridge-low",
+      "gameName": "StadiumRoadDirtToRoadDirtHighBridge",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "High dirt road crossing over dirt road, driven underneath.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-high-cross-high",
+      "gameName": "StadiumRoadDirtToRoadDirtHighCross",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "High dirt road crossing dirt road at one level, driven along the high road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end; no slope data for West end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-high-cross-low",
+      "gameName": "StadiumRoadDirtToRoadDirtHighCross",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "High dirt road crossing dirt road at one level, driven along the dirt road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-hill-tilt-straight",
+      "gameName": "StadiumRoadDirtHillTiltStraight",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 0, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 1, "side": "East", "type": "StadiumRoadDirtHillTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtHillTiltClipRight", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Dirt road along a hillside (banked).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-hill-tilt-corner-in",
+      "gameName": "StadiumRoadDirtHillTiltCornerIn",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 3, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 1, "y": 3, "z": 0}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtHillTiltClipLeft", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtHillTiltClipRight", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Banked dirt corner along a hillside (inside).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-hill-tilt-corner-out",
+      "gameName": "StadiumRoadDirtHillTiltCornerOut",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHillTiltClipLeft", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtHillTiltClipRight", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "Banked dirt corner along a hillside (outside).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for West end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-hill-tilt-corner-left",
+      "gameName": "StadiumRoadDirtHillTiltCornerLeft",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 1, "side": "East", "type": "StadiumRoadDirtHillTiltClipLeft", "flow": "both"},
+        {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "Dirt road turning from a hillside onto flat dirt road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-hill-tilt-corner-right",
+      "gameName": "StadiumRoadDirtHillTiltCornerRight",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtHillTiltClipRight", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "Dirt road turning from a hillside onto flat dirt road (other side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for North end; no slope data for West end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-hill-tilt-to-dirt-left",
+      "gameName": "StadiumRoadDirtHillTiltToRoadLeft",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 1, "side": "East", "type": "StadiumRoadDirtHillTiltClipLeft", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 5,
+      "description": "Hillside dirt road to flat dirt road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for West end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-hill-tilt-to-dirt-right",
+      "gameName": "StadiumRoadDirtHillTiltToRoadRight",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 1, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtHillTiltClipRight", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "Hillside dirt road to flat dirt road (other side).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-high-corner",
+      "gameName": "StadiumRoadDirtHigh",
+      "role": "normal",
+      "variant": 2,
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 2,
+      "description": "High dirt road, tight corner (smart road, variant 2).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-high-straight",
+      "gameName": "StadiumRoadDirtHigh",
+      "role": "normal",
+      "variant": 3,
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "High dirt road, straight (variant 3).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-high-junction-t",
+      "gameName": "StadiumRoadDirtHigh",
+      "role": "normal",
+      "variant": 4,
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 2,
+      "description": "High dirt road, T junction (variant 4).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-high-crossing",
+      "gameName": "StadiumRoadDirtHigh",
+      "role": "normal",
+      "variant": 5,
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "High dirt road, crossing (variant 5).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for West end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-high-checkpoint",
+      "gameName": "StadiumRoadDirtHighCheckpoint",
+      "role": "checkpoint",
+      "placement": "ground",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "Checkpoint on high dirt road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-high-fence-straight",
+      "gameName": "StadiumRoadDirtHighFenceStraight",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 4,
+      "description": "Straight high dirt road with fences.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-high-fence-corner",
+      "gameName": "StadiumRoadDirtHighFenceCorner",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 1,
+      "description": "High dirt road corner with fences.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
+      "id": "dirt-high-curve-gt3",
+      "gameName": "StadiumRoadDirtHighGTCurve3",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 1, "z": 2}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
+        {"x": 2, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 3,
+      "description": "High dirt GT curve, 3 x 3.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "dirt-high-to-road",
+      "gameName": "StadiumRoadDirtHighToRoad",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
+      ],
+      "weight": 6,
+      "description": "High dirt road to plain road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-base",
+      "gameName": "StadiumCircuitBase",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 92,
+      "description": "Platform cell: drivable in every direction.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-turbo",
+      "gameName": "StadiumCircuitTurbo",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "out"}
+      ],
+      "weight": 32,
+      "description": "Turbo pad on the platform, driven one way only.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-turbo-up",
+      "gameName": "StadiumCircuitTurboUp",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "in", "incline": "down"},
+        {"x": 0, "y": 2, "z": 0, "side": "North", "type": "platform-surface", "flow": "out", "incline": "up"}
+      ],
+      "weight": 4,
+      "description": "Turbo on a platform slope, driven uphill (2 levels).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "platform-turbo",
+      "gameName": "StadiumPlatformTurbo",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "out"}
+      ],
+      "weight": 17,
+      "description": "Turbo pad on the platform (the thin platform set), one way only.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "platform-checkpoint",
+      "gameName": "StadiumPlatformCheckpoint",
+      "role": "checkpoint",
+      "placement": "air",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 24,
+      "description": "Checkpoint on the platform.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-slope-start",
+      "gameName": "StadiumCircuitSlopeStart",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "up"}
+      ],
+      "weight": 26,
+      "description": "Platform slope start: flat to climbing, one level.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-slope-straight",
+      "gameName": "StadiumCircuitSlopeStraight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 2, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "up"}
+      ],
+      "weight": 39,
+      "description": "Platform slope: climbs 2 levels in one cell.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-slope-end",
+      "gameName": "StadiumCircuitSlopeEnd",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 17,
+      "description": "Platform slope end: climbing to flat, one level.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "platform-slope-start",
+      "gameName": "StadiumPlatformBiSlope2Start",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "up"}
+      ],
+      "weight": 14,
+      "description": "Platform slope start (thin platform set): flat to climbing.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-border-straight",
+      "gameName": "StadiumCircuitBorderStraight",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 10,
+      "description": "Platform cell with a border wall on one side.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-border-corner-in",
+      "gameName": "StadiumCircuitBorderCornerIn",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 12,
+      "description": "Platform cell with border walls on two sides (inner corner).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-border-diag-in",
+      "gameName": "StadiumCircuitBorderDiagIn",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 14,
+      "description": "Platform cell cut diagonally by a border wall.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-border-curve-gt2",
+      "gameName": "StadiumCircuitBorderGTCurve2In",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 1, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 1, "y": 0, "z": 0, "side": "West", "type": "platform-surface", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 1, "y": 0, "z": 1, "side": "West", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 12,
+      "description": "Platform area (2 x 2) with a curved border wall.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-border-curve-gt3",
+      "gameName": "StadiumCircuitBorderGTCurve3In",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 2},
+        {"x": 0, "y": 1, "z": 2},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 2},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 2, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 2, "y": 0, "z": 1, "side": "West", "type": "platform-surface", "flow": "both"},
+        {"x": 2, "y": 0, "z": 2, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 2, "y": 0, "z": 2, "side": "West", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 10,
+      "description": "Platform area (3 x 3) with a curved border wall.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-border-curve-gt4",
+      "gameName": "StadiumCircuitBorderGTCurve4In",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 3},
+        {"x": 0, "y": 1, "z": 3},
+        {"x": 1, "y": 0, "z": 3},
+        {"x": 1, "y": 1, "z": 3},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 0, "z": 3},
+        {"x": 2, "y": 1, "z": 2},
+        {"x": 2, "y": 1, "z": 3},
+        {"x": 3, "y": 0, "z": 0},
+        {"x": 3, "y": 0, "z": 1},
+        {"x": 3, "y": 0, "z": 2},
+        {"x": 3, "y": 1, "z": 0},
+        {"x": 3, "y": 1, "z": 1},
+        {"x": 3, "y": 1, "z": 2}
+      ],
+      "connectors": [
+        {"x": 1, "y": 0, "z": 3, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 2, "y": 0, "z": 3, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 2, "y": 0, "z": 3, "side": "West", "type": "platform-surface", "flow": "both"},
+        {"x": 3, "y": 0, "z": 1, "side": "West", "type": "platform-surface", "flow": "both"},
+        {"x": 3, "y": 0, "z": 2, "side": "North", "type": "platform-surface", "flow": "both"},
+        {"x": 3, "y": 0, "z": 2, "side": "West", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 16,
+      "description": "Platform area (4 x 4) with a curved border wall.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "platform-to-road",
+      "gameName": "StadiumPlatformToRoadMain",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 17,
+      "description": "Platform to road: the road end is one level above the platform cell.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
       ]
     }
   ]

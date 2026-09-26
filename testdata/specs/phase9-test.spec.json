@@ -1,0 +1,558 @@
+{
+  "formatVersion": 1,
+  "name": "Random 66",
+  "environment": "Stadium",
+  "generator": {
+    "name": "random",
+    "version": "0.6.0",
+    "seed": 66,
+    "options": {
+      "time": 60
+    }
+  },
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 30,
+      "y": 1,
+      "z": 11,
+      "direction": "South"
+    },
+    {
+      "prefab": "wallride",
+      "x": 28,
+      "y": 1,
+      "z": 4,
+      "direction": "South",
+      "params": {
+        "angle": 180,
+        "turn": "left"
+      }
+    },
+    {
+      "block": "road-slope-base",
+      "x": 29,
+      "y": 1,
+      "z": 11,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 29,
+      "y": 2,
+      "z": 12,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 28,
+      "y": 2,
+      "z": 13,
+      "direction": "East"
+    },
+    {
+      "block": "road-diag-3x2-mirror",
+      "x": 25,
+      "y": 2,
+      "z": 13,
+      "direction": "East"
+    },
+    {
+      "block": "road-junction-t",
+      "x": 24,
+      "y": 2,
+      "z": 13,
+      "direction": "West"
+    },
+    {
+      "block": "road-diag-2x2",
+      "x": 22,
+      "y": 2,
+      "z": 13,
+      "direction": "West"
+    },
+    {
+      "block": "road-diag-4x3-mirror",
+      "x": 18,
+      "y": 2,
+      "z": 12,
+      "direction": "West"
+    },
+    {
+      "block": "dirt-high-to-road",
+      "x": 17,
+      "y": 1,
+      "z": 12,
+      "direction": "East"
+    },
+    {
+      "block": "dirt-high-junction-t",
+      "x": 16,
+      "y": 1,
+      "z": 12,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-high-to-road",
+      "x": 16,
+      "y": 1,
+      "z": 13,
+      "direction": "South"
+    },
+    {
+      "block": "road-y-diag2-slope-down-left",
+      "x": 16,
+      "y": 2,
+      "z": 14,
+      "direction": "North"
+    },
+    {
+      "block": "road-diag-2x2-slope",
+      "x": 17,
+      "y": 4,
+      "z": 16,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo-up",
+      "x": 18,
+      "y": 6,
+      "z": 18,
+      "direction": "North"
+    },
+    {
+      "block": "road-slope-straight",
+      "x": 18,
+      "y": 7,
+      "z": 19,
+      "direction": "North"
+    },
+    {
+      "block": "tilt-corner-down-right",
+      "x": 18,
+      "y": 8,
+      "z": 20,
+      "direction": "East"
+    },
+    {
+      "block": "tilt-diag-3x2-mirror",
+      "x": 19,
+      "y": 8,
+      "z": 20,
+      "direction": "West"
+    },
+    {
+      "block": "tilt-straight",
+      "x": 22,
+      "y": 9,
+      "z": 21,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint-left",
+      "x": 23,
+      "y": 9,
+      "z": 21,
+      "direction": "West"
+    },
+    {
+      "block": "tilt-straight",
+      "x": 24,
+      "y": 9,
+      "z": 21,
+      "direction": "East"
+    },
+    {
+      "block": "tilt-transition2-left",
+      "x": 25,
+      "y": 9,
+      "z": 21,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 27,
+      "y": 10,
+      "z": 21,
+      "direction": "West"
+    },
+    {
+      "prefab": "wallride",
+      "x": 28,
+      "y": 10,
+      "z": 19,
+      "direction": "North",
+      "params": {
+        "angle": 90,
+        "turn": "left"
+      }
+    },
+    {
+      "block": "road-slope-base",
+      "x": 30,
+      "y": 10,
+      "z": 18,
+      "direction": "South"
+    },
+    {
+      "block": "tilt-transition1-right",
+      "x": 30,
+      "y": 10,
+      "z": 17,
+      "direction": "South"
+    },
+    {
+      "block": "tilt-straight",
+      "x": 30,
+      "y": 10,
+      "z": 16,
+      "direction": "North"
+    },
+    {
+      "block": "tilt-stretch",
+      "x": 30,
+      "y": 10,
+      "z": 15,
+      "direction": "North"
+    },
+    {
+      "block": "tilt-diag-2x2",
+      "x": 29,
+      "y": 9,
+      "z": 13,
+      "direction": "North"
+    },
+    {
+      "block": "tilt-straight",
+      "x": 29,
+      "y": 9,
+      "z": 12,
+      "direction": "North"
+    },
+    {
+      "block": "tilt-straight",
+      "x": 29,
+      "y": 9,
+      "z": 11,
+      "direction": "North"
+    },
+    {
+      "block": "tilt-transition2-curve-left",
+      "x": 28,
+      "y": 9,
+      "z": 9,
+      "direction": "West"
+    },
+    {
+      "block": "road-turbo",
+      "x": 27,
+      "y": 10,
+      "z": 9,
+      "direction": "East"
+    },
+    {
+      "block": "road-crossing",
+      "x": 26,
+      "y": 10,
+      "z": 9,
+      "direction": "East"
+    },
+    {
+      "block": "road-curve-gt3",
+      "x": 26,
+      "y": 10,
+      "z": 6,
+      "direction": "West"
+    },
+    {
+      "prefab": "loop",
+      "x": 27,
+      "y": 10,
+      "z": 2,
+      "direction": "West",
+      "params": {
+        "side": "left"
+      }
+    },
+    {
+      "block": "road-junction-t",
+      "x": 29,
+      "y": 10,
+      "z": 2,
+      "direction": "East"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 30,
+      "y": 9,
+      "z": 2,
+      "direction": "East"
+    },
+    {
+      "block": "circuit-base",
+      "x": 31,
+      "y": 9,
+      "z": 2,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-base",
+      "x": 31,
+      "y": 9,
+      "z": 3,
+      "direction": "East"
+    },
+    {
+      "block": "circuit-base",
+      "x": 30,
+      "y": 9,
+      "z": 3,
+      "direction": "South"
+    },
+    {
+      "block": "circuit-turbo",
+      "x": 30,
+      "y": 9,
+      "z": 4,
+      "direction": "North"
+    },
+    {
+      "block": "platform-turbo",
+      "x": 30,
+      "y": 9,
+      "z": 5,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-border-curve-gt3",
+      "x": 29,
+      "y": 9,
+      "z": 6,
+      "direction": "South"
+    },
+    {
+      "block": "circuit-base",
+      "x": 28,
+      "y": 9,
+      "z": 6,
+      "direction": "West"
+    },
+    {
+      "block": "circuit-turbo",
+      "x": 28,
+      "y": 9,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-base",
+      "x": 28,
+      "y": 9,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-base",
+      "x": 27,
+      "y": 9,
+      "z": 8,
+      "direction": "West"
+    },
+    {
+      "block": "circuit-base",
+      "x": 27,
+      "y": 9,
+      "z": 9,
+      "direction": "East"
+    },
+    {
+      "block": "circuit-base",
+      "x": 27,
+      "y": 9,
+      "z": 10,
+      "direction": "East"
+    },
+    {
+      "block": "platform-checkpoint",
+      "x": 27,
+      "y": 9,
+      "z": 11,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-base",
+      "x": 27,
+      "y": 9,
+      "z": 12,
+      "direction": "East"
+    },
+    {
+      "block": "circuit-base",
+      "x": 28,
+      "y": 9,
+      "z": 12,
+      "direction": "South"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 28,
+      "y": 9,
+      "z": 13,
+      "direction": "North"
+    },
+    {
+      "block": "road-free-wheel",
+      "x": 28,
+      "y": 10,
+      "z": 14,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt5",
+      "x": 24,
+      "y": 10,
+      "z": 15,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 23,
+      "y": 10,
+      "z": 19,
+      "direction": "West"
+    },
+    {
+      "block": "road-diag-2x2",
+      "x": 21,
+      "y": 10,
+      "z": 19,
+      "direction": "West"
+    },
+    {
+      "block": "road-corner",
+      "x": 20,
+      "y": 10,
+      "z": 20,
+      "direction": "South"
+    },
+    {
+      "block": "tilt-transition2-diag-left",
+      "x": 19,
+      "y": 10,
+      "z": 18,
+      "direction": "South"
+    },
+    {
+      "block": "road-checkpoint-right",
+      "x": 19,
+      "y": 11,
+      "z": 17,
+      "direction": "South"
+    },
+    {
+      "block": "tilt-corner",
+      "x": 19,
+      "y": 11,
+      "z": 16,
+      "direction": "West"
+    },
+    {
+      "block": "tilt-diag-2x2",
+      "x": 20,
+      "y": 11,
+      "z": 15,
+      "direction": "West"
+    },
+    {
+      "block": "tilt-transition2-diag-right",
+      "x": 22,
+      "y": 11,
+      "z": 15,
+      "direction": "East"
+    },
+    {
+      "block": "road-crossing",
+      "x": 24,
+      "y": 11,
+      "z": 16,
+      "direction": "South"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 25,
+      "y": 11,
+      "z": 16,
+      "direction": "West"
+    },
+    {
+      "block": "road-corner",
+      "x": 26,
+      "y": 11,
+      "z": 16,
+      "direction": "East"
+    },
+    {
+      "block": "road-slope-long-end",
+      "x": 26,
+      "y": 10,
+      "z": 14,
+      "direction": "North"
+    },
+    {
+      "block": "road-slope-long-start",
+      "x": 26,
+      "y": 9,
+      "z": 12,
+      "direction": "North"
+    },
+    {
+      "block": "road-diag-2x2",
+      "x": 25,
+      "y": 9,
+      "z": 10,
+      "direction": "North"
+    },
+    {
+      "block": "road-y-diag2-slope-down-left",
+      "x": 23,
+      "y": 9,
+      "z": 8,
+      "direction": "South"
+    },
+    {
+      "block": "road-hole-pillar-slope",
+      "x": 24,
+      "y": 11,
+      "z": 7,
+      "direction": "South"
+    },
+    {
+      "block": "tilt-corner-down-left",
+      "x": 24,
+      "y": 12,
+      "z": 6,
+      "direction": "West"
+    },
+    {
+      "block": "road-checkpoint-right",
+      "x": 25,
+      "y": 12,
+      "z": 6,
+      "direction": "West"
+    },
+    {
+      "block": "tilt-transition1-right",
+      "x": 26,
+      "y": 12,
+      "z": 6,
+      "direction": "East"
+    },
+    {
+      "block": "road-finish",
+      "x": 27,
+      "y": 13,
+      "z": 6,
+      "direction": "West"
+    }
+  ]
+}

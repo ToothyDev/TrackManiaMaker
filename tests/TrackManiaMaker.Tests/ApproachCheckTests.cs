@@ -38,8 +38,14 @@ public class ApproachCheckTests
         Assert.Equal("right", error.Actual!["curve"]?.ToString());
     }
 
+    /// <summary>
+    /// The in-game-tested wallride layouts keep passing the approach and departure rules. (The
+    /// spec has no turbo roulettes before its wallrides, which the user needed in the game, so
+    /// the physics rightly finds them too slow, decision 91.)
+    /// </summary>
     [Fact]
-    public void WallridesTestMap_StillPasses() => Assert.True(Validate("wallrides-test.spec.json").Valid);
+    public void WallridesTestMap_StillPasses() =>
+        Assert.DoesNotContain(Validate("wallrides-test.spec.json").Errors, e => e.CheckId is "track.approach" or "track.departure");
 
     [Fact]
     public void StadiumWallride_NeedsItsApproach() =>

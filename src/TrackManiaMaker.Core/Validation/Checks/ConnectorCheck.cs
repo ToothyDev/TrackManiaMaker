@@ -30,7 +30,7 @@ public static class ConnectorCheck
                 continue;
             }
 
-            if (link.Exit.Type != link.Entry.Type)
+            if (!context.Catalog.Fits(link.Exit.Type, link.Entry.Type))
                 context.Errors.Add(new ValidationIssue("geometry.connector-type",
                     $"Piece {next} meets piece {i}, but their road ends don't fit: '{link.Exit.Type}' vs '{link.Entry.Type}'.",
                     next, path, Expected: new() { ["type"] = link.Exit.Type }, Actual: new() { ["type"] = link.Entry.Type }));

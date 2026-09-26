@@ -14,10 +14,28 @@ public sealed record BlockCatalog
     public required string Environment { get; init; }
     public required CatalogGrid Grid { get; init; }
     public required IReadOnlyList<string> ConnectorTypes { get; init; }
+
+    /// <summary>
+    /// Connector types that join each other instead of themselves (decision 84): the game's
+    /// banked road ends come as a Left and a Right clip, and a Left end always meets a Right one.
+    /// </summary>
+    public IReadOnlyList<(string A, string B)> ConnectorPairs { get; init; } = [];
     public required IReadOnlyList<CatalogBlock> Blocks { get; init; }
 
     /// <summary>The block with this id, or null.</summary>
     public CatalogBlock? Find(string id) => Blocks.FirstOrDefault(b => b.Id == id);
+
+    /// <summary>
+    /// Whether a road end of type <paramref name="a"/> fits one of type <paramref name="b"/>:
+    /// the two types of a pair fit each other; any other type fits only itself.
+    /// </summary>
+    public bool Fits(string a, string b)
+    {
+        foreach (var (x, y) in ConnectorPairs)
+            if (a == x || a == y)
+                return (a == x && b == y) || (a == y && b == x);
+        return a == b;
+    }
 }
 
 /// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
@@ -38,6 +56,10 @@ public sealed record CatalogBlock
     public required IReadOnlyList<GridCell> Cells { get; init; }
     public required IReadOnlyList<CatalogConnector> Connectors { get; init; }
     public int? Cost { get; init; }
+
+    /// <summary>How often the random generator picks this block, relative to the others (0 = never; decision 85).</summary>
+    public int Weight { get; init; } = 1;
+
     public string? Description { get; init; }
     public required IReadOnlyList<CatalogSource> Sources { get; init; }
 

@@ -1,7 +1,9 @@
 # Block catalog format
 
 **Status: approved (task 3.1, with the user's answers from the review, decisions 43–47).**
-Implemented in task 3.5.
+Implemented in task 3.5. Extended in Phase 9 for the full block set: connector types that
+fit each other (`connectorPairs`, decision 84), block `weight` (decision 85), and blocks
+without a game clip (`platform-surface`, decision 87).
 
 The **block catalog** is a JSON file per environment that lists the game blocks the
 tool may use and everything the code needs to know about them: the game's block name,
@@ -37,6 +39,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `environment` | yes | string | Environment id, must match the file name, e.g. `"Stadium"`. |
 | `grid` | yes | object | Size of the map grid and the ground level (below). |
 | `connectorTypes` | yes | array of strings | The connector types blocks may use, e.g. `["road"]`. A connector with any other type is an error, so typos are caught. |
+| `connectorPairs` | no | array of `[type, type]` | Connector types that fit *each other* instead of only themselves (decision 84), e.g. the game's banked road comes as a Left and a Right clip, and only a Left end meets a Right one. Each entry names two different, known connector types; a type can be in at most one pair. Default: none — every type only fits itself. |
 | `blocks` | yes | array | The blocks (below), in any order; ids must be unique. |
 
 `grid` object:
@@ -60,6 +63,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `cells` | yes | array | The grid cells the block covers (below). |
 | `connectors` | yes | array | Where a car can drive in or out (below). May be empty for blocks without road ends (stunt blocks such as quarter pipes and walls, decision 65); those are only used inside prefabs. |
 | `cost` | no | integer | Copper price of the block (decision 36), once known from game data. |
+| `weight` | no | integer ≥ 0 | How often the random generator picks this block, relative to the others (decision 85). Default `1`. `0` = the generator never picks it, e.g. a bump whose behaviour isn't modelled yet. |
 | `description` | no | string | A short note for people, e.g. "GT curve, 2 × 2". |
 | `sources` | yes | array | Where the facts come from ([Provenance](#provenance)). At least one. |
 | `unconfirmed` | no | array of strings | Names of fields whose value is inferred and not yet confirmed, e.g. `["cells", "connectors"]`. Informational only: the generator uses these blocks too, since in-game tests are how issues are found (decision 46). |
@@ -80,16 +84,21 @@ no-overlap check (task 4.5) uses them.
 |---|---|---|---|
 | `x`, `y`, `z` | yes | integers | The local cell the connector is on (must be one of `cells`). |
 | `side` | yes | `"North"`, `"East"`, `"South"`, `"West"` | The side of that cell the road passes through, in local terms (North = +Z, East = −X, decisions 33, 38). |
-| `type` | yes | string | One of the catalog's `connectorTypes`, e.g. `"road"`. Two connectors only fit if their types are equal. |
+| `type` | yes | string | One of the catalog's `connectorTypes`, e.g. `"road"`. Two connectors fit if their types are equal, or if `connectorPairs` names them as a pair (decision 84). |
 | `flow` | yes | `"in"`, `"out"`, `"both"` | Which way the car may pass: a start only lets the car **out**, a finish only **in**, ordinary road either way. |
 | `incline` | no | `"flat"`, `"up"`, `"down"` | How the road is tilted at this end, seen when **driving out** through it: `up` = still climbing, `down` = still descending. Default `"flat"`. Added after the review (decision 52): slope blocks use the same connector type for flat and sloped ends. |
 
 **Connector types** are the game's kinds of road ends that can't be joined to each
 other (user: e.g. a yellow one for regular road, blue for tilted road, red/white/black
-for dirt road). Each kind is one id in `connectorTypes`; which ids exist is data from
-the game files (task 3.2), not guessed. A block that changes from one kind to another
-(e.g. road to dirt) simply has connectors of two different types. Surface grip for
-physics is a separate matter for the physics table (task 7.1).
+for dirt road). Each kind is one id in `connectorTypes`; which ids exist is mostly
+data from the game files (task 3.2, the clip name), not guessed. A block that changes
+from one kind to another (e.g. road to dirt) simply has connectors of two different
+types. One type is our own, not a clip name: `platform-surface`, the flat top of the
+platform blocks, which the game gives no clip at all but cars do drive across — added
+only where the survey (decision 83) actually measured cars crossing there (decision
+87). Surface grip for physics is a separate matter for the physics table (task 7.1),
+and so is where the road surface really sits for a type whose clip doesn't sit level
+with the cell floor (the physics table's `surfaces`, decision 88).
 
 "Height" of a connector (brief: position, direction, height, surface) is its cell's
 `y`. If the game data (task 3.2) shows connectors that sit between cell levels, this
@@ -119,7 +128,9 @@ Piece *i* connects to piece *i + 1* (task 4.3) when an **exit** of *i* and an
 - the entry's cell is the neighbour of the exit's cell on the exit's side
   (North: `z + 1`, East: `x − 1`, South: `z − 1`, West: `x + 1`), same `y`;
 - the entry's side is the opposite one (the two sides touch), and the connector
-  types are equal;
+  types **fit**: either they are the same type, or the catalog's `connectorPairs`
+  names them as a pair (decision 84) — a banked road's Left end only meets a Right
+  one, never another Left;
 - the inclines *should* fit: driving out of the exit `up` means driving in through the
   entry `up`, i.e. the entry's own `incline` (seen driving out through it) is `down`;
   `flat` meets `flat`. A mismatch still connects and some real maps use it on purpose
@@ -137,7 +148,7 @@ is invented (decision 14). `sources` entries:
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `type` | yes | `"blockinfo"`, `"reference-map"`, `"user"`, `"pygbx"` | Game data extracted in task 3.2, a map built in the game, the user's knowledge, or the pygbx cross-check (task 3.3). |
+| `type` | yes | `"blockinfo"`, `"reference-map"`, `"user"`, `"pygbx"`, `"survey"` | Game data extracted in task 3.2, a map built in the game, the user's knowledge, the pygbx cross-check (task 3.3), or the survey of real maps and replays (task 9.1, decision 83). |
 | `ref` | yes | string | Which one: a file path in the repo, e.g. `testdata/reference-stadium.Challenge.Gbx`, or a short description. |
 | `note` | no | string | What exactly it confirms, e.g. "name, variant 3, position after start". |
 
@@ -146,12 +157,16 @@ is invented (decision 14). `sources` entries:
 Reading is strict, like the spec (decision 41): unknown or duplicate fields, missing
 required fields, wrong types, `null`, decimals, duplicate ids, an id with other
 characters, a connector on a cell the block doesn't cover, a type not in
-`connectorTypes`, an `intendedEntry` that isn't a connector index, an empty
-`cells`/`sources` list and an `environment` that
+`connectorTypes`, a connector pair naming an unknown type, the same type twice, or a
+type already in another pair, a negative `weight`, an `intendedEntry` that isn't a
+connector index, an empty `cells`/`sources` list and an `environment` that
 doesn't match the file name are all errors (task 3.5). Errors name the block by `id`
 and the field by JSON Pointer, e.g. `/blocks/3/connectors/1/side`.
 
-The catalog is written by hand (from the extracted data), so there is no writer.
+There is no C# writer: catalogs are data. Since Phase 9 the Stadium catalog
+(`data/catalog/Stadium.json`) is generated by `scripts/stadium-catalog.py` from the
+game data and the survey (decision 87), not written by hand block by block; re-run it
+after changing either input. It keeps the earlier, hand-confirmed entries unchanged.
 
 ## Example
 
@@ -229,8 +244,12 @@ confirmed (decision 38).
   game data (open questions 1, 2).
 - **Clearance** (empty space a block needs above it, e.g. for a jump) — added when a
   check needs it (task 4.5 or Phase 7).
-- **Blocks without connectors** — e.g. the big concrete platform blocks that form a
-  drivable surface just by being placed next to each other, their matching walls and
-  decorations, the checkpoint without road, scenery such as castles and trees. A spec
-  is a chain of connected pieces, so these need their own rules first (see "Later" in
-  the plan). Road only for now (decision 20).
+- **Blocks without a game clip** — partly covered now: the flat top of the platform
+  blocks has its own connector type, `platform-surface`, wherever the survey actually
+  measured cars crossing there (decision 87). Still not in the catalog: `StadiumPlatformRoad`,
+  platform slopes that start a level below their block (`PlatformSlope2Straight`,
+  `PlatformBiSlope2End`), ring checkpoints, stunt/ramp platform blocks, and terrain
+  (grass, dirt, water) — see open question 16. Their matching walls and decorations,
+  the checkpoint without road, and scenery such as castles and trees also stay out for
+  now; a spec is a chain of connected pieces, so these need their own rules first (see
+  "Later" in the plan).

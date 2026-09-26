@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Prefabs;
@@ -129,12 +130,14 @@ public class PrefabTrackTests
     [Fact]
     public void Generator_PlacesPrefabs()
     {
-        var specs = Enumerable.Range(0, 10).Select(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 20, Bend)).ToList();
+        // Among the whole catalog's weighted blocks (decision 85) the test prefab needs a high weight to come up often.
+        var bend = Bend with { Prefabs = [.. Bend.Prefabs.Select(p => p with { Weight = 500 })] };
+        var specs = Enumerable.Range(0, 10).Select(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 20, bend)).ToList();
 
         var prefabPieces = specs.SelectMany(s => s.Pieces).Where(p => p.Prefab is not null).ToList();
         Assert.Contains(prefabPieces, p => p.Params is null || p.Params["length"] == 1);
         Assert.Contains(prefabPieces, p => p.Params is not null && p.Params["length"] == 2);
-        Assert.All(specs, s => Assert.True(TrackValidator.Validate(s, PrefabJsonTests.Stadium, Bend).Valid));
+        Assert.All(specs, s => Assert.True(TrackValidator.Validate(s, PrefabJsonTests.Stadium, bend).Valid));
     }
 }
 
@@ -175,10 +178,19 @@ public class LoopPrefabTests
         Assert.Empty(result.Warnings);
     }
 
+    /// <summary>
+    /// Loop halves only come as the loop prefab. The loop's minimum speed is left out here: with
+    /// it, random tracks almost never get fast enough for a loop (decision 91), and this test is
+    /// about where loops are placed, not how fast.
+    /// </summary>
     [Fact]
     public void LoopHalves_AreNotPlacedAlone()
     {
-        var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 25, Prefabs).Pieces).ToList();
+        var physics = PhysicsTestData.Table with
+        {
+            Blocks = PhysicsTestData.Table.Blocks.Where(b => !b.Key.StartsWith("road-loop-", StringComparison.Ordinal)).ToDictionary(),
+        };
+        var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, physics, seed, 25, Prefabs).Pieces).ToList();
 
         Assert.DoesNotContain(pieces, p => p.Block is "road-loop-left-half" or "road-loop-right-half");
         Assert.Contains(pieces, p => p.Prefab == "loop");
@@ -251,6 +263,7 @@ public class WallridePrefabTests
         var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 25, Prefabs).Pieces).ToList();
 
         Assert.Contains(pieces, p => p.Prefab == "wallride");
-        Assert.DoesNotContain(pieces, p => p.Block is { } id && id.StartsWith("platform-"));
+        // Stunt blocks (quarter pipes, walls: fewer than 2 road ends) only ever come inside prefabs.
+        Assert.DoesNotContain(pieces, p => p.Block is { } id && PrefabJsonTests.Stadium.Find(id) is { Role: BlockRole.Normal, Connectors.Count: < 2 });
     }
 }

@@ -30,7 +30,7 @@ public static class PhysicsCheck
         if (blocks.Count < 2 || blocks[0]?.Role != BlockRole.Start || blocks[^1]?.Role != BlockRole.Finish)
             return;
 
-        var profile = TrackPhysics.Simulate([.. blocks.Select(b => b!)], context.Placed, context.Path, physics);
+        var profile = TrackPhysics.Simulate([.. blocks.Select(b => b!)], context.Placed, context.Path, physics, context.Variants);
         if (profile is null)
             return;
         context.Profile = profile;

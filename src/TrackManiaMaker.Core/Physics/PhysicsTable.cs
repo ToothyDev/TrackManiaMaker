@@ -31,8 +31,32 @@ public sealed record CurvePoint(double SpeedKmh, double Value, string Source, st
 /// <summary>Safety margins (decision 9): how much of a limit the checks allow.</summary>
 public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpeed, PhysicsValue LandingClearance);
 
-/// <summary>Physics facts about one catalog block beyond its shape (e.g. a loop's minimum speed).</summary>
-public sealed record BlockPhysics(PhysicsValue? MinEntrySpeed = null, PhysicsValue? MaxSpeed = null);
+/// <summary>
+/// Physics facts about one catalog block beyond its shape: a minimum entry speed (loops), a
+/// measured top speed, a turbo (<see cref="Turbo"/>: its strength, 1 = the table's
+/// <see cref="PhysicsTable.Turbo"/>), and free wheel (<see cref="FreeWheel"/>: after this block
+/// the engine is off until the next checkpoint and the car slows down by this much on flat
+/// road, m/s²; turbos still work, decision 89).
+/// </summary>
+public sealed record BlockPhysics(
+    PhysicsValue? MinEntrySpeed = null,
+    PhysicsValue? MaxSpeed = null,
+    PhysicsValue? Turbo = null,
+    PhysicsValue? FreeWheel = null);
+
+/// <summary>
+/// What a turbo does (decision 89): while boosted the car accelerates at
+/// <see cref="Acceleration"/> (by its speed; engine included, gravity apart), for
+/// <see cref="Seconds"/> (by the speed it enters the turbo with).
+/// </summary>
+public sealed record TurboPhysics(PhysicsCurve Acceleration, PhysicsCurve Seconds);
+
+/// <summary>
+/// Where the car drives at a road end of one connector type (decision 88): <see cref="Height"/>
+/// = metres above the floor of the road end's cell (road 0, platform 6.68, …), and the grade
+/// (rise per metre) at a sloped road end of this type (null = the table's <c>slopeGrade</c>).
+/// </summary>
+public sealed record SurfacePhysics(PhysicsValue Height, PhysicsValue? SlopeGrade = null);
 
 /// <summary>
 /// The physics table of one environment (docs/physics-format.md, <c>data/physics/</c>):
@@ -92,6 +116,18 @@ public sealed record PhysicsTable
 
     /// <summary>Extra facts per catalog block id.</summary>
     public required IReadOnlyDictionary<string, BlockPhysics> Blocks { get; init; }
+
+    /// <summary>What a turbo block does; needed when a block has a turbo.</summary>
+    public TurboPhysics? Turbo { get; init; }
+
+    /// <summary>Per connector type: where the road surface is at such a road end (none listed = on the cell floor).</summary>
+    public IReadOnlyDictionary<string, SurfacePhysics> Surfaces { get; init; } = new Dictionary<string, SurfacePhysics>();
+
+    /// <summary>Height (m) of the road surface at a road end of this type above its cell's floor.</summary>
+    public double SurfaceHeight(string type) => Surfaces.TryGetValue(type, out var s) ? s.Height.Value : 0;
+
+    /// <summary>Grade (rise per metre) at a sloped road end of this type.</summary>
+    public double SurfaceGrade(string type) => Surfaces.TryGetValue(type, out var s) && s.SlopeGrade is { } g ? g.Value : SlopeGrade.Value;
 
     public const double KmhPerMs = 3.6;
 }

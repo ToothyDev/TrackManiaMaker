@@ -112,4 +112,48 @@ public class ConnectorCheckTests
         Assert.Equal("road", (string?)error.Expected!["type"]);
         Assert.Equal("dirt", (string?)error.Actual!["type"]);
     }
+
+    private static BlockCatalog PairedCatalog(string finishConnectorType)
+    {
+        var json = $$"""
+            {
+              "formatVersion": 1, "environment": "Stadium",
+              "grid": { "sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1 },
+              "connectorTypes": ["L", "R"],
+              "connectorPairs": [["L", "R"]],
+              "blocks": [
+                { "id": "start", "gameName": "S", "role": "start", "cells": [{ "x": 0, "y": 0, "z": 0 }],
+                  "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "North", "type": "L", "flow": "out" }],
+                  "sources": [{ "type": "user", "ref": "test" }] },
+                { "id": "finish", "gameName": "F", "role": "finish", "cells": [{ "x": 0, "y": 0, "z": 0 }],
+                  "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "South", "type": "{{finishConnectorType}}", "flow": "in" }],
+                  "sources": [{ "type": "user", "ref": "test" }] }
+              ]
+            }
+            """;
+        return CatalogJson.Read(json);
+    }
+
+    [Fact]
+    public void PairedConnectorTypes_Fit()
+    {
+        var catalog = PairedCatalog("R"); // "L" meets "R": a paired road end (decision 84)
+        var spec = new TrackSpec { Environment = "Stadium", Pieces = [Piece("start", 5, 1, 5), Piece("finish", 5, 1, 6)] };
+
+        var result = TrackValidator.Validate(spec, catalog);
+
+        Assert.DoesNotContain(result.Errors, e => e.CheckId == "geometry.connector-type");
+    }
+
+    [Fact]
+    public void TwoEndsOfAPairedType_DoNotFitEachOther()
+    {
+        var catalog = PairedCatalog("L"); // both ends "L": a paired type doesn't meet itself
+        var spec = new TrackSpec { Environment = "Stadium", Pieces = [Piece("start", 5, 1, 5), Piece("finish", 5, 1, 6)] };
+
+        var error = Single(TrackValidator.Validate(spec, catalog), "geometry.connector-type");
+
+        Assert.Equal("L", (string?)error.Expected!["type"]);
+        Assert.Equal("L", (string?)error.Actual!["type"]);
+    }
 }

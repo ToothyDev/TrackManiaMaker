@@ -25,14 +25,14 @@ public sealed class CatalogFormatException(string checkId, string path, string m
 /// </summary>
 public static partial class CatalogJson
 {
-    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "blocks"];
+    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "blocks"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     private static readonly string[] BlockFields =
-        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "description", "sources", "unconfirmed"];
+        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "description", "sources", "unconfirmed"];
     private static readonly string[] CellFields = ["x", "y", "z"];
     private static readonly string[] ConnectorFields = ["x", "y", "z", "side", "type", "flow", "incline"];
     private static readonly string[] SourceFields = ["type", "ref", "note"];
-    private static readonly string[] SourceTypes = ["blockinfo", "reference-map", "user", "pygbx"];
+    private static readonly string[] SourceTypes = ["blockinfo", "reference-map", "user", "pygbx", "survey"];
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex IdPattern();
@@ -93,6 +93,26 @@ public static partial class CatalogJson
             connectorTypes.Add(type);
         }
 
+        var connectorPairs = new List<(string, string)>();
+        if (f.Optional("connectorPairs") is { } pairsElement)
+        {
+            foreach (var (pair, path) in Array(pairsElement, "/connectorPairs", null, allowEmpty: true))
+            {
+                var ends = Array(pair, path, null, allowEmpty: false).Select(e => NonEmpty(Text(e.Element, e.Path, null), e.Path, null)).ToList();
+                if (ends.Count != 2 || ends[0] == ends[1])
+                    throw new CatalogFormatException("catalog.invalid-value", path, "A connector pair names two different connector types.");
+                foreach (var type in ends)
+                {
+                    if (!connectorTypes.Contains(type))
+                        throw new CatalogFormatException("catalog.invalid-value", path,
+                            $"Unknown connector type '{type}'. Listed in connectorTypes: {string.Join(", ", connectorTypes)}.");
+                    if (connectorPairs.Any(p => p.Item1 == type || p.Item2 == type))
+                        throw new CatalogFormatException("catalog.duplicate-value", path, $"Connector type '{type}' is in more than one pair.");
+                }
+                connectorPairs.Add((ends[0], ends[1]));
+            }
+        }
+
         var blocks = new List<CatalogBlock>();
         foreach (var (element, path) in Array(f.Required("blocks"), "/blocks", null, allowEmpty: false))
         {
@@ -108,6 +128,7 @@ public static partial class CatalogJson
             Environment = environment,
             Grid = grid,
             ConnectorTypes = connectorTypes,
+            ConnectorPairs = connectorPairs,
             Blocks = blocks,
         };
     }
@@ -209,6 +230,9 @@ public static partial class CatalogJson
         var cost = f.OptionalInt("cost");
         if (cost < 0)
             throw new CatalogFormatException("catalog.invalid-value", path + "/cost", "cost must not be negative.", id);
+        var weight = f.OptionalInt("weight") ?? 1;
+        if (weight < 0)
+            throw new CatalogFormatException("catalog.invalid-value", path + "/weight", "weight must not be negative.", id);
 
         return new CatalogBlock
         {
@@ -222,6 +246,7 @@ public static partial class CatalogJson
             Cells = cells,
             Connectors = connectors,
             Cost = cost,
+            Weight = weight,
             Description = f.OptionalText("description"),
             Sources = sources,
             Unconfirmed = unconfirmed,

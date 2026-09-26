@@ -1,8 +1,10 @@
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Physics;
+using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using TrackManiaMaker.Core.Validation.Checks;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -30,7 +32,8 @@ public class RandomGeneratorTests
 
             var result = TrackValidator.Validate(spec, Stadium, physics: Physics);
             Assert.True(result.Valid && result.Warnings.Count == 0, $"seed {seed}: {ValidationJson.WriteString(result)}");
-            Assert.InRange(result.Profile!.Seconds, seconds, seconds + 8); // the last piece can be a long GT curve
+            // The last piece can be a long GT curve, driven slowly after a free wheel block (engine off).
+            Assert.InRange(result.Profile!.Seconds, seconds, seconds + 12);
         }
     }
 
@@ -64,12 +67,68 @@ public class RandomGeneratorTests
     {
         var used = Enumerable.Range(0, 10).SelectMany(seed => Generate(seed, 30).Pieces).Select(p => p.Block).ToHashSet();
 
-        Assert.Contains("road-curve-gt2", used);
         Assert.Contains("road-corner", used);
-        Assert.Contains("road-slope-crest", used);
-        Assert.Contains("road-curve-gt5", used);
         Assert.Contains("road-checkpoint", used);
-        Assert.Contains("road-slope-straight", used);
+        Assert.Contains("road-turbo", used);
+        Assert.Contains(used, id => id!.StartsWith("road-curve-gt"));
+        Assert.Contains(used, id => id!.StartsWith("road-slope-"));
+        Assert.Contains(used, id => id!.StartsWith("road-diag-"));
+        Assert.Contains(used, id => id!.StartsWith("tilt-"));
+        Assert.Contains(used, id => id!.StartsWith("dirt-"));
+        Assert.True(used.Count >= 40, $"only {used.Count} different blocks");
+    }
+
+    /// <summary>
+    /// The Phase 9 in-game test map (testdata/specs/phase9-test.spec.json, task 9.6, generator
+    /// 0.6.0) is a negative example (task 9.8): in the game the car got stuck on the first
+    /// wallride (piece 1), and the loop (piece 35) couldn't be made after braking for a turn.
+    /// With the measured minimum speeds both are errors. (The validator stops before the physics
+    /// here: piece 1 also breaks the wallride approach rule, decision 81. So the physics check
+    /// runs on its own.)
+    /// </summary>
+    [Fact]
+    public void Phase9TestMap_IsTooSlowForTheWallrideAndTheLoop()
+    {
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var spec = ReadSpec("phase9-test.spec.json");
+        var variants = spec.Pieces.Select(p => p.Prefab is null ? null : prefabs.Find(p.Prefab)!.Resolve(p.Params).Variant).ToList();
+        var blocks = spec.Pieces.Select((p, i) => variants[i]?.Shape ?? Stadium.Find(p.Block!)).ToList();
+        var context = new ValidationContext(spec, Stadium, blocks, variants, Physics);
+
+        PhysicsCheck.Run(context);
+
+        var slow = context.Errors.Where(e => e.CheckId == "physics.min-speed").Select(e => e.PieceIndex).ToList();
+        Assert.Contains(1, slow);
+        Assert.Contains(35, slow);
+    }
+
+    /// <summary>
+    /// Wallrides are still placed where the car is fast enough for them (seed 8 has one) and
+    /// the track is valid. Loops need ~306 km/h and hardly ever fit (decision 91).
+    /// </summary>
+    [Theory]
+    [InlineData(8, "wallride")]
+    public void PrefabsWithAMinimumSpeed_AreStillPlaced(int seed, string prefab)
+    {
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+
+        var spec = RandomGenerator.Generate(Stadium, Physics, seed, 60, prefabs);
+
+        Assert.Contains(spec.Pieces, p => p.Prefab == prefab);
+        Assert.True(TrackValidator.Validate(spec, Stadium, prefabs, Physics).Valid);
+    }
+
+    /// <summary>With only road, slopes and platform blocks to pick from, tracks go up onto the platform and back.</summary>
+    [Fact]
+    public void ReachesThePlatform()
+    {
+        string[] keep = ["road-straight", "road-corner", "road-slope-long-start", "road-slope-long-end", "road-slope-straight", "platform-to-road", "circuit-base", "circuit-turbo"];
+        var catalog = Stadium with { Blocks = [.. Stadium.Blocks.Select(b => b.Role != BlockRole.Normal ? b : b with { Weight = keep.Contains(b.Id) ? 10 : 0 })] };
+
+        var specs = Enumerable.Range(0, 3).Select(seed => RandomGenerator.Generate(catalog, Physics, seed, 30)).ToList();
+
+        Assert.Contains(specs.SelectMany(s => s.Pieces), p => p.Block == "circuit-base");
+        Assert.All(specs, s => Assert.True(TrackValidator.Validate(s, catalog, physics: Physics).Valid));
     }
 
     [Fact]
