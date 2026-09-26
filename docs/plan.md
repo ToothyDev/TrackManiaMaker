@@ -451,7 +451,7 @@ physics data. Decisions 83–91.
 
 - [ ] **10.2 Prefabs from the user's maps** (user, session 10): grab suitable
   multi-block arrangements (wallrides, loops, stunt sections, jumps) from the user's
-  maps (`Challenges.7z`, `Autosaves.7z`; not in the repo, re-upload needed) to populate
+  maps (`Challenges.7z`, `Autosaves.7z` in the private repository ToothyDev/TrackManiaMakerData) to populate
   the prefab library properly; replays give their entry speed. Widens decision 63
   ("prefabs from hand-built maps") — the user asked for it.
 

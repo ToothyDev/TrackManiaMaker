@@ -8,6 +8,11 @@ physics) before it is built.
 Full brief: `docs/brief.md` · Roadmap: `docs/plan.md` · Decisions: `docs/decisions.md`
 Spec format: `docs/spec-format.md` (once written) · Catalog: `data/` (once created)
 
+The user's maps and replays (for surveys and physics measurements) are in the private
+repository `ToothyDev/TrackManiaMakerData` (7z archives, see its README): attach it with
+`add_repo` and clone it when a task needs them, extract into a scratch directory — never
+ask the user to upload them again, and never copy them into this repository.
+
 ## Architecture (one pipeline, everything flows through the track spec)
 
 ```

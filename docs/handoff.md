@@ -67,20 +67,22 @@ starts and ends on road, weight 3 vs 30 for areas; platform wallrides are 10.1).
 
 ## Reproducing the data work
 
-The user's maps and replays are **not** in the repository (only a few test maps are); they
-were uploaded as 7z archives (`Challenges.7z`, `Autosaves.7z.001–003`). How to keep them
-available without re-uploading is an open question to the user (session 10: a separate
-private data repository was suggested). A new session needs
-them re-uploaded to re-run the survey. Then:
+The user's maps and replays are **not** in this repository (only a few test maps are).
+Since session 10 they live in the private repository **`ToothyDev/TrackManiaMakerData`**
+(`Challenges.7z`: 167 maps; `Autosaves.7z.001–003`: 486 replays; see its README). **Don't
+ask the user to upload them again:** attach that repository to the session (`add_repo`
+ToothyDev/TrackManiaMakerData), clone it, extract into a scratch directory (never into
+this repository). Then:
 
 ```
-7z x Challenges.7z; 7z x Autosaves.7z.001        # apt-get install -y p7zip-full
+git clone --depth 1 https://github.com/ToothyDev/trackmaniamakerdata /home/user/trackmaniamakerdata
+7z x /home/user/trackmaniamakerdata/Challenges.7z; 7z x /home/user/trackmaniamakerdata/Autosaves.7z.001   # apt-get install -y p7zip-full
 dotnet run --project src/TrackManiaMaker.Cli -- survey --maps <maps folders…> --replays <replay folder> -o data/raw/stadium-survey.json
 python3 scripts/stadium-catalog.py                # rebuilds data/catalog/Stadium.json
 dotnet run --project src/TrackManiaMaker.Cli -- import --replay <file.Replay.Gbx> -o x.spec.json
 ```
 
-The archives were re-uploaded in session 9 (not kept: the container is temporary). Minimum
+Minimum
 speeds (decision 91) and the full-speed block usage (decision 93) were measured with
 throw-away C# console programs referencing `TrackManiaMaker.Core`; note that replay files
 are named `*.Replay.gbx` (lowercase) in the archive, and only Stadium maps count (the
@@ -120,8 +122,8 @@ checkpoints. That is expected for now.
 2. **9.9 Turbo right before a tight turn.** The user's replay (Random 27, not in the
    repo) shows full brake on a turbo at 185 km/h still *accelerates* to 201 km/h over
    0.8 s. The model lets braking cancel the boost; it must not brake during a boost
-   (measure brake-vs-boost from the replays with brake pressed on a turbo — needs the
-   archives re-uploaded).
+   (measure brake-vs-boost from the replays with brake pressed on a turbo — replays in
+   ToothyDev/TrackManiaMakerData).
 3. **9.10 Dead-end T/Y junctions** — ask the user: (a) stop generating them
    (recommended), (b) only obvious stubs, (c) other.
 4. **9.11 Loops are never generated** (need ~306 km/h) — ask the user: build a run-up on
