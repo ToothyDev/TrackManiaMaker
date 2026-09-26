@@ -1,0 +1,240 @@
+{
+  "formatVersion": 1,
+  "name": "Random tech 6",
+  "environment": "Stadium",
+  "generator": {
+    "name": "random",
+    "version": "0.6.0",
+    "seed": 6,
+    "options": {
+      "time": 30,
+      "type": "tech"
+    }
+  },
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 8,
+      "y": 1,
+      "z": 19,
+      "direction": "West"
+    },
+    {
+      "block": "road-straight",
+      "x": 9,
+      "y": 1,
+      "z": 19,
+      "direction": "West"
+    },
+    {
+      "block": "road-corner",
+      "x": 10,
+      "y": 1,
+      "z": 19,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 10,
+      "y": 1,
+      "z": 20,
+      "direction": "South"
+    },
+    {
+      "block": "road-corner",
+      "x": 12,
+      "y": 1,
+      "z": 21,
+      "direction": "East"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 12,
+      "y": 1,
+      "z": 19,
+      "direction": "West"
+    },
+    {
+      "block": "road-corner",
+      "x": 14,
+      "y": 1,
+      "z": 19,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 14,
+      "y": 1,
+      "z": 18,
+      "direction": "South"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 14,
+      "y": 1,
+      "z": 16,
+      "direction": "West"
+    },
+    {
+      "block": "road-curve-gt3",
+      "x": 16,
+      "y": 1,
+      "z": 16,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 17,
+      "y": 1,
+      "z": 19,
+      "direction": "East"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 15,
+      "y": 1,
+      "z": 20,
+      "direction": "West"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 14,
+      "y": 1,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "road-corner",
+      "x": 13,
+      "y": 1,
+      "z": 23,
+      "direction": "South"
+    },
+    {
+      "block": "road-slope-base",
+      "x": 13,
+      "y": 1,
+      "z": 22,
+      "direction": "South"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 12,
+      "y": 2,
+      "z": 20,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 10,
+      "y": 2,
+      "z": 20,
+      "direction": "West"
+    },
+    {
+      "block": "road-corner",
+      "x": 10,
+      "y": 2,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "road-corner",
+      "x": 9,
+      "y": 2,
+      "z": 22,
+      "direction": "South"
+    },
+    {
+      "block": "road-straight",
+      "x": 9,
+      "y": 2,
+      "z": 21,
+      "direction": "North"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 9,
+      "y": 2,
+      "z": 20,
+      "direction": "South"
+    },
+    {
+      "block": "road-curve-gt3",
+      "x": 9,
+      "y": 2,
+      "z": 17,
+      "direction": "West"
+    },
+    {
+      "block": "road-straight",
+      "x": 12,
+      "y": 2,
+      "z": 17,
+      "direction": "West"
+    },
+    {
+      "block": "road-corner",
+      "x": 13,
+      "y": 2,
+      "z": 17,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt2",
+      "x": 12,
+      "y": 2,
+      "z": 18,
+      "direction": "East"
+    },
+    {
+      "block": "road-slope-base",
+      "x": 11,
+      "y": 2,
+      "z": 19,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 10,
+      "y": 3,
+      "z": 19,
+      "direction": "West"
+    },
+    {
+      "block": "road-slope-base",
+      "x": 9,
+      "y": 3,
+      "z": 19,
+      "direction": "East"
+    },
+    {
+      "block": "road-slope-base2",
+      "x": 8,
+      "y": 4,
+      "z": 19,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 7,
+      "y": 6,
+      "z": 19,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 6,
+      "y": 6,
+      "z": 19,
+      "direction": "East"
+    },
+    {
+      "block": "road-finish",
+      "x": 5,
+      "y": 6,
+      "z": 19,
+      "direction": "East"
+    }
+  ]
+}

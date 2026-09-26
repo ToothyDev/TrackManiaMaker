@@ -547,3 +547,32 @@ branches didn't collide.
       the next spot is tried. Simulating only the last few pieces was tried too; it let
       invalid tracks through, so every step still simulates the whole track. A 30 s
       track takes about a second, a 60 s one 2–9 s.
+
+## Session 9 — Phase 8: track types (2026-09-26)
+
+80. **A track type = a weight per part + an optional speed range, as data; the validator
+    ignores it** (tasks 8.1, 8.2, generator version 0.6.0) —
+    - **Weights** (whole numbers) order the parts the walk tries at each step: a weighted
+      shuffle, drawing each place among the parts left in proportion to their weight.
+      Integer weights keep it the same on every machine (decision 58). The walk still
+      backtracks through every part with weight > 0, so weights change what tracks look
+      like without making a type fail more often. Parts not listed get weight 0: a new
+      catalog block must be added to a type on purpose, not show up in fullspeed tracks by
+      accident. Start and finish aren't weighed.
+    - **Speed range**, checked on the simulated run after each piece, like the physics
+      rules: `maxSpeed` (tech: 250 km/h, the top speed of TrackMaster's 014, a real tech
+      map) and `minSpeed` (fullspeed: 180 km/h, not dropping below it once reached,
+      finish block excepted). Weights alone gave fullspeed tracks that were barely
+      faster than tech ones (avg 155–227 vs 150–180 km/h), because big curves chained
+      into U-turns and loops/wallrides (a sharp kink to physics, decision 79) force hard
+      braking. With the floor: avg 250–290 km/h; generation takes up to ~30 s for some
+      seeds (more options get simulated and dropped). 180 was as fast as 220 and quicker
+      to generate.
+    - **Not a validator rule:** a type is a style, and a tech-looking hand-made track
+      shouldn't fail validation for being "not tech". AI mode can still ask for a type
+      later via the generator.
+    - Without `--type` the generator does exactly what 0.5.0 did (plain shuffle, same
+      random numbers), so old seeds keep their tracks; the version still goes up
+      because typed tracks are new output.
+    - **Dirt** can't be defined yet: no dirt blocks (task 9.4), and "≥ 40 % dirt" needs a
+      share rule, which weights can't guarantee (task 8.3).
