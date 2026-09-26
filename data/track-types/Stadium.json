@@ -56,27 +56,32 @@
       }
     },
     "fullspeed": {
-      "description": "Very high speed on big platform blocks, large-radius road curves and stunts (loops, wallrides); no tight corners, no dirt.",
+      "description": "Very high speed on wide platform areas (at least 65 % of the driven distance on the platform or wallrides), large-radius road curves and stunts (loops, wallrides); no tight corners, no dirt.",
       "minSpeed": 180,
+      "minShare": {
+        "connectorTypes": [
+          "platform-surface"
+        ],
+        "parts": [
+          "wallride"
+        ],
+        "percent": 65
+      },
       "maxTransitions": {
         "connectorTypes": [
           "platform-surface"
         ],
         "count": 2
       },
+      "startHeight": 2,
       "weights": {
-        "circuit-base": 20,
-        "circuit-border-curve-gt2": 1,
-        "circuit-border-curve-gt3": 2,
-        "circuit-border-curve-gt4": 3,
-        "circuit-border-diag-in": 1,
-        "circuit-border-straight": 2,
         "circuit-slope-end": 3,
         "circuit-slope-start": 3,
         "circuit-slope-straight": 5,
         "circuit-turbo": 3,
         "circuit-turbo-up": 1,
         "loop": 3,
+        "platform-area": 30,
         "platform-checkpoint": 4,
         "platform-slope-start": 1,
         "platform-to-road": 8,

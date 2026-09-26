@@ -20,19 +20,24 @@ public sealed class TrackTypeFormatException(string checkId, string path, string
 /// a surface (<see cref="MinShare"/>), and how often the track may go onto or off a surface
 /// (<see cref="MaxTransitions"/>).
 /// </summary>
+/// <see cref="StartHeight"/>: levels above the ground the start is placed at (e.g. fullspeed
+/// starts high and drops onto the platform, decision 94).
 public sealed record TrackType(string Id, string Description, IReadOnlyDictionary<string, int> Weights, double? MaxSpeedKmh, double? MinSpeedKmh,
-    SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null)
+    SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null, int StartHeight = 0)
 {
     public int Weight(string partId) => Weights.TryGetValue(partId, out var w) ? w : 0;
 }
 
 /// <summary>
 /// At least <see cref="Percent"/> % of the driven distance must be on pieces with a road end of
-/// one of <see cref="ConnectorTypes"/> (e.g. the dirt types: a dirt track, decision 93).
+/// one of <see cref="ConnectorTypes"/> (e.g. the dirt types: a dirt track, decision 93), or on
+/// one of <see cref="Parts"/> (blocks or prefabs by id, e.g. the wallride for fullspeed, decision 94).
 /// </summary>
-public sealed record SurfaceShare(IReadOnlyList<string> ConnectorTypes, double Percent)
+public sealed record SurfaceShare(IReadOnlyList<string> ConnectorTypes, double Percent, IReadOnlyList<string>? Parts = null)
 {
-    public bool Counts(CatalogBlock block) => block.Connectors.Any(c => ConnectorTypes.Contains(c.Type));
+    /// <summary>Whether a piece counts; <paramref name="block"/> is its catalog block or its prefab's or area's shape (whose id is the prefab's or area's).</summary>
+    public bool Counts(CatalogBlock block) =>
+        block.Connectors.Any(c => ConnectorTypes.Contains(c.Type)) || (Parts?.Contains(block.Id) ?? false);
 }
 
 /// <summary>
@@ -63,8 +68,8 @@ public static class TrackTypeJson
     public const int MaxWeight = 1000;
 
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "types"];
-    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "weights"];
-    private static readonly string[] ShareFields = ["connectorTypes", "percent"];
+    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "weights"];
+    private static readonly string[] ShareFields = ["connectorTypes", "percent", "parts"];
     private static readonly string[] TransitionFields = ["connectorTypes", "count"];
 
     /// <summary>
@@ -82,13 +87,14 @@ public static class TrackTypeJson
         {
             foreach (var id in type.Weights.Keys)
             {
-                var usable = catalog.Find(id) is { } b
-                    ? b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2
-                    : prefabs.Prefabs.Any(p => p.Id == id);
-                if (!usable)
+                if (!Usable(id, catalog, prefabs))
                     throw new TrackTypeFormatException("track-type.unknown-part", $"/types/{type.Id}/weights/{id}",
-                        $"'{id}' is not a {catalog.Environment} block with two road ends (other than start and finish) or prefab.");
+                        $"'{id}' is not a {catalog.Environment} block with two road ends (other than start and finish), prefab or area.");
             }
+            foreach (var (id, i) in (type.MinShare?.Parts ?? []).Select((id, i) => (id, i)))
+                if (!Usable(id, catalog, prefabs))
+                    throw new TrackTypeFormatException("track-type.unknown-part", $"/types/{type.Id}/minShare/parts/{i}",
+                        $"'{id}' is not a {catalog.Environment} block with two road ends (other than start and finish), prefab or area.");
             foreach (var (field, connectorType) in (type.MinShare?.ConnectorTypes ?? []).Select(t => ("minShare", t))
                          .Concat((type.MaxTransitions?.ConnectorTypes ?? []).Select(t => ("maxTransitions", t))))
                 if (!catalog.ConnectorTypes.Contains(connectorType))
@@ -97,6 +103,12 @@ public static class TrackTypeJson
         }
         return library;
     }
+
+    /// <summary>A part the generator can place in the middle of a track: such a block, a prefab or an area.</summary>
+    private static bool Usable(string id, BlockCatalog catalog, PrefabLibrary prefabs) =>
+        catalog.Find(id) is { } b
+            ? b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2
+            : prefabs.Prefabs.Any(p => p.Id == id) || catalog.FindArea(id) is not null;
 
     public static TrackTypeLibrary Read(string json) => Read(Encoding.UTF8.GetBytes(json));
 
@@ -149,7 +161,8 @@ public static class TrackTypeJson
                 throw new TrackTypeFormatException("track-type.invalid-value", path + "/weights", $"Track type '{id}' uses no block (all weights are 0).");
             types[id] = new TrackType(id, Text(Required(tf, "description", path), path + "/description"), weights, maxSpeed, minSpeed,
                 tf.TryGetValue("minShare", out var share) ? Share(share, path + "/minShare") : null,
-                tf.TryGetValue("maxTransitions", out var transitions) ? Transitions(transitions, path + "/maxTransitions") : null);
+                tf.TryGetValue("maxTransitions", out var transitions) ? Transitions(transitions, path + "/maxTransitions") : null,
+                StartHeight(tf, path));
         }
         if (types.Count == 0)
             throw new TrackTypeFormatException("track-type.invalid-value", "/types", "There are no track types.");
@@ -163,7 +176,22 @@ public static class TrackTypeJson
         var percent = Number(Required(f, "percent", path), path + "/percent");
         if (percent is <= 0 or > 100)
             throw new TrackTypeFormatException("track-type.invalid-value", path + "/percent", $"percent must be above 0 and at most 100, not {percent}.");
-        return new SurfaceShare(types, percent);
+        List<string>? parts = null;
+        if (f.TryGetValue("parts", out var partsElement))
+        {
+            if (partsElement.ValueKind != JsonValueKind.Array || partsElement.GetArrayLength() == 0)
+                throw new TrackTypeFormatException("track-type.invalid-value", path + "/parts", "Expected a non-empty array of block, prefab or area ids.");
+            parts = [.. partsElement.EnumerateArray().Select((p, i) => Text(p, $"{path}/parts/{i}"))];
+        }
+        return new SurfaceShare(types, percent, parts);
+    }
+
+    private static int StartHeight(Dictionary<string, JsonElement> f, string path)
+    {
+        if (!f.TryGetValue("startHeight", out var element))
+            return 0;
+        var height = Integer(element, path + "/startHeight");
+        return height >= 0 ? height : throw new TrackTypeFormatException("track-type.invalid-value", path + "/startHeight", $"startHeight must not be negative, not {height}.");
     }
 
     private static SurfaceTransitions Transitions(JsonElement element, string path)

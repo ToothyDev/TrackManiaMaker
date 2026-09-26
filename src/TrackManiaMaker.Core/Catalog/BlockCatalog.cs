@@ -22,8 +22,14 @@ public sealed record BlockCatalog
     public IReadOnlyList<(string A, string B)> ConnectorPairs { get; init; } = [];
     public required IReadOnlyList<CatalogBlock> Blocks { get; init; }
 
+    /// <summary>Kinds of open floor a spec can lay as one wide piece (task 8.5, decision 94).</summary>
+    public IReadOnlyList<CatalogArea> Areas { get; init; } = [];
+
     /// <summary>The block with this id, or null.</summary>
     public CatalogBlock? Find(string id) => Blocks.FirstOrDefault(b => b.Id == id);
+
+    /// <summary>The area kind with this id, or null.</summary>
+    public CatalogArea? FindArea(string id) => Areas.FirstOrDefault(a => a.Id == id);
 
     /// <summary>
     /// Whether a road end of type <paramref name="a"/> fits one of type <paramref name="b"/>:
@@ -36,6 +42,25 @@ public sealed record BlockCatalog
                 return (a == x && b == y) || (a == y && b == x);
         return a == b;
     }
+}
+
+/// <summary>
+/// A kind of open floor (docs/catalog-format.md, "Areas"; decision 94): a surface made of one
+/// block, <see cref="Floor"/>, placed on every cell of an area, that the car crosses in any
+/// direction. Its road ends are of type <see cref="ConnectorType"/>; <see cref="Clearance"/> is
+/// how many levels above each floor cell must stay empty so the surface can be driven on.
+/// <see cref="WidthWeights"/>: how often each width (cells across) is picked by the random
+/// generator, from real maps.
+/// </summary>
+public sealed record CatalogArea
+{
+    public required string Id { get; init; }
+    public required CatalogBlock Floor { get; init; }
+    public required string ConnectorType { get; init; }
+    public int Clearance { get; init; }
+    public required IReadOnlyDictionary<int, int> WidthWeights { get; init; }
+    public string? Description { get; init; }
+    public required IReadOnlyList<CatalogSource> Sources { get; init; }
 }
 
 /// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>

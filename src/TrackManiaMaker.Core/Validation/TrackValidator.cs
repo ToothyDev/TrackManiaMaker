@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
@@ -86,6 +87,14 @@ public static class TrackValidator
                 if ((blocks[i] = catalog.Find(piece.Block)) is null)
                     errors.Add(new ValidationIssue("spec.unknown-block",
                         $"Piece {i}: block '{piece.Block}' is not in the {catalog.Environment} catalog.", i, path + "/block"));
+            }
+            else if (piece.Area is not null)
+            {
+                var (_, variant, error, field) = AreaLayouts.Resolve(piece, catalog);
+                if (variant is null)
+                    errors.Add(new ValidationIssue(field == "area" ? "spec.unknown-area" : "spec.invalid-area", $"Piece {i}: {error}", i, path + "/" + field));
+                else
+                    (blocks[i], variants[i]) = (variant.Shape, variant);
             }
             else if (prefabs?.Find(piece.Prefab!) is not { } prefab)
             {

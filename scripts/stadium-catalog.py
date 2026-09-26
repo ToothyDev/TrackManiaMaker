@@ -364,6 +364,7 @@ def main():
         'connectorTypes': sorted(types),
         'connectorPairs': [p for p in PAIRS if all(t in types for t in p)],
         'blocks': blocks,
+        'areas': AREAS,
     }
     with open(CATALOG, 'w', encoding='utf-8', newline='\n') as f:
         f.write(dump_catalog(catalog))
@@ -412,6 +413,25 @@ def check_variant(usage, variant, sides, report, bid):
             report.append(f'{bid}: variant {variant} joined on {top} in {v["joinedSides"][top]} of {v["count"]} placements')
 
 
+# Wide platform floor (task 8.5, decision 94): full-speed maps drive on platform areas 2-4
+# cells wide (median 3; 174 full-speed replays, docs/platform-areas.md). Weighted towards 3,
+# wider sections allowed (user).
+AREAS = [
+    {
+        'id': 'platform-area',
+        'floor': 'circuit-base',
+        'connectorType': 'platform-surface',
+        'clearance': 1,
+        'widthWeights': {'2': 20, '3': 40, '4': 16, '5': 10, '6': 6, '7': 3, '8': 2},
+        'description': 'Open platform floor: circuit-base on every cell, crossed along the piece\'s own line.',
+        'sources': [
+            {'type': 'survey', 'ref': 'docs/platform-areas.md', 'note': 'widths across the driving direction in 174 full-speed replays: 2 20 %, 3 24 %, 4 16 %, 5 10 %, 6 6 %, 7+ 10 %'},
+            {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 94: weighted towards 3 cells, wider sections allowed; the cell above the floor stays empty (the road surface is 6.7 m up the cell)'},
+        ],
+    },
+]
+
+
 # ------------------------------------------------------------------------------ output
 
 def dump_catalog(catalog):
@@ -436,6 +456,21 @@ def dump_catalog(catalog):
             else:
                 lines.append(f'      "{k}": {compact(v)}{end}')
         lines.append('    }' + (',' if i < len(catalog['blocks']) - 1 else ''))
+    lines.append('  ],')
+    lines.append('  "areas": [')
+    for i, a in enumerate(catalog['areas']):
+        lines.append('    {')
+        fields = list(a.items())
+        for j, (k, v) in enumerate(fields):
+            end = ',' if j < len(fields) - 1 else ''
+            if k == 'sources':
+                lines.append(f'      "{k}": [')
+                for n, item in enumerate(v):
+                    lines.append(f'        {compact(item)}{"," if n < len(v) - 1 else ""}')
+                lines.append(f'      ]{end}')
+            else:
+                lines.append(f'      "{k}": {compact(v)}{end}')
+        lines.append('    }' + (',' if i < len(catalog['areas']) - 1 else ''))
     lines.append('  ]')
     lines.append('}')
     return '\n'.join(lines) + '\n'

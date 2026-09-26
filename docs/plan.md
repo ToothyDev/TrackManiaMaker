@@ -327,7 +327,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   checkpoints, big road curves, loops, wallrides, and `maxTransitions` 2 road ↔ platform
   (user: full-speed maps have none or very few transitions). Not platform-majority yet →
   8.5. In-game test of all three types pending 👤.*
-- [ ] **8.5 Platform as a wide surface (fullspeed).** User: platform blocks are open
+- [x] **8.5 Platform as a wide surface (fullspeed).** User: platform blocks are open
   flat ground; you turn however tightly your speed allows. The generator lays a one-cell
   chain, so on the platform every turn is a 90° corner inside one cell, far too tight at
   fullspeed; a "≥ 50 % platform" rule made every seed fail. Needs: lay platform areas
@@ -335,6 +335,27 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   connectors" idea under Later). Also the stunt blocks full-speed maps drive on (~40 %
   of the time in the user's replays: quarter pipes/loop starts, curved walls, flat
   platform road) can't be placed on their own yet. Design with the user first.
+  *Session 10: the user uploaded all maps/replays again (167 maps, 486 replays). Analysis
+  of the 174 full-speed runs (> 50 % on platform blocks, median 425–605 km/h): the
+  driving area is 2–4 cells wide (median 3), turn radii match the grip curve (no new
+  physics numbers), a turn is a curved band, not a filled rectangle; 21 % of the time is
+  on quarter pipes/walls (→ 10.1). Draft design with questions: 👤
+  [platform-areas.md](platform-areas.md) (a new spec piece kind `area`).*
+  *User's answers: new piece kind OK; width varied, weighted towards 3, wider allowed;
+  platform stays in the air; one checked line is enough; fullspeed ≥ 65 % platform,
+  quarter pipes, wallrides. **Done (decision 94):** spec piece `area` (width, shift,
+  path of straight/left/right steps), catalog `areas` (platform-area on circuit-base),
+  physics drives the area's own line, generator 0.10.0 lays areas for types that weigh
+  them; fullspeed: `platform-area` 30, `startHeight` 2, `minShare` 65 % platform +
+  wallride. `testdata/specs/platform-area-test.spec.json` (seed 7). In-game test 👤
+  done (demo.Challenge.Gbx = `platform-area-test`, fullspeed seed 7, 30 s): "drivable, of course very basic, but good progress"; no wallrides in it. Generation is slow (5–60 s,
+  seed 2 finds none) → 11.1.*
+- [ ] **8.6 Border walls for platform areas** (user: part of this or a tracked task).
+  Areas have open edges; real full-speed maps line some edges with
+  `StadiumPlatformWallBorder` (5 % of what lies beside a driven floor cell) or quarter
+  pipes (20 %, → 10.1). Needs the wall block's shape/placement from the game data and
+  the user's maps, catalog entries, and a rule for which edges get one (outside of
+  turns?). Ask the user which edges.
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
   applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
   generated (9.11).*
@@ -364,6 +385,8 @@ physics data. Decisions 83–91.
   handoff.md). Fixed: diagonals counted as curves (hazards) in the physics. Open: the
   model is too slow through zig-zags of banked 1 × 1 corners (C10), the safe side.
 - [ ] **9.5 Ramps / jumps** (needs gaps in specs, Phase 6's "cells kept empty").
+  User (session 10): there must be **disconnected jumps** — over nothing, with no track
+  connection between takeoff and landing — that work.
   Proposal in handoff.md: jumps as prefabs copied from real maps (ramp + landing), since
   replays show which ramp/landing pairs work at which speed.
 - [x] **9.6 👤 In-game test** of generated tracks with the new families (demo.Challenge.Gbx).
@@ -402,6 +425,10 @@ physics data. Decisions 83–91.
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
   loop-friendly track type. Ask the user.
+- [ ] **9.12 X crossings** (user, session 10): the track may cross itself — the same
+  crossing block driven twice, or one piece passing over/under another at a crossing.
+  Today every cell belongs to one piece (the overlap check) and junction/crossing blocks
+  are out of all track types (9.10). Needs a spec/validator rule for a piece visited twice.
 - [x] **9.7 Docs:** README (survey, import --replay, new blocks), catalog-format.md
   (connectorPairs, weight, survey source, platform-surface), physics-format.md (surfaces,
   turbo, freeWheel, maxSpeed), prefab-format.md (weight).
@@ -421,6 +448,23 @@ physics data. Decisions 83–91.
   and exit quarter-pipe run length, wall radius and height, angle, turn), assembled by
   rules; similar per prefab as needed. Doc first (how a prefab's parts and assembly rules
   are described as data; which reference maps are needed), user reviews, then tasks.
+
+- [ ] **10.2 Prefabs from the user's maps** (user, session 10): grab suitable
+  multi-block arrangements (wallrides, loops, stunt sections, jumps) from the user's
+  maps (`Challenges.7z`, `Autosaves.7z`; not in the repo, re-upload needed) to populate
+  the prefab library properly; replays give their entry speed. Widens decision 63
+  ("prefabs from hand-built maps") — the user asked for it.
+
+## Phase 11 — Generation speed (user, session 10: "it really really eats time")
+
+- [ ] **11.1 Faster generation.** A fullspeed 30 s track takes 5–60 s and some seeds find
+  none (seed 2); the test suite spends most of its time generating. Measure where time
+  goes (profile: per candidate, area layouts ~0.5 ms each, a full simulation ~20 ms on a
+  long track, `CurveSpeed` iterating per line point), then e.g.: simulate only the new
+  piece from the known exit speed instead of the whole track each time
+  (`TrackPhysics.Simulate(startKmh)` exists), cache curve speeds, reject area layouts by
+  bounds before placing them, smarter search order on the platform (leaving it early is
+  the usual dead end), fewer/faster generator tests (share generated tracks).
 
 ## Later (not scheduled yet)
 

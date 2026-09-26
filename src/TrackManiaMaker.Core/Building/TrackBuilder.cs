@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Maps;
@@ -45,6 +46,14 @@ public static class TrackBuilder
             {
                 shapes[i] = catalog.Find(piece.Block)
                     ?? throw new BuildException("build.unknown-block", $"Piece {i}: block '{piece.Block}' is not in the {catalog.Environment} catalog.", i);
+                continue;
+            }
+            if (piece.Area is not null)
+            {
+                var (_, areaVariant, areaError, field) = AreaLayouts.Resolve(piece, catalog);
+                if (areaVariant is null)
+                    throw new BuildException(field == "area" ? "build.unknown-area" : "build.invalid-area", $"Piece {i}: {areaError}", i);
+                (shapes[i], variants[i]) = (areaVariant.Shape, areaVariant);
                 continue;
             }
             var prefab = prefabs?.Find(piece.Prefab!)

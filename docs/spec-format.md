@@ -22,6 +22,7 @@ variants/sub-variants: the builder picks those from the neighbours, like the edi
 
 - [Top level](#top-level)
 - [Pieces](#pieces)
+- [Areas](#areas)
 - [Reading and writing](#reading-and-writing)
 - [Examples](#examples)
 - [How errors point at pieces](#how-errors-point-at-pieces)
@@ -54,8 +55,9 @@ for byte (decision 13).
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `block` | one of `block`/`prefab` | string | Catalog block id (Phase 3): a single block used as a piece. |
-| `prefab` | one of `block`/`prefab` | string | Prefab id (Phase 6): several blocks with parameters. |
+| `block` | one of `block`/`prefab`/`area` | string | Catalog block id (Phase 3): a single block used as a piece. |
+| `prefab` | one of `block`/`prefab`/`area` | string | Prefab id (Phase 6): several blocks with parameters. |
+| `area` | one of `block`/`prefab`/`area` | string | Catalog area id (task 8.5): wide open floor laid along a driving line ([Areas](#areas)). Only an area piece has `width`, `shift` and `path`, and it has no `params`. |
 | `x`, `y`, `z` | yes | integers | Grid position in block units, exactly as the game stores it. For a block that covers several cells it is the cell the game stores (in the reference map: the smallest x/z of the footprint, decision 33). A prefab is placed by the same rule, treated as one big block: the smallest x/z corner of all its cells ([prefab-format.md](prefab-format.md#placing-a-prefab-in-a-spec)). |
 | `direction` | yes | `"North"`, `"East"`, `"South"`, `"West"` | Rotation as the game stores it. North = +Z, East = −X (decisions 33, 38). |
 | `params` | no | object | Parameter name → value (string or integer), one of the options the catalog/prefab lists (decision 12). Missing parameters use the defaults. |
@@ -69,6 +71,39 @@ Rules:
 - **Left or right** is not a field or parameter. It follows from the piece's rotation
   and from which end touches the previous piece, as in the game. A mirrored shape that is
   its own game block is simply a different block id.
+
+## Areas
+
+An **area piece** (task 8.5, decision 94) is open floor, e.g. the Stadium platform, laid
+as one wide piece. Full-speed maps drive on platform areas 2–4 cells wide and cross them
+in wide curves ([platform-areas.md](platform-areas.md)); a chain of single cells can only
+turn inside one cell.
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `area` | yes | string | Catalog area id, e.g. `"platform-area"`. |
+| `width` | yes | integer | Cells across the driving line, 1–12. |
+| `shift` | no | integer | Moves the band sideways by whole cells, positive = to the left of the line. Default 0. |
+| `path` | yes | array | The driving line from the entry: steps `{"straight": n}` (n cells on), `{"left": n}` / `{"right": n}` (a quarter turn the size of an n × n GT curve: radius n − ½ cells). |
+| `x`, `y`, `z`, `direction` | yes | | Placed like a prefab: the area is laid out entered from the South into its first cell, driving North, then turned by `direction` and moved so the smallest x/z of all its cells is at `x`/`z`; `y` is the floor's level. |
+
+How the floor is laid: the line starts in the middle of the entry cell's South side. Every
+cell the band around the line touches is floor: `width` cells across on a straight, the
+extra cells split between both sides, the odd one on the inside of the first turn (on the
+right when there is no turn); `shift` moves them. A turn of size n ends in the middle of
+a cell side again, where the next piece joins through the area's exit (type of the
+catalog area, flat, entry and exit one way only). The cells above the floor (the area's
+`clearance`) belong to the piece too, so nothing is built on the driving surface.
+
+The validator reports `spec.unknown-area`, and `spec.invalid-area` (at `width`, `shift`
+or `path`) for a turn tighter than the band inside it (size ≥ extra cells on its inside + 2),
+a shift that moves the band off the line, or a path that runs back into its own entry or
+exit. The physics drives the area along its line, flat.
+
+```json
+{ "area": "platform-area", "x": 21, "y": 2, "z": 9, "direction": "West",
+  "width": 3, "shift": 1, "path": [{"straight": 2}, {"left": 9}, {"straight": 1}] }
+```
 
 ## Reading and writing
 

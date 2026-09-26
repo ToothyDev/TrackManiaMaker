@@ -27,18 +27,48 @@ public sealed record SpecGenerator
 }
 
 /// <summary>
-/// One piece of a track: a single catalog block or a prefab (exactly one of
-/// <see cref="Block"/>/<see cref="Prefab"/> is set), placed on the grid as the game stores it.
+/// One piece of a track: a single catalog block, a prefab or an area (exactly one of
+/// <see cref="Block"/>/<see cref="Prefab"/>/<see cref="Area"/> is set), placed on the grid as
+/// the game stores it. An area (decision 94) also has a <see cref="Width"/> and a <see cref="Path"/>.
 /// </summary>
 public sealed record SpecPiece
 {
     public string? Block { get; init; }
     public string? Prefab { get; init; }
+
+    /// <summary>Catalog area kind (e.g. the platform floor): a wide surface laid along <see cref="Path"/>.</summary>
+    public string? Area { get; init; }
+
+    /// <summary>An area's width in cells across the driving line.</summary>
+    public int? Width { get; init; }
+
+    /// <summary>
+    /// Cells an area's band is moved to the left of its line (negative = right); null = 0, the
+    /// band centred as the layout rule puts it.
+    /// </summary>
+    public int? Shift { get; init; }
+
+    /// <summary>An area's driving line, from its entry: straight runs and quarter turns.</summary>
+    public IReadOnlyList<AreaStep>? Path { get; init; }
     public required int X { get; init; }
     public required int Y { get; init; }
     public required int Z { get; init; }
     public required Direction Direction { get; init; }
     public IReadOnlyDictionary<string, ParamValue>? Params { get; init; }
+}
+
+/// <summary>
+/// One step of an area's driving line: <see cref="AreaTurn.Straight"/> = <see cref="Cells"/>
+/// cells straight on; <see cref="AreaTurn.Left"/>/<see cref="AreaTurn.Right"/> = a quarter turn
+/// the size of a GT curve of <see cref="Cells"/> × <see cref="Cells"/> (radius Cells − ½ cells).
+/// </summary>
+public sealed record AreaStep(AreaTurn Turn, int Cells);
+
+public enum AreaTurn
+{
+    Straight,
+    Left,
+    Right,
 }
 
 /// <summary>Block rotation as the game names it. North = +Z, East = −X (decisions 33, 38).</summary>

@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
@@ -22,7 +23,10 @@ public sealed class GenerationException(string message) : Exception(message);
 /// match, blocks with an intended orientation are entered the intended way, no flight ends
 /// in a curve; decisions 59, 60, 77).
 /// A <see cref="TrackType"/> (task 8.2, decision 80) makes some parts likelier than others, leaves
-/// out those with weight 0, and can cap the run's speed.
+/// out those with weight 0, and can cap the run's speed. A type that weighs a catalog area
+/// (decision 94) also lays wide areas: each pick draws a few random layouts (width from the
+/// area's real-map weights, straight on or a quarter turn about as wide as the car's speed
+/// there needs), and the physics keeps those the car can drive.
 /// Same catalog + prefabs + physics table + track type + seed + time + <see cref="Version"/> → same spec (decision 13).
 /// </summary>
 public static class RandomGenerator
@@ -30,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.9.0";
+    public const string Version = "0.10.0";
 
     public const int MinSeconds = 1;
 
@@ -45,6 +49,18 @@ public static class RandomGenerator
 
     /// <summary>How many block placements one start spot may try before the next spot is tried.</summary>
     private const int PlacementBudget = 20_000;
+
+    /// <summary>Random layouts drawn each time an area is tried.</summary>
+    private const int AreaLayoutsPerPick = 6;
+
+    /// <summary>The largest quarter turn (cells) an area gets; a car faster than it fits isn't given a turn.</summary>
+    private const int MaxTurnCells = 24;
+
+    /// <summary>Cells an area's turn is made wider than the tightest the car can take without braking, drawn at random.</summary>
+    private static readonly int[] TurnWidening = [0, 1, 2, 3];
+
+    /// <summary>Speed (km/h) an area's turn is sized for beyond the car's speed at its entry: the car keeps accelerating.</summary>
+    private const double AreaSpeedHeadroomKmh = 60;
 
     /// <param name="seconds">Wanted driving time: pieces are added until the simulated run
     /// (a careful driver, decision 76) takes at least this long, then the finish (decision 22).</param>
@@ -65,6 +81,8 @@ public static class RandomGenerator
         var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2)
             .Select(b => new Part(b.Id, [(b, null)], type?.Weight(b.Id) ?? b.Weight))
             .Concat((prefabs?.Prefabs ?? []).Select(p => new Part(p.Id, [.. p.Variants.Select(v => (v.Shape, (PrefabVariant?)v))], type?.Weight(p.Id) ?? p.Weight, p)))
+            // Areas only where a track type asks for them: untyped tracks stay as they were.
+            .Concat(catalog.Areas.Select(a => new Part(a.Id, [], type?.Weight(a.Id) ?? 0, Area: a)))
             .Where(p => p.Weight > 0)
             .ToList();
         var finishParts = finishes.Select(b => new Part(b.Id, [(b, null)], 1)).ToList();
@@ -75,7 +93,7 @@ public static class RandomGenerator
         for (var attempt = 0; attempt < StartAttempts; attempt++)
         {
             var walk = new Walk(catalog, physics, random, middle, finishParts, seconds, type);
-            if (walk.TryFrom(PickStart(catalog, random, starts)))
+            if (walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
             {
                 var spec = new TrackSpec
                 {
@@ -101,7 +119,7 @@ public static class RandomGenerator
         throw new GenerationException($"No {seconds} s {(type is null ? "" : type.Id + " ")}track found for seed {seed}; try a shorter time.");
     }
 
-    private static Candidate PickStart(BlockCatalog catalog, SeededRandom random, List<CatalogBlock> starts)
+    private static Candidate PickStart(BlockCatalog catalog, SeededRandom random, List<CatalogBlock> starts, int height)
     {
         var grid = catalog.Grid;
         var block = starts[random.Next(starts.Count)];
@@ -110,7 +128,7 @@ public static class RandomGenerator
         {
             Block = block.Id,
             X = random.Next(grid.SizeX),
-            Y = grid.GroundY,
+            Y = grid.GroundY + height,
             Z = random.Next(grid.SizeZ),
             Direction = direction,
         };
@@ -123,7 +141,8 @@ public static class RandomGenerator
     /// </summary>
     /// <param name="Weight">How likely the walk tries it early: the track type's weight, or
     /// without a type the block's or prefab's own (real-map usage, decision 85).</param>
-    private sealed record Part(string Id, IReadOnlyList<(CatalogBlock Shape, PrefabVariant? Variant)> Shapes, int Weight, Prefab? Prefab = null);
+    /// <param name="Area">An area kind: its shapes are drawn anew each time (<see cref="Walk.AreaLayouts"/>).</param>
+    private sealed record Part(string Id, IReadOnlyList<(CatalogBlock Shape, PrefabVariant? Variant)> Shapes, int Weight, Prefab? Prefab = null, CatalogArea? Area = null);
 
     /// <summary>A block or prefab variant placed at a spot, and the connector it is entered by (null for the start).</summary>
     private sealed record Candidate(CatalogBlock Block, PrefabVariant? Variant, SpecPiece Piece, PlacedBlock Placed, WorldConnector? Entry);
@@ -133,6 +152,7 @@ public static class RandomGenerator
     {
         private readonly List<Candidate> path = [];
         private readonly List<double> times = [];
+        private readonly List<double> exitKmh = [];
         private readonly List<bool> flying = [];
         private int simulations = SimulationBudget;
         private readonly HashSet<GridCell> occupied = [];
@@ -169,12 +189,12 @@ public static class RandomGenerator
         }
 
         /// <summary>
-        /// Plain road straight ahead: no curve, gate or prefab. While the car is still in the
+        /// Plain road straight ahead: no curve, gate or prefab (a straight area is fine). While the car is still in the
         /// air at the end of the track so far, only such pieces can follow; anything else would
         /// be flown over (a physics error), so it isn't even simulated.
         /// </summary>
         private static bool Straight(Candidate c) =>
-            c.Variant is null && c.Block.Role == BlockRole.Normal
+            (c.Variant is null || c.Piece.Path?.All(s => s.Turn == AreaTurn.Straight) == true) && c.Block.Role == BlockRole.Normal
             && TrackPath.Exits(c.Placed, c.Entry).All(e => e.Side == Placement.Opposite(c.Entry!.Side));
 
         /// <summary>A prefab with an approach rule is reached the way it needs (the validator's <c>track.approach</c>).</summary>
@@ -251,6 +271,7 @@ public static class RandomGenerator
             if (profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile))
                 return null;
             flying[^1] = profile.Flights.Any(f => f.LandingPiece is null);
+            exitKmh[^1] = profile.Pieces[^1].ExitKmh;
             return times[^1] = profile.Seconds;
         }
 
@@ -263,7 +284,10 @@ public static class RandomGenerator
             foreach (var part in order)
             {
                 var options = new List<Candidate>();
-                foreach (var (block, variant) in part.Shapes)
+                var shapes = part.Area is { } area
+                    ? AreaLayouts(area, exitKmh[^1]).Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
+                    : [.. part.Shapes.Select(s => (s.Shape, s.Variant, (AreaLayout?)null))];
+                foreach (var (block, variant, layout) in shapes)
                 foreach (var exit in exits)
                     foreach (var direction in block.Directions)
                     {
@@ -277,7 +301,11 @@ public static class RandomGenerator
                             var piece = new SpecPiece
                             {
                                 Block = variant is null ? block.Id : null,
-                                Prefab = variant is null ? null : part.Prefab!.Id,
+                                Prefab = variant is null || layout is not null ? null : part.Prefab!.Id,
+                                Area = layout?.Area.Id,
+                                Width = layout?.Width,
+                                Shift = layout is null || layout.Shift == 0 ? null : layout.Shift,
+                                Path = layout?.Path,
                                 Params = variant is null || variant.When.Count == 0 ? null : new SortedDictionary<string, ParamValue>(variant.When.ToDictionary(), StringComparer.Ordinal),
                                 X = target.X - entry.Cell.X,
                                 Y = target.Y - entry.Cell.Y,
@@ -287,13 +315,80 @@ public static class RandomGenerator
                             var placed = Placement.Place(block, piece);
                             var placedEntry = placed.Connectors[entry.Index];
                             if (catalog.Fits(exit.Type, placedEntry.Type) && Placement.Reverse(placedEntry.Incline) == exit.Incline)
-                                options.Add(new Candidate(block, variant, piece, placed, placedEntry));
+                                options.Add(new Candidate(block, layout is null ? variant : Areas.AreaLayouts.Place(layout, piece), piece, placed, placedEntry));
                         }
                     }
                 random.Shuffle(options);
                 foreach (var option in options)
                     yield return option;
             }
+        }
+
+        /// <summary>
+        /// A few random layouts of <paramref name="area"/> for a car arriving at
+        /// <paramref name="kmh"/>: a width by the area's weights; straight on (2–6 cells), or a
+        /// quarter turn (sometimes two) with a little straight before and after, its size the
+        /// smallest the car can take without braking, or a bit wider.
+        /// </summary>
+        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh)
+        {
+            var fit = TurnFit(kmh + AreaSpeedHeadroomKmh);
+            var layouts = new List<AreaLayout>();
+            for (var k = 0; k < AreaLayoutsPerPick; k++)
+            {
+                var width = PickWidth(area);
+                var steps = new List<AreaStep>();
+                var kind = random.Next(3);
+                if (kind == 0 || fit is null)
+                    steps.Add(new AreaStep(AreaTurn.Straight, random.Next(2, 7)));
+                else
+                {
+                    AddStraight(steps, random.Next(3));
+                    var size = fit.Value + TurnWidening[random.Next(TurnWidening.Length)];
+                    steps.Add(new AreaStep(kind == 1 ? AreaTurn.Left : AreaTurn.Right, Math.Max(size, width + 1)));
+                    AddStraight(steps, random.Next(3));
+                    if (random.Next(4) == 0)
+                    {
+                        steps.Add(new AreaStep(random.Next(2) == 0 ? AreaTurn.Left : AreaTurn.Right, Math.Max(size + random.Next(3), width + 1)));
+                        AddStraight(steps, random.Next(3));
+                    }
+                }
+                // The band centred, or all on one side of the line: along a map edge only one of them fits.
+                var (min, max) = Areas.AreaLayouts.ShiftRange(width, steps);
+                foreach (var shift in new[] { 0, min, max }.Distinct())
+                    if (Areas.AreaLayouts.Lay(area, width, steps, shift).Layout is { } layout)
+                        layouts.Add(layout);
+            }
+            return layouts;
+        }
+
+        private static void AddStraight(List<AreaStep> steps, int cells)
+        {
+            if (cells > 0)
+                steps.Add(new AreaStep(AreaTurn.Straight, cells));
+        }
+
+        /// <summary>The smallest quarter turn (cells) the car can take at <paramref name="kmh"/> without braking; null = none up to <see cref="MaxTurnCells"/>.</summary>
+        private int? TurnFit(double kmh)
+        {
+            var margin = physics.Margins.CurveSpeed.Value;
+            for (var n = 2; n <= MaxTurnCells; n++)
+                if (margin * SpeedSimulation.CurveSpeed(physics.CornerGrip, (n - 0.5) * physics.CellWidth.Value) * PhysicsTable.KmhPerMs >= kmh)
+                    return n;
+            return null;
+        }
+
+        /// <summary>A width drawn by the area's weights.</summary>
+        private int PickWidth(CatalogArea area)
+        {
+            var pick = random.Next(area.WidthWeights.Values.Sum());
+            foreach (var (width, weight) in area.WidthWeights)
+            {
+                if (pick < weight)
+                    return width;
+                pick -= weight;
+            }
+            throw new InvalidOperationException("Unreachable: the weights add up.");
         }
 
         /// <summary>The track type's limit on going onto or off a surface (decision 93).</summary>
@@ -389,6 +484,7 @@ public static class RandomGenerator
         {
             path.Add(c);
             times.Add(0);
+            exitKmh.Add(0);
             flying.Add(false);
             occupied.UnionWith(c.Placed.Cells);
             return true;
@@ -399,6 +495,7 @@ public static class RandomGenerator
             occupied.ExceptWith(path[^1].Placed.Cells);
             path.RemoveAt(path.Count - 1);
             times.RemoveAt(times.Count - 1);
+            exitKmh.RemoveAt(exitKmh.Count - 1);
             flying.RemoveAt(flying.Count - 1);
             return false;
         }

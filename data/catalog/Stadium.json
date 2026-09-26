@@ -3652,5 +3652,19 @@
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
       ]
     }
+  ],
+  "areas": [
+    {
+      "id": "platform-area",
+      "floor": "circuit-base",
+      "connectorType": "platform-surface",
+      "clearance": 1,
+      "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
+      "description": "Open platform floor: circuit-base on every cell, crossed along the piece's own line.",
+      "sources": [
+        {"type": "survey", "ref": "docs/platform-areas.md", "note": "widths across the driving direction in 174 full-speed replays: 2 20 %, 3 24 %, 4 16 %, 5 10 %, 6 6 %, 7+ 10 %"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "decision 94: weighted towards 3 cells, wider sections allowed; the cell above the floor stays empty (the road surface is 6.7 m up the cell)"}
+      ]
+    }
   ]
 }

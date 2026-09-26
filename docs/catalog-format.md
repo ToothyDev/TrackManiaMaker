@@ -20,6 +20,7 @@ check and place them. No block facts live in code (decisions 10, 14).
 - [Cells and connectors](#cells-and-connectors)
 - [Rotation](#rotation)
 - [How two pieces connect](#how-two-pieces-connect)
+- [Areas](#areas)
 - [Provenance](#provenance)
 - [Reading](#reading)
 - [Example](#example)
@@ -41,6 +42,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `connectorTypes` | yes | array of strings | The connector types blocks may use, e.g. `["road"]`. A connector with any other type is an error, so typos are caught. |
 | `connectorPairs` | no | array of `[type, type]` | Connector types that fit *each other* instead of only themselves (decision 84), e.g. the game's banked road comes as a Left and a Right clip, and only a Left end meets a Right one. Each entry names two different, known connector types; a type can be in at most one pair. Default: none — every type only fits itself. |
 | `blocks` | yes | array | The blocks (below), in any order; ids must be unique. |
+| `areas` | no | array | Kinds of open floor a spec can lay as one wide piece ([Areas](#areas), decision 94). Default: none. |
 
 `grid` object:
 
@@ -140,6 +142,32 @@ Piece *i* connects to piece *i + 1* (task 4.3) when an **exit** of *i* and an
 For a block with two `both` connectors (e.g. a curve), the connector that touches the
 previous piece is the entry and the other one the exit. That is how left and right
 follow from placement (decision 40).
+
+## Areas
+
+An **area** is open floor the car crosses in any direction, like the Stadium platform
+(task 8.5, decision 94). A spec lays it as one piece along its own driving line
+([spec-format.md](spec-format.md#areas)); the catalog only says what it is made of.
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `id` | yes | string | Area id, used by spec pieces (`"area": "platform-area"`) and track type weights. Unique among blocks and areas. |
+| `floor` | yes | string | Catalog block placed on every cell of the area. Must be one cell with flat road ends of `connectorType` only. |
+| `connectorType` | yes | string | Type of the area's entry and exit road ends; any piece with such a road end joins it. |
+| `clearance` | no | integer | Levels above every floor cell that must stay empty so the surface can be driven on. Default 0. Stadium: 1 (the platform's road surface is 6.7 m up its cell). |
+| `widthWeights` | yes | object | Width in cells (`"1"`–`"12"`) → how often the random generator picks it. Stadium: measured in the user's full-speed replays, weighted towards 3 (user). |
+| `description` | no | string | Free text. |
+| `sources` | yes | array | Provenance, as for blocks. |
+
+```json
+"areas": [
+  {
+    "id": "platform-area", "floor": "circuit-base", "connectorType": "platform-surface",
+    "clearance": 1, "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
+    "sources": [ … ]
+  }
+]
+```
 
 ## Provenance
 

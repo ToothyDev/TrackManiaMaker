@@ -25,7 +25,8 @@ public sealed class CatalogFormatException(string checkId, string path, string m
 /// </summary>
 public static partial class CatalogJson
 {
-    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "blocks"];
+    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "blocks", "areas"];
+    private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "widthWeights", "description", "sources"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     private static readonly string[] BlockFields =
         ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "description", "sources", "unconfirmed"];
@@ -122,6 +123,18 @@ public static partial class CatalogJson
             blocks.Add(block);
         }
 
+        var areas = new List<CatalogArea>();
+        if (f.Optional("areas") is { } areasElement)
+        {
+            foreach (var (element, path) in Array(areasElement, "/areas", null, allowEmpty: true))
+            {
+                var area = ReadArea(element, path, connectorTypes, blocks);
+                if (areas.Any(a => a.Id == area.Id) || blocks.Any(b => b.Id == area.Id))
+                    throw new CatalogFormatException("catalog.duplicate-value", path + "/id", $"Id '{area.Id}' is used twice.");
+                areas.Add(area);
+            }
+        }
+
         return new BlockCatalog
         {
             FormatVersion = version,
@@ -130,8 +143,74 @@ public static partial class CatalogJson
             ConnectorTypes = connectorTypes,
             ConnectorPairs = connectorPairs,
             Blocks = blocks,
+            Areas = areas,
         };
     }
+
+    /// <summary>An area kind (decision 94): its floor must be a one-cell block of the catalog with road ends of the area's type.</summary>
+    private static CatalogArea ReadArea(JsonElement element, string path, List<string> connectorTypes, List<CatalogBlock> blocks)
+    {
+        var f = new Reader(Fields(element, path, AreaFields, null), path, null);
+        var id = f.RequiredText("id");
+        if (!IdPattern().IsMatch(id))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/id", "Area ids use lowercase letters, digits and single '-' between them.");
+        var type = f.RequiredText("connectorType");
+        if (!connectorTypes.Contains(type))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/connectorType",
+                $"Unknown connector type '{type}'. Listed in connectorTypes: {string.Join(", ", connectorTypes)}.");
+        var floorId = f.RequiredText("floor");
+        var floor = blocks.FirstOrDefault(b => b.Id == floorId)
+            ?? throw new CatalogFormatException("catalog.invalid-value", path + "/floor", $"Unknown block '{floorId}'.");
+        if (floor.Cells.Count != 1 || floor.Connectors.Count == 0 || floor.Connectors.Any(c => c.Type != type || c.Incline != Incline.Flat))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/floor",
+                $"The floor '{floorId}' must be one cell with flat road ends of type '{type}' only.");
+        var clearance = f.OptionalInt("clearance") ?? 0;
+        if (clearance < 0)
+            throw new CatalogFormatException("catalog.invalid-value", path + "/clearance", "clearance must not be negative.");
+
+        var weightsElement = f.Required("widthWeights");
+        var weights = new SortedDictionary<int, int>();
+        if (weightsElement.ValueKind != JsonValueKind.Object)
+            throw WrongType(path + "/widthWeights", "an object", weightsElement, null);
+        var widthNames = weightsElement.EnumerateObject().Select(p => p.Name).ToArray();
+        foreach (var property in Fields(weightsElement, path + "/widthWeights", widthNames, null))
+        {
+            var wPath = path + "/widthWeights/" + property.Key;
+            if (!int.TryParse(property.Key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var width) || width < 1 || width > MaxAreaWidth)
+                throw new CatalogFormatException("catalog.invalid-value", wPath, $"A width is a whole number of cells from 1 to {MaxAreaWidth}.");
+            var weight = Int(property.Value, wPath, null);
+            if (weight < 0)
+                throw new CatalogFormatException("catalog.invalid-value", wPath, "weight must not be negative.");
+            weights[width] = weight;
+        }
+        if (weights.Values.All(w => w == 0))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/widthWeights", "At least one width needs a weight above 0.");
+
+        var sources = new List<CatalogSource>();
+        foreach (var (s, sPath) in Array(f.Required("sources"), path + "/sources", null, allowEmpty: false))
+        {
+            var sf = new Reader(Fields(s, sPath, SourceFields, null), sPath, null);
+            var sourceType = sf.RequiredText("type");
+            if (!SourceTypes.Contains(sourceType, StringComparer.Ordinal))
+                throw new CatalogFormatException("catalog.invalid-value", sPath + "/type",
+                    $"Unknown source type '{sourceType}'. Allowed: {string.Join(", ", SourceTypes)}.");
+            sources.Add(new CatalogSource(sourceType, sf.RequiredText("ref"), sf.OptionalText("note")));
+        }
+
+        return new CatalogArea
+        {
+            Id = id,
+            Floor = floor,
+            ConnectorType = type,
+            Clearance = clearance,
+            WidthWeights = weights,
+            Description = f.OptionalText("description"),
+            Sources = sources,
+        };
+    }
+
+    /// <summary>The widest area (cells across) a catalog may list.</summary>
+    public const int MaxAreaWidth = 12;
 
     private static CatalogGrid ReadGrid(JsonElement element, string path)
     {

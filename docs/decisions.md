@@ -733,3 +733,46 @@ Stadium) and asked for every drivable block in the generator.
       turn is a 90° corner inside one cell, while in the game the platform is open ground
       you cross in wide curves (user). That needs wide platform areas (task 8.5).
       Without the share rule, fullspeed tracks touch the platform only briefly.
+
+## Session 10 — task 8.5: platform areas (2026-09-26)
+
+94. **The platform is laid as wide areas: a spec piece kind `area` with its own driving
+    line** (task 8.5) — the user's 174 full-speed replays (> 50 % on platform blocks,
+    median 425–605 km/h) drive on platform 2–4 cells wide (median 3) and turn as tightly
+    as the grip curve allows (so no new physics numbers); a turn is a curved band, not a
+    filled rectangle ([platform-areas.md](platform-areas.md)).
+    - **Spec** (user: OK "if it lets the generator easily make tracks that are almost
+      entirely platform and quarter pipes"): `area`, `width`, optional `shift`, `path` of
+      `straight n` / `left n` / `right n` steps; a turn of size n has radius n − ½ cells, like
+      the game's GT curves, so it ends in the middle of a cell side and any piece can join.
+      The floor cells are *derived* from width + path (not listed in the spec): a spec can't
+      hold cells and a line that disagree. Placed like a prefab (entered from the South,
+      turned, smallest x/z at the stored position). Internally an area resolves to a prefab
+      variant (shape + floor blocks + line), so connection, overlap, bounds, expansion and
+      building work unchanged; the physics drives its line (flat) instead of a cell-to-cell line.
+    - **Catalog `areas`**: the floor block, connector type, clearance and width weights are
+      data (no "Stadium"/"circuit-base" in code). Clearance 1 for the platform: its road
+      surface is 6.7 m up the cell, so a block in the cell above would sit on it (inferred,
+      not tested in-game).
+    - **Width**: weighted towards 3 with wider sections allowed (user): 2:20, 3:40, 4:16,
+      5:10, 6:6, 7:3, 8:2. The odd extra cell goes to the inside of the first turn; `shift`
+      exists because platforms often start along a map edge where a centred band doesn't fit.
+    - **Line**: the validator judges the planned line only; drivers can cut across the width
+      ("drivers will be smarter than the CPU anyway", user).
+    - **Edges stay open** (no border walls): full-speed floors are raised in the replays
+      (90 % of floor blocks not on the ground) and the user wants them in the air; walls
+      are task 8.6.
+    - **Generator** (0.10.0): only a type that weighs an area lays one. Each pick draws 6
+      random layouts (width by weight; straight 2–6 cells, or a quarter turn — sometimes
+      two — sized to the car's exit speed + 60 km/h without braking, plus 0–3 cells, with 0–2
+      straight cells around it), each centred and pushed fully to either side. A straight
+      area may follow a flight (the drop onto the platform).
+    - **Fullspeed type**: `platform-area` 30 replaces `circuit-base` and the border pieces;
+      `startHeight` 2 (new type field: start in the air, so the platform comes right after
+      the start — from the ground the road had to climb first and the platform came last);
+      `minShare` 65 % on `platform-surface` plus the `wallride` prefab (new `parts` field;
+      user: "65 % platform, quarter pipes, wallrides, similar — just not too much road").
+    - **Cost**: a fullspeed 30 s track takes 5–60 s to generate and 1 of 8 seeds found none
+      (seed 2). A look-ahead that forbade leaving the platform while the share couldn't be
+      reached any more made every seed fail (too pessimistic) and was dropped. Speed is
+      task 11.1; tests generate each fullspeed seed once per run and use seeds 0, 1, 3.

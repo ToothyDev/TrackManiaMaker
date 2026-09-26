@@ -364,7 +364,7 @@ public static class CliApp
                     return result.Valid ? ErrorExitCode : InvalidTrackExitCode;
                 }
                 output.Write(System.Text.Encoding.UTF8.GetString(
-                    SpeedProfileJson.Write(profile, [.. trackSpec!.Pieces.Select(p => p.Block ?? p.Prefab ?? "")])));
+                    SpeedProfileJson.Write(profile, [.. trackSpec!.Pieces.Select(p => p.Block ?? p.Prefab ?? p.Area ?? "")])));
                 return result.Valid ? 0 : InvalidTrackExitCode;
             }
             catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or PhysicsFormatException or IOException)

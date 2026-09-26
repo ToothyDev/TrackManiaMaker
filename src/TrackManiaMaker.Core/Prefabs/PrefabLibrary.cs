@@ -90,6 +90,12 @@ public sealed record PrefabVariant
     public required CatalogBlock Shape { get; init; }
 
     /// <summary>
+    /// The driving line through an area piece (decision 94), in cells from the grid origin
+    /// (x, z), entry to exit; null for prefabs, whose line follows their road ends.
+    /// </summary>
+    public IReadOnlyList<(double X, double Z)>? Line { get; init; }
+
+    /// <summary>
     /// The prefab's approach rule for this variant (null = any way): <c>StraightCells</c> of
     /// straight road before it, unless the curve before it turns <c>CurveTurn</c> ("left" or
     /// "right"; null = no curve is enough).

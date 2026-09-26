@@ -1,22 +1,26 @@
-# Handoff — after session 9 (Phases 8 + 9 merged)
+# Handoff — after session 10 (task 8.5, platform areas)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (main merged in, open PR). Decisions up to 93 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`,
-329, ~4 min: generator tests generate many tracks).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 94 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`).
 
 ## This session
 
-- **9.8 done** (decision 91): minimum entry speeds — loop 278 km/h (user's own test,
-  "bare minimum"), wallride 275 km/h (slowest replay runs that made it), + 10 % margin; a
-  prefab piece is judged on the block its entry road end is on. In-game (seed 27,
-  `testdata/specs/min-speed-test.spec.json`): "nothing I couldn't take for speed reasons".
-- **Merged main (Phase 8, track types)** (decision 92): generator 0.9.0; this branch's
-  decisions renumbered 80–88 → 83–91; open questions 14/15 → 15/16.
-- **8.3 + 8.4 done** (decision 93): `generate --type dirt|tech|fullspeed` with the Phase 9
-  blocks; new type fields `minShare` and `maxTransitions`. **In-game test of the three
-  types pending 👤** (not built yet: e.g. `generate --type dirt --seed 1 --time 45`, then
-  `build`, as demo.Challenge.Gbx).
+- **8.5 done** (decision 94): wide **platform areas** — spec piece `area` (width, shift,
+  path of straight/left/right steps), catalog `areas` (platform-area on circuit-base,
+  clearance 1, width weights), `Core/Areas/AreaLayout.cs` lays them out (resolved to a
+  prefab variant with its own driving line), the physics drives that line, generator
+  0.10.0 lays areas for types that weigh them. Fullspeed: `platform-area` 30,
+  `startHeight` 2, `minShare` 65 % on the platform + wallride (new type fields
+  `startHeight`, `minShare.parts`). Data behind it: [platform-areas.md](platform-areas.md)
+  (174 full-speed replays: 2–4 cells wide, radii as the grip curve says).
+- **In-game tested**: demo.Challenge.Gbx = `testdata/specs/platform-area-test.spec.json`
+  (fullspeed seed 7, 30 s; 64 % of the distance on three areas at 280–590 km/h). Also still
+  pending from session 9: dirt/tech types in-game.
+- **New tasks from the user**: 8.6 border walls for areas, 9.5 now includes jumps over
+  nothing, 9.12 X crossings (track crosses itself), 10.2 prefabs from the user's maps,
+  **11.1 generation speed** ("it really really eats time"). Working rule from the user:
+  think first, generate test tracks late and rarely — each fullspeed track costs 5–60 s.
 
 ## What exists now
 
@@ -28,15 +32,45 @@ Branch `claude/gallant-cerf-x1cfcl` (main merged in, open PR). Decisions up to 9
 | Catalog format | `Catalog/CatalogJson.cs`, `BlockCatalog.cs` | New: `connectorPairs` + `BlockCatalog.Fits` (decision 84), block `weight` (decision 85), source type `survey`. |
 | Prefab format | `Prefabs/PrefabJson.cs` | New optional `weight` (loop 9, wallride 17). |
 | Physics | `Physics/PhysicsTable.cs`, `PhysicsJson.cs`, `DrivingLine.cs`, `SpeedSimulation.cs`, `data/physics/Stadium.json` | New: `surfaces` (height + slopeGrade per connector type, decision 88), `turbo` (speed curves) + `blocks.<id>.turbo` (strength), `blocks.<id>.freeWheel` (decision 89), `maxSpeed` now replaces the grip formula (decision 90). |
-| Generator | `Generation/RandomGenerator.cs` (version 0.9.0) | One weighted shuffle: the blocks' own weights, or a track type's (decision 92); multi-exit pieces simulated through the exit really used; loops/wallrides only where the car is fast enough (decision 91); type rules: speed range, `minShare`, `maxTransitions` (decision 93). |
+| Areas | `Areas/AreaLayout.cs`, catalog `areas`, spec `area` pieces | Wide open floor along a driving line (decision 94); validator/builder resolve an area to a prefab variant. |
+| Generator | `Generation/RandomGenerator.cs` (version 0.10.0) | One weighted shuffle: the blocks' own weights, or a track type's (decision 92); multi-exit pieces simulated through the exit really used; loops/wallrides only where the car is fast enough (decision 91); type rules: speed range, `minShare`, `maxTransitions` (decision 93). |
 | Track types | `Generation/TrackTypes.cs`, `data/track-types/Stadium.json`, [track-types.md](track-types.md) | tech (road), fullspeed (platform-first, ≤ 2 road ↔ platform transitions), dirt (≥ 50 % dirt). |
 | Importer | `Maps/MapImporter.cs` | Breadth-first (fewest pieces) or replay-guided (decision 86); several catalog entries per game block. |
 | Tests | `BlockShapesTests`, `BlockSurveyTests` (new); catalog, connector, importer, CLI, generator tests extended | `StadiumCatalog_MatchesTheGameData` now also checks `platform-surface` ends against the survey. |
 
+## Block coverage (end of session 10)
+
+The game has 308 Stadium blocks; the catalog knows 146 (161 entries), covering ~70 % of
+the driving time in the user's 321 Stadium replays. 8 are never picked (bumps, ramps, dirt
+waves: not modelled), ~10 only inside the loop/wallride prefabs.
+
+| Family | Known / total |
+|---|---|
+| Road / dirt road / banked road | 48/52, 34/40, 21/23 |
+| Platform / circuit / circuit border | 9/27, 6/23, 6/42 |
+| Platform ↔ road | 3/4 |
+| Tubes, ring checkpoints, sculpt, fabric | 0/14, 0/2, 0/19, 0/11 |
+| Inflatables, water, grass, dirt ground, control | 0 (mostly decoration) |
+
+The gaps are on the full-speed side, about a third of full-speed driving time: platform
+turbos up/down/left/right, banked and sloped platform checkpoints, `PlatformSlope2Straight`,
+`PlatformBiSlope2End`, `CircuitLoopStart` (the most driven stunt block, 9 %),
+`PlatformLoopEnd`, `PlatformWallBorder`, `PlatformRoad`, `PlatformGTCurve3Wall1/2/4`,
+`PlatformWallPub2`, `PlatformWall1`, and 36 of 42 circuit border pieces (all sloped
+ones). Sloped/banked platform pieces need a way to describe a tilted platform surface
+(today only the flat `platform-surface`). **Proposed task 9.13 "Tilted and sloped
+platform pieces", before 10.1 — waiting for the user's OK.**
+
+User feedback on the platform-area demo (seed 7): "drivable, of course very basic, but
+good progress"; it had no wallrides (nothing forces them; the fixed wallride prefab
+starts and ends on road, weight 3 vs 30 for areas; platform wallrides are 10.1).
+
 ## Reproducing the data work
 
 The user's maps and replays are **not** in the repository (only a few test maps are); they
-were uploaded as 7z archives (`Challenges.7z`, `Autosaves.7z.001–003`). A new session needs
+were uploaded as 7z archives (`Challenges.7z`, `Autosaves.7z.001–003`). How to keep them
+available without re-uploading is an open question to the user (session 10: a separate
+private data repository was suggested). A new session needs
 them re-uploaded to re-run the survey. Then:
 
 ```
@@ -81,28 +115,22 @@ checkpoints. That is expected for now.
 
 ## Next steps (plan order; ask the user where marked)
 
-1. **8.5 Platform as a wide surface** (design with the user first). Fullspeed tracks
-   aren't platform-majority: the generator lays one-cell chains, so every platform turn
-   is a 90° corner inside one cell; "≥ 50 % platform" failed every seed. The user: the
-   platform is open flat ground, turn as tightly as your speed allows; their full-speed
-   maps have none or very few road ↔ platform transitions, and ~40 % of their driving
-   is on stunt blocks we can't place alone (quarter pipes/loop starts, curved walls,
-   flat platform road).
+1. **8.5 in-game test: done** (drivable, basic). **8.6 border walls** — ask the user
+   which edges get walls. **9.13** (proposed, see Block coverage) if the user agrees.
 2. **9.9 Turbo right before a tight turn.** The user's replay (Random 27, not in the
    repo) shows full brake on a turbo at 185 km/h still *accelerates* to 201 km/h over
    0.8 s. The model lets braking cancel the boost; it must not brake during a boost
-   (measure brake-vs-boost from the replays with brake pressed on a turbo).
+   (measure brake-vs-boost from the replays with brake pressed on a turbo — needs the
+   archives re-uploaded).
 3. **9.10 Dead-end T/Y junctions** — ask the user: (a) stop generating them
-   (recommended), (b) only obvious stubs, (c) other. Junctions/crossings are already out
-   of every track type; untyped tracks still use them.
+   (recommended), (b) only obvious stubs, (c) other.
 4. **9.11 Loops are never generated** (need ~306 km/h) — ask the user: build a run-up on
-   purpose (turbos/downhill before a loop), or loops only in a fast type.
-5. **9.4b** C10 (optional, model too slow on banked zig-zags).
-6. **9.5 ramps/jumps** — needs the user's OK: jumps as prefabs copied from real maps
-   (widens decision 63 "prefabs from hand-built maps").
-7. **10.1 dynamic prefabs** (👤): incl. a platform → quarter pipe → wall → platform
-   wallride (not a transition, user).
-8. **8.3 follow-up:** none; dirt physics still uses road numbers (open question 15).
+   purpose, or loops only in a fast type.
+5. **9.12 X crossings**, **9.5 jumps** (incl. over nothing; prefabs from real maps OK'd
+   by the user via 10.2).
+6. **9.4b** C10 (optional).
+7. **10.1 dynamic prefabs** (👤), **10.2 prefabs from the user's maps**.
+8. **11.1 generation speed** — could move earlier if generation time blocks work.
 
 The user offered to do in-game speed checks for single blocks: ask them instead of
 guessing numbers.
@@ -110,7 +138,8 @@ guessing numbers.
 ## Known limits / ideas not done
 
 - Dirt uses road acceleration/grip (open question 15).
-- Generated platform "lanes" are single cells without border walls (→ 8.5).
+- Platform areas have open edges (→ 8.6); a platform turbo/checkpoint between two areas
+  is a one-cell neck.
 - `road-free-wheel` is generated in untyped tracks (weight 11) but in no track type.
 - The validator skips the physics when a geometry rule fails (e.g. `phase9-test` stops at
   the wallride approach rule); tests that need the physics run `PhysicsCheck` directly.

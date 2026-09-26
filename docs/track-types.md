@@ -1,6 +1,6 @@
 # Track types
 
-**Status: tech, fullspeed and dirt used by `generate --type` (tasks 8.1–8.4). Fullspeed isn't platform-based yet (task 8.5).**
+**Status: tech, fullspeed and dirt used by `generate --type` (tasks 8.1–8.5). Fullspeed drives on wide platform areas (task 8.5).**
 
 A **track type** is a driving style: tech, fullspeed, dirt, … (brief: "influences which
 prefabs are chosen and how they are parameterized"). It is data, one file per
@@ -16,10 +16,16 @@ code changes.
    stuck, so a low weight means "rarely", not "only if nothing else fits".
 2. **Surface rules (optional):**
    - `minShare`: at least this share of the driven distance is on pieces with a road end
-     of the listed connector types (dirt). Checked once the track is a quarter of the
-     wanted time long, and over the whole finished track.
+     of the listed connector types (dirt), or on the listed `parts` (block, prefab or
+     area ids, e.g. the wallride). Checked once the track is a quarter of the wanted time
+     long, and over the whole finished track.
    - `maxTransitions`: at most this many pieces join the listed connector types to another
      type (road ↔ platform).
+   - `startHeight`: levels above the ground the start is placed at (default 0).
+   - A weight for a catalog **area** (`platform-area`) makes the generator lay wide areas
+     (decision 94): each time, a few random layouts — a width by the area's real-map
+     weights, straight on or a quarter turn about as wide as the car's speed needs — and
+     the physics keeps those the car can drive. Types without it never lay areas.
 3. **A speed range (optional),** checked on the simulated run (the same careful driver
    as `simulate`, decision 76) while the track is built:
    - `maxSpeed`: the car never goes faster than this.
@@ -50,21 +56,21 @@ tech map) peaks at 249 km/h. Tracks generate in 1–2 s.
 The user's full-speed maps mostly drive on the flat platform (in 13 full-speed replays
 the platform floor `circuit-base` is the most driven block, 13.5 % of the time), with
 very few road ↔ platform transitions — often only after the start and before the
-finish. So: platform floor (20), platform slopes, turbos and checkpoints, the platform
+finish. So: platform areas (30, see below; until task 8.5 single platform cells), platform slopes, turbos and checkpoints, the platform
 onramp `platform-to-road` (8), big road curves (GT4/GT5), long diagonals, road turbos,
 banked straights and wide banked curves, loops and wallrides (3 each); no 1 × 1 corners
 or GT2 curves. **minSpeed 180 km/h**, and **maxTransitions 2** on `platform-surface`
 (onto the platform and off it once). Tracks generate in 2–70 s.
 
-**Not yet platform-majority** (task 8.5): the generator lays every track as a chain of
-single cells, so on the platform it is a 32 m lane whose every turn is a 90° corner
-inside one cell, which the physics rightly finds far too tight at 180 km/h. Real maps
-use the platform as a wide open surface and turn across several cells. A rule "at least
-50 % on the platform" (`minShare`) made generation fail for every seed. About 40 % of the
-driving in the user's full-speed replays is on stunt blocks the generator can't place on
-their own yet (quarter pipes / loop starts, curved walls, flat platform road), and the
-fixed wallride layouts start and end on road, not on the platform (a platform →
-quarter pipe → wall → platform wallride is not a transition; dynamic prefabs, task 10.1).
+**Platform areas** (task 8.5, decision 94): fullspeed lays the platform as wide areas
+(`platform-area`, weight 30) instead of single platform cells (`circuit-base` and the
+border pieces are out). It starts 2 levels up (`startHeight`), so it can drop onto the
+platform right away, and at least **65 %** of the driven distance is on the platform or
+on wallrides (`minShare` with `parts: ["wallride"]`; the user: "65 % platform, quarter
+pipes, wallrides, similar — just not too much road"). Typical result: a short road
+start, 3–6 areas at 300–650 km/h with checkpoints and turbos between them, then road with
+wallrides to the finish. Generating a 30 s fullspeed track takes 5–60 s, and some seeds
+find none (task 11.1).
 
 ### dirt — at least 50 % of the track on dirt (user, task 8.3)
 

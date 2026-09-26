@@ -34,6 +34,7 @@ public enum PieceKind
 /// metres, a few times), then pulled back to at most <c>lineOffset</c> from the centre, so
 /// drivers cut corners and drive straight through zigzags, as they do in the game.
 /// Distances and turn radii come from the racing line, heights from the centre line.
+/// An area piece (decision 94) brings its own line: its centre line is that line, flat.
 /// </summary>
 public sealed class DrivingLine
 {
@@ -71,25 +72,28 @@ public sealed class DrivingLine
     public static DrivingLine Build(
         IReadOnlyList<CatalogBlock> blocks,
         IReadOnlyList<(WorldConnector Exit, WorldConnector Entry)> links,
-        PhysicsTable physics)
+        PhysicsTable physics,
+        IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? lines = null)
     {
         if (blocks.Count < 2 || links.Count != blocks.Count - 1)
             throw new ArgumentException("A driving line needs a start, a finish and a link between each two pieces.");
         var ends = new List<(WorldConnector?, WorldConnector?)>();
         for (var i = 0; i < blocks.Count; i++)
             ends.Add((i > 0 ? links[i - 1].Entry : null, i + 1 < blocks.Count ? links[i].Exit : null));
-        return FromEnds(blocks, ends, physics);
+        return FromEnds(blocks, ends, physics, lines);
     }
 
     /// <summary>
     /// Builds the line through the given road ends of each piece: no entry = the start (the
     /// line begins at the spawn point), no exit = the finish (it ends at the finish line).
     /// A last piece with an exit ends the line at that exit (an unfinished track).
+    /// <paramref name="lines"/>: per piece, an area's own line in cells (null = from its road ends).
     /// </summary>
     public static DrivingLine FromEnds(
         IReadOnlyList<CatalogBlock> blocks,
         IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends,
-        PhysicsTable physics)
+        PhysicsTable physics,
+        IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? lines = null)
     {
         if (blocks.Count < 2 || ends.Count != blocks.Count)
             throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
@@ -99,7 +103,9 @@ public sealed class DrivingLine
         var firstPoint = new List<int>();
         for (var i = 0; i < blocks.Count; i++)
         {
-            var segment = Segment(ends[i].Entry, ends[i].Exit, physics);
+            var segment = lines?[i] is { } line && ends[i] is { Entry: { } entry, Exit: { } exit }
+                ? AreaSegment(entry, exit, line, physics)
+                : Segment(ends[i].Entry, ends[i].Exit, physics);
             kinds.Add(segment.Radius > 0 || segment.Complex ? PieceKind.Curve
                 : blocks[i].Role is BlockRole.Checkpoint or BlockRole.Finish ? PieceKind.Gate
                 : PieceKind.Road);
@@ -207,7 +213,7 @@ public sealed class DrivingLine
     /// <summary>One piece of the centre line: where it starts, which way it goes, how it turns and climbs.</summary>
     private sealed record SegmentShape(
         double Length, double Radius, (double X, double Z) Start, (double X, double Z) HeadingIn, (double X, double Z) HeadingOut,
-        double H0, double H1, double G0, double G1, bool Complex = false)
+        double H0, double H1, double G0, double G1, bool Complex = false, Polyline? Poly = null)
     {
         /// <summary>The point at fraction <paramref name="t"/> of the piece (cubic Hermite for the heights).</summary>
         public CentrePoint At(int piece, double t)
@@ -218,7 +224,9 @@ public sealed class DrivingLine
             var ddh = ((12 * t - 6) * H0 + (6 * t - 4) * l * G0 + (-12 * t + 6) * H1 + (6 * t - 2) * l * G1) / (l * l);
 
             double x, z;
-            if (Radius == 0)
+            if (Poly is { } poly)
+                (x, z) = poly.At(t * l);
+            else if (Radius == 0)
                 (x, z) = (Start.X + HeadingIn.X * t * l, Start.Z + HeadingIn.Z * t * l);
             else
             {
@@ -230,6 +238,60 @@ public sealed class DrivingLine
             }
             return new CentrePoint(piece, x, z, h, dh, ddh);
         }
+    }
+
+    /// <summary>A line given as points (m), walked by distance along it.</summary>
+    private sealed class Polyline
+    {
+        private readonly (double X, double Z)[] points;
+        private readonly double[] along;
+
+        public Polyline(IReadOnlyList<(double X, double Z)> points)
+        {
+            this.points = [.. points];
+            along = new double[this.points.Length];
+            for (var i = 1; i < this.points.Length; i++)
+                along[i] = along[i - 1] + Math.Sqrt(Sq(this.points[i].X - this.points[i - 1].X) + Sq(this.points[i].Z - this.points[i - 1].Z));
+        }
+
+        public double Length => along[^1];
+
+        /// <summary>Total change of direction (radians) along the line.</summary>
+        public double Turning()
+        {
+            double sum = 0;
+            for (var i = 2; i < points.Length; i++)
+            {
+                var a = Math.Atan2(points[i - 1].Z - points[i - 2].Z, points[i - 1].X - points[i - 2].X);
+                var b = Math.Atan2(points[i].Z - points[i - 1].Z, points[i].X - points[i - 1].X);
+                sum += Math.Abs(Math.IEEERemainder(b - a, 2 * Math.PI));
+            }
+            return sum;
+        }
+
+        public (double X, double Z) At(double s)
+        {
+            var i = Array.BinarySearch(along, s);
+            if (i >= 0)
+                return points[i];
+            i = ~i;
+            if (i <= 0)
+                return points[0];
+            if (i >= points.Length)
+                return points[^1];
+            var f = (s - along[i - 1]) / (along[i] - along[i - 1]);
+            return (points[i - 1].X + f * (points[i].X - points[i - 1].X), points[i - 1].Z + f * (points[i].Z - points[i - 1].Z));
+        }
+    }
+
+    /// <summary>An area piece: along its own line (cells → m), flat at its entry's height; a curve when the line turns.</summary>
+    private static SegmentShape AreaSegment(WorldConnector entry, WorldConnector exit, IReadOnlyList<(double X, double Z)> line, PhysicsTable physics)
+    {
+        var width = physics.CellWidth.Value;
+        var poly = new Polyline([.. line.Select(p => (p.X * width, p.Z * width))]);
+        var d = Heading(Placement.Opposite(entry.Side));
+        return new SegmentShape(poly.Length, 0, poly.At(0), d, Heading(exit.Side),
+            Height(entry, physics), Height(exit, physics), 0, 0, Complex: poly.Turning() > 0.1, Poly: poly);
     }
 
     private static SegmentShape Segment(WorldConnector? entry, WorldConnector? exit, PhysicsTable physics)

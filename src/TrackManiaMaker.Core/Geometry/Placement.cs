@@ -51,6 +51,25 @@ public static class Placement
         };
     }
 
+    /// <summary>
+    /// The same move as <see cref="Transform"/> for a point inside the grid (x, z in cells, not
+    /// rounded): a cell's middle goes to the middle of the cell <see cref="Transform"/> gives.
+    /// </summary>
+    public static Func<(double X, double Z), (double X, double Z)> TransformPoint(IReadOnlyList<GridCell> cells, int x, int z, Direction direction)
+    {
+        var turns = (int)direction;
+        var turned = cells.Select(c => TurnRight(c, turns)).ToList();
+        var minX = turned.Min(c => c.X);
+        var minZ = turned.Min(c => c.Z);
+        return p =>
+        {
+            var (px, pz) = p;
+            for (var i = 0; i < turns; i++)
+                (px, pz) = (1 - pz, px);
+            return (x + px - minX, z + pz - minZ);
+        };
+    }
+
     public static PlacedBlock Place(CatalogBlock block, SpecPiece piece) => Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
 
     /// <summary>(x, z) turned right once is (−z, x): North (+Z) becomes East (−X).</summary>

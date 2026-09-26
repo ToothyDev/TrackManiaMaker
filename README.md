@@ -81,18 +81,24 @@ for the roadmap.
   real maps actually use them, so tracks look more like real ones than an even pick
   would. Same seed = same track.
 - ✅ **Track types** (`generate --type`): **tech** (road only: mostly tight corners,
-  small curves and banked road, never faster than 250 km/h), **fullspeed** (platform,
-  big curves, turbos, loops and wallrides, no tight corners, never below 180 km/h once
-  up to speed, onto the platform and off it at most once each) and **dirt** (at least
+  small curves and banked road, never faster than 250 km/h), **fullspeed** (starts up
+  high, drops onto **wide platform areas** 2–8 cells across that it crosses in big
+  sweeping curves at 300–650 km/h, plus turbos, checkpoints, wallrides and big road
+  curves; at least 65 % of the distance on the platform or wallrides, never below
+  180 km/h once up to speed, onto the platform and off it at most once each) and **dirt** (at least
   half the driven distance on dirt). A type is data
   ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`): how
   often each block or prefab is picked, plus optional speed and surface rules. Only the
-  dirt type uses dirt. Fullspeed tracks aren't mostly platform yet: the generator lays
-  a one-cell lane, not a wide platform area.
+  dirt type uses dirt. Fullspeed tracks take a while to generate (5–60 s for 30 s of
+  driving), and some seeds find none: try another seed or a shorter time.
+- ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
+  laid along a driving line (`"area": "platform-area"`, a width and a path of straight
+  runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).
 
 **Not yet** (planned, see the roadmap):
 
-- ❌ Wide platform areas for fullspeed tracks
+- ❌ Border walls along platform areas (their edges are open drops for now)
+- ❌ Jumps over gaps, and tracks that cross themselves (X crossings)
 - ❌ Ramps and jumps (the ramp blocks are in the catalog but never picked yet)
 - ❌ Decorations (border walls, signs, pillars)
 
@@ -180,7 +186,7 @@ dotnet run --project src/TrackManiaMaker.Cli -- build random.spec.json --output 
 |---|---|
 | `--environment` | Which catalog to use, e.g. `Stadium` (required). |
 | `--seed` | Any number from 0 up (required). Same seed + time = same track, byte for byte. |
-| `--type` | Track type: `tech` or `fullspeed` (optional; see [docs/track-types.md](docs/track-types.md)). |
+| `--type` | Track type: `tech`, `fullspeed` or `dirt` (optional; see [docs/track-types.md](docs/track-types.md)). |
 | `--time` | Wanted driving time in seconds (default 30). Blocks are added until a careful simulated run takes at least this long (see `simulate`), so the real time is roughly this, a bit less for a fast driver. |
 | `--output`, `-o` | Where to write the track description (required). |
 

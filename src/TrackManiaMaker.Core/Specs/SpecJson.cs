@@ -37,7 +37,7 @@ public static class SpecJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "name", "environment", "trackType", "generator", "pieces"];
     private static readonly string[] GeneratorFields = ["name", "version", "seed", "options"];
-    private static readonly string[] PieceFields = ["block", "prefab", "x", "y", "z", "direction", "params"];
+    private static readonly string[] PieceFields = ["block", "prefab", "area", "x", "y", "z", "direction", "params", "width", "shift", "path"];
 
     // ---------------------------------------------------------------- writing
 
@@ -74,11 +74,27 @@ public static class SpecJson
                 w.WriteStartObject();
                 WriteOptional(w, "block", p.Block);
                 WriteOptional(w, "prefab", p.Prefab);
+                WriteOptional(w, "area", p.Area);
                 w.WriteNumber("x", p.X);
                 w.WriteNumber("y", p.Y);
                 w.WriteNumber("z", p.Z);
                 w.WriteString("direction", p.Direction.ToString());
                 WriteValues(w, "params", p.Params);
+                if (p.Width is { } width)
+                    w.WriteNumber("width", width);
+                if (p.Shift is { } shift)
+                    w.WriteNumber("shift", shift);
+                if (p.Path is { } steps)
+                {
+                    w.WriteStartArray("path");
+                    foreach (var step in steps)
+                    {
+                        w.WriteStartObject();
+                        w.WriteNumber(step.Turn.ToString().ToLowerInvariant(), step.Cells);
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
+                }
                 w.WriteEndObject();
             }
             w.WriteEndArray();
@@ -186,9 +202,19 @@ public static class SpecJson
         var f = Fields(element, path, PieceFields);
         var block = OptionalId(f, path, "block");
         var prefab = OptionalId(f, path, "prefab");
-        if ((block is null) == (prefab is null))
-            throw new SpecFormatException(block is null ? "spec.missing-field" : "spec.invalid-value", path,
-                "A piece needs exactly one of 'block' or 'prefab'.");
+        var area = OptionalId(f, path, "area");
+        var kinds = new[] { block, prefab, area }.Count(k => k is not null);
+        if (kinds != 1)
+            throw new SpecFormatException(kinds == 0 ? "spec.missing-field" : "spec.invalid-value", path,
+                "A piece needs exactly one of 'block', 'prefab' or 'area'.");
+        if (area is null)
+        {
+            foreach (var name in (string[])["width", "shift", "path"])
+                if (f.ContainsKey(name))
+                    throw new SpecFormatException("spec.invalid-value", path + "/" + name, $"Only an area piece has '{name}'.");
+        }
+        else if (f.ContainsKey("params"))
+            throw new SpecFormatException("spec.invalid-value", path + "/params", "An area piece has no 'params'; it has 'width' and 'path'.");
 
         var directionPath = path + "/direction";
         var directionText = RequiredString(f, path, "direction");
@@ -200,12 +226,38 @@ public static class SpecJson
         {
             Block = block,
             Prefab = prefab,
+            Area = area,
+            Width = area is null ? null : RequiredInt(f, path, "width"),
+            Shift = f.ContainsKey("shift") ? RequiredInt(f, path, "shift") : null,
+            Path = area is null ? null : ReadAreaPath(Required(f, path, "path"), path + "/path"),
             X = RequiredInt(f, path, "x"),
             Y = RequiredInt(f, path, "y"),
             Z = RequiredInt(f, path, "z"),
             Direction = Enum.Parse<Direction>(directionText),
             Params = f.TryGetValue("params", out var p) ? ReadValues(p, path + "/params") : null,
         };
+    }
+
+    /// <summary>An area's path: a non-empty array of one-field objects, e.g. <c>{"straight": 2}</c>, <c>{"left": 6}</c>.</summary>
+    private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
+    {
+        if (element.ValueKind != JsonValueKind.Array)
+            throw WrongType(path, "an array", element);
+        if (element.GetArrayLength() == 0)
+            throw new SpecFormatException("spec.invalid-value", path, "An area's path needs at least one step.");
+        var names = Enum.GetNames<AreaTurn>().Select(n => n.ToLowerInvariant()).ToArray();
+        var steps = new List<AreaStep>();
+        var i = 0;
+        foreach (var item in element.EnumerateArray())
+        {
+            var stepPath = $"{path}/{i++}";
+            var f = Fields(item, stepPath, names);
+            if (f.Count != 1)
+                throw new SpecFormatException("spec.invalid-value", stepPath, $"A path step has exactly one of: {string.Join(", ", names)}.");
+            var (name, value) = f.First();
+            steps.Add(new AreaStep(Enum.Parse<AreaTurn>(name, ignoreCase: true), Int(value, stepPath + "/" + name)));
+        }
+        return steps;
     }
 
     private static SortedDictionary<string, ParamValue> ReadValues(JsonElement element, string path)
