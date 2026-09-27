@@ -853,3 +853,16 @@ Stadium) and asked for every drivable block in the generator.
     - **Not yet**: platform checkpoints and slopes are still one-cell pieces between areas
       (necks); checkpoints on the racing line inside areas are the next step (user's idea).
 
+98. **Block coverage is data: `data/catalog/Stadium.coverage.json`** (task 9.14, user: "all
+    blocks found in my map data must be either added or reasonably excluded (e.g.
+    decoration)"). Every Stadium block the survey found in the user's maps is in the catalog,
+    `excluded` with a reason, or `pending` with the task that adds it; a test fails on a block
+    that is none of these, or two. Reasons: `decoration` (fabric, inflatables, sculptures,
+    control towers/cameras/lights, airship, dirt dead-end props), `support` (circuit and tube
+    pillars, vertical tubes), `terrain` (dirt/grass/water/pool ground and its clips/borders,
+    the grass checkpoint and dirt-to-grass road: driving on terrain isn't modelled),
+    `multilap` (the start-finish block; the tool makes point-to-point tracks). Each entry says
+    how often the block is placed and driven in the user's data. Everything platform/circuit
+    that is drivable is pending (9.13; ramps, bumps and ring checkpoints 9.5; tubes 9.15), not
+    excluded: the user wants them added. A separate file keeps the catalog format unchanged.
+

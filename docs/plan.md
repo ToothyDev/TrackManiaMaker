@@ -361,6 +361,11 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   fullspeed seeds find a track (2, 3, 6 of 0–8 don't) → 11.1. In-game test 👤 pending:
   demo.Challenge.Gbx = `platform-area-test` (fullspeed seed 7, regenerated). Open: diagonal
   and GT curve borders for smoother turns (ask the user).*
+- [ ] **8.7 Platform checkpoints on the racing line inside areas** (user, session 11: bonus,
+  part of this PR later). Today `platform-checkpoint` is a one-cell piece between two
+  areas (a neck, like the turbos were before decision 97). Idea: an area step that puts the
+  checkpoint gate on the cell the racing line passes (the gate is 3 levels tall: the area
+  needs clearance there), counted by the checkpoint checks and the physics' gates.
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
   applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
   generated (9.11).*
@@ -444,7 +449,14 @@ physics data. Decisions 83–91.
 - [ ] **9.14 Every block in the user's maps is covered** (user, session 11: final check of
   this PR). Every Stadium block in the survey (the user's maps) is either in the catalog
   or listed as excluded with a reason (decoration, water, not drivable, …); a test fails
-  on any block that is neither.
+  on any block that is neither. *Session 11: the check exists
+  (`data/catalog/Stadium.coverage.json`, test `EveryBlockInTheUsersMaps_IsCatalogued_…`,
+  decision 98): 146 blocks catalogued, 73 excluded (decoration 49, support 12, terrain 11,
+  multilap 1), **74 pending** (9.13: 60, 9.5: 7, 9.15: 7). Done when pending is empty (then
+  the test should forbid pending entries).*
+- [ ] **9.15 Stadium tubes** (from 9.14): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`,
+  `TubeRoadLightSystem/SoundSystem`, `StadiumTube` — drivable (cars cross them in 8–25
+  replays); `StadiumPlatformRoad` joins them (its clip is `StadiumTubeRoadClip`).
 - [x] **9.7 Docs:** README (survey, import --replay, new blocks), catalog-format.md
   (connectorPairs, weight, survey source, platform-surface), physics-format.md (surfaces,
   turbo, freeWheel, maxSpeed), prefab-format.md (weight).

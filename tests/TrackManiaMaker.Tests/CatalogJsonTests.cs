@@ -60,6 +60,38 @@ public class CatalogJsonTests
         Assert.Contains(error, e.Message);
     }
 
+    /// <summary>
+    /// Task 9.14 (user): every Stadium block in the user's maps is in the catalog, excluded with
+    /// a reason (decoration, terrain, …), or pending with the task that adds it — and no block is
+    /// two of those. Pending shrinks to nothing as blocks are added.
+    /// </summary>
+    [Fact]
+    public void EveryBlockInTheUsersMaps_IsCatalogued_Excluded_OrPending()
+    {
+        var catalog = CatalogJson.LoadForEnvironment(CatalogDir, "Stadium").Blocks.Select(b => b.GameName).ToHashSet();
+        using var coverage = JsonDocument.Parse(File.ReadAllText(Path.Combine(CatalogDir, "Stadium.coverage.json")));
+        using var survey = JsonDocument.Parse(File.ReadAllText(SurveyPath));
+        using var game = JsonDocument.Parse(File.ReadAllText(RawBlocksPath));
+        var gameNames = game.RootElement.GetProperty("blocks").EnumerateArray().Select(b => b.GetProperty("name").GetString()!).ToHashSet();
+        List<string> Names(string list) => [.. coverage.RootElement.GetProperty(list).EnumerateArray().Select(e => e.GetProperty("gameName").GetString()!)];
+        var excluded = Names("excluded");
+        var pending = Names("pending");
+        string[] reasons = ["decoration", "support", "terrain", "multilap"];
+
+        Assert.All(coverage.RootElement.GetProperty("excluded").EnumerateArray(), e =>
+        {
+            Assert.Contains(e.GetProperty("reason").GetString(), reasons);
+            Assert.False(string.IsNullOrWhiteSpace(e.GetProperty("note").GetString()));
+        });
+        Assert.All(coverage.RootElement.GetProperty("pending").EnumerateArray(), e => Assert.False(string.IsNullOrWhiteSpace(e.GetProperty("task").GetString())));
+        var listed = excluded.Concat(pending).ToList();
+        Assert.Equal(listed.Count, listed.Distinct().Count());
+        Assert.All(listed, n => Assert.Contains(n, gameNames));
+        Assert.All(listed, n => Assert.DoesNotContain(n, catalog));
+        foreach (var block in survey.RootElement.GetProperty("blocks").EnumerateArray().Select(b => b.GetProperty("name").GetString()!))
+            Assert.True(catalog.Contains(block) || listed.Contains(block), $"{block} is in the user's maps but neither in the catalog nor in Stadium.coverage.json");
+    }
+
     [Fact]
     public void StadiumCatalog_Loads()
     {

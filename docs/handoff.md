@@ -1,22 +1,80 @@
-# Handoff — session 11 (task 8.6 border walls; 9.13 and 9.14 next, same PR)
+# Handoff — after session 11 (8.6 border walls, turbo strips, 9.14 check; 9.13 open)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 95 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 98 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`,
+369 tests, about 1 min: the fullspeed test seeds are quick now).
 
-## Session 11 (so far)
+## Session 11
 
-- **8.6 done** (decision 95): first `StadiumPlatformWallBorder` (user: wrong walls); now a
-  ring of circuit border pieces (Straight / CornerIn / CornerOut) around each area's floor,
-  ends open. Measured from the user's maps: the pieces sit outside the floor, facing it.
-  The user's reference map with every border piece: uploaded in session 11 (not in the
-  repo). Generator 0.11.0, `platform-area-test` regenerated. demo.Challenge.Gbx = it,
-  in-game test pending. Cost: seeds 2, 3, 6 find no fullspeed track; tests use 0, 1, 4.
-- **User: 9.13 (tilted/sloped platform pieces) and 9.14 (every block in the user's maps is
-  in the catalog or excluded with a reason) are must-haves for this PR.** Next: 9.13.
-- User asked whether `data/raw/stadium-survey.json` (32 000 lines) can go: recommended
-  keeping it (catalog script + catalog test + 9.14 read it; no map content in it); offered
-  to write it one line per block. Awaiting answer.
+Done and pushed:
+
+- **8.6 border walls** (decisions 95, 96). First try `StadiumPlatformWallBorder` was the
+  wrong wall (user). Now every area is ringed by `StadiumCircuitBorder` Straight / CornerIn
+  / CornerOut, measured from the user's maps (they sit *outside* the floor, facing it;
+  mostly banked wall, 2 levels tall). Areas reserve the ring beside their sides
+  (`AreaLayout.Ring`); the builder picks the pieces for the whole track at once
+  (`Core/Areas/AreaBorders.cs`) and closes the rows at area ends wherever free, so width
+  changes are walled too. User's in-game verdict on the first ring version: "looks really
+  good, corners mostly right"; the width-change gaps are fixed since (not yet seen in-game).
+  Funny rare case the user wants kept: the start can sit inside a later driving area.
+- **Turbo strips** (decision 97): area path step `{"straight": 1, "floor": "circuit-turbo"}`
+  = turbo across the whole width (catalog area field `strips`); the physics starts the turbo
+  where the area's line reaches it (`PrefabVariant.LineEffects` → `LinePoint.Effect`).
+  Generator 0.12.0: types that lay areas no longer place strip blocks as one-cell necks;
+  fullspeed `circuit-turbo` 10, `platform-turbo` removed. Fullspeed test seeds 1, 12, 13.
+- **Test / demo track**: `testdata/specs/platform-area-test.spec.json` = fullspeed seed 1
+  (areas 2 → 3 → 6 → 2 wide, turbo strip in the 6-wide one). **demo.Challenge.Gbx built from
+  it — in-game test pending** (check: walls at the width changes, the turbo strip).
+- **9.14 check** (decision 98): `data/catalog/Stadium.coverage.json` + test
+  `EveryBlockInTheUsersMaps_IsCatalogued_Excluded_OrPending`. 146 catalogued, 73 excluded
+  (decoration / support / terrain / multilap), **74 pending** (9.13: 60, 9.5: 7, 9.15 tubes:
+  7). 9.14 is done when pending is empty (then make the test forbid pending entries).
+- Survey file question (user): recommended keeping `data/raw/stadium-survey.json`; offered
+  one-line-per-block formatting. No answer yet.
+
+**Not pushed (half done, discarded — redo in the next session):**
+
+1. `StadiumPlatformTurboUp` as catalog block `platform-turbo-up` (script `BLOCKS` entry
+   before `StadiumPlatformTurbo`, surface `0,0,0 South` / `0,2,0 North`, directional; the
+   survey backs both ends, 18/19 crossings) + physics `turbo` 1 (`estimate`, decision 89:
+   all measured turbos boost the same) + drop it from `pending`. Adding it changed untyped
+   generation and made two seed-dependent tests fail
+   (`ManySeeds_GiveValidTracksOfTheRightTime(60, 2)`: 59.75 s for 60;
+   `PrefabsWithAMinimumSpeed_AreStillPlaced(8, wallride)`).
+2. The 59.75 s case is a **real generator bug**: once the finish is added the whole run can
+   be a bit shorter than the unfinished one (racing line changes near the end). Planned fix
+   in `Walk.Extend`: when `isLast`, reject a finish whose run is under `seconds` (Pop and
+   try another), bump the generator version, re-check seeds.
+
+## Next steps (session 12)
+
+1. User: in-game test of demo.Challenge.Gbx (walls at width changes, turbo strip).
+2. Redo the two "not pushed" items above.
+3. **9.13 — ask the user first**, the survey shows three groups of the 60 pending pieces:
+   - clean: `PlatformTurboUp` (above); `CircuitTurboDown`, `PlatformTurboDown`,
+     `PlatformCheckpointDown/Up` have the same geometry but too few measured crossings
+     (< 12): add as `unconfirmed`, or ask the user for an in-game check?
+   - **tilted (banked) platform**: Turbo/Checkpoint Left/Right — the car crosses them 2–4 m up
+     in the level above (the surface rises a level across the cell). Needs a new connector
+     type pair (like the banked road's Left/Right clips) and physics for a banked platform.
+   - **quarter pipes / walls**: `CircuitLoopStart`, `PlatformLoopEnd`, `GTCurve3Wall1/2/4`,
+     `PlatformWall1/2/4`, `WallPub2`, `PlatformWallBorder` — the car rides on the wall; the
+     physics can't model that. Belongs with 10.1 (wallrides off the platform).
+   - sloped circuit borders (`CircuitBorderSlope*`, 0–19 crossings each): borders for
+     sloped areas, which don't exist; `PlatformRoad` (smart road with `StadiumTubeRoadClip`
+     → with 9.15 tubes); `PlatformSlope2Straight`, `PlatformBiSlope2End`,
+     `PlatformToRoad` (thin platform set: its surface is at the cell floor, not 6.7 m up —
+     needs its own surface type); `CircuitHole`.
+4. **8.7** checkpoints on the racing line inside areas (user's bonus, part of this PR).
+5. Diagonal / GT curve border pieces for smoother walls on turns (ask the user).
+6. 11.1 generation speed (fullspeed: many seeds find no 30 s track).
+
+Tools used this session (throw-away, in the scratchpad, not kept): C# console projects
+referencing `TrackManiaMaker.Core` to (a) analyse block neighbourhoods in the user's maps
+(`MapReader`), (b) histogram car positions inside blocks from replays (`ReplayReader`),
+(c) generate/validate seeds and print per-piece metres/speeds, (d) render a built map's
+platform level as ASCII and list empty cells touching the floor (gap check).
 
 ## Session 10
 
