@@ -188,8 +188,13 @@ public static class AreaLayouts
         var to = left + 0.5 - 1e-6;
         var across = (int)Math.Ceiling((to - from) / AcrossStep);
         string? clash = null;
+        // Neighbouring samples mostly fall in the cell just marked: marking it again changes nothing.
+        var (lastCell, lastY) = ((int.MinValue, int.MinValue), 0);
         void Mark((int X, int Z) cell, int y)
         {
+            if (cell == lastCell && y == lastY)
+                return;
+            (lastCell, lastY) = (cell, y);
             if (slopes.ContainsKey(cell))
                 return;
             if (levels.TryGetValue(cell, out var had) && had != y)
@@ -259,8 +264,9 @@ public static class AreaLayouts
         var borders = slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).Select(r => r.Value.Border);
 
         // The line keeps every LineEvery-th point, the last one, the slopes' row boundaries and the checkpoints' cell sides.
+        var marks = knots.Select(k => k.Point).Concat(gatePoints.SelectMany(g => new[] { g.From, g.To })).ToHashSet();
         var kept = Enumerable.Range(0, points.Count)
-            .Where(i => i % LineEvery == 0 || i == points.Count - 1 || knots.Any(k => k.Point == i) || gatePoints.Any(g => g.From == i || g.To == i)).ToList();
+            .Where(i => i % LineEvery == 0 || i == points.Count - 1 || marks.Contains(i)).ToList();
         // The first kept point at or after a raw one.
         int KeptAt(int raw)
         {
@@ -303,17 +309,28 @@ public static class AreaLayouts
         }
         var open = ends.Select(c => (c.X, c.Z)).ToHashSet();
         bool IsFloor((int X, int Z) c) => levels.ContainsKey(c) || slopes.ContainsKey(c);
+        // Plain loops, not LINQ: this runs for every layout the generator draws (task 11.1).
+        var around = new HashSet<(int X, int Z)>();
+        var touching = new List<int>(2);
         while (true)
         {
-            var ring = levels.Keys.Concat(slopes.Keys).SelectMany(Around).Where(c => !IsFloor(c) && !open.Contains(c) && !slopeRing.ContainsKey(c))
-                .Distinct().OrderBy(c => c.Z).ThenBy(c => c.X).ToList();
-            var notches = ring.Where(c => AreaBorders.IsNotch(c, IsFloor)).ToList();
+            around.Clear();
+            foreach (var c in levels.Keys.Concat(slopes.Keys))
+                foreach (var (dx, dz) in AroundOffsets)
+                    if ((c.X + dx, c.Z + dz) is var n && !IsFloor(n) && !open.Contains(n) && !slopeRing.ContainsKey(n))
+                        around.Add(n);
+            var ring = around.ToList();
+            ring.Sort((a, b) => a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.X.CompareTo(b.X));
+            var notches = ring.FindAll(c => AreaBorders.IsNotch(c, IsFloor));
             if (notches.Count == 0)
             {
-                var cells = new List<GridCell>();
+                var cells = new List<GridCell>(ring.Count);
                 foreach (var c in ring)
                 {
-                    var touching = Around(c).Where(flatLevel.ContainsKey).Select(n => flatLevel[n]).Distinct().ToList();
+                    touching.Clear();
+                    foreach (var (dx, dz) in AroundOffsets)
+                        if (flatLevel.TryGetValue((c.X + dx, c.Z + dz), out var y) && !touching.Contains(y))
+                            touching.Add(y);
                     if (touching.Count != 1)
                         return ([], [], touching.Count == 0
                             ? $"The border cell ({c.X}, {c.Z}) touches only the middle of a slope."
@@ -331,6 +348,9 @@ public static class AreaLayouts
             }
         }
     }
+
+    /// <summary>The eight cells around one, in <see cref="Around"/>'s order.</summary>
+    private static readonly (int X, int Z)[] AroundOffsets = [.. Around((0, 0))];
 
     private static IEnumerable<(int X, int Z)> Around((int X, int Z) c) =>
         from dx in new[] { -1, 0, 1 } from dz in new[] { -1, 0, 1 } where dx != 0 || dz != 0 select (c.X + dx, c.Z + dz);

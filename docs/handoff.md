@@ -1,8 +1,53 @@
-# Handoff — after session 17 (8.12 + 8.13 done: take-offs the physics didn't flag)
+# Handoff — after session 18 (11.1 done: fullspeed generation 3–6× faster, same tracks)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 105 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 399 tests pass (`dotnet test`, ~2 minutes).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 106 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 399 tests pass (`dotnet test`, ~1.5 minutes).
+
+## Session 18
+
+- **11.1 done** (decision 106): only exact changes, so every seed gives the **same spec as
+  before** (checked byte for byte on 30 specs: fullspeed 2, 5, 6, 8, 18, 23; tech, dirt,
+  untyped 0–7 each; and 43,906 real area layouts hashed old vs new). Generator version
+  stays 0.17.0, no test or demo changed.
+  - The big one: every time the walk looked for a next piece it laid out 18 area shapes,
+    also when the track ended on road where no area can attach (98 % of all layouts).
+    Now they are still drawn (same random numbers) but only laid out where one fits.
+  - Also: area layouts cached per run; `AreaLayouts.Lay` ~1.9× faster (band marking skips
+    repeats, border ring without LINQ); physics solves the curve-speed iteration once per
+    radius, looks block physics up once per piece; `PhysicsCurve.At` on arrays.
+  - Timings (old → new, Release build; seeds 6–23 ran 4 at a time, both versions alike):
+
+    | Run | Old | New |
+    |---|---|---|
+    | fullspeed seed 2 | 5.4 s | 2.6 s |
+    | fullspeed seed 5 | 46.7 s | 8.5 s |
+    | fullspeed seed 6 / 8 | 150 / 132 s | 26 / 26 s |
+    | fullspeed seed 18 / 23 | 30 / 31 s | 9 / 9 s |
+    | fullspeed seed 0 (finds none) | 141 s | 25 s |
+    | tech / dirt / untyped | 0.6–3.6 s | 0.4–3.2 s |
+    | `dotnet test` (399 tests) | 1 min 59 s | 1 min 29 s |
+
+    (Session 17's "~6 min per failing seed" was an overestimate: 141 s measured now.)
+  - Left: the physics is now ~70 % of generation (racing line + speed passes, ~0.2 µs per
+    line point each, no hot spot). An incremental simulation (only the new piece) would
+    change the numbers slightly, so the tracks: not done.
+- **Why fullspeed seeds fail** (counted per rejected candidate, seeds 0, 9, 13): ~90 % is
+  the 65 % platform share. Half: not on the platform by 7.5 s (opened with a long road
+  curve, then the search wastes its budget on the last pieces before 7.5 s). Half: left
+  the platform again (often straight away) and the road after it dilutes the share.
+  Smaller budgets with more start spots (100 × 750, 300 × 250) change nothing: 6 of seeds
+  0–23 find a track either way. → new task **11.2** with options (a)–(d) for the user.
+- Method (throw-away, scratchpad): `dotnet-trace` (`dotnet tool install -g dotnet-trace`)
+  for a first look — it over-reports GC here, so the real split came from temporary
+  `Stopwatch` counters in the generator; a small console project replayed the 43,906 layout
+  requests of seed 5 (dumped from the generator) to time `Lay` and hash its results;
+  the old code built in a `git worktree` for side-by-side runs.
+
+### Next steps (session 19)
+
+1. **11.2 — ask the user** which option (or none); then 8.14 launch landing, 8.9 banked
+   areas + sideways descent, 8.10 smoother walls, then the older lists below.
 
 ## Session 17
 

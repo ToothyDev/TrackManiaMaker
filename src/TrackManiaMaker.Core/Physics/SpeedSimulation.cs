@@ -95,18 +95,27 @@ public static class SpeedSimulation
         var vMax = physics.MaxSpeed / PhysicsTable.KmhPerMs;
         var margin = physics.Margins.CurveSpeed.Value;
 
-        // Speed limit at every point (m/s).
+        // Speed limit at every point (m/s). Each piece's measured top speed is looked up once, and
+        // the grip formula solved once per radius: a curve's points mostly share one (task 11.1).
         var limit = new double[n];
+        var pieceMax = new double?[blocks.Count];
+        for (var k = 0; k < blocks.Count; k++)
+            pieceMax[k] = physics.Blocks.TryGetValue(blocks[k].Id, out var bp) && bp.MaxSpeed is { } m ? (double)m : null;
+        var (lastRadius, lastCurveSpeed) = (double.NaN, 0.0);
         for (var i = 0; i < n; i++)
         {
             var p = pts[i];
             var l = vMax;
             // A block's measured top speed replaces the grip formula there (banked curves hold the
             // car far better than flat grip, decision 90).
-            if (physics.Blocks.TryGetValue(blocks[p.Piece].Id, out var bp) && bp.MaxSpeed is { } max)
+            if (pieceMax[p.Piece] is { } max)
                 l = Math.Min(l, margin * max / PhysicsTable.KmhPerMs);
             else if (p.TurnRadius > 0)
-                l = Math.Min(l, margin * CurveSpeed(physics.CornerGrip, p.TurnRadius));
+            {
+                if (p.TurnRadius != lastRadius)
+                    (lastRadius, lastCurveSpeed) = (p.TurnRadius, CurveSpeed(physics.CornerGrip, p.TurnRadius));
+                l = Math.Min(l, margin * lastCurveSpeed);
+            }
             limit[i] = l;
         }
 

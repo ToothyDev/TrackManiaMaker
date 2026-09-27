@@ -5,8 +5,9 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
-**Next up (user, session 17): 11.1 generation speed, then 8.9 banked areas with going
-down slopes sideways ("kind of a major map feature"), then the first unchecked task again.**
+**Next up (user, session 17): ~~11.1 generation speed~~ (done, session 18; 11.2 waits on the user), then 8.14
+(launch landing), then 8.9 banked areas with going down slopes sideways ("kind of a major map feature"), then the
+first unchecked task again.**
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -462,6 +463,18 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   ~50 m at 400 km/h, ~130 m at 550); only leaving through the road end. No rule of its own:
   the landing / gate rules judge the flight (all three area demos now fail `physics.landing`:
   their last platform-to-road hops 43 m over the GT curve behind it).*
+- [ ] **8.14 A launch must land with room to brake for what follows** (user, session 17,
+  replay of `launch-test` = fullspeed seed 2, 48.4 s driven vs 30.7 s modelled: "I still had
+  to brake hard before the platform-to-road transitions"). The replay: 543 → 400 km/h braking
+  before piece 10, then ~0.5 s / ~55 m in the air (the model's launch says 58 m at 400: the
+  launch itself is right), landing in the 4x3 diagonal (piece 12) and hitting its wall
+  despite braking (330 → 196 km/h: the wall, user). The model flies at 464, lands *inside* the diagonal and brakes there to its
+  limit 288: (a) the landing rule only protects curves, not diagonals or any other piece
+  whose speed limit is below the landing speed: a flight must land with enough road to
+  brake down to the next limit (plus the landing clearance), and the backward pass must not
+  assume braking in the air; (b) check the diagonal's limit (288) against the replays (this run's 196 was a wall hit,
+  not the limit). Result: nothing that needs braking right after
+  a launch, so platform-to-road can be taken at full speed.
 - [ ] **8.10 Smoother border walls on turns** (user, session 13: "smoother is always better"):
   the diagonal (`CircuitBorderDiagIn/Out`) and GT curve (`CircuitBorderGTCurve2–4 In/Out`)
   border pieces instead of the stair steps of corners on area turns; measure in the
@@ -595,18 +608,24 @@ physics data. Decisions 83–91.
 
 ## Phase 11 — Generation speed (user, session 10: "it really really eats time")
 
-- [ ] **11.1 Faster generation.** A fullspeed 30 s track takes 5–60 s and some seeds find
-  none (seed 2); the test suite spends most of its time generating. Measure where time
-  goes (profile: per candidate, area layouts ~0.5 ms each, a full simulation ~20 ms on a
-  long track, `CurveSpeed` iterating per line point), then e.g.: simulate only the new
-  piece from the known exit speed instead of the whole track each time
-  (`TrackPhysics.Simulate(startKmh)` exists), cache curve speeds, reject area layouts by
-  bounds before placing them, smarter search order on the platform (leaving it early is
-  the usual dead end), fewer/faster generator tests (share generated tracks).
-  Worse since decision 105 (session 17): of fullspeed seeds 0–11 only 2 (15 s), 5 (2 min)
-  and 6 (6.5 min) find a 30 s track; the others give up after ~6 min each. The fullspeed
-  tests are down to seed 2. Most time is spent on seeds that never succeed: find out why
-  they fail (which rule rejects the last candidates) as well as making each step cheaper.
+- [x] **11.1 Faster generation.** Done (session 18, decision 106): the same tracks
+  (byte-identical specs, no version bump), fullspeed seed 5 46.7 s → 8.5 s, seed 2
+  5.4 s → 2.6 s, seeds 6 / 8 150 / 132 s → 26 s, a fullspeed seed that finds nothing gives
+  up after 25 s instead of 141 s (seed 0); `dotnet test` 1 min 59 s → 1 min 29 s.
+  Areas are laid out only where one can attach (98 % of the layouts never could), layouts
+  cached, `Lay` and the physics' curve speeds cheaper. What's left is the physics
+  (~70 %, no single hot spot). Why fullspeed seeds fail: ~90 % of rejections are the
+  65 % platform share (see 11.2).
+- [ ] 👤 **11.2 More fullspeed seeds that find a track.** Only 6 of seeds 0–23 find a
+  30 s track (2, 5, 6, 8, 18, 23). Each start spot fails on the share rule: either the
+  track isn't on the platform by 7.5 s (a quarter of the time; it opened with a long road
+  curve), or it left the platform again and the road after it drags the share under 65 %.
+  More, cheaper start spots don't help (tried). Options, each changes which tracks come
+  out, so **the user decides**: (a) while not yet on the platform, try the pieces that lead
+  onto it first (short road starts, as the type describes; the rest stays random);
+  (b) check the share only from half the time, or only on the finished track (longer road
+  starts possible; still ≥ 65 % in the end); (c) forbid leaving the platform again before
+  the share is safely reached; (d) leave it (a failing seed now costs ~25 s).
 
 ## Later (not scheduled yet)
 

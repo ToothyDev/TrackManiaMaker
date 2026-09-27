@@ -60,7 +60,8 @@ finish. So: platform areas (30, see below; until task 8.5 single platform cells)
 onramp `platform-to-road` (8), big road curves (GT4/GT5), long diagonals, road turbos,
 banked straights and wide banked curves, loops and wallrides (3 each); no 1 × 1 corners
 or GT2 curves. **minSpeed 180 km/h**, and **maxTransitions 2** on `platform-surface`
-(onto the platform and off it once). Tracks generate in 2–70 s.
+(onto the platform and off it once). Tracks generate in 3–30 s (decision 106); most seeds find
+none (6 of seeds 0–23 do) and give up after ~25 s.
 
 **Platform areas** (task 8.5, decision 94): fullspeed lays the platform as wide areas
 (`platform-area`, weight 30) instead of single platform cells (`circuit-base` and the

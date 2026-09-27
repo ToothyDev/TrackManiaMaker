@@ -12,18 +12,27 @@ public sealed record PhysicsValue(double Value, string Source, string? Ref = nul
 /// <summary>A value that depends on speed: points (km/h → value), joined by straight lines, flat beyond the ends.</summary>
 public sealed record PhysicsCurve(IReadOnlyList<CurvePoint> Points)
 {
+    // The points as plain arrays: the simulation looks values up at every line point (task 11.1).
+    private readonly double[] speeds = [.. Points.Select(p => p.SpeedKmh)];
+    private readonly double[] values = [.. Points.Select(p => p.Value)];
+
     public double At(double speedKmh)
     {
-        if (speedKmh <= Points[0].SpeedKmh)
-            return Points[0].Value;
-        for (var i = 1; i < Points.Count; i++)
+        var (speeds, values) = (this.speeds, this.values);
+        if (speedKmh <= speeds[0])
+            return values[0];
+        for (var i = 1; i < speeds.Length; i++)
         {
-            var (a, b) = (Points[i - 1], Points[i]);
-            if (speedKmh <= b.SpeedKmh)
-                return a.Value + (b.Value - a.Value) * (speedKmh - a.SpeedKmh) / (b.SpeedKmh - a.SpeedKmh);
+            if (speedKmh <= speeds[i])
+                return values[i - 1] + (values[i] - values[i - 1]) * (speedKmh - speeds[i - 1]) / (speeds[i] - speeds[i - 1]);
         }
-        return Points[^1].Value;
+        return values[^1];
     }
+
+    // Equal as before: by the points (the arrays are only a copy of them).
+    public bool Equals(PhysicsCurve? other) => other is not null && EqualityComparer<IReadOnlyList<CurvePoint>>.Default.Equals(Points, other.Points);
+
+    public override int GetHashCode() => EqualityComparer<IReadOnlyList<CurvePoint>>.Default.GetHashCode(Points);
 }
 
 public sealed record CurvePoint(double SpeedKmh, double Value, string Source, string? Ref = null, string? Note = null);

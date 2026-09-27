@@ -100,9 +100,10 @@ public static class RandomGenerator
             throw new GenerationException($"The {catalog.Environment} catalog needs a start and a finish block.");
 
         var random = new SeededRandom(seed);
+        var laidOut = new Dictionary<string, AreaLayout?>(StringComparer.Ordinal);
         for (var attempt = 0; attempt < StartAttempts; attempt++)
         {
-            var walk = new Walk(catalog, physics, random, middle, finishParts, seconds, type);
+            var walk = new Walk(catalog, physics, random, middle, finishParts, seconds, type, laidOut);
             if (walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
             {
                 var spec = new TrackSpec
@@ -158,7 +159,10 @@ public static class RandomGenerator
     private sealed record Candidate(CatalogBlock Block, PrefabVariant? Variant, SpecPiece Piece, PlacedBlock Placed, WorldConnector? Entry);
 
     /// <summary>One depth-first search for a track from one start spot.</summary>
-    private sealed class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, List<Part> middle, List<Part> finishes, int seconds, TrackType? type)
+    /// <param name="laidOut">Area layouts already made in this run, by <c>LayoutKey</c> (null = can't be laid out):
+    /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
+    private sealed class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
+        Dictionary<string, AreaLayout?> laidOut)
     {
         private readonly List<Candidate> path = [];
         private readonly List<double> times = [];
@@ -301,8 +305,10 @@ public static class RandomGenerator
             foreach (var part in order)
             {
                 var options = new List<Candidate>();
+                // An area's entry is flat and of its connector type: when no road end takes that, its
+                // layouts are still drawn (the same random numbers) but not laid out (task 11.1).
                 var shapes = part.Area is { } area
-                    ? AreaLayouts(area, exitKmh[^1]).Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
+                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.Fits(e.Type, area.ConnectorType) && Placement.Reverse(Incline.Flat) == e.Incline)).Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
                     : [.. part.Shapes.Select(s => (s.Shape, s.Variant, (AreaLayout?)null))];
                 foreach (var (block, variant, layout) in shapes)
                 foreach (var exit in exits)
@@ -347,7 +353,8 @@ public static class RandomGenerator
         /// quarter turn (sometimes two) with a little straight before and after, its size the
         /// smallest the car can take without braking, or a bit wider.
         /// </summary>
-        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh)
+        /// <param name="lay">False: only draw them (the walk's random numbers stay the same), return none.</param>
+        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay)
         {
             var fit = TurnFit(kmh + AreaSpeedHeadroomKmh);
             var layouts = new List<AreaLayout>();
@@ -415,11 +422,18 @@ public static class RandomGenerator
                         AddStraight(steps, random.Next(2));
                     }
                 }
+                if (!lay)
+                    continue;
                 // The band centred, or all on one side of the line: along a map edge only one of them fits.
                 var (min, max) = Areas.AreaLayouts.ShiftRange(width, steps);
                 foreach (var shift in new[] { 0, min, max }.Distinct())
-                    if (Areas.AreaLayouts.Lay(area, width, steps, shift).Layout is { } layout)
+                {
+                    var key = LayoutKey(area, width, steps, shift);
+                    if (!laidOut.TryGetValue(key, out var layout))
+                        laidOut[key] = layout = Areas.AreaLayouts.Lay(area, width, steps, shift).Layout;
+                    if (layout is not null)
                         layouts.Add(layout);
+                }
             }
             return layouts;
         }
@@ -463,6 +477,10 @@ public static class RandomGenerator
                 return null;
             return random.Next(2) == 0 ? AreaSlopeWay.Up : AreaSlopeWay.Down;
         }
+
+        /// <summary>Everything <see cref="Areas.AreaLayouts.Lay"/> depends on (the steps are records: their text holds every field).</summary>
+        private static string LayoutKey(CatalogArea area, int width, List<AreaStep> steps, int shift) =>
+            $"{area.Id}|{width}|{shift}|{string.Join("|", steps)}";
 
         private static void AddStraight(List<AreaStep> steps, int cells)
         {
