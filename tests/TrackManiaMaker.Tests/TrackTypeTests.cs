@@ -24,8 +24,8 @@ public class TrackTypeTests
         Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
             RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
 
-    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.12.0: 2–6 and 14 give none within the search budget, 0 and 11 drive mostly off the areas).</summary>
-    private static readonly int[] FullspeedSeeds = [1, 12, 13];
+    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.14.0: 0, 3, 5, 10, 13 and 15 of 0–15 give none within the search budget, 1, 9 and 12 take 1–2 minutes).</summary>
+    private static readonly int[] FullspeedSeeds = [2, 4, 6];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
     private static SpeedProfile Profile(TrackSpec spec) => TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Profile!;
@@ -156,7 +156,19 @@ public class TrackTypeTests
 
     [Fact]
     public void Type_ChangesTheTrack() =>
-        Assert.NotEqual(SpecJson.WriteString(Generate("tech", 1)), SpecJson.WriteString(Generate("fullspeed", 1)));
+        Assert.NotEqual(SpecJson.WriteString(Generate("tech", 2)), SpecJson.WriteString(Generate("fullspeed", 2)));
+
+    /// <summary>Fullspeed slopes span whole areas (decision 101): a sloped area step, never a one-cell slope piece.</summary>
+    [Fact]
+    public void Fullspeed_SlopesOnlyAcrossAreas()
+    {
+        // Seed 11 (quick) has a sloped area.
+        var spec = Generate("fullspeed", 11);
+        Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Slope is not null) == true);
+        foreach (var seed in FullspeedSeeds.Append(11))
+            Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Block is "circuit-slope-start" or "circuit-slope-straight" or "circuit-slope-end");
+        Assert.True(TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Valid);
+    }
 
     [Theory]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"extra":1}}}""", "track-type.unknown-field")]

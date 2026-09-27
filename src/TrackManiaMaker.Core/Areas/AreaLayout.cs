@@ -9,10 +9,12 @@ namespace TrackManiaMaker.Core.Areas;
 /// An area piece laid out in its own grid (decision 94): entered from the South into cell
 /// (0, 0, 0), driving North (+Z); West (+X) is on the left. <see cref="Shape"/> is how it looks
 /// from outside (its floor cells, the empty cells above them, an entry and an exit road end),
-/// placed and connected like a prefab; <see cref="Variant"/> holds the floor blocks inside it.
-/// <see cref="Floor"/>, <see cref="Ring"/> and <see cref="Ends"/> (level 0 of the layout's grid):
-/// the floor cells, the border ring beside its sides (part of the shape) and the cells beyond
-/// its two ends that get border pieces when free (<see cref="AreaBorders"/>).
+/// placed and connected like a prefab; <see cref="Variant"/> holds the blocks inside it (floor,
+/// slopes and the borders beside the slopes). <see cref="Floor"/>, <see cref="Ring"/> and
+/// <see cref="Ends"/>, each cell at its level (y): the cells that count as flat floor for the
+/// border pieces (a slope's start and end rows at the level of their flat side), the border
+/// ring beside the flat floor's sides (part of the shape) and the cells beyond its two ends
+/// that get border pieces when free (<see cref="AreaBorders"/>).
 /// </summary>
 public sealed record AreaLayout(CatalogArea Area, int Width, int Shift, IReadOnlyList<AreaStep> Path, CatalogBlock Shape, PrefabVariant Variant,
     IReadOnlyList<GridCell> Floor, IReadOnlyList<GridCell> Ring, IReadOnlyList<GridCell> Ends)
@@ -29,7 +31,9 @@ public sealed record AreaLayout(CatalogArea Area, int Width, int Shift, IReadOnl
 /// straight path). A quarter turn of size N has radius N − ½ cells, so it ends in the middle
 /// of a cell side again, where the next piece can join (like the game's GT curves). A shift
 /// moves the band sideways by whole cells (positive = left), e.g. to keep a platform inside
-/// the map along its edge.
+/// the map along its edge. A sloped straight step (decision 101) lays the area's slope pieces
+/// in rows across the whole band: slope start, slope straights, slope end (up; turned round
+/// and in reverse order down), with the slope border pieces beside each row.
 /// </summary>
 public static class AreaLayouts
 {
@@ -68,18 +72,28 @@ public static class AreaLayouts
             if (step.Floor is { } stripId && !area.Strips.Any(b => b.Id == stripId))
                 return (null, $"Path step {i}: '{stripId}' is not a strip block of area '{area.Id}' " +
                     $"(strips: {(area.Strips.Count == 0 ? "none" : string.Join(", ", area.Strips.Select(b => b.Id)))}).");
+            if (step.Slope is not null && area.Slope is null)
+                return (null, $"Path step {i}: area '{area.Id}' has no slope pieces.");
+            if (step.Slope is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Cells < 2))
+                return (null, $"Path step {i}: a slope is a straight step of at least 2 cells (slope start and end) without a floor of its own.");
             if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
                 return (null, $"Path step {i}: a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
                     $"{inside} extra cell(s) on its inside; use size {inside + 2} or more.");
         }
 
-        // The line: dense points with their heading, entry to exit.
-        var points = new List<(double X, double Z, int Hx, int Hz)>();
-        var (px, pz, hx, hz) = (0.5, 0.0, 0, 1);
-        points.Add((px, pz, hx, hz));
+        // The line: dense points with their heading and the level of the floor they mark, entry to exit.
+        var points = new List<(double X, double Z, int Hx, int Hz, int Level)>();
+        var (px, pz, hx, hz, level) = (0.5, 0.0, 0, 1, 0);
+        points.Add((px, pz, hx, hz, level));
         // Strips (decision 97): their cells (every row of the step, the band's full width) and where the line reaches them.
         var strips = new Dictionary<(int X, int Z), (CatalogBlock Block, Direction Direction)>();
         var effects = new List<(int Point, string Block)>();
+        // Slopes (decision 101): their rows' blocks, the borders beside them and the line's levels at the row boundaries.
+        var slopes = new Dictionary<(int X, int Z), PrefabBlock>();
+        var slopeRing = new Dictionary<(int X, int Z), (PrefabBlock Border, int Top)>();
+        var flatLevel = new Dictionary<(int X, int Z), int>();
+        var knots = new List<(int Point, int Level, Incline Incline)>();
+        (int X, int Z) Across(int k, int j) => ((int)Math.Floor(px + hx * (k + 0.5) + hz * j), (int)Math.Floor(pz + hz * (k + 0.5) - hx * j));
         foreach (var step in path)
         {
             if (step.Turn == AreaTurn.Straight && step.Floor is { } stripId)
@@ -87,15 +101,55 @@ public static class AreaLayouts
                 var strip = area.Strips.First(b => b.Id == stripId);
                 for (var k = 0; k < step.Cells; k++)
                     for (var j = -right; j <= left; j++)
-                        strips[((int)Math.Floor(px + hx * (k + 0.5) + hz * j), (int)Math.Floor(pz + hz * (k + 0.5) - hx * j))] = (strip, Side(hx, hz));
-                effects.Add(((points.Count - 1 + LineEvery - 1) / LineEvery, strip.Id));
+                        strips[Across(k, j)] = (strip, Side(hx, hz));
+                effects.Add((points.Count - 1, strip.Id));
+            }
+            var levelAfter = level;
+            if (step.Slope is { } way)
+            {
+                var up = way == AreaSlopeWay.Up;
+                var slope = area.Slope!;
+                var perCell = (int)Math.Round(1 / Step);
+                if (knots.Count == 0 || knots[^1].Point != points.Count - 1)
+                    knots.Add((points.Count - 1, level, Incline.Flat));
+                for (var k = 0; k < step.Cells; k++)
+                {
+                    // Uphill the rows are start, straights, end; downhill end, straights, start, turned round.
+                    var row = up ? k : step.Cells - 1 - k;
+                    var (block, borderLeft, borderRight) = row == 0 ? (slope.Start, slope.Border.StartLeft, slope.Border.StartRight)
+                        : row == step.Cells - 1 ? (slope.End, slope.Border.EndLeft, slope.Border.EndRight)
+                        : (slope.Straight, slope.Border.StraightLeft, slope.Border.StraightRight);
+                    var south = block.Connectors.Single(c => c.Side == Direction.South);
+                    var north = block.Connectors.Single(c => c.Side == Direction.North);
+                    var (entry, exit) = up ? (south, north) : (north, south);
+                    var y = levelAfter - entry.Cell.Y;
+                    var direction = Side(up ? hx : -hx, up ? hz : -hz);
+                    var top = y + block.Cells.Max(c => c.Y) + area.Clearance;
+                    for (var j = -right; j <= left; j++)
+                    {
+                        var cell = Across(k, j);
+                        slopes[cell] = new PrefabBlock(block, cell.X, y, cell.Z, direction);
+                        if (entry.Incline == Incline.Flat)
+                            flatLevel[cell] = y + entry.Cell.Y;
+                        else if (exit.Incline == Incline.Flat)
+                            flatLevel[cell] = y + exit.Cell.Y;
+                    }
+                    // Looking uphill the left border stands on the driving left going up, on the right going down.
+                    var (onLeft, onRight) = up ? (borderLeft, borderRight) : (borderRight, borderLeft);
+                    var leftCell = Across(k, left + 1);
+                    var rightCell = Across(k, -right - 1);
+                    slopeRing[leftCell] = (new PrefabBlock(onLeft, leftCell.X, y, leftCell.Z, direction), Math.Max(top, y + onLeft.Cells.Max(c => c.Y)));
+                    slopeRing[rightCell] = (new PrefabBlock(onRight, rightCell.X, y, rightCell.Z, direction), Math.Max(top, y + onRight.Cells.Max(c => c.Y)));
+                    levelAfter = y + exit.Cell.Y;
+                    knots.Add((points.Count - 1 + (k + 1) * perCell, levelAfter, exit.Incline == Incline.Flat ? Incline.Flat : up ? Incline.Up : Incline.Down));
+                }
             }
             if (step.Turn == AreaTurn.Straight)
             {
                 var n = (int)Math.Round(step.Cells / Step);
                 for (var k = 1; k <= n; k++)
-                    points.Add((px + hx * step.Cells * k / (double)n, pz + hz * step.Cells * k / (double)n, hx, hz));
-                (px, pz) = (px + hx * step.Cells, pz + hz * step.Cells);
+                    points.Add((px + hx * step.Cells * k / (double)n, pz + hz * step.Cells * k / (double)n, hx, hz, k == n ? levelAfter : level));
+                (px, pz, level) = (px + hx * step.Cells, pz + hz * step.Cells, levelAfter);
                 continue;
             }
             var (sx, sz) = step.Turn == AreaTurn.Left ? (hz, -hx) : (-hz, hx);
@@ -106,41 +160,67 @@ public static class AreaLayouts
             {
                 var a = Math.PI / 2 * k / m;
                 points.Add((cx - radius * sx * Math.Cos(a) + radius * hx * Math.Sin(a),
-                    cz - radius * sz * Math.Cos(a) + radius * hz * Math.Sin(a), hx, hz));
+                    cz - radius * sz * Math.Cos(a) + radius * hz * Math.Sin(a), hx, hz, level));
             }
             (px, pz, hx, hz) = (cx + radius * hx, cz + radius * hz, sx, sz);
-            points.Add((px, pz, hx, hz));
+            points.Add((px, pz, hx, hz, level));
         }
 
         // The band: offsets across the line (left positive) from each point but the two ends,
-        // which lie on cell sides.
-        var cells = new HashSet<(int X, int Z)>();
+        // which lie on cell sides. Each flat cell at the level of the point that marks it; the
+        // slope rows are the slope's.
+        var levels = new Dictionary<(int X, int Z), int>();
         var from = -(right + 0.5) + 1e-6;
         var to = left + 0.5 - 1e-6;
         var across = (int)Math.Ceiling((to - from) / AcrossStep);
+        string? clash = null;
+        void Mark((int X, int Z) cell, int y)
+        {
+            if (slopes.ContainsKey(cell))
+                return;
+            if (levels.TryGetValue(cell, out var had) && had != y)
+                clash ??= $"The path passes cell ({cell.X}, {cell.Z}) at two levels ({had} and {y}).";
+            levels[cell] = y;
+        }
         for (var i = 1; i + 1 < points.Count; i++)
         {
-            var (x, z, dx, dz) = points[i];
-            cells.Add(((int)Math.Floor(x), (int)Math.Floor(z)));
+            var (x, z, dx, dz, y) = points[i];
+            Mark(((int)Math.Floor(x), (int)Math.Floor(z)), y);
             if (i % BandEvery != 0)
                 continue;
             var (nx, nz) = Normal(points[i - 1], points[i + 1], dx, dz);
             for (var k = 0; k <= across; k++)
             {
                 var o = from + (to - from) * k / across;
-                cells.Add(((int)Math.Floor(x + nx * o), (int)Math.Floor(z + nz * o)));
+                Mark(((int)Math.Floor(x + nx * o), (int)Math.Floor(z + nz * o)), y);
             }
         }
+        if (clash is not null)
+            return (null, clash);
 
         var exitCell = ((int)Math.Floor(px - 0.5 * hx), (int)Math.Floor(pz - 0.5 * hz));
         var exitSide = Side(hx, hz);
-        if (cells.Contains((0, -1)) || cells.Contains(Neighbour(exitCell, hx, hz)))
+        bool IsFloor((int X, int Z) c) => levels.ContainsKey(c) || slopes.ContainsKey(c);
+        if (IsFloor((0, -1)) || IsFloor(Neighbour(exitCell, hx, hz)))
             return (null, "The path runs back into the area's own entry or exit.");
+        if (slopeRing.Keys.Where(IsFloor).ToList() is [var covered, ..])
+            return (null, $"The path runs over the border beside its own slope at ({covered.X}, {covered.Z}).");
 
-        var (ring, ends) = area.Border is not null ? Ring(cells, left, right, exitCell, hx, hz) : ([], []);
-        var ordered = cells.OrderBy(c => c.Z).ThenBy(c => c.X).ToList();
-        var footprint = ordered.Concat(ring).ToList();
-        var shapeCells = Enumerable.Range(0, area.Clearance + 1).SelectMany(y => footprint.Select(c => new GridCell(c.X, y, c.Z))).ToList();
+        // Flat floor for the border pieces: the flat cells and the slopes' flat rows.
+        foreach (var (c, y) in levels)
+            flatLevel[c] = y;
+        var (ring, ends, error) = area.Border is not null ? Ring(levels, flatLevel, slopes, slopeRing, left, right, exitCell, level, hx, hz) : ([], [], null);
+        if (error is not null)
+            return (null, error);
+
+        var ordered = levels.Keys.Concat(slopes.Keys).OrderBy(c => c.Z).ThenBy(c => c.X).ToList();
+        IEnumerable<GridCell> Column((int X, int Z) c, int from, int to) => Enumerable.Range(from, to - from + 1).Select(y => new GridCell(c.X, y, c.Z));
+        var shapeCells = ordered.SelectMany(c => slopes.TryGetValue(c, out var b)
+                ? Column(c, b.Y, b.Y + b.Block.Cells.Max(k => k.Y) + area.Clearance)
+                : Column(c, levels[c], levels[c] + area.Clearance))
+            .Concat(ring.SelectMany(c => Column((c.X, c.Z), c.Y, c.Y + area.Clearance)))
+            .Concat(slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).SelectMany(r => Column(r.Key, r.Value.Border.Y, r.Value.Top)))
+            .ToList();
         var shape = new CatalogBlock
         {
             Id = area.Id,
@@ -151,51 +231,85 @@ public static class AreaLayouts
             Connectors =
             [
                 new CatalogConnector(new GridCell(0, 0, 0), Direction.South, area.ConnectorType, ConnectorFlow.In),
-                new CatalogConnector(new GridCell(exitCell.Item1, 0, exitCell.Item2), exitSide, area.ConnectorType, ConnectorFlow.Out),
+                new CatalogConnector(new GridCell(exitCell.Item1, level, exitCell.Item2), exitSide, area.ConnectorType, ConnectorFlow.Out),
             ],
             Sources = area.Sources,
             Description = area.Description,
         };
-        var floor = ordered.Select(c => strips.TryGetValue(c, out var strip)
-            ? new PrefabBlock(strip.Block, c.X, 0, c.Z, strip.Direction)
-            : new PrefabBlock(area.Floor, c.X, 0, c.Z, Direction.North));
+        var floor = ordered.Select(c => slopes.TryGetValue(c, out var slopeBlock) ? slopeBlock
+            : strips.TryGetValue(c, out var strip) ? new PrefabBlock(strip.Block, c.X, levels[c], c.Z, strip.Direction)
+            : new PrefabBlock(area.Floor, c.X, levels[c], c.Z, Direction.North));
+        var borders = slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).Select(r => r.Value.Border);
+
+        // The line keeps every LineEvery-th point, the last one and the slopes' row boundaries.
+        var kept = Enumerable.Range(0, points.Count).Where(i => i % LineEvery == 0 || i == points.Count - 1 || knots.Any(k => k.Point == i)).ToList();
+        // The first kept point at or after a raw one.
+        int KeptAt(int raw)
+        {
+            var i = kept.BinarySearch(raw);
+            return Math.Min(kept.Count - 1, i >= 0 ? i : ~i);
+        }
         var variant = new PrefabVariant
         {
             When = new Dictionary<string, ParamValue>(),
-            Blocks = [.. floor],
+            Blocks = [.. floor, .. borders],
             ConnectorBlocks = [ordered.IndexOf((0, 0)), ordered.IndexOf(exitCell)],
             Shape = shape,
-            Line = [.. points.Where((_, i) => i % LineEvery == 0 || i == points.Count - 1).Select(p => (p.X, p.Z))],
-            LineEffects = effects.Count == 0 ? null : effects,
+            Line = [.. kept.Select(i => (points[i].X, points[i].Z))],
+            LineEffects = effects.Count == 0 ? null : [.. effects.Select(e => (KeptAt(e.Point), e.Block))],
+            LineKnots = knots.Count == 0 ? null : [.. knots.Select(k => (KeptAt(k.Point), k.Level, k.Incline))],
         };
-        GridCell At((int X, int Z) c) => new(c.X, 0, c.Z);
-        return (new AreaLayout(area, width, shift, path, shape, variant, [.. ordered.Select(At)], [.. ring.Select(At)], [.. ends.Select(At)]), null);
+        return (new AreaLayout(area, width, shift, path, shape, variant,
+            [.. flatLevel.OrderBy(f => f.Key.Z).ThenBy(f => f.Key.X).Select(f => new GridCell(f.Key.X, f.Value, f.Key.Z))], ring, ends), null);
     }
 
     /// <summary>
-    /// The border ring's cells (task 8.6, decision 95): every cell touching the floor, sides or
-    /// corners, except the row behind the entry and the row beyond the exit (corners included),
-    /// where the neighbouring pieces join — those are the <c>ends</c>, closed later where free
-    /// (<see cref="AreaBorders.Place"/>). A cell the floor surrounds on three sides or two
-    /// opposite ones (a one-cell notch) becomes floor itself: <paramref name="cells"/> gets it.
+    /// The border ring's cells (task 8.6, decision 95), each at the level of the floor it
+    /// touches: every cell touching the floor, sides or corners, except the row behind the entry
+    /// and the row beyond the exit (corners included), where the neighbouring pieces join —
+    /// those are the <c>ends</c> (at the entry's and the exit's level), closed later where free
+    /// (<see cref="AreaBorders.Place"/>) — and the cells beside a slope, which get the slope's
+    /// own border pieces. A cell the floor surrounds on three sides or two opposite ones (a
+    /// one-cell notch) becomes flat floor itself: <paramref name="levels"/> gets it.
     /// </summary>
-    private static (List<(int X, int Z)> Ring, List<(int X, int Z)> Ends) Ring(HashSet<(int X, int Z)> cells,
-        int left, int right, (int X, int Z) exitCell, int hx, int hz)
+    private static (List<GridCell> Ring, List<GridCell> Ends, string? Error) Ring(Dictionary<(int X, int Z), int> levels, Dictionary<(int X, int Z), int> flatLevel,
+        Dictionary<(int X, int Z), PrefabBlock> slopes, Dictionary<(int X, int Z), (PrefabBlock, int)> slopeRing,
+        int left, int right, (int X, int Z) exitCell, int exitLevel, int hx, int hz)
     {
-        var ends = new List<(int X, int Z)>();
+        var ends = new List<GridCell>();
         for (var k = -right - 1; k <= left + 1; k++)
         {
-            ends.Add((k, -1));
-            ends.Add((exitCell.X + hx + k * hz, exitCell.Z + hz - k * hx));
+            ends.Add(new GridCell(k, 0, -1));
+            ends.Add(new GridCell(exitCell.X + hx + k * hz, exitLevel, exitCell.Z + hz - k * hx));
         }
-        var open = ends.ToHashSet();
+        var open = ends.Select(c => (c.X, c.Z)).ToHashSet();
+        bool IsFloor((int X, int Z) c) => levels.ContainsKey(c) || slopes.ContainsKey(c);
         while (true)
         {
-            var ring = cells.SelectMany(Around).Where(c => !cells.Contains(c) && !open.Contains(c)).Distinct().OrderBy(c => c.Z).ThenBy(c => c.X).ToList();
-            var notches = ring.Where(c => AreaBorders.IsNotch(c, cells.Contains)).ToList();
+            var ring = levels.Keys.Concat(slopes.Keys).SelectMany(Around).Where(c => !IsFloor(c) && !open.Contains(c) && !slopeRing.ContainsKey(c))
+                .Distinct().OrderBy(c => c.Z).ThenBy(c => c.X).ToList();
+            var notches = ring.Where(c => AreaBorders.IsNotch(c, IsFloor)).ToList();
             if (notches.Count == 0)
-                return (ring, [.. ends.Distinct().Where(c => !cells.Contains(c))]);
-            cells.UnionWith(notches);
+            {
+                var cells = new List<GridCell>();
+                foreach (var c in ring)
+                {
+                    var touching = Around(c).Where(flatLevel.ContainsKey).Select(n => flatLevel[n]).Distinct().ToList();
+                    if (touching.Count != 1)
+                        return ([], [], touching.Count == 0
+                            ? $"The border cell ({c.X}, {c.Z}) touches only the middle of a slope."
+                            : $"The border cell ({c.X}, {c.Z}) touches floor at different levels ({string.Join(", ", touching)}).");
+                    cells.Add(new GridCell(c.X, touching[0], c.Z));
+                }
+                return (cells, [.. ends.DistinctBy(c => (c.X, c.Z)).Where(c => !IsFloor((c.X, c.Z)))], null);
+            }
+            foreach (var n in notches)
+            {
+                var beside = Enum.GetValues<Direction>().Select(d => AreaBorders.Beside(n, d)).Where(IsFloor).ToList();
+                if (beside.Any(slopes.ContainsKey) || beside.Select(b => levels[b]).Distinct().Count() != 1)
+                    return ([], [], $"The band leaves a one-cell notch at ({n.X}, {n.Z}) beside a slope or between two levels.");
+                levels[n] = flatLevel[n] = levels[beside[0]];
+            }
         }
     }
 
@@ -233,7 +347,7 @@ public static class AreaLayouts
     }
 
     /// <summary>Left of the line: the direction from the previous point to the next one, turned left (+X is left of +Z).</summary>
-    private static (double X, double Z) Normal((double X, double Z, int, int) before, (double X, double Z, int, int) after, int hx, int hz)
+    private static (double X, double Z) Normal((double X, double Z, int, int, int) before, (double X, double Z, int, int, int) after, int hx, int hz)
     {
         var (dx, dz) = (after.X - before.X, after.Z - before.Z);
         var d = Math.Sqrt(dx * dx + dz * dz);

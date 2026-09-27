@@ -4003,6 +4003,114 @@
       ]
     },
     {
+      "id": "circuit-border-slope-start-left",
+      "gameName": "StadiumCircuitBorderSlopeStartLeft",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Border wall on the left of a platform slope start (looking uphill). Lines sloped platform areas (task 8.8).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps it stands beside the matching platform slope piece, on its side looking uphill, at the same y and facing the same way (decision 101); decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-start-right",
+      "gameName": "StadiumCircuitBorderSlopeStartRight",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Border wall on the right of a platform slope start (looking uphill). Lines sloped platform areas (task 8.8).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps it stands beside the matching platform slope piece, on its side looking uphill, at the same y and facing the same way (decision 101); decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-straight-left",
+      "gameName": "StadiumCircuitBorderSlopeStraightLeft",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Border wall on the left of a platform slope straight (looking uphill). Lines sloped platform areas (task 8.8).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps it stands beside the matching platform slope piece, on its side looking uphill, at the same y and facing the same way (decision 101); decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-straight-right",
+      "gameName": "StadiumCircuitBorderSlopeStraightRight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Border wall on the right of a platform slope straight (looking uphill). Lines sloped platform areas (task 8.8).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps it stands beside the matching platform slope piece, on its side looking uphill, at the same y and facing the same way (decision 101); decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-end-left",
+      "gameName": "StadiumCircuitBorderSlopeEndLeft",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Border wall on the left of a platform slope end (looking uphill). Lines sloped platform areas (task 8.8).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps it stands beside the matching platform slope piece, on its side looking uphill, at the same y and facing the same way (decision 101); decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-end-right",
+      "gameName": "StadiumCircuitBorderSlopeEndRight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Border wall on the right of a platform slope end (looking uphill). Lines sloped platform areas (task 8.8).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps it stands beside the matching platform slope piece, on its side looking uphill, at the same y and facing the same way (decision 101); decoration, no road ends"}
+      ]
+    },
+    {
       "id": "platform-to-road",
       "gameName": "StadiumPlatformToRoadMain",
       "role": "normal",
@@ -4031,6 +4139,7 @@
       "clearance": 1,
       "border": {"straight": "circuit-border-straight", "innerCorner": "circuit-border-corner-in", "outerCorner": "circuit-border-corner-out"},
       "strips": ["circuit-turbo"],
+      "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end", "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", "straightLeft": "circuit-border-slope-straight-left", "straightRight": "circuit-border-slope-straight-right", "endLeft": "circuit-border-slope-end-left", "endRight": "circuit-border-slope-end-right"}},
       "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
       "description": "Open platform floor: circuit-base on every cell, crossed along the piece's own line.",
       "sources": [
@@ -4038,7 +4147,9 @@
         {"type": "user", "ref": "docs/decisions.md", "note": "decision 94: weighted towards 3 cells, wider sections allowed; the cell above the floor stays empty (the road surface is 6.7 m up the cell)"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "border: in the user's maps a CircuitBorderStraight has floor on its North side and void on its South, border pieces left and right; CornerIn has floor North and West; CornerOut has border pieces North and East, the floor diagonally North-East (decision 95)"},
         {"type": "user", "ref": "docs/decisions.md", "note": "decision 97: turbos on the platform are a strip across the whole area, not a one-cell neck"},
-        {"type": "user", "ref": "docs/decisions.md", "note": "decision 95: the circuit border pieces (not StadiumPlatformWallBorder), on both sides of the platform, not where another piece joins"}
+        {"type": "user", "ref": "docs/decisions.md", "note": "decision 95: the circuit border pieces (not StadiumPlatformWallBorder), on both sides of the platform, not where another piece joins"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "decision 101: slopes across the whole width (the user's maps: CircuitSlopeStart/Straight/End side by side at the same y, facing the same way, 2005/3448/890 times; Start, Straight rows, End in a row), with the sloped border pieces beside them"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "decision 101: slopes span the whole area, transitions (slope start/end) too"}
       ]
     }
   ]

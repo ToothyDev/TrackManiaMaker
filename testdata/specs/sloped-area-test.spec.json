@@ -1,0 +1,204 @@
+{
+  "formatVersion": 1,
+  "name": "TMMaker sloped area test",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 6,
+      "y": 3,
+      "z": 15,
+      "direction": "South"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 6,
+      "y": 2,
+      "z": 14,
+      "direction": "North"
+    },
+    {
+      "area": "platform-area",
+      "x": 5,
+      "y": 2,
+      "z": 8,
+      "direction": "South",
+      "width": 2,
+      "path": [
+        {
+          "straight": 6,
+          "slope": "up"
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 5,
+      "y": 12,
+      "z": 1,
+      "direction": "South",
+      "width": 2,
+      "path": [
+        {
+          "straight": 2
+        },
+        {
+          "right": 4
+        },
+        {
+          "straight": 1
+        },
+        {
+          "right": 6
+        },
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 15,
+      "y": 12,
+      "z": 9,
+      "direction": "North",
+      "width": 3,
+      "shift": 1,
+      "path": [
+        {
+          "straight": 3,
+          "slope": "down"
+        },
+        {
+          "straight": 5
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 8,
+      "y": 8,
+      "z": 16,
+      "direction": "North",
+      "width": 6,
+      "shift": -2,
+      "path": [
+        {
+          "right": 7
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "block": "platform-checkpoint",
+      "x": 7,
+      "y": 8,
+      "z": 23,
+      "direction": "East"
+    },
+    {
+      "area": "platform-area",
+      "x": 5,
+      "y": 8,
+      "z": 22,
+      "direction": "East",
+      "width": 2,
+      "shift": 1,
+      "path": [
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "block": "platform-checkpoint",
+      "x": 4,
+      "y": 8,
+      "z": 23,
+      "direction": "East"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 3,
+      "y": 8,
+      "z": 23,
+      "direction": "East"
+    },
+    {
+      "block": "road-curve-gt3",
+      "x": 0,
+      "y": 9,
+      "z": 21,
+      "direction": "South"
+    },
+    {
+      "block": "road-slope-long-start",
+      "x": 0,
+      "y": 9,
+      "z": 19,
+      "direction": "South"
+    },
+    {
+      "block": "road-slope-long-end",
+      "x": 0,
+      "y": 10,
+      "z": 17,
+      "direction": "South"
+    },
+    {
+      "block": "road-diag-4x3-mirror",
+      "x": 0,
+      "y": 11,
+      "z": 13,
+      "direction": "North"
+    },
+    {
+      "block": "tilt-transition2-left",
+      "x": 2,
+      "y": 10,
+      "z": 11,
+      "direction": "South"
+    },
+    {
+      "block": "tilt-straight",
+      "x": 2,
+      "y": 10,
+      "z": 10,
+      "direction": "South"
+    },
+    {
+      "block": "tilt-straight",
+      "x": 2,
+      "y": 10,
+      "z": 9,
+      "direction": "South"
+    },
+    {
+      "block": "tilt-transition2-right",
+      "x": 2,
+      "y": 10,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "road-diag-4x3-mirror",
+      "x": 2,
+      "y": 11,
+      "z": 3,
+      "direction": "North"
+    },
+    {
+      "block": "road-finish",
+      "x": 4,
+      "y": 11,
+      "z": 2,
+      "direction": "South"
+    }
+  ]
+}

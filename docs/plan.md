@@ -297,6 +297,15 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
 
 ## Phase 8 — Track types
 
+- [ ] **7.8 Climbing slopes is too fast in the model** (user, session 13, in-game test of
+  `sloped-area-test`): on the first slope up (2-wide, 6 rows, 10 levels) the car drops from
+  143 km/h at the entry to 105 km/h; the simulator says 138 → 169 km/h (it accelerates
+  uphill). The engine can't hold speed up a steep platform slope. Measure from replays
+  (speed along `CircuitSlopeStraight` driven uphill vs. entry speed; the survey has the
+  runs in `ToothyDev/TrackManiaMakerData`) and fix the gravity/acceleration model for
+  slopes (`gravity`, `slopeGrade` in `data/physics/Stadium.json`; the platform slope is
+  steeper than the road slope the climb value was measured on). Then re-check fullspeed
+  seeds (slow climbs matter for `minSpeed` 180).
 - [x] **8.1 📝👤 Track type definitions as data.** Draft from the user's description, then
   user reviews: **tech** = many tricky turns, braking, ideal-line demands, small/medium
   curves, lower speeds; **fullspeed** = big blocks, big maps, very high speed, many stunts
@@ -361,12 +370,14 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   fullspeed seeds find a track (2, 3, 6 of 0–8 don't) → 11.1. In-game test 👤 pending:
   demo.Challenge.Gbx = `platform-area-test` (fullspeed seed 1): done, "really impressive"; sloped pieces → 8.8. Open: diagonal
   and GT curve borders for smoother turns (ask the user).*
-- [ ] **8.7 Platform checkpoints on the racing line inside areas** (user, session 11: bonus,
+- [ ] **8.7 Platform checkpoints on the racing line inside areas** (user, session 13: the
+  one-cell checkpoint necks between areas are still there — not a seed's bad luck, the
+  generator only knows `platform-checkpoint` as a one-cell piece; user, session 11: bonus,
   part of this PR later). Today `platform-checkpoint` is a one-cell piece between two
   areas (a neck, like the turbos were before decision 97). Idea: an area step that puts the
   checkpoint gate on the cell the racing line passes (the gate is 3 levels tall: the area
   needs clearance there), counted by the checkpoint checks and the physics' gates.
-- [ ] **8.8 Sloped platform areas** (user, session 12, in-game test of
+- [x] **8.8 Sloped platform areas** (user, session 12, in-game test of
   `platform-area-test`: "really impressive"; walls at width changes and turbo strip OK).
   Problems: the sloped platform pieces (`circuit-slope-start/straight/end`,
   `platform-slope-start`) are laid as a one-cell line between areas instead of across the
@@ -378,6 +389,45 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   and out of by transition pieces (slope start/end) across its **whole width**, never by
   one transition piece into a wide area ("hardly drivable"). Also no rough joints anywhere
   (decision 100). Banked areas belong here too (a row of sideways slopes, decision 99).
+  *Session 13, **done (decision 101)**: measured in the user's 358 maps (3 × 3 neighbourhoods):
+  slope pieces stand side by side at the same y facing the same way (Start 2005, Straight
+  3448, End 890 times), in rows start → straights → end; `CircuitBorderSlope{Start,Straight,End}{Left,Right}`
+  beside them (left/right looking uphill, same y, same way). Area path step
+  `{"straight": n, "slope": "up"|"down"}` lays those rows across the whole width, flat to
+  flat, with the sloped borders; catalog area field `slope`; the physics follows the rows'
+  heights. Generator 0.14.0: fullspeed lays slopes only inside areas (no one-cell slopes,
+  `platform-slope-start`/`circuit-turbo-up` out). Test track `sloped-area-test` (=
+  `platform-area-test` with its one-cell slope lines replaced by a 2-wide slope up 10
+  levels and a 3-wide slope down 4). In-game test 👤 done: "looks better"; issues →
+  8.11 (wall gap), 8.12 (downhill take-off), 7.8 (climbing too fast), 8.7 (checkpoint necks).
+  Banked areas split off → 8.9.*
+- [ ] **8.9 Banked platform areas** (split from 8.8, decision 101): an area driven along a
+  row of sideways slopes (`circuit-bank-straight`, decision 99) across its whole width, with
+  full-width transitions from and to flat floor (user: never one transition piece into a
+  wide banked area) and `CircuitBorderSlopeStraightTop/Bottom` borders (measured session
+  13: Top stands above the bank's high edge, 2 levels up, facing the same way; Bottom below
+  its low edge). Measure first how banks are entered from flat floor in the user's maps
+  (which pieces lead onto a row of side-by-side slopes), and the banked-turbo/checkpoint
+  strips (`circuit-turbo-left/right`, `platform-checkpoint-left/right`).
+- [ ] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
+  `sloped-area-test`): at the transition into the first downward slope (piece 4: the 2-wide
+  area's exit into the 3-wide slope's top row) a wall section is missing, so the car could
+  drive off there. Likely the seam logic (decision 96) closes end rows only against flat
+  floor: the slope's overhanging top row cell gets no wall at the joint. Find the exact cell
+  (render the built map around it), fix, add a test that no floor cell edge is left open.
+- [ ] **8.12 Downhill slopes are entered sideways while turning, not straight on** (user,
+  session 13): driving straight onto the downward slope the car flies a long way; in real
+  maps the transition pieces are taken sideways while turning, so the car never takes off.
+  Needs: (a) the physics must see that take-off (the demo track validated with no warning:
+  the crest at the slope's top is too gentle in the model at ~370 km/h); (b) a layout where
+  a turn leads onto the slope (a slope turn / the slope rows entered from the side, cf. the
+  banked transitions of 8.9) — measure in the user's maps how full-speed tracks go down a
+  slope (which pieces, entered from which side). Until then down slopes straight on at
+  high speed should be refused by the physics.
+- [ ] **8.10 Smoother border walls on turns** (user, session 13: "smoother is always better"):
+  the diagonal (`CircuitBorderDiagIn/Out`) and GT curve (`CircuitBorderGTCurve2–4 In/Out`)
+  border pieces instead of the stair steps of corners on area turns; measure in the
+  user's maps where they stand against the floor (like decision 95).
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
   applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
   generated (9.11).*

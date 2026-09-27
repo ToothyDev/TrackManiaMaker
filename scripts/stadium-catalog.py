@@ -72,6 +72,8 @@ KEEP = ['road-start', 'road-straight', 'road-checkpoint', 'road-finish', 'road-c
 #          crossings, a surface end may name its incline ("x,y,z Side up") for when the survey has no
 #          grade, and entry = the checkpoint's intended entry when no car drove through.
 USER = 'the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)'
+SLOPE_BORDER = ('placement: in the user\'s maps it stands beside the matching platform slope piece, on its side looking uphill, '
+                'at the same y and facing the same way (decision 101); decoration, no road ends')
 SMART = {2: 'North East', 3: 'North South', 4: 'North East South', 5: 'North East South West'}
 BLOCKS = [
     # --- plain road ---------------------------------------------------------------------------
@@ -268,6 +270,24 @@ BLOCKS = [
     ('StadiumCircuitBorderCornerOut', 0, 'circuit-border-corner-out', 'Outer corner of a platform border: the border turns around a floor corner '
      'that touches this cell only diagonally (its North-East corner). Lines platform areas (task 8.6).',
      {'weight': 0, 'note': 'placement: in the user\'s maps its North and East neighbours are border pieces and the floor lies diagonally North-East (decision 95); too few crossings for road ends'}),
+    # Sloped borders (task 8.8, decision 101): the wall beside a platform slope, one per slope piece and
+    # side. Measured in the user's maps (358 Stadium maps, 3 x 3 neighbourhoods): a Left piece stands on
+    # the left of the slope looking uphill, a Right piece on its right, at the slope piece's own y and
+    # facing the same way (StartLeft/Right beside CircuitSlopeStart 182/180 times, StraightLeft/Right
+    # beside CircuitSlopeStraight 176/186, EndLeft/Right beside CircuitSlopeEnd 63/72; each one level
+    # taller than its slope piece, like the flat border). Decoration: no road ends.
+    ('StadiumCircuitBorderSlopeStartLeft', 0, 'circuit-border-slope-start-left', 'Border wall on the left of a platform slope start (looking uphill). Lines sloped platform areas (task 8.8).',
+     {'weight': 0, 'note': SLOPE_BORDER}),
+    ('StadiumCircuitBorderSlopeStartRight', 0, 'circuit-border-slope-start-right', 'Border wall on the right of a platform slope start (looking uphill). Lines sloped platform areas (task 8.8).',
+     {'weight': 0, 'note': SLOPE_BORDER}),
+    ('StadiumCircuitBorderSlopeStraightLeft', 0, 'circuit-border-slope-straight-left', 'Border wall on the left of a platform slope straight (looking uphill). Lines sloped platform areas (task 8.8).',
+     {'weight': 0, 'note': SLOPE_BORDER}),
+    ('StadiumCircuitBorderSlopeStraightRight', 0, 'circuit-border-slope-straight-right', 'Border wall on the right of a platform slope straight (looking uphill). Lines sloped platform areas (task 8.8).',
+     {'weight': 0, 'note': SLOPE_BORDER}),
+    ('StadiumCircuitBorderSlopeEndLeft', 0, 'circuit-border-slope-end-left', 'Border wall on the left of a platform slope end (looking uphill). Lines sloped platform areas (task 8.8).',
+     {'weight': 0, 'note': SLOPE_BORDER}),
+    ('StadiumCircuitBorderSlopeEndRight', 0, 'circuit-border-slope-end-right', 'Border wall on the right of a platform slope end (looking uphill). Lines sloped platform areas (task 8.8).',
+     {'weight': 0, 'note': SLOPE_BORDER}),
     ('StadiumPlatformToRoadMain', 0, 'platform-to-road', 'Platform to road: the road end is one level above the platform cell.',
      {'surface': ['0,0,0 South']}),
 ]
@@ -576,6 +596,12 @@ AREAS = [
         'clearance': 1,
         'border': {'straight': 'circuit-border-straight', 'innerCorner': 'circuit-border-corner-in', 'outerCorner': 'circuit-border-corner-out'},
         'strips': ['circuit-turbo'],
+        'slope': {
+            'start': 'circuit-slope-start', 'straight': 'circuit-slope-straight', 'end': 'circuit-slope-end',
+            'border': {'startLeft': 'circuit-border-slope-start-left', 'startRight': 'circuit-border-slope-start-right',
+                       'straightLeft': 'circuit-border-slope-straight-left', 'straightRight': 'circuit-border-slope-straight-right',
+                       'endLeft': 'circuit-border-slope-end-left', 'endRight': 'circuit-border-slope-end-right'},
+        },
         'widthWeights': {'2': 20, '3': 40, '4': 16, '5': 10, '6': 6, '7': 3, '8': 2},
         'description': 'Open platform floor: circuit-base on every cell, crossed along the piece\'s own line.',
         'sources': [
@@ -584,6 +610,8 @@ AREAS = [
             {'type': 'survey', 'ref': 'data/raw/stadium-survey.json', 'note': 'border: in the user\'s maps a CircuitBorderStraight has floor on its North side and void on its South, border pieces left and right; CornerIn has floor North and West; CornerOut has border pieces North and East, the floor diagonally North-East (decision 95)'},
             {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 97: turbos on the platform are a strip across the whole area, not a one-cell neck'},
             {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 95: the circuit border pieces (not StadiumPlatformWallBorder), on both sides of the platform, not where another piece joins'},
+            {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 101: slopes across the whole width (the user\'s maps: CircuitSlopeStart/Straight/End side by side at the same y, facing the same way, 2005/3448/890 times; Start, Straight rows, End in a row), with the sloped border pieces beside them'},
+            {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 101: slopes span the whole area, transitions (slope start/end) too'},
         ],
     },
 ]

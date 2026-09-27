@@ -27,7 +27,9 @@ public static partial class CatalogJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "blocks", "areas"];
     private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner"];
-    private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "widthWeights", "description", "sources"];
+    private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "slope", "widthWeights", "description", "sources"];
+    private static readonly string[] SlopeFields = ["start", "straight", "end", "border"];
+    private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     private static readonly string[] BlockFields =
         ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "description", "sources", "unconfirmed"];
@@ -202,6 +204,8 @@ public static partial class CatalogJson
                 strips.Add(strip);
             }
 
+        var slope = f.Optional("slope") is { } slopeElement ? ReadSlope(slopeElement, path + "/slope", type, blocks) : null;
+
         var weightsElement = f.Required("widthWeights");
         var weights = new SortedDictionary<int, int>();
         if (weightsElement.ValueKind != JsonValueKind.Object)
@@ -239,10 +243,52 @@ public static partial class CatalogJson
             Clearance = clearance,
             Border = border,
             Strips = strips,
+            Slope = slope,
             WidthWeights = weights,
             Description = f.OptionalText("description"),
             Sources = sources,
         };
+    }
+
+    /// <summary>
+    /// An area's slope pieces (task 8.8, decision 101): each one cell across with a South and a
+    /// North road end of the area's type, the start flat → up, the straight down → up, the end
+    /// down → flat (seen from the South end, driving uphill); the border pieces one cell across.
+    /// </summary>
+    private static AreaSlope ReadSlope(JsonElement element, string path, string type, List<CatalogBlock> blocks)
+    {
+        var f = new Reader(Fields(element, path, SlopeFields, null), path, null);
+        CatalogBlock Find(Reader reader, string readerPath, string field)
+        {
+            var id = reader.RequiredText(field);
+            return blocks.FirstOrDefault(b => b.Id == id)
+                ?? throw new CatalogFormatException("catalog.invalid-value", readerPath + "/" + field, $"Unknown block '{id}'.");
+        }
+        CatalogBlock Piece(string field, Incline south, Incline north)
+        {
+            var block = Find(f, path, field);
+            CatalogConnector? End(Direction side) => block.Connectors.SingleOrDefault(c => c.Side == side && c.Type == type);
+            if (block.Cells.Any(c => c.X != 0 || c.Z != 0) || block.Connectors.Count != 2 || End(Direction.South) is not { } s || End(Direction.North) is not { } n
+                || s.Incline != south || n.Incline != north || n.Cell.Y <= s.Cell.Y)
+                throw new CatalogFormatException("catalog.invalid-value", path + "/" + field,
+                    $"The slope {field} must be one cell across with a South road end ({south.ToString().ToLowerInvariant()}) and a higher North one " +
+                    $"({north.ToString().ToLowerInvariant()}), both of type '{type}'; '{block.Id}' is not.");
+            return block;
+        }
+        var start = Piece("start", Incline.Flat, Incline.Up);
+        var straight = Piece("straight", Incline.Down, Incline.Up);
+        var end = Piece("end", Incline.Down, Incline.Flat);
+        var bPath = path + "/border";
+        var bf = new Reader(Fields(f.Required("border"), bPath, SlopeBorderFields, null), bPath, null);
+        CatalogBlock Border(string field)
+        {
+            var block = Find(bf, bPath, field);
+            if (block.Cells.Any(c => c.X != 0 || c.Z != 0 || c.Y < 0))
+                throw new CatalogFormatException("catalog.invalid-value", bPath + "/" + field, $"A border piece is one cell across; '{block.Id}' is not.");
+            return block;
+        }
+        return new AreaSlope(start, straight, end,
+            new SlopeBorder(Border("startLeft"), Border("startRight"), Border("straightLeft"), Border("straightRight"), Border("endLeft"), Border("endRight")));
     }
 
     /// <summary>The widest area (cells across) a catalog may list.</summary>

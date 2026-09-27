@@ -35,7 +35,9 @@ public enum PieceKind
 /// metres, a few times), then pulled back to at most <c>lineOffset</c> from the centre, so
 /// drivers cut corners and drive straight through zigzags, as they do in the game.
 /// Distances and turn radii come from the racing line, heights from the centre line.
-/// An area piece (decision 94) brings its own line: its centre line is that line, flat.
+/// An area piece (decision 94) brings its own line: its centre line is that line, flat, or
+/// through its slopes' row boundaries (decision 101) as a smooth curve between them, like a
+/// row of slope blocks.
 /// </summary>
 public sealed class DrivingLine
 {
@@ -75,14 +77,15 @@ public sealed class DrivingLine
         IReadOnlyList<(WorldConnector Exit, WorldConnector Entry)> links,
         PhysicsTable physics,
         IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? lines = null,
-        IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? effects = null)
+        IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? effects = null,
+        IReadOnlyList<IReadOnlyList<(int Point, int Level, Incline Incline)>?>? knots = null)
     {
         if (blocks.Count < 2 || links.Count != blocks.Count - 1)
             throw new ArgumentException("A driving line needs a start, a finish and a link between each two pieces.");
         var ends = new List<(WorldConnector?, WorldConnector?)>();
         for (var i = 0; i < blocks.Count; i++)
             ends.Add((i > 0 ? links[i - 1].Entry : null, i + 1 < blocks.Count ? links[i].Exit : null));
-        return FromEnds(blocks, ends, physics, lines, effects);
+        return FromEnds(blocks, ends, physics, lines, effects, knots);
     }
 
     /// <summary>
@@ -91,14 +94,16 @@ public sealed class DrivingLine
     /// A last piece with an exit ends the line at that exit (an unfinished track).
     /// <paramref name="lines"/>: per piece, an area's own line in cells (null = from its road ends);
     /// <paramref name="effects"/>: per piece, blocks along that line whose effect the car gets
-    /// (index of the line point where it starts, block id).
+    /// (index of the line point where it starts, block id); <paramref name="knots"/>: per piece,
+    /// where that line climbs or falls (index of the line point, level above the entry, incline).
     /// </summary>
     public static DrivingLine FromEnds(
         IReadOnlyList<CatalogBlock> blocks,
         IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends,
         PhysicsTable physics,
         IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? lines = null,
-        IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? effects = null)
+        IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? effects = null,
+        IReadOnlyList<IReadOnlyList<(int Point, int Level, Incline Incline)>?>? knots = null)
     {
         if (blocks.Count < 2 || ends.Count != blocks.Count)
             throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
@@ -109,7 +114,7 @@ public sealed class DrivingLine
         for (var i = 0; i < blocks.Count; i++)
         {
             var segment = lines?[i] is { } line && ends[i] is { Entry: { } entry, Exit: { } exit }
-                ? AreaSegment(entry, exit, line, physics)
+                ? AreaSegment(entry, exit, line, knots?[i], physics)
                 : Segment(ends[i].Entry, ends[i].Exit, physics);
             kinds.Add(segment.Radius > 0 || segment.Complex ? PieceKind.Curve
                 : blocks[i].Role is BlockRole.Checkpoint or BlockRole.Finish ? PieceKind.Gate
@@ -222,21 +227,22 @@ public sealed class DrivingLine
     /// <summary>One piece of the centre line: where it starts, which way it goes, how it turns and climbs.</summary>
     private sealed record SegmentShape(
         double Length, double Radius, (double X, double Z) Start, (double X, double Z) HeadingIn, (double X, double Z) HeadingOut,
-        double H0, double H1, double G0, double G1, bool Complex = false, Polyline? Poly = null)
+        double H0, double H1, double G0, double G1, bool Complex = false, Polyline? Poly = null,
+        IReadOnlyList<(double S, double H, double G)>? Knots = null)
     {
-        /// <summary>The point at fraction <paramref name="t"/> of the piece (cubic Hermite for the heights).</summary>
+        /// <summary>
+        /// The point at fraction <paramref name="t"/> of the piece: cubic Hermite for the heights,
+        /// from entry to exit or, with <see cref="Knots"/>, between the two around it.
+        /// </summary>
         public CentrePoint At(int piece, double t)
         {
-            var (l, t2, t3) = (Length, t * t, t * t * t);
-            var h = (2 * t3 - 3 * t2 + 1) * H0 + (t3 - 2 * t2 + t) * l * G0 + (-2 * t3 + 3 * t2) * H1 + (t3 - t2) * l * G1;
-            var dh = ((6 * t2 - 6 * t) * H0 + (3 * t2 - 4 * t + 1) * l * G0 + (-6 * t2 + 6 * t) * H1 + (3 * t2 - 2 * t) * l * G1) / l;
-            var ddh = ((12 * t - 6) * H0 + (6 * t - 4) * l * G0 + (-12 * t + 6) * H1 + (6 * t - 2) * l * G1) / (l * l);
+            var (h, dh, ddh) = Knots is { Count: > 1 } knots ? Profile(knots, t * Length) : Hermite(H0, H1, G0, G1, Length, t);
 
             double x, z;
             if (Poly is { } poly)
-                (x, z) = poly.At(t * l);
+                (x, z) = poly.At(t * Length);
             else if (Radius == 0)
-                (x, z) = (Start.X + HeadingIn.X * t * l, Start.Z + HeadingIn.Z * t * l);
+                (x, z) = (Start.X + HeadingIn.X * t * Length, Start.Z + HeadingIn.Z * t * Length);
             else
             {
                 // Quarter circle turning from HeadingIn towards HeadingOut; its centre lies Radius towards HeadingOut.
@@ -246,6 +252,25 @@ public sealed class DrivingLine
                 z = cz - Radius * HeadingOut.Z * Math.Cos(angle) + Radius * HeadingIn.Z * Math.Sin(angle);
             }
             return new CentrePoint(piece, x, z, h, dh, ddh);
+        }
+
+        private static (double H, double Dh, double Ddh) Profile(IReadOnlyList<(double S, double H, double G)> knots, double s)
+        {
+            var k = 1;
+            while (k < knots.Count - 1 && knots[k].S < s)
+                k++;
+            var (a, b) = (knots[k - 1], knots[k]);
+            var l = b.S - a.S;
+            return l < 1e-9 ? (b.H, b.G, 0) : Hermite(a.H, b.H, a.G, b.G, l, Math.Clamp((s - a.S) / l, 0, 1));
+        }
+
+        private static (double H, double Dh, double Ddh) Hermite(double h0, double h1, double g0, double g1, double l, double t)
+        {
+            var (t2, t3) = (t * t, t * t * t);
+            var h = (2 * t3 - 3 * t2 + 1) * h0 + (t3 - 2 * t2 + t) * l * g0 + (-2 * t3 + 3 * t2) * h1 + (t3 - t2) * l * g1;
+            var dh = ((6 * t2 - 6 * t) * h0 + (3 * t2 - 4 * t + 1) * l * g0 + (-6 * t2 + 6 * t) * h1 + (3 * t2 - 2 * t) * l * g1) / l;
+            var ddh = ((12 * t - 6) * h0 + (6 * t - 4) * l * g0 + (-12 * t + 6) * h1 + (6 * t - 2) * l * g1) / (l * l);
+            return (h, dh, ddh);
         }
     }
 
@@ -296,14 +321,27 @@ public sealed class DrivingLine
         }
     }
 
-    /// <summary>An area piece: along its own line (cells → m), flat at its entry's height; a curve when the line turns.</summary>
-    private static SegmentShape AreaSegment(WorldConnector entry, WorldConnector exit, IReadOnlyList<(double X, double Z)> line, PhysicsTable physics)
+    /// <summary>
+    /// An area piece: along its own line (cells → m), flat at its entry's height or through its
+    /// knots (slopes, decision 101: level above the entry and incline at a line point, with the
+    /// area's surface height and slope grade); a curve when the line turns.
+    /// </summary>
+    private static SegmentShape AreaSegment(WorldConnector entry, WorldConnector exit, IReadOnlyList<(double X, double Z)> line,
+        IReadOnlyList<(int Point, int Level, Incline Incline)>? knots, PhysicsTable physics)
     {
         var width = physics.CellWidth.Value;
         var poly = new Polyline([.. line.Select(p => (p.X * width, p.Z * width))]);
         var d = Heading(Placement.Opposite(entry.Side));
+        List<(double S, double H, double G)>? profile = null;
+        if (knots is { Count: > 0 })
+        {
+            double HeightAt(int level) => (entry.Cell.Y + level) * physics.CellHeight + physics.SurfaceHeight(entry.Type);
+            profile = [(0, Height(entry, physics), 0)];
+            profile.AddRange(knots.Select(k => (poly.Along(k.Point), HeightAt(k.Level), Sign(k.Incline) * physics.SurfaceGrade(entry.Type))));
+            profile.Add((poly.Length, Height(exit, physics), 0));
+        }
         return new SegmentShape(poly.Length, 0, poly.At(0), d, Heading(exit.Side),
-            Height(entry, physics), Height(exit, physics), 0, 0, Complex: poly.Turning() > 0.1, Poly: poly);
+            Height(entry, physics), Height(exit, physics), 0, 0, Complex: poly.Turning() > 0.1, Poly: poly, Knots: profile);
     }
 
     private static SegmentShape Segment(WorldConnector? entry, WorldConnector? exit, PhysicsTable physics)

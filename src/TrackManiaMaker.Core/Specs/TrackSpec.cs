@@ -62,9 +62,17 @@ public sealed record SpecPiece
 /// cells straight on; <see cref="AreaTurn.Left"/>/<see cref="AreaTurn.Right"/> = a quarter turn
 /// the size of a GT curve of <see cref="Cells"/> × <see cref="Cells"/> (radius Cells − ½ cells).
 /// A straight step may name a <see cref="Floor"/>: a strip of that catalog block across the
-/// whole width instead of the area's own floor, e.g. a turbo (task 8.6, decision 97).
+/// whole width instead of the area's own floor, e.g. a turbo (task 8.6, decision 97), or a
+/// <see cref="Slope"/>: its rows climb or fall across the whole width, from flat to flat
+/// (slope start, slope straights, slope end; task 8.8, decision 101).
 /// </summary>
-public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null);
+public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null);
+
+public enum AreaSlopeWay
+{
+    Up,
+    Down,
+}
 
 public enum AreaTurn
 {

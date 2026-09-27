@@ -53,15 +53,15 @@ public static class AreaBorders
         FloorSides(cell, isFloor) is var f && (f.Count >= 3 || f.Count == 2 && f[1] == Placement.Opposite(f[0]));
 
     /// <summary>
-    /// The border blocks of a track's areas. <paramref name="areas"/>: each area piece's index,
-    /// layout and spec piece; <paramref name="occupied"/>: every cell any piece covers. A cell of an
+    /// The border blocks of a track's areas (the flat ones: a slope's own border is part of its
+    /// area's blocks). <paramref name="areas"/>: each area piece's index, layout and spec piece; <paramref name="occupied"/>: every cell any piece covers. A cell of an
     /// area's ring always gets its piece (it is the area's own); a cell at an area's end only when
     /// it and the levels above it are free and inside the map. Cells where no piece fits become
     /// floor when free (a notch the seam between two areas makes).
     /// </summary>
     public static IReadOnlyList<ExpandedBlock> Place(IReadOnlyList<(int Index, AreaLayout Layout, SpecPiece Piece)> areas, ISet<GridCell> occupied, CatalogGrid grid)
     {
-        // Floor per level, of all areas: a seam is judged from both sides.
+        // Floor per level (world y), of all areas: a seam is judged from both sides.
         var floor = new Dictionary<int, HashSet<(int, int)>>();
         var candidates = new List<(int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own)>();
         var seen = new HashSet<(int, int, int)>();
@@ -71,17 +71,20 @@ public static class AreaBorders
             {
                 var toWorld = Placement.Transform(layout.Shape.Cells, piece.X, piece.Y, piece.Z, piece.Direction);
                 if (own)
-                {
-                    if (!floor.TryGetValue(piece.Y, out var level))
-                        floor[piece.Y] = level = [];
-                    level.UnionWith(layout.Floor.Select(c => toWorld(c)).Select(c => (c.X, c.Z)));
-                }
+                    foreach (var c in layout.Floor.Select(toWorld))
+                    {
+                        if (!floor.TryGetValue(c.Y, out var level))
+                            floor[c.Y] = level = [];
+                        level.Add((c.X, c.Z));
+                    }
                 if (layout.Area.Border is null)
                     continue;
-                foreach (var c in (own ? layout.Ring : layout.Ends).Select(c => toWorld(c)))
-                    if (seen.Add((c.X, piece.Y, c.Z)))
-                        candidates.Add((index, layout.Area, piece.Y, (c.X, c.Z), own));
+                foreach (var c in (own ? layout.Ring : layout.Ends).Select(toWorld))
+                    if (seen.Add((c.X, c.Y, c.Z)))
+                        candidates.Add((index, layout.Area, c.Y, (c.X, c.Z), own));
             }
+        foreach (var c in candidates)
+            floor.TryAdd(c.Y, []);
 
         bool Free((int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own) c) =>
             c.Own || (c.Cell.X >= 0 && c.Cell.X < grid.SizeX && c.Cell.Z >= 0 && c.Cell.Z < grid.SizeZ && c.Y + c.Area.Clearance < grid.SizeY

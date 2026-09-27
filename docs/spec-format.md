@@ -84,8 +84,8 @@ turn inside one cell.
 | `area` | yes | string | Catalog area id, e.g. `"platform-area"`. |
 | `width` | yes | integer | Cells across the driving line, 1–12. |
 | `shift` | no | integer | Moves the band sideways by whole cells, positive = to the left of the line. Default 0. |
-| `path` | yes | array | The driving line from the entry: steps `{"straight": n}` (n cells on), `{"left": n}` / `{"right": n}` (a quarter turn the size of an n × n GT curve: radius n − ½ cells). A straight step may add `"floor": "<block id>"`, one of the catalog area's `strips`: its cells, the band's whole width, are that block instead of the area's floor, turned to the driving direction, and the car gets the block's effect where the line reaches it, e.g. `{"straight": 1, "floor": "circuit-turbo"}` = a turbo strip (decision 97). |
-| `x`, `y`, `z`, `direction` | yes | | Placed like a prefab: the area is laid out entered from the South into its first cell, driving North, then turned by `direction` and moved so the smallest x/z of all its cells is at `x`/`z`; `y` is the floor's level. |
+| `path` | yes | array | The driving line from the entry: steps `{"straight": n}` (n cells on), `{"left": n}` / `{"right": n}` (a quarter turn the size of an n × n GT curve: radius n − ½ cells). A straight step may add `"floor": "<block id>"`, one of the catalog area's `strips`: its cells, the band's whole width, are that block instead of the area's floor, turned to the driving direction, and the car gets the block's effect where the line reaches it, e.g. `{"straight": 1, "floor": "circuit-turbo"}` = a turbo strip (decision 97). A straight step of at least 2 cells may instead add `"slope": "up"` or `"down"` (decision 101): its rows climb or fall across the band's whole width with the catalog area's `slope` pieces, flat to flat: slope start, n − 2 slope straights, slope end (downhill the same pieces turned round, in reverse order); with the Stadium pieces n rows climb 2 × (n − 1) levels, e.g. `{"straight": 3, "slope": "up"}` = 4 levels up. |
+| `x`, `y`, `z`, `direction` | yes | | Placed like a prefab: the area is laid out entered from the South into its first cell, driving North, then turned by `direction` and moved so the smallest x/z of all its cells is at `x`/`z`; `y` is the level of the floor at the entry (after a slope the floor is higher or lower). |
 
 How the floor is laid: the line starts in the middle of the entry cell's South side. Every
 cell the band around the line touches is floor: `width` cells across on a straight, the
@@ -100,7 +100,10 @@ where the floor touches two sides, an outer corner where it only touches diagona
 the floor surrounds on three sides or two opposite ones becomes floor. The row behind the
 entry and the row beyond the exit stay open, where the neighbouring pieces join. The ring
 and its clearance belong to the piece (so `x`/`z` is the smallest x/z including the ring),
-derived like the floor and not listed in the spec.
+derived like the floor and not listed in the spec. Beside the rows of a slope the ring is
+the catalog area's sloped border pieces instead (the left and right piece for each slope
+piece, looking uphill, at the slope piece's level and facing the same way); the flat ring
+before and after lies at the level of the floor it touches.
 
 The validator reports `spec.unknown-area`, and `spec.invalid-area` (at `width`, `shift`
 or `path`) for a turn tighter than the band inside it (size ≥ extra cells on its inside + 2),

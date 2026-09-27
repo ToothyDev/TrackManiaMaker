@@ -102,6 +102,13 @@ public sealed record PrefabVariant
     public IReadOnlyList<(int Point, string Block)>? LineEffects { get; init; }
 
     /// <summary>
+    /// Where an area's line climbs or falls (a slope, decision 101): the index in <see cref="Line"/>
+    /// of a point at a row boundary, the road's level there (levels above the entry) and which way
+    /// it slopes driving on; between two such points the height follows a smooth curve. Null = flat.
+    /// </summary>
+    public IReadOnlyList<(int Point, int Level, Incline Incline)>? LineKnots { get; init; }
+
+    /// <summary>
     /// The prefab's approach rule for this variant (null = any way): <c>StraightCells</c> of
     /// straight road before it, unless the curve before it turns <c>CurveTurn</c> ("left" or
     /// "right"; null = no curve is enough).

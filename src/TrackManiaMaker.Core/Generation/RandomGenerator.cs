@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.13.0";
+    public const string Version = "0.14.0";
 
     public const int MinSeconds = 1;
 
@@ -59,6 +59,9 @@ public static class RandomGenerator
     /// <summary>Cells an area's turn is made wider than the tightest the car can take without braking, drawn at random.</summary>
     private static readonly int[] TurnWidening = [0, 1, 2, 3];
 
+    /// <summary>Rows of a slope across an area (decision 101): start and end, and up to 2 slope straights between (2 to 6 levels).</summary>
+    private const int MinSlopeRows = 2, MaxSlopeRows = 4;
+
     /// <summary>Speed (km/h) an area's turn is sized for beyond the car's speed at its entry: the car keeps accelerating.</summary>
     private const double AreaSpeedHeadroomKmh = 60;
 
@@ -79,8 +82,12 @@ public static class RandomGenerator
         // Weight 0 = never picked: a block whose behaviour isn't modelled yet, or a part the
         // track type doesn't list.
         // A strip block of an area the type lays (a turbo, decision 97) comes only as a strip
-        // across that area, never as a one-cell piece of its own.
-        var strips = catalog.Areas.Where(a => type?.Weight(a.Id) > 0).SelectMany(a => a.Strips).Select(b => b.Id).ToHashSet();
+        // across that area, never as a one-cell piece of its own; so do its slope pieces (a slope
+        // across the whole area, decision 101).
+        var laid = catalog.Areas.Where(a => type?.Weight(a.Id) > 0).ToList();
+        var strips = laid.SelectMany(a => a.Strips)
+            .Concat(laid.Where(a => a.Slope is not null).SelectMany(a => new[] { a.Slope!.Start, a.Slope.Straight, a.Slope.End }))
+            .Select(b => b.Id).ToHashSet();
         var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2 && !strips.Contains(b.Id))
             .Select(b => new Part(b.Id, [(b, null)], type?.Weight(b.Id) ?? b.Weight))
             .Concat((prefabs?.Prefabs ?? []).Select(p => new Part(p.Id, [.. p.Variants.Select(v => (v.Shape, (PrefabVariant?)v))], type?.Weight(p.Id) ?? p.Weight, p)))
@@ -378,6 +385,19 @@ public static class RandomGenerator
                         AddStraight(steps, random.Next(2));
                     }
                 }
+                // A slope (decision 101), as often as the type weighs the slope pieces against the
+                // area: anywhere in a straight area, else after the turns.
+                if (PickSlope(area) is { } way)
+                {
+                    var slope = new AreaStep(AreaTurn.Straight, random.Next(MinSlopeRows, MaxSlopeRows + 1), Slope: way);
+                    if (kind == 0 || fit is null)
+                        steps.Insert(random.Next(steps.Count + 1), slope);
+                    else
+                    {
+                        steps.Add(slope);
+                        AddStraight(steps, random.Next(2));
+                    }
+                }
                 // The band centred, or all on one side of the line: along a map edge only one of them fits.
                 var (min, max) = Areas.AreaLayouts.ShiftRange(width, steps);
                 foreach (var shift in new[] { 0, min, max }.Distinct())
@@ -405,6 +425,20 @@ public static class RandomGenerator
                 pick -= weight;
             }
             return null;
+        }
+
+        /// <summary>
+        /// Whether one layout of <paramref name="area"/> gets a slope and which way (null = none,
+        /// most layouts): its slope pieces' type weights together against the area's own.
+        /// </summary>
+        private AreaSlopeWay? PickSlope(CatalogArea area)
+        {
+            if (area.Slope is not { } slope)
+                return null;
+            var weight = new[] { slope.Start, slope.Straight, slope.End }.Sum(b => type?.Weight(b.Id) ?? 0);
+            if (weight == 0 || random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
+                return null;
+            return random.Next(2) == 0 ? AreaSlopeWay.Up : AreaSlopeWay.Down;
         }
 
         private static void AddStraight(List<AreaStep> steps, int cells)

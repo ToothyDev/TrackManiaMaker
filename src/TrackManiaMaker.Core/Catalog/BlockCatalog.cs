@@ -67,6 +67,9 @@ public sealed record CatalogArea
     /// decision 97), e.g. turbos: one cell, road ends of the area's type on South and North.
     /// </summary>
     public IReadOnlyList<CatalogBlock> Strips { get; init; } = [];
+
+    /// <summary>The pieces an area's straight step slopes up or down with (task 8.8, decision 101), or null for none.</summary>
+    public AreaSlope? Slope { get; init; }
     public required IReadOnlyDictionary<int, int> WidthWeights { get; init; }
     public string? Description { get; init; }
     public required IReadOnlyList<CatalogSource> Sources { get; init; }
@@ -79,6 +82,19 @@ public sealed record CatalogArea
 /// diagonally, beyond its North-East corner.
 /// </summary>
 public sealed record AreaBorder(CatalogBlock Straight, CatalogBlock InnerCorner, CatalogBlock OuterCorner);
+
+/// <summary>
+/// The pieces of a slope across a whole area (task 8.8, decision 101), in a row driving uphill:
+/// <see cref="Start"/> (flat → up), <see cref="Straight"/> (as many as needed), <see cref="End"/>
+/// (up → flat); each has its road ends on its South (low) and North (high) side.
+/// </summary>
+public sealed record AreaSlope(CatalogBlock Start, CatalogBlock Straight, CatalogBlock End, SlopeBorder Border);
+
+/// <summary>
+/// The border pieces beside a slope (decision 101): the one on the left or right of each slope
+/// piece, looking uphill, at the slope piece's own y and facing the same way.
+/// </summary>
+public sealed record SlopeBorder(CatalogBlock StartLeft, CatalogBlock StartRight, CatalogBlock StraightLeft, CatalogBlock StraightRight, CatalogBlock EndLeft, CatalogBlock EndRight);
 
 /// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
 public sealed record CatalogGrid(int SizeX, int SizeY, int SizeZ, int GroundY);

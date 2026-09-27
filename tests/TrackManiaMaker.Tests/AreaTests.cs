@@ -172,6 +172,92 @@ public class AreaTests
         Assert.True(Top(spec) > Top(plain) + 10, $"{Top(spec)} vs {Top(plain)} km/h");
     }
 
+    /// <summary>A slope up (decision 101): rows of slope start, straight, end across the whole width, borders beside each row.</summary>
+    [Fact]
+    public void SlopeUp_SpansTheWholeWidth_WithTransitionsAndBorders()
+    {
+        var layout = Lay(3, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Straight, 3, Slope: AreaSlopeWay.Up), new AreaStep(AreaTurn.Straight, 1));
+        List<(int X, int Y, string Id, Direction Direction)> Row(int z, string kind) =>
+            [.. layout.Variant.Blocks.Where(b => b.Z == z && b.Block.Id.StartsWith(kind, StringComparison.Ordinal)).Select(b => (b.X, b.Y, b.Block.Id, b.Direction)).Order()];
+
+        // Rows 1–3: start (flat → up, 1 level), straight (2 levels), end (1 level): 4 levels up in all.
+        Assert.Equal([(-1, 0, "circuit-slope-start", Direction.North), (0, 0, "circuit-slope-start", Direction.North), (1, 0, "circuit-slope-start", Direction.North)], Row(1, "circuit-slope"));
+        Assert.All(Row(2, "circuit-slope"), b => Assert.Equal((1, "circuit-slope-straight"), (b.Y, b.Id)));
+        Assert.All(Row(3, "circuit-slope"), b => Assert.Equal((3, "circuit-slope-end"), (b.Y, b.Id)));
+        Assert.Equal(3, Row(3, "circuit-slope").Count);
+        // Flat floor before and after, the exit 4 levels up.
+        Assert.All(Row(0, "circuit-base"), b => Assert.Equal(0, b.Y));
+        Assert.All(Row(4, "circuit-base"), b => Assert.Equal(4, b.Y));
+        Assert.Equal(new GridCell(0, 4, 4), layout.Shape.Connectors[1].Cell);
+        // The borders beside each row: the left one on the left looking uphill (+X), at the row's y, facing the same way.
+        Assert.Equal([(-2, 0, "circuit-border-slope-start-right", Direction.North), (2, 0, "circuit-border-slope-start-left", Direction.North)], Row(1, "circuit-border-slope"));
+        Assert.Equal([(-2, 1, "circuit-border-slope-straight-right", Direction.North), (2, 1, "circuit-border-slope-straight-left", Direction.North)], Row(2, "circuit-border-slope"));
+        Assert.Equal([(-2, 3, "circuit-border-slope-end-right", Direction.North), (2, 3, "circuit-border-slope-end-left", Direction.North)], Row(3, "circuit-border-slope"));
+        // The flat ring stays beside the flat rows only, each at its floor's level.
+        Assert.DoesNotContain(layout.Ring, c => c.Z is >= 1 and <= 3);
+        Assert.Contains(new GridCell(2, 0, 0), layout.Ring);
+        Assert.Contains(new GridCell(2, 4, 4), layout.Ring);
+        // The shape keeps the level above every slope and border free (clearance), no cell twice.
+        Assert.Contains(new GridCell(0, 3, 2), layout.Shape.Cells);
+        Assert.Contains(new GridCell(2, 4, 2), layout.Shape.Cells);
+        Assert.Equal(layout.Shape.Cells.Count, layout.Shape.Cells.Distinct().Count());
+        // The line's levels at the row boundaries.
+        Assert.Equal([(0, Incline.Flat), (1, Incline.Up), (3, Incline.Up), (4, Incline.Flat)], layout.Variant.LineKnots!.Select(k => (k.Level, k.Incline)));
+        Assert.All(layout.Variant.LineKnots!, (k, i) => Assert.Equal(1 + i, layout.Variant.Line![k.Point].Z, 6));
+    }
+
+    [Fact]
+    public void SlopeDown_IsTheSlopeTurnedRound()
+    {
+        var layout = Lay(2, 0, new AreaStep(AreaTurn.Straight, 2, Slope: AreaSlopeWay.Down));
+        var slopes = layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-slope", StringComparison.Ordinal)).ToList();
+
+        // Downhill: the end first (its flat top at the entry), then the start; both face back uphill.
+        Assert.Equal([("circuit-slope-end", 0, -1), ("circuit-slope-start", 1, -2)], slopes.Select(b => (b.Block.Id, b.Z, b.Y)).Distinct().OrderBy(b => b.Z));
+        Assert.All(slopes, b => Assert.Equal(Direction.South, b.Direction));
+        Assert.Equal(new GridCell(0, -2, 1), layout.Shape.Connectors[1].Cell);
+        // Looking uphill (South) the left is −X: the left border stands on the driving right.
+        var borders = layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-border-slope", StringComparison.Ordinal) && b.Z == 0).OrderBy(b => b.X).ToList();
+        Assert.Equal(["circuit-border-slope-end-left", "circuit-border-slope-end-right"], borders.Select(b => b.Block.Id));
+        Assert.Equal([(0, -1, Incline.Down), (1, -2, Incline.Flat)], layout.Variant.LineKnots!.Skip(1).Select(k => ((int)Math.Floor(layout.Variant.Line![k.Point].Z) - 1, k.Level, k.Incline)));
+    }
+
+    [Theory]
+    [InlineData(1, "at least 2 cells")]
+    [InlineData(2, null)]
+    public void Slope_NeedsStartAndEnd(int cells, string? error)
+    {
+        var e = AreaLayouts.Lay(Platform, 3, [new AreaStep(AreaTurn.Straight, cells, Slope: AreaSlopeWay.Up)]).Error;
+        if (error is null)
+            Assert.Null(e);
+        else
+            Assert.Contains(error, e);
+    }
+
+    [Fact]
+    public void Slope_IsDrivenUphill()
+    {
+        var spec = ReadSpec("sloped-area-test.spec.json");
+        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+
+        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Slope == AreaSlopeWay.Up) == true);
+        Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Slope == AreaSlopeWay.Down) == true);
+        // No one-cell slope pieces between areas any more.
+        Assert.DoesNotContain(spec.Pieces, p => p.Block?.StartsWith("circuit-slope", StringComparison.Ordinal) == true || p.Block == "platform-slope-start");
+    }
+
+    [Fact]
+    public void Builder_LaysTheSlopesAndTheirBorders()
+    {
+        var blocks = TrackBuilder.ToBlocks(ReadSpec("sloped-area-test.spec.json"), Stadium, TrackTypeTestsData.Prefabs);
+
+        Assert.Contains(blocks, b => b.Name == "StadiumCircuitSlopeStart");
+        Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeStraightLeft");
+        Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeEndRight");
+        Assert.Equal(blocks.Count, blocks.Select(b => (b.X, b.Y, b.Z)).Distinct().Count());
+    }
+
     [Theory]
     [InlineData(2, 0, -1, 0)] // even width: the extra cell on the right (−X) on a straight
     [InlineData(3, 1, 0, 2)] // shifted left: all extra cells on the left (+X)
@@ -224,9 +310,10 @@ public class AreaTests
         var spec = new TrackSpec
         {
             Environment = "Stadium",
-            Pieces = [new SpecPiece { Area = "platform-area", X = 3, Y = 2, Z = 4, Direction = Direction.East, Width = 3, Shift = -1, Path = [new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5), new AreaStep(AreaTurn.Straight, 1, "circuit-turbo")] }],
+            Pieces = [new SpecPiece { Area = "platform-area", X = 3, Y = 2, Z = 4, Direction = Direction.East, Width = 3, Shift = -1, Path = [new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5), new AreaStep(AreaTurn.Straight, 1, "circuit-turbo"), new AreaStep(AreaTurn.Straight, 3, Slope: AreaSlopeWay.Down)] }],
         };
         var json = SpecJson.WriteString(spec);
+        Assert.Contains("\"slope\": \"down\"", json);
         Assert.Contains("\"right\": 5", json);
         Assert.Contains("\"floor\": \"circuit-turbo\"", json);
         var read = SpecJson.Read(json).Pieces[0];
@@ -244,6 +331,9 @@ public class AreaTests
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"left":3,"floor":"circuit-turbo"}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"floor":"circuit-turbo"}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"floor":3}]}""", "spec.wrong-type")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"left":3,"slope":"up"}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":3,"slope":"sideways"}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":3,"slope":"up","floor":"circuit-turbo"}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"params":{},"path":[{"straight":1}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","block":"road-straight","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1}]}""", "spec.invalid-value")]
     public void Spec_RejectsBadAreaPieces(string piece, string checkId)

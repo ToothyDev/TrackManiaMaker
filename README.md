@@ -98,7 +98,10 @@ for the roadmap.
   Every platform area is ringed by the circuit border pieces (straight, inner and outer
   corners), also where areas of different widths meet; only the cells where the track goes
   on stay open. Turbos on the platform are strips across the whole area
-  (`{"straight": 1, "floor": "circuit-turbo"}` in the path).
+  (`{"straight": 1, "floor": "circuit-turbo"}` in the path). Slopes on the platform climb
+  or fall across the whole area too, with slope start and end rows and sloped border walls
+  beside them (`{"straight": 3, "slope": "up"}` in the path); fullspeed tracks no longer
+  use single-cell platform slopes.
 
 **Not yet** (planned, see the roadmap):
 

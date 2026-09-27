@@ -1,9 +1,43 @@
-# Handoff — after session 12 (banked and slanted platform blocks; 8.8 next)
+# Handoff — after session 13 (sloped platform areas; 8.9 banked areas next)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 98 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`,
-369 tests, about 1 min: the fullspeed test seeds are quick now).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 101 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, 382 tests, about 2.5 min; fullspeed test seeds 2, 4, 6, 11).
+
+## Session 13
+
+- User: the survey file stays as it is; smoother walls on turns wanted → new task **8.10**.
+- **8.8 done** (decision 101, generator 0.14.0): area path step
+  `{"straight": n, "slope": "up"|"down"}` = rows of slope start / straights / end across the
+  whole width, flat to flat, with `CircuitBorderSlope{Start,Straight,End}{Left,Right}` beside
+  them (six new catalog blocks, weight 0; catalog area field `slope`). Physics follows the
+  rows' heights (line knots). Fullspeed never lays single slope pieces any more.
+- Measurements came from the user's maps (`ToothyDev/TrackManiaMakerData`; the session had
+  to ask the user before attaching it). Tool: a throw-away console program dumped all
+  Stadium maps (challenges + replay maps, 358 distinct) to JSON, then a Python script
+  counted each block's 3 × 3 neighbours in its own frame (offset, neighbour, dy, relative
+  direction). Quick to redo; results in decision 101 and plan 8.9.
+- **demo.Challenge.Gbx** = `testdata/specs/sloped-area-test.spec.json` (hand-made from
+  `platform-area-test`: its one-cell slope lines replaced by a 2-wide slope up 10 levels and a
+  3-wide slope down 4, 30.2 s, valid, no warnings). In-game test pending: do the slopes and
+  their walls look and drive right?
+
+- **User's in-game verdict** on the sloped demo: "looks better", four issues, all tracked in
+  the plan: **8.11** a wall gap at the joint into the first downward slope (2-wide area into
+  the 3-wide slope top; you could drive off); **8.12** going straight onto a downward slope
+  the car flies far — real maps take the transitions sideways while turning, never taking
+  off (the physics didn't flag it either); **8.7** checkpoints are still one-cell necks
+  between areas (known, the generator has no area checkpoints yet); **7.8** the car can't
+  hold speed uphill: 143 → 105 km/h on the first slope in-game, the simulator says
+  138 → 169 (it accelerates uphill) — the slope climbing model is wrong.
+
+### Next steps (session 14)
+
+1. **7.8** slope climbing physics (measure from replays; it changes which tracks pass),
+   **8.11** wall gap, **8.12** downhill entry (physics must flag the take-off first).
+2. **8.9 banked areas** (measure how banks are entered from flat floor first; Top/Bottom
+   borders measured already), **8.10 smoother walls** (diagonal / GT curve borders), 8.7.
+3. The older list below (9.13 rest, 9.9–9.12, 9.5, 10.x, 11.1).
 
 ## Session 12
 
