@@ -63,8 +63,8 @@ for the roadmap.
 - ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the
   car flies and how far, and the estimated time. Numbers come from a physics table
   ([docs/physics-format.md](docs/physics-format.md), `data/physics/Stadium.json`),
-  measured from the user's replays: acceleration, braking, grip, gravity, turbo
-  boosts, free wheel, and where the road surface really is at each kind of road end
+  measured from the user's replays: acceleration, braking, grip, gravity (and how hard
+  slopes slow the car uphill), turbo boosts, free wheel, and where the road surface really is at each kind of road end
   (banked road, dirt, platform, …). On "TrackMaster's 014" the estimate is 23.7 s;
   the user drove it in 23.64 s, the author in 22.92 s.
 - ✅ **Measure physics from replays** (`analyze-replay`): gravity, acceleration and

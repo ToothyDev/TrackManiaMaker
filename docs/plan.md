@@ -297,7 +297,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
 
 ## Phase 8 — Track types
 
-- [ ] **7.8 Climbing slopes is too fast in the model** (user, session 13, in-game test of
+- [x] **7.8 Climbing slopes is too fast in the model** (user, session 13, in-game test of
   `sloped-area-test`): on the first slope up (2-wide, 6 rows, 10 levels) the car drops from
   143 km/h at the entry to 105 km/h; the simulator says 138 → 169 km/h (it accelerates
   uphill). The engine can't hold speed up a steep platform slope. Measure from replays
@@ -306,6 +306,10 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   slopes (`gravity`, `slopeGrade` in `data/physics/Stadium.json`; the platform slope is
   steeper than the road slope the climb value was measured on). Then re-check fullspeed
   seeds (slow climbs matter for `minSpeed` 180).
+  *Done (decision 102): slopes pull with `slopeGravity` 30 m/s² (measured from 712 replay
+  samples; free fall stays 24). The demo slope now simulates 138 → 114 km/h (in-game 105:
+  a replay of that run would show whether the concave bottom transition costs extra).
+  Fullspeed seeds got slower to find (12 of 0–23 within 5 min) → more reason for 11.1.*
 - [x] **8.1 📝👤 Track type definitions as data.** Draft from the user's description, then
   user reviews: **tech** = many tricky turns, braking, ideal-line demands, small/medium
   curves, lower speeds; **fullspeed** = big blocks, big maps, very high speed, many stunts

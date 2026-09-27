@@ -74,7 +74,8 @@ Every value is an object `{ "value": <number>, "source": ..., "ref": ..., "note"
 | `environment` | — | Environment id, must match the file name (a plain string). |
 | `cellWidth` | m | Width and depth of one grid cell. Stadium: 32. |
 | `cellHeight` | m | Height of one grid level. Stadium: 8. |
-| `gravity` | m/s² | Gravity, in the air and pulling along slopes. |
+| `gravity` | m/s² | Gravity in the air (flights, crests); also along slopes unless `slopeGravity` is set. |
+| `slopeGravity` | m/s² | Optional. How hard a slope pulls the car along the road (× the slope's sine), uphill and downhill. Stadium: 30, more than free fall (decision 102). |
 | `slopeGrade` | m per m | How steep the road is at a sloped road end (catalog `incline` up/down). |
 | `maxSpeed` | km/h | The game's speed cap. |
 | `acceleration` | km/h → m/s² | Full-throttle acceleration on flat road, by speed (see below). Negative = the car slows down (air drag above its flat top speed). |

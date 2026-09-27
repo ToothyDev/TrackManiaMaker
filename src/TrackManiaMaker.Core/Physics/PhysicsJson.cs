@@ -22,7 +22,7 @@ public static class PhysicsJson
 
     private static readonly string[] TopLevelFields =
     [
-        "formatVersion", "environment", "cellWidth", "cellHeight", "gravity", "slopeGrade", "maxSpeed",
+        "formatVersion", "environment", "cellWidth", "cellHeight", "gravity", "slopeGravity", "slopeGrade", "maxSpeed",
         "acceleration", "braking", "cornerGrip", "lineOffset", "lineSmoothing", "startRun", "finishRun", "bumpHeight", "gateHeight", "margins", "blocks", "surfaces", "turbo",
     ];
     private static readonly string[] ValueFields = ["value", "source", "ref", "note"];
@@ -130,6 +130,7 @@ public static class PhysicsJson
             CellWidth = Value(f, "cellWidth", "", v => v > 0, "positive"),
             CellHeight = Value(f, "cellHeight", "", v => v > 0, "positive"),
             Gravity = Value(f, "gravity", "", v => v > 0, "positive"),
+            SlopeGravity = OptionalValue(f, "slopeGravity", "", v => v > 0, "positive"),
             SlopeGrade = Value(f, "slopeGrade", "", v => v > 0, "positive"),
             MaxSpeed = Value(f, "maxSpeed", "", v => v > 0, "positive"),
             Acceleration = Curve(Required(f, "acceleration", ""), "/acceleration"),

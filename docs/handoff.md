@@ -1,8 +1,31 @@
-# Handoff — after session 13 (sloped platform areas; 8.9 banked areas next)
+# Handoff — after session 14 (slope climbing physics; 8.11 wall gap next)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 101 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, 382 tests, about 2.5 min; fullspeed test seeds 2, 4, 6, 11).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 102 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, 382 tests, now several minutes: fullspeed test seeds 0, 5, 9 take ~1 min each).
+
+## Session 14
+
+- **7.8 done** (decision 102): new physics field `slopeGravity` = 30 m/s² — slopes pull
+  the car along the road harder than free fall (24, still used for flights and crests).
+  Measured from 712 replay samples on straight slope blocks (full gas, on the ground),
+  checked on 94 whole climbs (median error +1.2 km/h at the top; 24 gave +4.7).
+  Demo slope: 138 → 114 km/h now (was 138 → 169; in-game 105).
+- Consequences: fullspeed generation is slower (12 of seeds 0–23 within 5 min; quickest
+  5, 9, 0, 8); test seeds moved (fullspeed 0, 5, 9 — 9 has a sloped area; untyped
+  wallride 10 → 4); `platform-area-test` area speed bound 150 → 120.
+- Method (throw-away, scratchpad): C# console project referencing Core dumped every Stadium
+  replay sample (speed, sine of the velocity, acceleration, vertical acceleration,
+  gas/brake/steer, block under the car via `BlockShapes.Place`) to CSV; Python fitted it.
+- Optional for the user: a replay of the `sloped-area-test` run would show whether the
+  concave bottom transition costs extra speed (model 114 vs in-game 105 km/h).
+
+### Next steps (session 15)
+
+1. **8.11** wall gap, **8.12** downhill entry (physics must flag the take-off first).
+2. **8.9 banked areas**, **8.10 smoother walls**, 8.7. **11.1** generation speed matters
+   more now.
+3. The older lists below.
 
 ## Session 13
 

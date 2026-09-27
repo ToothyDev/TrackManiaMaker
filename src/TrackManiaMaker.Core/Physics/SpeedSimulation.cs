@@ -54,7 +54,8 @@ public sealed record SpeedProfile(
 /// pure function of the line and the physics table:
 /// <list type="bullet">
 /// <item>the driver starts standing still and keeps full throttle
-///   (<see cref="PhysicsTable.Acceleration"/> minus gravity along the slope); a turbo gives its
+///   (<see cref="PhysicsTable.Acceleration"/> minus the slope's pull,
+///   <see cref="PhysicsTable.AlongSlopeGravity"/> × its sine, decision 102); a turbo gives its
 ///   boost acceleration for its boost time, and after a free wheel block the engine is off
 ///   (the car coasts) until the next checkpoint (decision 89);</item>
 /// <item>they brake (<see cref="PhysicsTable.Braking"/>) as late as possible so that every
@@ -88,6 +89,7 @@ public static class SpeedSimulation
         var pts = line.Points;
         var n = pts.Count;
         double g = physics.Gravity;
+        var gs = physics.AlongSlopeGravity;
         double Brake(double ms) => physics.Braking.At(ms * PhysicsTable.KmhPerMs);
         var vMax = physics.MaxSpeed / PhysicsTable.KmhPerMs;
         var margin = physics.Margins.CurveSpeed.Value;
@@ -114,7 +116,7 @@ public static class SpeedSimulation
         for (var i = n - 2; i >= 0; i--)
         {
             var (d, sin) = Step(pts[i], pts[i + 1]);
-            back[i] = Math.Min(limit[i], Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] + 2 * (Brake(back[i + 1]) + g * sin) * d)));
+            back[i] = Math.Min(limit[i], Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] + 2 * (Brake(back[i + 1]) + gs * sin) * d)));
         }
 
         // Forward pass: full throttle, braking only where the backward pass says so, flights at crests.
@@ -175,10 +177,10 @@ public static class SpeedSimulation
             var engine = time < boostUntil ? boost * physics.Turbo!.Acceleration.At(speed * PhysicsTable.KmhPerMs)
                 : coast is { } c ? -c
                 : physics.Acceleration.At(speed * PhysicsTable.KmhPerMs);
-            var accel = engine - g * s;
+            var accel = engine - gs * s;
             var next = Math.Sqrt(Math.Max(0, speed * speed + 2 * accel * dist));
             if (next > back[i0 + 1])
-                next = Math.Max(back[i0 + 1], Math.Sqrt(Math.Max(0, speed * speed - 2 * (Brake(speed) + g * s) * dist)));
+                next = Math.Max(back[i0 + 1], Math.Sqrt(Math.Max(0, speed * speed - 2 * (Brake(speed) + gs * s) * dist)));
             next = Math.Min(next, vMax);
             if (next <= 1e-6 && stuckAt < 0)
                 stuckAt = i0;

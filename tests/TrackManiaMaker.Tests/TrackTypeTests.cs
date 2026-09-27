@@ -24,8 +24,8 @@ public class TrackTypeTests
         Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
             RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
 
-    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.14.0: 0, 3, 5, 10, 13 and 15 of 0–15 give none within the search budget, 1, 9 and 12 take 1–2 minutes).</summary>
-    private static readonly int[] FullspeedSeeds = [2, 4, 6];
+    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (slope pull 30, decision 102: of 0–23, 12 find one within 5 minutes; 5, 9, 0, 8 are the quickest (8 has too little area distance for the area-share test); 3, 4, 6, 10–13, 16, 18, 20–22 find none within 5 minutes).</summary>
+    private static readonly int[] FullspeedSeeds = [0, 5, 9];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
     private static SpeedProfile Profile(TrackSpec spec) => TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Profile!;
@@ -162,10 +162,10 @@ public class TrackTypeTests
     [Fact]
     public void Fullspeed_SlopesOnlyAcrossAreas()
     {
-        // Seed 11 (quick) has a sloped area.
-        var spec = Generate("fullspeed", 11);
+        // Seed 9 (quick) has a sloped area.
+        var spec = Generate("fullspeed", 9);
         Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Slope is not null) == true);
-        foreach (var seed in FullspeedSeeds.Append(11))
+        foreach (var seed in FullspeedSeeds)
             Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Block is "circuit-slope-start" or "circuit-slope-straight" or "circuit-slope-end");
         Assert.True(TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Valid);
     }

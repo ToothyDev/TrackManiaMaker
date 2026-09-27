@@ -19,6 +19,12 @@
     "ref": "decision 71",
     "note": "free fall: 23.8 and 24.4 (GBX.NET test replay), 23.9 (physics test replay); pooled autosaves give 28 but include loops and wallrides"
   },
+  "slopeGravity": {
+    "value": 30,
+    "source": "measured",
+    "ref": "decision 102",
+    "note": "the pull along a slope on the road (times its sine): full throttle, no steering, on the ground on straight slope blocks; median of 712 samples (road, circuit and platform slopes, up and down, 40+ replays), uphill 29.6-31.0 per block type; free-fall gravity (24) left the car speeding up uphill"
+  },
   "slopeGrade": {
     "value": 0.25,
     "source": "derived",

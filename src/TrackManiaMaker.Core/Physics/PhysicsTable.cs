@@ -76,8 +76,18 @@ public sealed record PhysicsTable
     /// <summary>Height of one grid level, m.</summary>
     public required PhysicsValue CellHeight { get; init; }
 
-    /// <summary>Gravity, m/s², in the air and pulling along slopes.</summary>
+    /// <summary>Gravity, m/s², in the air (flights, crests); also along slopes unless <see cref="SlopeGravity"/> is set.</summary>
     public required PhysicsValue Gravity { get; init; }
+
+    /// <summary>
+    /// How hard a slope pulls a car on the road along it, m/s² (times the slope's sine): the car
+    /// loses more speed uphill (and gains more downhill) than free-fall gravity says (decision 102).
+    /// Null = <see cref="Gravity"/>.
+    /// </summary>
+    public PhysicsValue? SlopeGravity { get; init; }
+
+    /// <summary>The pull along slopes actually used: <see cref="SlopeGravity"/>, else <see cref="Gravity"/>.</summary>
+    public double AlongSlopeGravity => SlopeGravity?.Value ?? Gravity.Value;
 
     /// <summary>Rise per metre where a road end is sloped (incline up/down).</summary>
     public required PhysicsValue SlopeGrade { get; init; }
