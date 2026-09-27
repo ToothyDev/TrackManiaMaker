@@ -1,7 +1,7 @@
-# Handoff — after session 18 (11.1 done: fullspeed generation 3–6× faster, same tracks)
+# Handoff — after session 18 (11.1 + 11.2 done: fullspeed generation faster, twice the seeds find a track)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 106 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 107 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All 399 tests pass (`dotnet test`, ~1.5 minutes).
 
 ## Session 18
@@ -44,10 +44,29 @@ Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 106 in
   requests of seed 5 (dumped from the generator) to time `Lay` and hash its results;
   the old code built in a `git worktree` for side-by-side runs.
 
+- **11.2 done** (decision 107, generator **0.18.0**; the user let Claude choose): for the
+  first half of the run, fullspeed tries the pieces leading onto the platform first, then
+  those staying on it (areas); nothing else changed (same rules, same validator). Applies to
+  types with `minShare` + `maxTransitions` on the same surface, i.e. fullspeed only; dirt,
+  tech, untyped are byte-identical.
+  - Seeds 0–23: 6 → **13** find a track (1, 2, 3, 5, 7, 8, 13, 14, 18, 19, 21, 22, 23);
+    cost per found track 95 s → 37 s. Tried and rejected: stay-only (7), first third /
+    75 % (10 / 10), a random 0–4 s road run first (8).
+  - Stats (means, before → after): on areas 42 → 50 % of the distance, areas 3.7 → 4.2,
+    area turns 2.0 → 2.8, avg 314 → 318 km/h, top 542 → 561 km/h, piece kinds 11.8 → 12.6,
+    stunts 4.2 → 2.8. Trade-off: the platform now always starts right after the start
+    block (road lead 1.6 s; was 1.6–7.1 s).
+  - Fullspeed tests use seed 23 (6 s, a checkpoint inside an area).
+- **demo.Challenge.Gbx** = `testdata/specs/platform-first-test.spec.json` (fullspeed seed 23,
+  0.18.0, 32.5 s): start, straight down onto the platform, 4 areas (turbo strips, a checkpoint),
+  off by `platform-to-road`, road curves and slopes to the finish. In-game check 👤 (optional):
+  does the new style feel right? **User's verdict: "looks good"**, except the car gets
+  "launched into orbit" by the `platform-to-road` exit → that is **8.14**, next session.
+
 ### Next steps (session 19)
 
-1. **11.2 — ask the user** which option (or none); then 8.14 launch landing, 8.9 banked
-   areas + sideways descent, 8.10 smoother walls, then the older lists below.
+1. **8.14** launch landing, **8.9** banked areas + sideways descent, 8.10 smoother walls,
+   then the older lists below.
 
 ## Session 17
 

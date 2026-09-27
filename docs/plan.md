@@ -5,7 +5,7 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
-**Next up (user, session 17): ~~11.1 generation speed~~ (done, session 18; 11.2 waits on the user), then 8.14
+**Next up (user, session 17): ~~11.1 generation speed~~, ~~11.2~~ (both done, session 18), then 8.14
 (launch landing), then 8.9 banked areas with going down slopes sideways ("kind of a major map feature"), then the
 first unchecked task again.**
 
@@ -616,16 +616,13 @@ physics data. Decisions 83–91.
   cached, `Lay` and the physics' curve speeds cheaper. What's left is the physics
   (~70 %, no single hot spot). Why fullspeed seeds fail: ~90 % of rejections are the
   65 % platform share (see 11.2).
-- [ ] 👤 **11.2 More fullspeed seeds that find a track.** Only 6 of seeds 0–23 find a
-  30 s track (2, 5, 6, 8, 18, 23). Each start spot fails on the share rule: either the
-  track isn't on the platform by 7.5 s (a quarter of the time; it opened with a long road
-  curve), or it left the platform again and the road after it drags the share under 65 %.
-  More, cheaper start spots don't help (tried). Options, each changes which tracks come
-  out, so **the user decides**: (a) while not yet on the platform, try the pieces that lead
-  onto it first (short road starts, as the type describes; the rest stays random);
-  (b) check the share only from half the time, or only on the finished track (longer road
-  starts possible; still ≥ 65 % in the end); (c) forbid leaving the platform again before
-  the share is safely reached; (d) leave it (a failing seed now costs ~25 s).
+- [x] **11.2 More fullspeed seeds that find a track.** Done (session 18, decision 107; the
+  user let Claude pick): option (a) plus "stay on it": for the first half of the run the
+  search tries the pieces leading onto the platform first, then those staying on it (areas);
+  no rule changed. Generator 0.18.0: 6 → 13 of seeds 0–23 find a 30 s track, cost per found
+  track 95 s → 37 s, more of the distance on areas (42 → 50 %). Trade-off: the platform
+  starts right after the start block every time (was 1.6–7.1 s of road first). Dirt, tech
+  and untyped unchanged. In-game check 👤 (optional): `testdata/specs/platform-first-test.spec.json`.
 
 ## Later (not scheduled yet)
 

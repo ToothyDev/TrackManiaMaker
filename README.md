@@ -94,8 +94,8 @@ for the roadmap.
   ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`): how
   often each block or prefab is picked, plus optional speed and surface rules. Only the
   dirt type uses dirt. Fullspeed tracks take longer to generate (3–30 s for 30 s of
-  driving), and many seeds find none (after about half a minute): try another seed or a
-  shorter time.
+  driving), and about half the seeds find none (after about half a minute): try another seed or
+  a shorter time.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).

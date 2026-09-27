@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.17.0";
+    public const string Version = "0.18.0";
 
     public const int MinSeconds = 1;
 
@@ -49,6 +49,9 @@ public static class RandomGenerator
 
     /// <summary>How many block placements one start spot may try before the next spot is tried.</summary>
     private const int PlacementBudget = 20_000;
+
+    /// <summary>Share of the wanted time during which a type's minimum share steers the search order (decision 107).</summary>
+    private const double ShareLeadFraction = 0.5;
 
     /// <summary>Random layouts drawn each time an area is tried.</summary>
     private const int AreaLayoutsPerPick = 6;
@@ -302,6 +305,8 @@ public static class RandomGenerator
             var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
             var order = parts.ToList();
             WeightedShuffle(order);
+            if (Preference(exits) is { } preferred)
+                order = [.. order.Where(preferred), .. order.Where(p => !preferred(p))];
             foreach (var part in order)
             {
                 var options = new List<Candidate>();
@@ -345,6 +350,29 @@ public static class RandomGenerator
                 foreach (var option in options)
                     yield return option;
             }
+        }
+
+        /// <summary>
+        /// Which parts to try first (decision 107) for a type with a minimum share on a surface it
+        /// may only go onto and off a few times (fullspeed: one stint on the platform must carry
+        /// the share), while the run is shorter than <see cref="ShareLeadFraction"/> of the wanted
+        /// time: before the track has reached the counted surface, the parts that lead onto it;
+        /// while on it, those that stay on it (all road ends counted, e.g. an area). The rest follow
+        /// in their random order, so the search can still use them. Null = no preference (no such
+        /// type, the run long enough, or the track has left the surface).
+        /// </summary>
+        private Func<Part, bool>? Preference(List<WorldConnector> exits)
+        {
+            if (type?.MinShare is not { } share || type.MaxTransitions is not { } limit || !limit.ConnectorTypes.Intersect(share.ConnectorTypes).Any()
+                || times[^1] >= seconds * ShareLeadFraction)
+                return null;
+            var counted = share.ConnectorTypes;
+            if (!path.Skip(1).Any(c => share.Counts(c.Block)))
+                return p => p.Area is { } a ? counted.Contains(a.ConnectorType) : p.Shapes.Any(s => share.Counts(s.Shape));
+            if (exits.Any(e => counted.Contains(e.Type)))
+                return p => p.Area is { } a ? counted.Contains(a.ConnectorType)
+                    : p.Shapes.Count > 0 && p.Shapes.All(s => s.Shape.Connectors.All(c => counted.Contains(c.Type)));
+            return null;
         }
 
         /// <summary>
