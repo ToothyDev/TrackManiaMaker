@@ -1272,4 +1272,68 @@ Stadium) and asked for every drivable block in the generator.
       so it stays as a recorded model finding (the user drove it slower). Generator 0.20.0:
       tracks with banked corners change (the untyped wallride test moved to seed 2);
       fullspeed seeds have none and are unchanged.
+110. **Banks are banked turns (a hairpin's end); slopes can be laid sideways; the physics
+    reads slopes crossed at an angle** (task 8.9, session 20; user: transitions are "typically
+    taken sideways to avoid big flights, and their length / gradualness depends on the speed",
+    banks "are, but not always, driven sideways", driving up almost straight must stay possible).
+    - **Measured** (throw-away C# dump of the user's 358 Stadium maps and 321 Stadium replays,
+      Python per question; the data repo attached as in earlier sessions): platform slope fields
+      (`CircuitSlopeStart/Straight/End` side by side, turbos and checkpoints on the bank counted
+      in) are mostly crossed at 60–120° off their rise, i.e. sideways. A **bank** (138 fields at
+      least 3 wide: a slope start row, then 1–4 straight rows) lies with its start row on flat
+      floor (428 of the start rows' low sides), `CircuitBorderSlopeStraightTop` beyond its top row
+      (431 cells, 2 levels above the slope straight, facing the same way), the slope's own side
+      borders at the rows' ends (or open), the two cells beside the top wall's ends mostly empty;
+      a start border's low end always meets a flat border piece (236 of 851), never floor. In
+      full-speed runs the car enters a bank from its low side and leaves it there; **145 of 183
+      fast passes turn on it** (median 36°, 90th percentile 85°, 150–440 m, the bank on the
+      turn's outside); the 38 straight ones are short touches (median 45 m). So a bank is a
+      banked turn, not a ride up and back.
+    - **First try, dropped**: a bank beside a straight step, the line changing lanes up onto it
+      and back. With the flat grip the lane change needs 25+ cells at full speed; no generated
+      track got one, and real maps don't do it.
+    - **Spec** (the spec format grows, as in 8.8): a turn step may say `"bank": r` (2–6): at the
+      turn's end, the r rows up to the band's outer edge on its outside become a slope start
+      and slope straights rising outwards, as wide as the flat floor next to them (and the row
+      below) reaches — at a hairpin (two quarter turns the same way) the whole end — with the
+      top wall beyond and the side borders at the rows' ends. The line is unchanged (the turn);
+      it rides up the rows and back as it turns. The flat floor may not run into a side border,
+      and the area's entry and exit may not lie on the bank.
+      A straight step may lay its slope sideways: `"slope": "up"|"down", "side": "left"|"right",
+      "rows": r`: after a one-cell shoulder the r rows run along the whole step, then another
+      shoulder and a band as wide at the new level (2 × (r − 1) levels); the line changes lanes
+      as a half cosine over the step. The shoulders exist because flat floor must not meet a
+      slope side border (real maps: a flat border there; `geometry.open-edge`, decision 103).
+    - **Catalog**: the slope's `border` gets an optional `top` (`circuit-border-slope-straight-top`,
+      new, weight 0, off the coverage file's pending list). A type weighs it to say how often an
+      area's turn is banked.
+    - **Physics**: an area with banks or sideways slopes gives its line per point the row it
+      is on (levels and slopes at its two edges, where the point lies across it, how fast the
+      line moves across it). Height and grade come from the same cubic across a row as a slope
+      block driven straight (decision 101), the grade times that rate; the road's curvature is
+      the row's own times the rate² (a slope end crossed at 30° from along bends 4× less),
+      and **0 on a slope straight** (a plane: the cubic's small bulge there, ±0.011/m straight
+      on, would read as a crest for a fast car riding a bank; straight-on slopes keep the old
+      knots). The curve of the line itself isn't counted as a crest (it is on a plane).
+    - **Generator 0.21.0**: a drawn area turn is banked as often as the type weighs the top wall
+      against the area (fullspeed 8 against 30), always as a hairpin (the second quarter turn the
+      same way), (width − 1) / 2 + 2–3 rows so the line reaches into the slope straights. A drawn
+      slope is laid sideways 3 times in 4 (2–3 rows, to either side), as long as a lane change
+      the car takes without braking plus 0–5 cells; otherwise straight up or down as before.
+    - **Result** (fullspeed seeds 0–23, 30 s, 3 at a time): 12 find a track (0.19.0: 12),
+      6 of them with a banked hairpin (3–6 rows, at 200–610 km/h), none with a sideways slope
+      (too long at full speed); cost per found track 179 s (0.19.0: 79 s), failing seeds give
+      up after 90–150 s (layouts with hairpins are bigger to lay out and place). Tests use
+      seed 11 (13 s: a banked hairpin and a checkpoint inside an area).
+    - **What the model says about sideways descents**: crossing the slope end is still a crest.
+      At ~290 km/h a 2-level sideways descent needs ~20 cells (12 cells: an 80 m, 3 m high hop);
+      at full speed it would need 25+ cells, so full-speed tracks still hardly go down. Real maps
+      descend while turning (the car already at the field's edge); the rectangle-of-rows model
+      could do that for S-bends too (a later task).
+    - **Not done**: banked turbos and checkpoints on a bank (`circuit-turbo-left/right`,
+      `platform-checkpoint-left/right`), the slope's diagonal/corner borders real banks also use,
+      `CircuitBorderSlopeStraightBottom`.
+    - **Demo** `testdata/specs/banked-area-test.spec.json` (hand-made, 17.6 s): a sideways descent
+      of 2 levels over 18 cells (138 → 402 km/h), a banked hairpin (3 rows) at 400–520 km/h,
+      a launch into the finish.
 

@@ -288,6 +288,13 @@ BLOCKS = [
      {'weight': 0, 'note': SLOPE_BORDER}),
     ('StadiumCircuitBorderSlopeEndRight', 0, 'circuit-border-slope-end-right', 'Border wall on the right of a platform slope end (looking uphill). Lines sloped platform areas (task 8.8).',
      {'weight': 0, 'note': SLOPE_BORDER}),
+    # Bank top wall (task 8.9, decision 110): measured in the user's maps (138 bank fields: slope start
+    # then slope straights side by side, driven across): beyond the top row of a bank stands
+    # CircuitBorderSlopeStraightTop, 2 levels above the top slope straight's y, facing the same way
+    # (431 times; next most common: nothing, or PlatformWallBorder). Decoration: no road ends.
+    ('StadiumCircuitBorderSlopeStraightTop', 0, 'circuit-border-slope-straight-top', 'Border wall along the high edge of a platform bank (a row of slope straights driven across), '
+     'standing in the cell beyond it, 2 levels above the slope straight. Lines banked platform areas (task 8.9).',
+     {'weight': 0, 'note': 'placement: in the user\'s maps beyond the top row of 138 banks (slope start + slope straights), 2 levels above the slope straight, facing the same way, 431 times (decision 110)'}),
     ('StadiumPlatformToRoadMain', 0, 'platform-to-road', 'Platform to road: the road end is one level above the platform cell.',
      {'surface': ['0,0,0 South']}),
 ]
@@ -601,7 +608,8 @@ AREAS = [
             'start': 'circuit-slope-start', 'straight': 'circuit-slope-straight', 'end': 'circuit-slope-end',
             'border': {'startLeft': 'circuit-border-slope-start-left', 'startRight': 'circuit-border-slope-start-right',
                        'straightLeft': 'circuit-border-slope-straight-left', 'straightRight': 'circuit-border-slope-straight-right',
-                       'endLeft': 'circuit-border-slope-end-left', 'endRight': 'circuit-border-slope-end-right'},
+                       'endLeft': 'circuit-border-slope-end-left', 'endRight': 'circuit-border-slope-end-right',
+                       'top': 'circuit-border-slope-straight-top'},
         },
         'widthWeights': {'2': 20, '3': 40, '4': 16, '5': 10, '6': 6, '7': 3, '8': 2},
         'description': 'Open platform floor: circuit-base on every cell, crossed along the piece\'s own line.',
@@ -614,6 +622,7 @@ AREAS = [
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 101: slopes across the whole width (the user\'s maps: CircuitSlopeStart/Straight/End side by side at the same y, facing the same way, 2005/3448/890 times; Start, Straight rows, End in a row), with the sloped border pieces beside them'},
             {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 101: slopes span the whole area, transitions (slope start/end) too'},
             {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 104: a checkpoint replaces the one floor cell the driving line passes, not a one-cell neck between areas'},
+            {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 110: banks (slope rows beside the floor, driven across) in the user\'s maps: a slope start row on the flat floor, 1-4 slope straight rows, CircuitBorderSlopeStraightTop beyond the top row (431 of 138 banks\' top cells), the slope\'s side borders at the rows\' ends'},
             {'type': 'survey', 'ref': 'data/raw/stadium-survey.json', 'note': 'checkpoints: the cars drove from StadiumPlatformCheckpoint into StadiumCircuitBase and back (its South and North ends, 95 + 85 times the most driven neighbour), almost never across its sides (3 of 591 passes)'},
         ],
     },

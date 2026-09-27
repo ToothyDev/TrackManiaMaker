@@ -1,11 +1,52 @@
-# Handoff — after session 19 (8.14 done: launches taken at full speed, fullspeed ends by launching into the finish)
+# Handoff — after session 20 (7.9 and 8.9 done: banked corners' speed reaches onto the road before them; banked hairpins and sideways slopes on the platform)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 108 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 403 tests pass (`dotnet test`, ~2.5 minutes).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 110 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 423 tests pass (`dotnet test`, ~1.5 minutes).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.9, 8.10, 9.5, 9.9–9.15
-(9.13/9.14 are the "must-have"/"final check" ones), plus 7.9 (new; ask whether it's in).
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.15, 8.16 (new),
+9.5, 9.9–9.15 (9.13/9.14 are the "must-have"/"final check" ones).
+
+## Session 20
+
+- **7.9 done** (decision 109, generator 0.20.0). Replays: on the block before a banked road
+  corner drivers are as fast as in it (median difference −13…+4 km/h, 12 corner types). Plain
+  road where the racing line already bends into a curve takes that curve's measured top speed.
+  Follow-on: the driver who can't brake over a crest flight also allows for the speed the drop
+  adds. `min-speed-test` 63.0 → 56.3 s with one new, recorded error (a tilt-transition hop over
+  a GT5 at 331 km/h; tilt transitions throw most fast cars in the replays).
+- **8.9 done** (decision 110, generator 0.21.0). Measured in the user's maps/replays (data
+  repo attached, dumped with a throw-away C# probe, Python per question): banks are **banked
+  turns** — the car enters from the flat floor over the slope start, turns 36° (median, up to
+  85°) on the bank and comes back down; the bank sits on the turn's outside. So:
+  - `{"left": 9, "bank": 3}, {"left": 9}` = a **banked hairpin**: the rows at the first turn's
+    end (up to the band's outer edge) are a slope start + straights rising outwards, as wide as
+    the floor there, with the new top wall `circuit-border-slope-straight-top` and the slope's
+    side borders. The line (the turn) rides up and back.
+  - `{"straight": 18, "slope": "down", "side": "right", "rows": 2}` = a **sideways slope**:
+    rows beside the band after a one-cell shoulder, a band at the new level beyond; the line
+    changes lanes (half cosine). Slope ends crossed sideways are still crests: ~20 cells
+    needed at 290 km/h, 25+ at full speed → the generator never gets one in at full speed
+    (task **8.16**: go down while turning instead, as real maps do).
+  - First try (dropped): a bank beside a straight, lane change up and back — 25+ cells at speed,
+    not a real pattern.
+  - Physics: per line point the row it is on (`LineRow`); crest curvature = the row's own ×
+    (crossing rate)², 0 on slope straights (planes).
+  - Fullspeed: 12 of seeds 0–23 find a track, 6 with a banked hairpin; ~179 s per found track
+    (was 79 s) — slower; worth a look if it bothers the user (11.x).
+- **demo.Challenge.Gbx** = `testdata/specs/banked-area-test.spec.json` (hand-made with a
+  throw-away chaining tool, 17.6 s, valid): start → 2-level sideways slope down over 18 cells
+  (138 → 402 km/h) → banked hairpin (3 rows) at 400–520 km/h → launch into the finish.
+  **In-game test pending 👤**: do the bank and the sideways slope look right (walls, no gaps),
+  does the hairpin drive like a real banked turn, does the sideways slope feel gradual enough?
+  Also useful: a replay of the run.
+- Not done in 8.9 (→ 8.15): banked turbos/checkpoints on banks; the diagonal/corner slope
+  borders real banks also use.
+
+### Next steps (session 21)
+
+1. The user's in-game verdict on `banked-area-test` (fix what they find).
+2. 8.10 smoother walls, 8.15, 8.16, then 9.x (9.13/9.14 last, the PR's final check).
 
 ## Session 19
 

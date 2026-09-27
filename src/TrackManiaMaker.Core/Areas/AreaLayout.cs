@@ -33,7 +33,9 @@ public sealed record AreaLayout(CatalogArea Area, int Width, int Shift, IReadOnl
 /// moves the band sideways by whole cells (positive = left), e.g. to keep a platform inside
 /// the map along its edge. A sloped straight step (decision 101) lays the area's slope pieces
 /// in rows across the whole band: slope start, slope straights, slope end (up; turned round
-/// and in reverse order down), with the slope border pieces beside each row.
+/// and in reverse order down), with the slope border pieces beside each row. A sideways slope
+/// lays such rows along a straight step beside the band, the line changing lanes over them; a
+/// banked turn turns the rows at its end's outside into a bank (decision 110).
 /// </summary>
 public static class AreaLayouts
 {
@@ -48,6 +50,9 @@ public static class AreaLayouts
 
     /// <summary>Distance (cells) between offsets across the line when marking the band.</summary>
     private const double AcrossStep = 0.1;
+
+    /// <summary>Most slope rows a bank or sideways slope may have (decision 110; real banks have 2–5).</summary>
+    public const int MaxSideRows = 6;
 
     /// <summary>
     /// The layout of an area of <paramref name="area"/>'s kind, or a message saying why the
@@ -81,6 +86,26 @@ public static class AreaLayouts
                 return (null, $"Path step {i}: area '{area.Id}' has no slope pieces.");
             if (step.Slope is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Cells < 2))
                 return (null, $"Path step {i}: a slope is a straight step of at least 2 cells (slope start and end) without a floor of its own.");
+            if (step.Side is not null)
+            {
+                if (area.Slope is null)
+                    return (null, $"Path step {i}: area '{area.Id}' has no slope pieces.");
+                if (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Checkpoint is not null || step.Slope is null)
+                    return (null, $"Path step {i}: a sideways slope is a straight step with a slope (up or down) and no floor or checkpoint of its own.");
+                if (step.Rows is not { } rows || rows < 2 || rows > MaxSideRows)
+                    return (null, $"Path step {i}: a sideways slope has 2 to {MaxSideRows} rows.");
+            }
+            else if (step.Rows is not null)
+                return (null, $"Path step {i}: rows go with a sideways slope (side).");
+            if (step.Bank is { } bankRows)
+            {
+                if (area.Slope?.Border.Top is null)
+                    return (null, $"Path step {i}: area '{area.Id}' has no slope pieces with a top wall for banks.");
+                if (step.Turn == AreaTurn.Straight)
+                    return (null, $"Path step {i}: only a turn is banked.");
+                if (bankRows < 2 || bankRows > MaxSideRows)
+                    return (null, $"Path step {i}: a bank has 2 to {MaxSideRows} rows.");
+            }
             if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
                 return (null, $"Path step {i}: a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
                     $"{inside} extra cell(s) on its inside; use size {inside + 2} or more.");
@@ -102,9 +127,24 @@ public static class AreaLayouts
         var slopeRing = new Dictionary<(int X, int Z), (PrefabBlock Border, int Top)>();
         var flatLevel = new Dictionary<(int X, int Z), int>();
         var knots = new List<(int Point, int Level, Incline Incline)>();
+        // Banks and sideways slopes (decision 110): the road under every line point, the points
+        // whose band isn't marked (their step lays its cells itself), the corners left empty.
+        var surfaces = new List<LineRow> { LineRow.Flat(0) };
+        var unbanded = new HashSet<int>();
+        var levels = new Dictionary<(int X, int Z), int>();
+        var empty = new HashSet<(int X, int Z)>();
+        var sideways = false;
         (int X, int Z) Across(int k, int j) => ((int)Math.Floor(px + hx * (k + 0.5) + hz * j), (int)Math.Floor(pz + hz * (k + 0.5) - hx * j));
+        // Banked turns (decision 110): where each banked turn ends, which way it heads and where its outside is.
+        var banked = new List<(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows)>();
         foreach (var step in path)
         {
+            if (step.Side is not null)
+            {
+                sideways = true;
+                SidewaysStep(step);
+                continue;
+            }
             if (step.Turn == AreaTurn.Straight && step.Floor is { } stripId)
             {
                 var strip = area.Strips.First(b => b.Id == stripId);
@@ -119,6 +159,7 @@ public static class AreaLayouts
                 gatePoints.Add((points.Count - 1, points.Count - 1 + perCellPoints, checkpointId));
             }
             var levelAfter = level;
+            var rowSurfaces = new List<LineRow>();
             if (step.Slope is { } way)
             {
                 var up = way == AreaSlopeWay.Up;
@@ -154,6 +195,8 @@ public static class AreaLayouts
                     var rightCell = Across(k, -right - 1);
                     slopeRing[leftCell] = (new PrefabBlock(onLeft, leftCell.X, y, leftCell.Z, direction), Math.Max(top, y + onLeft.Cells.Max(c => c.Y)));
                     slopeRing[rightCell] = (new PrefabBlock(onRight, rightCell.X, y, rightCell.Z, direction), Math.Max(top, y + onRight.Cells.Max(c => c.Y)));
+                    int Sign(Incline incline) => incline == Incline.Flat ? 0 : up ? 1 : -1;
+                    rowSurfaces.Add(new LineRow(levelAfter, Sign(entry.Incline), y + exit.Cell.Y, Sign(exit.Incline), 0, 1));
                     levelAfter = y + exit.Cell.Y;
                     knots.Add((points.Count - 1 + (k + 1) * perCell, levelAfter, exit.Incline == Incline.Flat ? Incline.Flat : up ? Incline.Up : Incline.Down));
                 }
@@ -162,7 +205,12 @@ public static class AreaLayouts
             {
                 var n = (int)Math.Round(step.Cells / Step);
                 for (var k = 1; k <= n; k++)
+                {
                     points.Add((px + hx * step.Cells * k / (double)n, pz + hz * step.Cells * k / (double)n, hx, hz, k == n ? levelAfter : level));
+                    var along = step.Cells * k / (double)n;
+                    var row = Math.Min((int)Math.Floor(along), step.Cells - 1);
+                    surfaces.Add(rowSurfaces.Count == 0 ? LineRow.Flat(k == n ? levelAfter : level) : rowSurfaces[row] with { T = along - row });
+                }
                 (px, pz, level) = (px + hx * step.Cells, pz + hz * step.Cells, levelAfter);
                 continue;
             }
@@ -175,15 +223,111 @@ public static class AreaLayouts
                 var a = Math.PI / 2 * k / m;
                 points.Add((cx - radius * sx * Math.Cos(a) + radius * hx * Math.Sin(a),
                     cz - radius * sz * Math.Cos(a) + radius * hz * Math.Sin(a), hx, hz, level));
+                surfaces.Add(LineRow.Flat(level));
             }
+            var (ox, oz) = (hx, hz);
             (px, pz, hx, hz) = (cx + radius * hx, cz + radius * hz, sx, sz);
             points.Add((px, pz, hx, hz, level));
+            surfaces.Add(LineRow.Flat(level));
+            // At the turn's end its outside points the way it started: away from its centre.
+            if (step.Bank is { } bankRows)
+                banked.Add((px, pz, hx, hz, ox, oz, step.Turn == AreaTurn.Left ? right : left, bankRows));
+        }
+
+        // A sideways slope (decision 110): in the step's rows, the band (and a shoulder of one more
+        // flat cell on the slope's side), then the slope rows, rising away from the band (up) or
+        // falling away (down), then a shoulder and a band as wide as this one at the new level. The
+        // rows' ends get the slope's side borders; the line changes lanes over them.
+        void SidewaysStep(AreaStep step)
+        {
+            var slope = area.Slope!;
+            var sigma = step.Side == AreaSide.Left ? 1 : -1;
+            var (rows, n) = (step.Rows!.Value, step.Cells);
+            var down = step.Slope == AreaSlopeWay.Down;
+            var near = sigma > 0 ? left : right;
+            var j0 = sigma * (near + 2);
+            var (lx, lz) = (hz, -hx);
+            var (ux, uz) = down ? (-sigma * lx, -sigma * lz) : (sigma * lx, sigma * lz);
+            var uphill = Side(ux, uz);
+
+            // The rows from the band outwards: block, borders, y, the road across them (edge 0 = the band's side).
+            var row = new List<(CatalogBlock Block, CatalogBlock BorderLeft, CatalogBlock BorderRight, int Y, LineRow Surface)>();
+            var current = level;
+            for (var i = 0; i < rows; i++)
+            {
+                var (block, bl, br) = (down ? i == rows - 1 : i == 0) ? (slope.Start, slope.Border.StartLeft, slope.Border.StartRight)
+                    : (down ? i == 0 : i == rows - 1) ? (slope.End, slope.Border.EndLeft, slope.Border.EndRight)
+                    : (slope.Straight, slope.Border.StraightLeft, slope.Border.StraightRight);
+                var (y, surface) = RowAcross(block, current, down);
+                row.Add((block, bl, br, y, surface));
+                current = surface.Level1;
+            }
+            var levelAfter = current;
+
+            for (var c = 0; c < n; c++)
+            {
+                for (var j = -right - (sigma < 0 ? 1 : 0); j <= left + (sigma > 0 ? 1 : 0); j++)
+                    levels[Across(c, j)] = level;
+                for (var i = 0; i < rows; i++)
+                    PutSlope(Across(c, j0 + sigma * i), row[i].Block, row[i].Y, uphill, row[i].Surface);
+                for (var j = 0; j <= left + right + 1; j++)
+                    levels[Across(c, j0 + sigma * (rows + j))] = levelAfter;
+            }
+            for (var i = 0; i < rows; i++)
+            {
+                PutSideBorder(Across(-1, j0 + sigma * i), row[i].Block, row[i].BorderLeft, row[i].BorderRight, row[i].Y, uphill, (-hx, -hz));
+                PutSideBorder(Across(n, j0 + sigma * i), row[i].Block, row[i].BorderLeft, row[i].BorderRight, row[i].Y, uphill, (hx, hz));
+            }
+
+            // The line moves over to the far band's middle as a half cosine over the whole step (no kink).
+            var edge = near + 1.5;
+            var reach = left + right + 3.0 + rows;
+            var count = (int)Math.Round(n / Step);
+            for (var k = 1; k <= count; k++)
+            {
+                var a = n * k / (double)count;
+                var o = reach * (1 - Math.Cos(Math.PI * a / n)) / 2;
+                var d = reach * Math.PI * Math.Sin(Math.PI * a / n) / (2 * n);
+                points.Add((px + hx * a + sigma * lx * o, pz + hz * a + sigma * lz * o, hx, hz, k == count ? levelAfter : level));
+                unbanded.Add(points.Count - 1);
+                var i = (int)Math.Floor(o - edge);
+                surfaces.Add(i < 0 ? LineRow.Flat(level) : i >= rows ? LineRow.Flat(levelAfter)
+                    : row[i].Surface with { T = Math.Clamp(o - edge - i, 0, 1), Rate = d / Math.Sqrt(1 + d * d) });
+            }
+            (px, pz, level) = (px + hx * n + sigma * lx * reach, pz + hz * n + sigma * lz * reach, levelAfter);
+        }
+
+        // A slope row crossed from its edge 0 (at level <paramref name="from"/>): its block's y and
+        // the road across it; rising away from edge 0, or falling (the block turned round).
+        (int Y, LineRow Surface) RowAcross(CatalogBlock block, int from, bool falling)
+        {
+            var south = block.Connectors.Single(c => c.Side == Direction.South);
+            var north = block.Connectors.Single(c => c.Side == Direction.North);
+            int Sloped(Incline incline) => incline == Incline.Flat ? 0 : 1;
+            return falling
+                ? (from - north.Cell.Y, new LineRow(from, -Sloped(north.Incline), from - north.Cell.Y + south.Cell.Y, -Sloped(south.Incline), 0, 0))
+                : (from - south.Cell.Y, new LineRow(from, Sloped(south.Incline), from - south.Cell.Y + north.Cell.Y, Sloped(north.Incline), 0, 0));
+        }
+
+        // A slope block of a bank or sideways slope; a start or end row counts as flat floor at its flat side's level.
+        void PutSlope((int X, int Z) cell, CatalogBlock block, int y, Direction uphill, LineRow surface)
+        {
+            slopes[cell] = new PrefabBlock(block, cell.X, y, cell.Z, uphill);
+            if (surface.Grade0 == 0 || surface.Grade1 == 0)
+                flatLevel[cell] = surface.Grade0 == 0 ? surface.Level0 : surface.Level1;
+        }
+
+        // A slope row's side border at its end towards (dx, dz): the Left piece where uphill's left points that way.
+        void PutSideBorder((int X, int Z) cell, CatalogBlock block, CatalogBlock borderLeft, CatalogBlock borderRight, int y, Direction uphill, (int X, int Z) towards)
+        {
+            var (ux, uz) = Heading(uphill);
+            var border = (uz, -ux) == towards ? borderLeft : borderRight;
+            slopeRing[cell] = (new PrefabBlock(border, cell.X, y, cell.Z, uphill), Math.Max(y + block.Cells.Max(k => k.Y) + area.Clearance, y + border.Cells.Max(k => k.Y)));
         }
 
         // The band: offsets across the line (left positive) from each point but the two ends,
         // which lie on cell sides. Each flat cell at the level of the point that marks it; the
         // slope rows are the slope's.
-        var levels = new Dictionary<(int X, int Z), int>();
         var from = -(right + 0.5) + 1e-6;
         var to = left + 0.5 - 1e-6;
         var across = (int)Math.Ceiling((to - from) / AcrossStep);
@@ -203,6 +347,8 @@ public static class AreaLayouts
         }
         for (var i = 1; i + 1 < points.Count; i++)
         {
+            if (unbanded.Contains(i))
+                continue;
             var (x, z, dx, dz, y) = points[i];
             Mark(((int)Math.Floor(x), (int)Math.Floor(z)), y);
             if (i % BandEvery != 0)
@@ -216,9 +362,107 @@ public static class AreaLayouts
         }
         if (clash is not null)
             return (null, clash);
+        var bankCells = new HashSet<(int X, int Z)>();
+        foreach (var bank in banked)
+            if (Bank(bank) is { } bankError)
+                return (null, bankError);
+
+        // A banked turn (decision 110): at the turn's end the band's outer edge and the rows inside
+        // it become a bank — a slope start and slope straights rising outwards, as wide as the flat
+        // floor next to them reaches (so no floor runs into the rows' side borders), the top wall
+        // beyond; the line crosses the rows as it turns, its heights from the rows it is on.
+        string? Bank((double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows) b)
+        {
+            sideways = true;
+            var slope = area.Slope!;
+            // Cells in the turn end's frame: along its heading (a) and outwards (u; the line's own row is 0).
+            (int A, int U) Frame((int X, int Z) c) => ((int)Math.Floor((c.X + 0.5 - b.X) * b.Hx + (c.Z + 0.5 - b.Z) * b.Hz),
+                (int)Math.Round((c.X + 0.5 - b.X) * b.Ox + (c.Z + 0.5 - b.Z) * b.Oz));
+            (int X, int Z) Cell(int a, int u) => ((int)Math.Floor(b.X + (a + 0.5) * b.Hx + u * b.Ox), (int)Math.Floor(b.Z + (a + 0.5) * b.Hz + u * b.Oz));
+            var (top, first) = (b.Outside, b.Outside - b.Rows + 1);
+
+            // The flat floor around the turn's end in the rows and the row below them.
+            var start = Cell(-1, 0);
+            if (!levels.ContainsKey(start))
+                return "A banked turn's end isn't on the area's floor.";
+            var near = new HashSet<(int X, int Z)> { start };
+            var todo = new Stack<(int X, int Z)>();
+            todo.Push(start);
+            while (todo.TryPop(out var c))
+                foreach (var d in Enum.GetValues<Direction>())
+                {
+                    var n = AreaBorders.Beside(c, d);
+                    if (near.Contains(n) || !levels.ContainsKey(n) || Frame(n).U < Math.Min(0, first - 1) || Frame(n).U > top)
+                        continue;
+                    near.Add(n);
+                    todo.Push(n);
+                }
+            var under = near.Where(c => Frame(c).U >= first - 1).ToList();
+            if (under.Count == 0 || under.Select(c => levels[c]).Distinct().Count() != 1)
+                return "A bank's floor must lie at one level.";
+            if (under.Any(c => strips.ContainsKey(c) || gates.ContainsKey(c)))
+                return "A bank covers a strip or checkpoint.";
+            var (aMin, aMax) = (under.Min(c => Frame(c).A), under.Max(c => Frame(c).A));
+            var uphill = Side(b.Ox, b.Oz);
+
+            // The rows: a slope start, then slope straights, as wide as the floor reaches; their side borders; the top wall.
+            var rowSurface = new LineRow[b.Rows];
+            var current = levels[under[0]];
+            var y = 0;
+            var borders = new List<(int X, int Z)>();
+            for (var i = 0; i < b.Rows; i++)
+            {
+                var (block, bl, br) = i == 0 ? (slope.Start, slope.Border.StartLeft, slope.Border.StartRight) : (slope.Straight, slope.Border.StraightLeft, slope.Border.StraightRight);
+                (y, rowSurface[i]) = RowAcross(block, current, false);
+                for (var a = aMin; a <= aMax; a++)
+                {
+                    var cell = Cell(a, first + i);
+                    if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell))
+                        return $"A bank runs into another slope at ({cell.X}, {cell.Z}).";
+                    levels.Remove(cell);
+                    bankCells.Add(cell);
+                    PutSlope(cell, block, y, uphill, rowSurface[i]);
+                }
+                borders.Add(Cell(aMin - 1, first + i));
+                borders.Add(Cell(aMax + 1, first + i));
+                PutSideBorder(borders[^2], block, bl, br, y, uphill, (-b.Hx, -b.Hz));
+                PutSideBorder(borders[^1], block, bl, br, y, uphill, (b.Hx, b.Hz));
+                current = rowSurface[i].Level1;
+            }
+            var wall = slope.Border.Top!;
+            var wallY = y + slope.Straight.Connectors.Single(k => k.Side == Direction.North).Cell.Y;
+            for (var a = aMin; a <= aMax; a++)
+            {
+                var cell = Cell(a, top + 1);
+                if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell))
+                    return $"A bank's top wall runs into another slope at ({cell.X}, {cell.Z}).";
+                slopeRing[cell] = (new PrefabBlock(wall, cell.X, wallY, cell.Z, uphill), wallY + wall.Cells.Max(k => k.Y));
+            }
+            empty.Add(Cell(aMin - 1, top + 1));
+            empty.Add(Cell(aMax + 1, top + 1));
+            foreach (var border in borders)
+                foreach (var d in Enum.GetValues<Direction>())
+                    if (AreaBorders.Beside(border, d) is var f && levels.ContainsKey(f))
+                        return $"The floor at ({f.X}, {f.Z}) runs into a bank's side border.";
+
+            // The road under the line where it crosses the rows: across the row it is on, as fast as it moves outwards.
+            for (var i = 1; i + 1 < points.Count; i++)
+            {
+                var (a, u) = Frame(((int)Math.Floor(points[i].X), (int)Math.Floor(points[i].Z)));
+                if (u < first || u > top || a < aMin || a > aMax)
+                    continue;
+                var outwards = (points[i].X - b.X) * b.Ox + (points[i].Z - b.Z) * b.Oz;
+                var (dx, dz) = (points[i + 1].X - points[i - 1].X, points[i + 1].Z - points[i - 1].Z);
+                var rate = (dx * b.Ox + dz * b.Oz) / Math.Max(1e-9, Math.Sqrt(dx * dx + dz * dz));
+                surfaces[i] = rowSurface[u - first] with { T = Math.Clamp(outwards - (u - 0.5), 0, 1), Rate = rate };
+            }
+            return null;
+        }
 
         var exitCell = ((int)Math.Floor(px - 0.5 * hx), (int)Math.Floor(pz - 0.5 * hz));
         var exitSide = Side(hx, hz);
+        if (bankCells.Contains((0, 0)) || bankCells.Contains(exitCell))
+            return (null, "The area's entry and exit must not lie on a bank.");
         bool IsFloor((int X, int Z) c) => levels.ContainsKey(c) || slopes.ContainsKey(c);
         if (IsFloor((0, -1)) || IsFloor(Neighbour(exitCell, hx, hz)))
             return (null, "The path runs back into the area's own entry or exit.");
@@ -228,7 +472,7 @@ public static class AreaLayouts
         // Flat floor for the border pieces: the flat cells and the slopes' flat rows.
         foreach (var (c, y) in levels)
             flatLevel[c] = y;
-        var (ring, ends, error) = area.Border is not null ? Ring(levels, flatLevel, slopes, slopeRing, left, right, exitCell, level, hx, hz) : ([], [], null);
+        var (ring, ends, error) = area.Border is not null ? Ring(levels, flatLevel, slopes, slopeRing, empty, left, right, exitCell, level, hx, hz) : ([], [], null);
         if (error is not null)
             return (null, error);
 
@@ -281,7 +525,8 @@ public static class AreaLayouts
             Shape = shape,
             Line = [.. kept.Select(i => (points[i].X, points[i].Z))],
             LineEffects = effects.Count == 0 ? null : [.. effects.Select(e => (KeptAt(e.Point), e.Block))],
-            LineKnots = knots.Count == 0 ? null : [.. knots.Select(k => (KeptAt(k.Point), k.Level, k.Incline))],
+            LineKnots = sideways || knots.Count == 0 ? null : [.. knots.Select(k => (KeptAt(k.Point), k.Level, k.Incline))],
+            LineRows = sideways ? [.. kept.Select(i => surfaces[i])] : null,
             LineGates = gatePoints.Count == 0 ? null : [.. gatePoints.Select(g => (KeptAt(g.From), KeptAt(g.To), g.Block))],
         };
         return (new AreaLayout(area, width, shift, path, shape, variant,
@@ -298,7 +543,7 @@ public static class AreaLayouts
     /// one-cell notch) becomes flat floor itself: <paramref name="levels"/> gets it.
     /// </summary>
     private static (List<GridCell> Ring, List<GridCell> Ends, string? Error) Ring(Dictionary<(int X, int Z), int> levels, Dictionary<(int X, int Z), int> flatLevel,
-        Dictionary<(int X, int Z), PrefabBlock> slopes, Dictionary<(int X, int Z), (PrefabBlock, int)> slopeRing,
+        Dictionary<(int X, int Z), PrefabBlock> slopes, Dictionary<(int X, int Z), (PrefabBlock, int)> slopeRing, HashSet<(int X, int Z)> empty,
         int left, int right, (int X, int Z) exitCell, int exitLevel, int hx, int hz)
     {
         var ends = new List<GridCell>();
@@ -317,7 +562,7 @@ public static class AreaLayouts
             around.Clear();
             foreach (var c in levels.Keys.Concat(slopes.Keys))
                 foreach (var (dx, dz) in AroundOffsets)
-                    if ((c.X + dx, c.Z + dz) is var n && !IsFloor(n) && !open.Contains(n) && !slopeRing.ContainsKey(n))
+                    if ((c.X + dx, c.Z + dz) is var n && !IsFloor(n) && !open.Contains(n) && !slopeRing.ContainsKey(n) && !empty.Contains(n))
                         around.Add(n);
             var ring = around.ToList();
             ring.Sort((a, b) => a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.X.CompareTo(b.X));
@@ -396,6 +641,14 @@ public static class AreaLayouts
     }
 
     private static (int, int) Neighbour((int X, int Z) c, int hx, int hz) => (c.X + hx, c.Z + hz);
+
+    private static (int X, int Z) Heading(Direction d) => d switch
+    {
+        Direction.North => (0, 1),
+        Direction.East => (-1, 0),
+        Direction.South => (0, -1),
+        _ => (1, 0),
+    };
 
     private static Direction Side(int hx, int hz) => (hx, hz) switch
     {

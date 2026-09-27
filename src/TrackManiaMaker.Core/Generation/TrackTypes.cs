@@ -91,7 +91,7 @@ public static class TrackTypeJson
             {
                 if (!Usable(id, catalog, prefabs))
                     throw new TrackTypeFormatException("track-type.unknown-part", $"/types/{type.Id}/weights/{id}",
-                        $"'{id}' is not a {catalog.Environment} block with two road ends (other than start and finish), prefab or area.");
+                        $"'{id}' is not a {catalog.Environment} block with two road ends (other than start and finish), an area's bank top wall, prefab or area.");
             }
             foreach (var (id, i) in (type.MinShare?.Parts ?? []).Select((id, i) => (id, i)))
                 if (!Usable(id, catalog, prefabs))
@@ -110,6 +110,8 @@ public static class TrackTypeJson
     private static bool Usable(string id, BlockCatalog catalog, PrefabLibrary prefabs) =>
         catalog.Find(id) is { } b
             ? b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2
+                // An area's bank top wall: its weight says how often the area gets a bank (decision 110).
+                || catalog.Areas.Any(a => a.Slope?.Border.Top?.Id == id)
             : prefabs.Prefabs.Any(p => p.Id == id) || catalog.FindArea(id) is not null;
 
     public static TrackTypeLibrary Read(string json) => Read(Encoding.UTF8.GetBytes(json));

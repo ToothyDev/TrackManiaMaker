@@ -109,6 +109,13 @@ public sealed record PrefabVariant
     public IReadOnlyList<(int Point, int Level, Incline Incline)>? LineKnots { get; init; }
 
     /// <summary>
+    /// The road under each point of an area's <see cref="Line"/> when it crosses slopes at an angle
+    /// (banks and sideways slopes, task 8.9, decision 110; then <see cref="LineKnots"/> is null):
+    /// one entry per line point. Null = the knots (or flat) describe the heights.
+    /// </summary>
+    public IReadOnlyList<LineRow>? LineRows { get; init; }
+
+    /// <summary>
     /// Checkpoints along an area's line (decision 104): the indices in <see cref="Line"/> of the
     /// points where the line enters and leaves the checkpoint's cell, and its block id. The car
     /// passes the gate between them, like a checkpoint piece. Null = none.
@@ -135,3 +142,19 @@ public sealed record PrefabBlock(CatalogBlock Block, int X, int Y, int Z, Direct
     /// <summary>Its cells in the prefab's grid.</summary>
     public IReadOnlyList<GridCell> Cells => Placement.Place(Block, X, Y, Z, Direction).Cells;
 }
+
+/// <summary>
+/// The road under one point of an area's line (task 8.9, decision 110): a slope row crossed at
+/// any angle, from its edge 0 (<see cref="Level0"/>, levels above the area's entry, and the slope
+/// there: <see cref="Grade0"/> = +1 rising towards edge 1, −1 falling, 0 flat) to its edge 1;
+/// <see cref="T"/> = where the point lies between them (0–1) and <see cref="Rate"/> = how fast T
+/// grows per cell driven along the line (1 straight across towards edge 1, 0 along the row).
+/// Heights across a row follow the same smooth curve as a slope block driven straight
+/// (decision 101). Flat floor: both levels equal, both grades 0.
+/// </summary>
+public readonly record struct LineRow(int Level0, int Grade0, int Level1, int Grade1, double T, double Rate)
+{
+    /// <summary>Flat floor at <paramref name="level"/>.</summary>
+    public static LineRow Flat(int level) => new(level, 0, level, 0, 0, 0);
+}
+

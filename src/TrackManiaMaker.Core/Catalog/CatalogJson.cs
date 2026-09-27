@@ -29,7 +29,7 @@ public static partial class CatalogJson
     private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner"];
     private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "widthWeights", "description", "sources"];
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border"];
-    private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight"];
+    private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     private static readonly string[] BlockFields =
         ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "description", "sources", "unconfirmed"];
@@ -305,7 +305,8 @@ public static partial class CatalogJson
             return block;
         }
         return new AreaSlope(start, straight, end,
-            new SlopeBorder(Border("startLeft"), Border("startRight"), Border("straightLeft"), Border("straightRight"), Border("endLeft"), Border("endRight")));
+            new SlopeBorder(Border("startLeft"), Border("startRight"), Border("straightLeft"), Border("straightRight"), Border("endLeft"), Border("endRight"),
+                bf.OptionalText("top") is null ? null : Border("top")));
     }
 
     /// <summary>The widest area (cells across) a catalog may list.</summary>

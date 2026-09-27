@@ -64,7 +64,8 @@ for the roadmap.
   before a curve or diagonal, over a checkpoint, or land with too little road to brake for
   what follows, take off anywhere inside a platform area (e.g. a down slope taken
   straight on at speed), arrive at a curve too fast after a flight (a
-  banked curve uses its own measured top speed, not a formula), enter a loop or
+  banked curve uses its own measured top speed, not a formula, also on the road just
+  before it where the car already swings into it), enter a loop or
   wallride too slowly, or fail to climb.
 - ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the
   car flies and how far, and the estimated time. Numbers come from a physics table
@@ -97,8 +98,8 @@ for the roadmap.
   half the driven distance on dirt). A type is data
   ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`): how
   often each block or prefab is picked, plus optional speed and surface rules. Only the
-  dirt type uses dirt. Fullspeed tracks take longer to generate (3–50 s for 30 s of
-  driving), and about half the seeds find none (after about a minute): try another seed or
+  dirt type uses dirt. Fullspeed tracks take longer to generate (5 s to 2.5 min for 30 s
+  of driving), and about half the seeds find none (after 1.5–2.5 minutes): try another seed or
   a shorter time.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
@@ -112,7 +113,13 @@ for the roadmap.
   use single-cell platform slopes. Checkpoints on the platform sit inside the area: the
   gate replaces the one floor cell the driving line passes
   (`{"straight": 1, "checkpoint": "platform-checkpoint"}` in the path), instead of a
-  one-cell neck between two areas.
+  one-cell neck between two areas. **Banked turns**: a hairpin's end can be a bank —
+  rows of platform slope rising outwards across the whole end, with a wall along the top,
+  as in real full-speed maps — that the car rides up onto and down from as it turns
+  (`{"left": 9, "bank": 3}, {"left": 9}` in the path). **Sideways slopes**: a slope can
+  also lie beside the platform and be crossed sideways, the car changing lanes over it to
+  a platform strip higher or lower (`{"straight": 14, "slope": "down", "side": "right",
+  "rows": 2}`); the faster the car, the longer that lane change has to be.
 
 **Not yet** (planned, see the roadmap):
 

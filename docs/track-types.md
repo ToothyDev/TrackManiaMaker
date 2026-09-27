@@ -88,7 +88,11 @@ and one transition piece into a wide area are "hardly drivable"): the slope piec
 weights (`circuit-slope-start` 3, `-straight` 5, `-end` 3: 11 against the area's 30) say how
 often a drawn area gets a slope, up or down, 2–4 rows; they are never laid as one-cell
 pieces. `platform-slope-start` and `circuit-turbo-up` (one-cell necks that only lead into
-single slope pieces) are out.
+single slope pieces) are out. Three drawn slopes in four are laid **sideways** (decision 110:
+a lane change over the rows beside the band, as long as the car's speed needs); the rest go
+straight up or down. **Banked hairpins** (decision 110): the bank's top wall
+`circuit-border-slope-straight-top` 8 against the area's 30 says how often a drawn area turn
+gets a bank; it then becomes a hairpin whose end is banked.
 Generating a 30 s fullspeed track takes about 15–75 s, and some seeds find none (task 11.1).
 
 ### dirt — at least 50 % of the track on dirt (user, task 8.3)

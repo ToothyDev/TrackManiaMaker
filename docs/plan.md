@@ -5,9 +5,9 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
-**Next up (user, session 17): ~~11.1 generation speed~~, ~~11.2~~ (both done, session 18), then 8.14
-(launch landing), then 8.9 banked areas with going down slopes sideways ("kind of a major map feature"), then the
-first unchecked task again.**
+**Next up (user, session 17): ~~11.1 generation speed~~, ~~11.2~~ (both done, session 18), ~~8.14
+(launch landing)~~, ~~8.9 banked areas~~ (session 20, with 7.9), then the first unchecked task again
+(user's in-game verdict on the banked demo first).**
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -412,7 +412,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   levels and a 3-wide slope down 4). In-game test 👤 done: "looks better"; issues →
   8.11 (wall gap), 8.12 (downhill take-off), 7.8 (climbing too fast), 8.7 (checkpoint necks).
   Banked areas split off → 8.9.*
-- [ ] **8.9 Banked platform areas** (split from 8.8, decision 101): an area driven along a
+- [x] **8.9 Banked platform areas** (split from 8.8, decision 101): an area driven along a
   row of sideways slopes (`circuit-bank-straight`, decision 99) across its whole width, with
   full-width transitions from and to flat floor (user: never one transition piece into a
   wide banked area) and `CircuitBorderSlopeStraightTop/Bottom` borders (measured session
@@ -426,6 +426,28 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   crossing the slope ends at 30–150° off their axis while turning (the crest is then bent
   far less, the car stays down). Measure which pieces lead there, then let areas descend
   that way; until then `physics.area-takeoff` refuses fast straight-on down slopes.
+  *Done (decision 110, generator 0.21.0; user, session 20: transitions sideways, their length
+  by speed; banks mostly but not always driven sideways; straight up must stay possible).
+  Replays: banks are banked turns (145 of 183 fast passes turn on them, median 36°), entered
+  and left over the slope start from the flat floor beside it. Spec: a turn may be banked
+  (`{"left": 9, "bank": 3}, {"left": 9}` = a banked hairpin: slope rows rising outwards across
+  its end, top wall `circuit-border-slope-straight-top`, side borders); a straight step's slope
+  may be laid sideways (`{"straight": 18, "slope": "down", "side": "right", "rows": 2}`: a lane
+  change over rows beside the band to a band at the new level). Physics: heights and crests
+  from the rows the line crosses, at the angle it crosses them. Generator: fullspeed banks
+  some hairpins, lays 3 of 4 slopes sideways. Sideways descents stay long at speed (~20 cells
+  at 290 km/h) → 8.16. Banked turbos/checkpoints → 8.15. Demo `banked-area-test` 👤: do the
+  bank and the sideways slope look and drive right?*
+- [ ] **8.15 Turbos and checkpoints on banks** (from 8.9): real banks carry banked turbos
+  and checkpoints in their rows (`circuit-turbo-left/right`, `platform-checkpoint-left/right`,
+  measured in 8.9's data: they sit in the slope straight rows, facing along the bank). Put them
+  on the line's cell of a bank row (like decision 104), with the gate/turbo on the line.
+- [ ] **8.16 Going down while turning** (from 8.9): a sideways slope on a straight step needs
+  ~20+ cells at speed (the slope end is a crest unless crossed at a very flat angle), so
+  full-speed tracks still hardly descend. Real maps descend while turning. Idea: the bank's
+  rows-over-a-turn model (decision 110) with a slope end and a lower floor beyond, laid where
+  an S-bend's two turns meet (the line crosses the slope end almost along it there). Needs the
+  area's levels to change inside a turn.
 - [x] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
   `sloped-area-test`): at the transition into the first downward slope (piece 4: the 2-wide
   area's exit into the 3-wide slope's top row) a wall section is missing, so the car could

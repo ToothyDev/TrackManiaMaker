@@ -337,6 +337,7 @@ public class AreaTests
     [InlineData("sloped-area-test.spec.json")]
     [InlineData("platform-area-test.spec.json")]
     [InlineData("area-checkpoint-test.spec.json")]
+    [InlineData("banked-area-test.spec.json")]
     public void BuiltAreas_LeaveNoFloorEdgeOpen(string file)
     {
         var blocks = TrackBuilder.ToBlocks(ReadSpec(file), Stadium, TrackTypeTestsData.Prefabs);

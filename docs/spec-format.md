@@ -84,7 +84,7 @@ turn inside one cell.
 | `area` | yes | string | Catalog area id, e.g. `"platform-area"`. |
 | `width` | yes | integer | Cells across the driving line, 1–12. |
 | `shift` | no | integer | Moves the band sideways by whole cells, positive = to the left of the line. Default 0. |
-| `path` | yes | array | The driving line from the entry: steps `{"straight": n}` (n cells on), `{"left": n}` / `{"right": n}` (a quarter turn the size of an n × n GT curve: radius n − ½ cells). A straight step may add `"floor": "<block id>"`, one of the catalog area's `strips`: its cells, the band's whole width, are that block instead of the area's floor, turned to the driving direction, and the car gets the block's effect where the line reaches it, e.g. `{"straight": 1, "floor": "circuit-turbo"}` = a turbo strip (decision 97). A straight step of at least 2 cells may instead add `"slope": "up"` or `"down"` (decision 101): its rows climb or fall across the band's whole width with the catalog area's `slope` pieces, flat to flat: slope start, n − 2 slope straights, slope end (downhill the same pieces turned round, in reverse order); with the Stadium pieces n rows climb 2 × (n − 1) levels, e.g. `{"straight": 3, "slope": "up"}` = 4 levels up. A straight step may instead add `"checkpoint": "<block id>"`, one of the catalog area's `checkpoints` (task 8.7, decision 104): that block replaces the floor on the one cell of the step's first row that the driving line passes, turned to the driving direction; the rest of the row stays floor. The car must pass it like a checkpoint piece, e.g. `{"straight": 1, "checkpoint": "platform-checkpoint"}`. |
+| `path` | yes | array | The driving line from the entry: steps `{"straight": n}` (n cells on), `{"left": n}` / `{"right": n}` (a quarter turn the size of an n × n GT curve: radius n − ½ cells). A straight step may add `"floor": "<block id>"`, one of the catalog area's `strips`: its cells, the band's whole width, are that block instead of the area's floor, turned to the driving direction, and the car gets the block's effect where the line reaches it, e.g. `{"straight": 1, "floor": "circuit-turbo"}` = a turbo strip (decision 97). A straight step of at least 2 cells may instead add `"slope": "up"` or `"down"` (decision 101): its rows climb or fall across the band's whole width with the catalog area's `slope` pieces, flat to flat: slope start, n − 2 slope straights, slope end (downhill the same pieces turned round, in reverse order); with the Stadium pieces n rows climb 2 × (n − 1) levels, e.g. `{"straight": 3, "slope": "up"}` = 4 levels up. A straight step may instead add `"checkpoint": "<block id>"`, one of the catalog area's `checkpoints` (task 8.7, decision 104): that block replaces the floor on the one cell of the step's first row that the driving line passes, turned to the driving direction; the rest of the row stays floor. The car must pass it like a checkpoint piece, e.g. `{"straight": 1, "checkpoint": "platform-checkpoint"}`. A straight step may lay its `slope` **sideways** instead (task 8.9, decision 110): `"side": "left"` or `"right"` and `"rows": r` (2–6): beside the band (after a shoulder of one more flat cell) lie r slope rows along the whole step, rising away from it (`up`) or falling away (`down`): slope start, r − 2 straights, slope end, then another shoulder and a band as wide as this one, 2 × (r − 1) levels higher or lower; the line changes lanes over them (a half cosine over the step) to that band's middle, and the area goes on from there, e.g. `{"straight": 14, "slope": "down", "side": "right", "rows": 2}`. A turn may add `"bank": r` (2–6): at the turn's end, the r rows up to the band's outer edge (on the turn's outside) are a **bank**: a slope start and slope straights rising outwards, as wide as the flat floor next to them reaches (so a hairpin's whole end), with the top wall beyond; the line crosses them as it turns, e.g. `{"left": 9, "bank": 3}, {"left": 9}` = a banked hairpin. The area's entry and exit may not lie on a bank. |
 | `x`, `y`, `z`, `direction` | yes | | Placed like a prefab: the area is laid out entered from the South into its first cell, driving North, then turned by `direction` and moved so the smallest x/z of all its cells is at `x`/`z`; `y` is the level of the floor at the entry (after a slope the floor is higher or lower). |
 
 How the floor is laid: the line starts in the middle of the entry cell's South side. Every
@@ -103,12 +103,18 @@ and its clearance belong to the piece (so `x`/`z` is the smallest x/z including 
 derived like the floor and not listed in the spec. Beside the rows of a slope the ring is
 the catalog area's sloped border pieces instead (the left and right piece for each slope
 piece, looking uphill, at the slope piece's level and facing the same way); the flat ring
-before and after lies at the level of the floor it touches.
+before and after lies at the level of the floor it touches. The rows of a sideways slope or
+a bank get the same pieces at both their ends (never beside flat floor: the shoulders and
+the bank's width see to that), a bank also the catalog area's slope `top` wall beyond its top
+row (2 levels above the slope straight, facing the same way); the two cells beside the top
+wall's ends stay empty.
 
 The validator reports `spec.unknown-area`, and `spec.invalid-area` (at `width`, `shift`
 or `path`) for a turn tighter than the band inside it (size ≥ extra cells on its inside + 2),
 a shift that moves the band off the line, or a path that runs back into its own entry or
-exit. The physics drives the area along its line, flat.
+exit. The physics drives the area along its line, flat, or over the slope rows it crosses:
+across a row as across a slope block driven straight (decision 101), stretched by the angle
+the line crosses it at (decision 110).
 
 ```json
 { "area": "platform-area", "x": 21, "y": 2, "z": 9, "direction": "West",

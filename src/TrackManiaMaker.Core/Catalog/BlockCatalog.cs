@@ -99,9 +99,13 @@ public sealed record AreaSlope(CatalogBlock Start, CatalogBlock Straight, Catalo
 
 /// <summary>
 /// The border pieces beside a slope (decision 101): the one on the left or right of each slope
-/// piece, looking uphill, at the slope piece's own y and facing the same way.
+/// piece, looking uphill, at the slope piece's own y and facing the same way. <see cref="Top"/>
+/// (optional; banks need it, task 8.9, decision 110): the wall along the high edge of a row of
+/// slope straights driven across, in the cell beyond it, facing the same way, standing on the
+/// slope straight's high side (its y = the slope straight's y + the straight's rise).
 /// </summary>
-public sealed record SlopeBorder(CatalogBlock StartLeft, CatalogBlock StartRight, CatalogBlock StraightLeft, CatalogBlock StraightRight, CatalogBlock EndLeft, CatalogBlock EndRight);
+public sealed record SlopeBorder(CatalogBlock StartLeft, CatalogBlock StartRight, CatalogBlock StraightLeft, CatalogBlock StraightRight, CatalogBlock EndLeft, CatalogBlock EndRight,
+    CatalogBlock? Top = null);
 
 /// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
 public sealed record CatalogGrid(int SizeX, int SizeY, int SizeZ, int GroundY);

@@ -67,8 +67,21 @@ public sealed record SpecPiece
 /// (slope start, slope straights, slope end; task 8.8, decision 101), or a
 /// <see cref="Checkpoint"/>: that catalog block replaces the floor on the one cell of the step's
 /// first row the line passes (task 8.7, decision 104).
+/// A turn may have a <see cref="Bank"/> (task 8.9, decision 110): that many slope rows on the
+/// outside of its end, rising outwards, across the whole area there, topped by a wall; the line
+/// crosses them as it turns (a banked turn). A straight step may lay its <see cref="Slope"/>
+/// sideways, on one <see cref="Side"/> (decision 110): <see cref="Rows"/> slope rows beside the
+/// band that the line crosses sideways to a band as wide on their far side, higher or lower.
 /// </summary>
-public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null);
+public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
+    int? Bank = null, AreaSide? Side = null, int? Rows = null);
+
+/// <summary>Which side of the driving line a sideways slope lies on.</summary>
+public enum AreaSide
+{
+    Left,
+    Right,
+}
 
 public enum AreaSlopeWay
 {

@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.20.0";
+    public const string Version = "0.21.0";
 
     public const int MinSeconds = 1;
 
@@ -70,6 +70,14 @@ public static class RandomGenerator
 
     /// <summary>Rows of a slope across an area (decision 101): start and end, and up to 2 slope straights between (2 to 6 levels).</summary>
     private const int MinSlopeRows = 2, MaxSlopeRows = 4;
+
+    /// <summary>
+    /// Banks and sideways slopes (decision 110): rows a bank reaches in from the band's outer
+    /// half (2–3; with the outer half, a slope start and 1–4 straights in all, as in real maps), rows
+    /// of a sideways slope (2–4 levels), and how many more cells than the tightest lane change a
+    /// sideways slope may get.
+    /// </summary>
+    private const int MinBankRows = 2, MaxBankRows = 4, MinSidewaysRows = 2, MaxSidewaysRows = 3, SidewaysWidening = 5;
 
     /// <summary>Speed (km/h) an area's turn is sized for beyond the car's speed at its entry: the car keeps accelerating.</summary>
     private const double AreaSpeedHeadroomKmh = 60;
@@ -407,11 +415,15 @@ public static class RandomGenerator
                 {
                     AddStraight(steps, random.Next(3));
                     var size = fit.Value + TurnWidening[random.Next(TurnWidening.Length)];
-                    steps.Add(new AreaStep(kind == 1 ? AreaTurn.Left : AreaTurn.Right, Math.Max(size, width + 1)));
+                    var turn = kind == 1 ? AreaTurn.Left : AreaTurn.Right;
+                    // A banked turn (decision 110) is a hairpin: its outside banked where the two
+                    // quarter turns meet, the line crossing the bank as it turns.
+                    var bank = PickBank(area);
+                    steps.Add(new AreaStep(turn, Math.Max(size, width + 1), Bank: bank ? Math.Min(Areas.AreaLayouts.MaxSideRows, (width - 1) / 2 + random.Next(MinBankRows, MaxBankRows)) : null));
                     AddStraight(steps, random.Next(3));
-                    if (random.Next(4) == 0)
+                    if (bank || random.Next(4) == 0)
                     {
-                        steps.Add(new AreaStep(random.Next(2) == 0 ? AreaTurn.Left : AreaTurn.Right, Math.Max(size + random.Next(3), width + 1)));
+                        steps.Add(new AreaStep(bank ? turn : random.Next(2) == 0 ? AreaTurn.Left : AreaTurn.Right, Math.Max(size + random.Next(3), width + 1)));
                         AddStraight(steps, random.Next(3));
                     }
                 }
@@ -435,10 +447,14 @@ public static class RandomGenerator
                     }
                 }
                 // A slope (decision 101), as often as the type weighs the slope pieces against the
-                // area: anywhere in a straight area, else after the turns.
+                // area: anywhere in a straight area, else after the turns. Mostly laid sideways, the
+                // line changing lanes over it (decision 110), sometimes driven straight up or down.
+                // A bank (decision 110) as often as the type weighs its top wall, placed the same way.
                 if (PickSlope(area) is { } way)
                 {
-                    var slope = new AreaStep(AreaTurn.Straight, random.Next(MinSlopeRows, MaxSlopeRows + 1), Slope: way);
+                    var slope = random.Next(4) == 0
+                        ? new AreaStep(AreaTurn.Straight, random.Next(MinSlopeRows, MaxSlopeRows + 1), Slope: way)
+                        : Sideways(width, fit, way);
                     if (kind == 0 || fit is null)
                         steps.Insert(random.Next(steps.Count + 1), slope);
                     else
@@ -514,6 +530,38 @@ public static class RandomGenerator
             if (weight == 0 || random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
                 return null;
             return random.Next(2) == 0 ? AreaSlopeWay.Up : AreaSlopeWay.Down;
+        }
+
+        /// <summary>
+        /// Whether one turn of a layout of <paramref name="area"/> is banked (most aren't): the
+        /// type's weight of the bank's top wall against the area's own (decision 110).
+        /// </summary>
+        private bool PickBank(CatalogArea area)
+        {
+            if (area.Slope?.Border.Top is not { } top)
+                return false;
+            var weight = type?.Weight(top.Id) ?? 0;
+            return weight > 0 && random.Next(Math.Max(weight, type!.Weight(area.Id))) < weight;
+        }
+
+        /// <summary>A slope laid sideways (decision 110): 2–4 levels, to either side, a lane change the car can take.</summary>
+        private AreaStep Sideways(int width, int? fit, AreaSlopeWay way)
+        {
+            var rows = random.Next(MinSidewaysRows, MaxSidewaysRows + 1);
+            var side = random.Next(2) == 0 ? AreaSide.Left : AreaSide.Right;
+            var cells = LaneChangeCells(width + 2 + rows, fit) + random.Next(SidewaysWidening + 1);
+            return new AreaStep(AreaTurn.Straight, cells, Slope: way, Side: side, Rows: rows);
+        }
+
+        /// <summary>
+        /// Cells a half-cosine lane change of <paramref name="reach"/> cells needs so that its
+        /// tightest bend (radius 2 L² / (π² reach)) is no tighter than the quarter turn the car
+        /// takes without braking (<paramref name="fit"/>; null = faster than the widest).
+        /// </summary>
+        private static int LaneChangeCells(double reach, int? fit)
+        {
+            var radius = (fit ?? MaxTurnCells) - 0.5;
+            return Math.Max(2, (int)Math.Ceiling(Math.PI * Math.Sqrt(reach * radius / 2)));
         }
 
         /// <summary>Everything <see cref="Areas.AreaLayouts.Lay"/> depends on (the steps are records: their text holds every field).</summary>

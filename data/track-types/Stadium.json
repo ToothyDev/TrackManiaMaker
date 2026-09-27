@@ -80,6 +80,7 @@
       },
       "startHeight": 2,
       "weights": {
+        "circuit-border-slope-straight-top": 8,
         "circuit-slope-end": 3,
         "circuit-slope-start": 3,
         "circuit-slope-straight": 5,
