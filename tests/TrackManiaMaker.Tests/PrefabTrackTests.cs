@@ -190,7 +190,8 @@ public class LoopPrefabTests
         {
             Blocks = PhysicsTestData.Table.Blocks.Where(b => !b.Key.StartsWith("road-loop-", StringComparison.Ordinal)).ToDictionary(),
         };
-        var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, physics, seed, 25, Prefabs).Pieces).ToList();
+        // Seeds 20-39 (generator 0.13.0): 30, 35 and 39 have a wallride.
+        var pieces = Enumerable.Range(20, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, physics, seed, 25, Prefabs).Pieces).ToList();
 
         Assert.DoesNotContain(pieces, p => p.Block is "road-loop-left-half" or "road-loop-right-half");
         Assert.Contains(pieces, p => p.Prefab == "loop");
@@ -260,7 +261,8 @@ public class WallridePrefabTests
     [Fact]
     public void Generator_UsesWallrides_AndNeverStuntBlocksAlone()
     {
-        var pieces = Enumerable.Range(0, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 25, Prefabs).Pieces).ToList();
+        // Seeds 20-39 (generator 0.13.0): 30, 35 and 39 have a wallride.
+        var pieces = Enumerable.Range(20, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 25, Prefabs).Pieces).ToList();
 
         Assert.Contains(pieces, p => p.Prefab == "wallride");
         // Stunt blocks (quarter pipes, walls: fewer than 2 road ends) only ever come inside prefabs.

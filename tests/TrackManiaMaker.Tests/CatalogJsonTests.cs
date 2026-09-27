@@ -176,14 +176,19 @@ public class CatalogJsonTests
                 usedClips[key].Add("expected:" + string.Join("|", expected.Order()));
             }
 
+            // Blocks the user vouches for (a regular platform block, slanted; decision 99) need no minimum of crossings.
+            var needed = block.Sources.Any(s => s.Type == "user" && s.Note?.Contains("decision 99") == true) ? 0 : 12;
             foreach (var c in block.Connectors.Except(clipConnectors))
             {
-                // Measured at the cell's side, or one level up with the surface below that cell's floor.
-                var ends = measured[block.GameName];
-                var backed = ends.Any(e => !e.TryGetProperty("clip", out _) && e.GetProperty("side").GetString() == c.Side.ToString()
-                    && e.GetProperty("x").GetInt32() == c.Cell.X && e.GetProperty("z").GetInt32() == c.Cell.Z
-                    && (e.GetProperty("y").GetInt32() == c.Cell.Y || (e.GetProperty("y").GetInt32() == c.Cell.Y + 1 && e.GetProperty("height").GetDouble() < 0))
-                    && e.GetProperty("in").GetInt32() + e.GetProperty("out").GetInt32() - e.GetProperty("airborne").GetInt32() >= 12);
+                // Measured at the cell's side, or one level up with the surface below that cell's floor;
+                // a bank end (decision 99) anywhere up the side, crossings summed over the levels.
+                var ends = measured[block.GameName].Where(e => !e.TryGetProperty("clip", out _) && e.GetProperty("side").GetString() == c.Side.ToString()
+                    && e.GetProperty("x").GetInt32() == c.Cell.X && e.GetProperty("z").GetInt32() == c.Cell.Z).ToList();
+                static int Crossings(JsonElement e) => e.GetProperty("in").GetInt32() + e.GetProperty("out").GetInt32() - e.GetProperty("airborne").GetInt32();
+                var backed = c.Type.StartsWith("platform-bank-")
+                    ? ends.Sum(Crossings) >= needed
+                    : needed == 0 || ends.Any(e => (e.GetProperty("y").GetInt32() == c.Cell.Y || (e.GetProperty("y").GetInt32() == c.Cell.Y + 1 && e.GetProperty("height").GetDouble() < 0))
+                        && Crossings(e) >= needed);
                 Assert.True(backed, $"{block.Id}: road end {c.Cell} {c.Side} ({c.Type}) is not measured in the survey");
             }
         }

@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.12.0";
+    public const string Version = "0.13.0";
 
     public const int MinSeconds = 1;
 
@@ -169,7 +169,8 @@ public static class RandomGenerator
         private bool Extend()
         {
             var last = path[^1];
-            var isLast = times[^1] >= seconds || path.Count >= MaxPieces - 1;
+            var longEnough = times[^1] >= seconds;
+            var isLast = longEnough || path.Count >= MaxPieces - 1;
             foreach (var candidate in Options(last, isLast ? finishes : middle))
             {
                 if (--budget < 0)
@@ -179,7 +180,9 @@ public static class RandomGenerator
                 if (--simulations < 0)
                     return false;
                 Push(candidate);
-                if (Physics() is null)
+                // The finish can change the racing line before it, so the whole run can end up
+                // shorter than the unfinished one: such a finish doesn't make the time.
+                if (Physics() is null || (isLast && longEnough && times[^1] < seconds))
                 {
                     Pop();
                     continue;

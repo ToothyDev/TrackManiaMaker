@@ -1,9 +1,40 @@
-# Handoff — after session 11 (8.6 border walls, turbo strips, 9.14 check; 9.13 open)
+# Handoff — after session 12 (banked and slanted platform blocks; 8.8 next)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
 Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 98 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`,
 369 tests, about 1 min: the fullspeed test seeds are quick now).
+
+## Session 12
+
+- User's in-game verdict on the area demo (seed 1): "really impressive". Problem → **8.8**:
+  slopes are one-cell lines between areas and have no sloped border walls.
+- **Done, pushed** (decision 99, generator 0.13.0, 372 tests):
+  - Generator: a finish that makes the run shorter than the wanted time is refused (the
+    59.75 s bug from session 11).
+  - 9.13 part 1: `platform-turbo-up/down`, `circuit-turbo-down`, `platform-checkpoint-up/down`;
+    **banked platform** = platform slope driven across: connector pair
+    `platform-bank-left/right` (script options `bank` + `high`, checked against the survey:
+    every joint left-to-right), `circuit-bank-straight`, `circuit-slope-turn-low/high-west/east`,
+    `circuit/platform-turbo-left/right`, `platform-checkpoint-left/right`. Physics: bank height
+    14.25 m, turbos 1. Coverage: 63 pending (9.13: 49).
+  - Wallride test seeds moved (8 → 10; 0–19 → 20–39): the new blocks change the draws.
+- **demo.Challenge.Gbx** = `testdata/specs/banked-platform-test.spec.json` (hand-made):
+  up a slope, turn onto the bank, banked turbo + checkpoint, off the top, then
+  `platform-checkpoint-up`. User: tilt and checkpoints right, but flat → slope without
+  slope start/end is "a no go". Fixed (17 pieces, slope start/end added, no warnings);
+  re-test: "drives well, all good".
+- **Decision 100** (user): rough joints (incline mismatch) are now an **error**, not a warning.
+- Not in fullspeed yet (they would be one-cell necks): wait for 8.8 (sloped/banked areas).
+
+### Next steps (session 13)
+
+1. **8.8 sloped (and banked) platform areas** + `CircuitBorderSlope*` walls: measure in the
+   user's maps how slope rows sit side by side (survey: side-by-side `CircuitSlopeStart`
+   crossed 388 times, `SlopeStraight` 1589) and where the sloped borders stand.
+   **User: the transitions (slope start/end) must span the whole area width too** — one
+   transition piece into a 3-wide banked area is "hardly drivable". See plan 8.8.
+2. Rest of 9.13 (see plan), 8.7, then the older list below.
 
 ## Session 11
 
@@ -49,7 +80,9 @@ Done and pushed:
 
 ## Next steps (session 12)
 
-1. User: in-game test of demo.Challenge.Gbx (walls at width changes, turbo strip).
+1. ~~User: in-game test of demo.Challenge.Gbx~~ — done (session 12): "really impressive".
+   Problem found → new task **8.8 sloped platform areas** (slopes are one-cell lines, no
+   sloped border walls).
 2. Redo the two "not pushed" items above.
 3. **9.13 — ask the user first**, the survey shows three groups of the 60 pending pieces:
    - clean: `PlatformTurboUp` (above); `CircuitTurboDown`, `PlatformTurboDown`,

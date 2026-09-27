@@ -64,9 +64,10 @@ public class ConnectorCheckTests
     }
 
     [Fact]
-    public void InclineMismatch_IsOnlyAWarning()
+    public void InclineMismatch_IsAnError()
     {
-        // long slope start (ends climbing) straight into a valley (starts descending), then a flat finish
+        // long slope start (ends climbing) straight into a valley (starts descending), then a flat
+        // finish: rough joints without a transition piece (decision 100, user: "just forbid them")
         var spec = new TrackSpec
         {
             Environment = "Stadium",
@@ -80,10 +81,11 @@ public class ConnectorCheckTests
 
         var result = Validate(spec);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
-        Assert.Equal([3, 4], result.Warnings.Where(w => w.CheckId == "geometry.incline").Select(w => w.PieceIndex!.Value));
-        Assert.Equal("up", (string?)result.Warnings[0].Expected!["incline"]);
-        Assert.Equal("down", (string?)result.Warnings[0].Actual!["incline"]);
+        Assert.False(result.Valid);
+        var rough = result.Errors.Where(e => e.CheckId == "geometry.incline").ToList();
+        Assert.Equal([3, 4], rough.Select(e => e.PieceIndex!.Value));
+        Assert.Equal("up", (string?)rough[0].Expected!["incline"]);
+        Assert.Equal("down", (string?)rough[0].Actual!["incline"]);
     }
 
     [Fact]
@@ -155,5 +157,46 @@ public class ConnectorCheckTests
 
         Assert.Equal("L", (string?)error.Expected!["type"]);
         Assert.Equal("L", (string?)error.Actual!["type"]);
+    }
+
+    /// <summary>
+    /// Banked platform (decision 99): off a platform slope onto the bank, along it through a
+    /// banked turbo and checkpoint. A bank end with the high side on its left meets one with it
+    /// on its right; the turbo banked the other way round fits neither neighbour.
+    /// </summary>
+    [Theory]
+    [InlineData("circuit-turbo-left", true)]
+    [InlineData("circuit-turbo-right", false)]
+    public void BankedPlatform_JoinsLeftToRight(string turbo, bool fits)
+    {
+        var spec = new TrackSpec
+        {
+            Environment = "Stadium",
+            Pieces =
+            [
+                Piece("circuit-slope-turn-low-west", 16, 5, 10), Piece("circuit-bank-straight", 17, 5, 10),
+                Piece(turbo, 18, 5, 10, Direction.West), Piece("platform-checkpoint-left", 19, 5, 10, Direction.West),
+                Piece("circuit-bank-straight", 20, 5, 10),
+            ],
+        };
+
+        var types = Validate(spec).Errors.Where(e => e.CheckId.StartsWith("geometry.connector")).Select(e => (e.CheckId, e.PieceIndex)).ToList();
+
+        Assert.Equal(fits ? [] : [("geometry.connector-type", (int?)2), ("geometry.connector-type", 3)], types);
+    }
+
+    /// <summary>
+    /// The in-game test map for banked platform (decision 99) is valid, physics included (the hop
+    /// over the last crest lands on the track), and has no rough joints: flat platform to a slope needs the slope start/end piece
+    /// between (user: a bare joint is "quite bumpy and a no go").
+    /// </summary>
+    [Fact]
+    public void BankedPlatformTest_IsValid()
+    {
+        var result = TrackValidator.Validate(ReadSpec("banked-platform-test.spec.json"), Stadium, physics: PhysicsTestData.Table);
+
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.All(result.Profile!.Flights, f => Assert.NotNull(f.LandingPiece));
+        Assert.Empty(result.Warnings);
     }
 }

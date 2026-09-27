@@ -271,7 +271,7 @@ bottom. Format: **Decision** — reason. (Date, session)
 
 ## Session 6b — slopes in-game test (2026-09-24)
 
-53. **An incline mismatch is a warning, not an error** (replaces the last part of
+53. **An incline mismatch is a warning, not an error** (*replaced by decision 100*; replaces the last part of
     decision 52) — user: joining e.g. a u valley right after the long slope start makes
     the ride worse but connects fine, and some real maps do it on purpose. The validator
     reports it as a driving-quality warning; generators may still prefer matching
@@ -865,4 +865,49 @@ Stadium) and asked for every drivable block in the generator.
     how often the block is placed and driven in the user's data. Everything platform/circuit
     that is drivable is pending (9.13; ramps, bumps and ring checkpoints 9.5; tubes 9.15), not
     excluded: the user wants them added. A separate file keeps the catalog format unchanged.
+
+99. **Slanted and banked platform blocks** (task 9.13, part 1; user, session 12: "the tilted
+    and up/down varieties really shouldn't be any different to their regular versions apart
+    from being slanted"; "banked needing new connection logic is fine").
+    - **Up/down**: `circuit-turbo-down`, `platform-turbo-up/down`, `platform-checkpoint-up/down`
+      have the road ends of the platform slope (`platform-surface`, 2 levels in one cell).
+      `platform-turbo-up` is survey-backed like the rest; the others have too few measured
+      crossings (0–11 per end), so they rest on the user's word (source `user`, decision 99)
+      and name their inclines. `platform-checkpoint-up` was never driven in the replays: its
+      way round (low South, entered there) is `platform-turbo-up`'s — confirmed in-game by
+      the user.
+    - **Banked platform** = a platform slope driven across (the survey: side-by-side
+      `CircuitSlopeStraight` are crossed sideways 1589 times, and every banked turbo and
+      checkpoint sits between such slopes). New connector types `platform-bank-left/right`
+      (the high side left/right looking out through the end), paired so left meets right.
+      The script derives the type from the block's high side (`bank` + `high` options) and
+      checks it against the user's maps: every joint of known bank ends in the survey is left
+      to right (0 of 1589 the other way). Entries: `circuit-bank-straight` (the slope, East/West
+      ends), `circuit-turbo-left/right`, `platform-turbo-left/right`,
+      `platform-checkpoint-left/right`, and four `circuit-slope-turn-low/high-west/east`
+      (driven up or down the slope, then turning onto the bank: 74–176 passes each). A block
+      used several ways gets its weight from the survey's passes between those ends only.
+    - **Physics**: bank surface height 14.25 m above the bottom cell's floor (the bank runs
+      6.68 → 22.68 m; mean of the measured side-end heights, 634 crossings); driving along a
+      bank is flat. Turbos: strength 1 as all others (decision 89). The one-cell slope turns
+      are modelled as 1 × 1 corners (slow, the safe side).
+    - **Fullspeed** counts bank ends as platform (`minShare`, `maxTransitions`) but doesn't
+      weigh the new blocks yet: laid one cell wide they would be necks like the slopes the
+      user saw in the area demo (task 8.8 sloped/banked areas first).
+    - **Generator 0.13.0**: a finish that makes the whole run shorter than the wanted time
+      (it changes the racing line before it) is refused; the next finish is tried.
+    - **In-game test** (user, `banked-platform-test`): the bank tilts the right way and the
+      checkpoints (incl. `platform-checkpoint-up`) are the right way round. But flat platform
+      straight onto the foot of a slope (or off its top onto flat) without
+      `circuit-slope-start`/`-end` between is "quite bumpy and a no go". The generator never
+      makes such joints (it matches inclines, decision 53); the hand-made test map now has the
+      slope start/end pieces, and its test demands no incline warnings.
+
+100. **An incline mismatch is an error** (replaces decision 53; user, session 12, after a
+    hand-made test map joined flat platform straight onto a slope: "quite bumpy and a no
+    go … the algorithm lacks the smartness of a human map maker, just forbid rough joins
+    without transitions"). `geometry.incline` is now an error: a sloped road end must meet
+    one sloped the same way, flat must meet flat; the slope start/end (transition) pieces go
+    between. The generator already only made matching joints, so generated tracks don't
+    change; all test tracks passed unchanged.
 

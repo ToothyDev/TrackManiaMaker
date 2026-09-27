@@ -98,7 +98,11 @@ from one kind to another (e.g. road to dirt) simply has connectors of two differ
 types. One type is our own, not a clip name: `platform-surface`, the flat top of the
 platform blocks, which the game gives no clip at all but cars do drive across — added
 only where the survey (decision 83) actually measured cars crossing there (decision
-87). Surface grip for physics is a separate matter for the physics table (task 7.1),
+87). Two more are ours: `platform-bank-left` and `platform-bank-right`, the side ends of a
+**banked platform** (a platform slope driven across, rising 2 levels over the cell;
+decision 99). Looking out of the block through the end, the high side is on the left or
+on the right, and a left end always meets a right one (`connectorPairs`, like the banked
+road's clips); the end sits on the cell below the bank's low edge. Surface grip for physics is a separate matter for the physics table (task 7.1),
 and so is where the road surface really sits for a type whose clip doesn't sit level
 with the cell floor (the physics table's `surfaces`, decision 88).
 

@@ -32,9 +32,18 @@ PLATFORM_HEIGHT = 6.68           # measured: surface above the floor of the bloc
 PLATFORM_TOLERANCE = 0.8
 MIN_SURFACE_CROSSINGS = 12       # a platform road end needs this many measured crossings on the ground
 
+# Our own connector types for the side ends of a banked platform (a platform slope driven across,
+# task 9.13, decision 99): the surface rises BANK_RISE levels across the cell. Looking out of the
+# block through the end, the high side is on the left or on the right; a left end always meets a
+# right one (like the banked road's clips). The end sits on the cell below the low edge.
+BANK_LEFT, BANK_RIGHT = 'platform-bank-left', 'platform-bank-right'
+BANK_RISE = 2
+RIGHT_OF = {'North': 'East', 'East': 'South', 'South': 'West', 'West': 'North'}
+
 # Clip types that join each other instead of themselves (survey: 1413 Left-Right joints, no Left-Left).
 PAIRS = [['StadiumRoadTiltClipLeft', 'StadiumRoadTiltClipRight'],
-         ['StadiumRoadDirtHillTiltClipLeft', 'StadiumRoadDirtHillTiltClipRight']]
+         ['StadiumRoadDirtHillTiltClipLeft', 'StadiumRoadDirtHillTiltClipRight'],
+         [BANK_LEFT, BANK_RIGHT]]
 
 # Measured grade (rise per metre, driving out) from which a road end counts as sloped. Banked road
 # ends pitch a little in corners without being slopes, so they need more; platform slope ends are
@@ -55,7 +64,14 @@ KEEP = ['road-start', 'road-straight', 'road-checkpoint', 'road-finish', 'road-c
 #          smart road blocks the sides of the variant); surface = platform road ends to use
 #          ("x,y,z Side" after normalising to the platform height); directional = a turbo: the end
 #          cars drive in through is "in", the other "out"; weight = fixed generator weight
-#          (0 = the generator never picks it, e.g. behaviour not modelled yet).
+#          (0 = the generator never picks it, e.g. behaviour not modelled yet);
+#          bank = banked platform road ends ("x,y,z Side", the cell below the low edge) and high = the
+#          side of the block the bank rises to; passes = weight from the survey's passes between the
+#          entry's end sides only (a block used in several ways); user = the user vouches for the
+#          geometry (it is a regular block's, slanted, decision 99): ends need no minimum number of
+#          crossings, a surface end may name its incline ("x,y,z Side up") for when the survey has no
+#          grade, and entry = the checkpoint's intended entry when no car drove through.
+USER = 'the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)'
 SMART = {2: 'North East', 3: 'North South', 4: 'North East South', 5: 'North East South West'}
 BLOCKS = [
     # --- plain road ---------------------------------------------------------------------------
@@ -191,10 +207,44 @@ BLOCKS = [
      {'surface': ['0,0,0 South', '0,0,0 North'], 'directional': True}),
     ('StadiumCircuitTurboUp', 0, 'circuit-turbo-up', 'Turbo on a platform slope, driven uphill (2 levels).',
      {'surface': ['0,0,0 South', '0,2,0 North'], 'directional': True}),
+    ('StadiumCircuitTurboDown', 0, 'circuit-turbo-down', 'Turbo on a platform slope, driven downhill (2 levels).',
+     {'surface': ['0,0,0 North down', '0,2,0 South up'], 'directional': True, 'user': USER}),
+    ('StadiumPlatformTurboUp', 0, 'platform-turbo-up', 'Turbo on a platform slope (the thin platform set), driven uphill (2 levels).',
+     {'surface': ['0,0,0 South', '0,2,0 North'], 'directional': True}),
+    ('StadiumPlatformTurboDown', 0, 'platform-turbo-down', 'Turbo on a platform slope (the thin platform set), driven downhill (2 levels).',
+     {'surface': ['0,0,0 North down', '0,2,0 South up'], 'directional': True, 'user': USER}),
     ('StadiumPlatformTurbo', 0, 'platform-turbo', 'Turbo pad on the platform (the thin platform set), one way only.',
      {'surface': ['0,0,0 South', '0,0,0 North'], 'directional': True}),
     ('StadiumPlatformCheckpoint', 0, 'platform-checkpoint', 'Checkpoint on the platform.',
      {'surface': ['0,0,0 South', '0,0,0 North']}),
+    ('StadiumPlatformCheckpointUp', 0, 'platform-checkpoint-up', 'Checkpoint on a platform slope, driven uphill (2 levels).',
+     {'surface': ['0,0,0 South down', '0,2,0 North up'], 'user': USER, 'entry': 0,
+      'note': 'no car drove through it in the replays: the slope\'s way round is taken from platform-turbo-up'}),
+    ('StadiumPlatformCheckpointDown', 0, 'platform-checkpoint-down', 'Checkpoint on a platform slope, driven downhill (2 levels).',
+     {'surface': ['0,0,0 North down', '0,2,0 South up'], 'user': USER}),
+    # --- banked platform: a platform slope driven across (decision 99) --------------------------
+    ('StadiumCircuitSlopeStraight', 0, 'circuit-bank-straight', 'Platform slope driven across: banked platform, rising 2 levels to the North.',
+     {'bank': ['0,0,0 East', '0,0,0 West'], 'high': 'North', 'passes': True}),
+    ('StadiumCircuitSlopeStraight', 0, 'circuit-slope-turn-low-west', 'Platform slope entered at its foot (South), turning West onto the bank.',
+     {'surface': ['0,0,0 South'], 'bank': ['0,0,0 West'], 'high': 'North', 'passes': True}),
+    ('StadiumCircuitSlopeStraight', 0, 'circuit-slope-turn-low-east', 'Platform slope entered at its foot (South), turning East onto the bank.',
+     {'surface': ['0,0,0 South'], 'bank': ['0,0,0 East'], 'high': 'North', 'passes': True}),
+    ('StadiumCircuitSlopeStraight', 0, 'circuit-slope-turn-high-west', 'Platform slope entered at its top (North), turning West onto the bank.',
+     {'surface': ['0,2,0 North'], 'bank': ['0,0,0 West'], 'high': 'North', 'passes': True}),
+    ('StadiumCircuitSlopeStraight', 0, 'circuit-slope-turn-high-east', 'Platform slope entered at its top (North), turning East onto the bank.',
+     {'surface': ['0,2,0 North'], 'bank': ['0,0,0 East'], 'high': 'North', 'passes': True}),
+    ('StadiumCircuitTurboLeft', 0, 'circuit-turbo-left', 'Turbo on banked platform (rising to the right, seen driving through).',
+     {'bank': ['0,0,0 South', '0,0,0 North'], 'high': 'East', 'directional': True, 'user': USER}),
+    ('StadiumCircuitTurboRight', 0, 'circuit-turbo-right', 'Turbo on banked platform (rising to the left, seen driving through).',
+     {'bank': ['0,0,0 South', '0,0,0 North'], 'high': 'West', 'directional': True, 'user': USER}),
+    ('StadiumPlatformTurboLeft', 0, 'platform-turbo-left', 'Turbo on banked platform (the thin platform set; rising to the right).',
+     {'bank': ['0,0,0 South', '0,0,0 North'], 'high': 'East', 'directional': True, 'user': USER}),
+    ('StadiumPlatformTurboRight', 0, 'platform-turbo-right', 'Turbo on banked platform (the thin platform set; rising to the left).',
+     {'bank': ['0,0,0 South', '0,0,0 North'], 'high': 'West', 'directional': True, 'user': USER}),
+    ('StadiumPlatformCheckpointLeft', 0, 'platform-checkpoint-left', 'Checkpoint on banked platform (rising to the right, seen driving through).',
+     {'bank': ['0,0,0 South', '0,0,0 North'], 'high': 'East', 'user': USER}),
+    ('StadiumPlatformCheckpointRight', 0, 'platform-checkpoint-right', 'Checkpoint on banked platform (rising to the left, seen driving through).',
+     {'bank': ['0,0,0 South', '0,0,0 North'], 'high': 'West', 'user': USER}),
     ('StadiumCircuitSlopeStart', 0, 'circuit-slope-start', 'Platform slope start: flat to climbing, one level.',
      {'surface': ['0,0,0 South', '0,1,0 North']}),
     ('StadiumCircuitSlopeStraight', 0, 'circuit-slope-straight', 'Platform slope: climbs 2 levels in one cell.',
@@ -233,7 +283,7 @@ def clip_name(c):
 
 
 def parse_end(text):
-    cell, side = text.split(' ')
+    cell, side = text.split(' ')[:2]
     x, y, z = (int(v) for v in cell.split(','))
     return (x, y, z, side)
 
@@ -288,29 +338,43 @@ def main():
             wanted = [parse_end(e) for e in opts['ends']]
         else:
             wanted = list(clips)
+        # (road end, connector type, survey end or None, incline when the survey has no grade)
         for key in wanted:
             if key not in clips:
                 sys.exit(f'{bid}: {key} is not a clip of {game}')
-            ends.append((key, clips[key]))
+            ends.append((key, clips[key], measured.get(game, {}).get(key), None))
+        user = 'user' in opts
+        needed = 0 if user else MIN_SURFACE_CROSSINGS
         for text in opts.get('surface', []):
-            key = parse_end(text)
+            key, given = parse_end(text), incline_given(text, user, bid)
             if key[:3] not in cells:
                 sys.exit(f'{bid}: surface end {text} is not on a cell of {game}')
             e = measured.get(game, {}).get(key)
             n = 0 if e is None else e['in'] + e['out'] - e['airborne']
-            if e is None or e.get('height') is None or abs(e['height'] - PLATFORM_HEIGHT) > PLATFORM_TOLERANCE or n < MIN_SURFACE_CROSSINGS:
+            height_ok = e is not None and e.get('height') is not None and abs(e['height'] - PLATFORM_HEIGHT) <= PLATFORM_TOLERANCE
+            if n < needed or (not height_ok and not (user and (e is None or e.get('height') is None))):
                 sys.exit(f'{bid}: surface end {text} is not backed by the survey ({e})')
-            ends.append((key, PLATFORM))
+            ends.append((key, PLATFORM, e, given))
+        for text in opts.get('bank', []):
+            key = parse_end(text)
+            if key[:3] not in cells or key[1] != 0:
+                sys.exit(f'{bid}: bank end {text} must be on a bottom cell of {game}')
+            ctype = bank_type(key[3], opts.get('high'), bid)
+            e = bank_end(game, key, cells, measured)
+            if e['in'] + e['out'] - e['airborne'] < needed or not e['heightsOk']:
+                sys.exit(f'{bid}: bank end {text} is not backed by the survey ({e})')
+            ends.append((key, ctype, e, 'flat'))
         ends.sort(key=lambda k: (SIDES.index(k[0][3]) != 2, k[0]))  # the South end first, as the old entries do
+        if 'bank' in opts:
+            check_bank_neighbours(game, bid, ends, usage, report)
 
         connectors = []
         directional = opts.get('directional', False)
         counts = []
-        for key, ctype in ends:
+        for key, ctype, e, given in ends:
             if ctype not in types:
                 types.append(ctype)
-            e = measured.get(game, {}).get(key)
-            incline = incline_of(e, ctype)
+            incline = given if ctype in (BANK_LEFT, BANK_RIGHT) else incline_of(e, ctype) or given
             if incline is None:
                 incline = 'flat'
                 unconfirmed.add('connectors')
@@ -340,18 +404,28 @@ def main():
             entry['placement'] = 'air'
         if role == 'checkpoint':
             ins = [c[0] for c in counts]
-            if max(ins) == 0:
-                unconfirmed.add('intendedEntry')
-            entry['intendedEntry'] = ins.index(max(ins))
+            if 'entry' in opts:
+                entry['intendedEntry'] = opts['entry']
+            else:
+                if max(ins) == 0:
+                    unconfirmed.add('intendedEntry')
+                entry['intendedEntry'] = ins.index(max(ins))
         entry['cells'] = [{'x': x, 'y': y, 'z': z} for (x, y, z) in cells]
         entry['connectors'] = connectors
-        entry['weight'] = opts['weight'] if 'weight' in opts else weight_of(usage.get(game), variant, info['class'] == 'CGameCtnBlockInfoRoad')
+        if 'weight' in opts:
+            entry['weight'] = opts['weight']
+        elif opts.get('passes'):
+            entry['weight'] = weight_of_passes(usage.get(game), {k[3] for k, *_ in ends})
+        else:
+            entry['weight'] = weight_of(usage.get(game), variant, info['class'] == 'CGameCtnBlockInfoRoad')
         entry['description'] = description
         sources = [{'type': 'blockinfo', 'ref': DUMP}]
-        survey_note = 'slopes of the road ends, driving direction' if not opts.get('surface') else 'platform road ends, slopes, driving direction'
+        survey_note = 'platform road ends, slopes, driving direction' if opts.get('surface') or opts.get('bank') else 'slopes of the road ends, driving direction'
         if 'note' in opts:
             survey_note = opts['note']
         sources.append({'type': 'survey', 'ref': SURVEY, 'note': survey_note + ('; ' + '; '.join(notes) if notes else '')})
+        if user:
+            sources.append({'type': 'user', 'ref': 'docs/decisions.md', 'note': opts['user']})
         entry['sources'] = sources
         if unconfirmed:
             entry['unconfirmed'] = sorted(unconfirmed)
@@ -376,6 +450,79 @@ def main():
     for line in report:
         print(line)
     print(f'{len(blocks)} blocks ({len(blocks) - len(KEEP)} generated), {len(types)} connector types -> {CATALOG}')
+
+
+def incline_given(text, user, bid):
+    """The incline named after a surface end ("x,y,z Side up"), allowed only for user-vouched blocks."""
+    parts = text.split(' ')
+    if len(parts) < 3:
+        return None
+    if not user or parts[2] not in ('up', 'down', 'flat'):
+        sys.exit(f'{bid}: surface end {text}: an incline may only be named for a block the user vouches for')
+    return parts[2]
+
+
+def bank_type(side, high, bid):
+    """Left/right bank end: where the high side is, looking out of the block through this end."""
+    if high == RIGHT_OF[side]:
+        return BANK_RIGHT
+    if RIGHT_OF[high] == side:
+        return BANK_LEFT
+    sys.exit(f'{bid}: a bank end on the {side} side can\'t rise to the {high}')
+
+
+def bank_end(game, key, cells, measured):
+    """The survey's crossings of a bank end, summed over the block's levels (the car crosses the side
+    anywhere between the low and the high edge), with whether every measured height lies on the bank."""
+    x, _, z, side = key
+    total = {'in': 0, 'out': 0, 'airborne': 0, 'heights': [], 'heightsOk': True}
+    for (ex, ey, ez, es), e in measured.get(game, {}).items():
+        if (ex, ez, es) != (x, z, side) or 'clip' in e:
+            continue
+        for k in ('in', 'out', 'airborne'):
+            total[k] += e[k]
+        if e.get('height') is not None and e['in'] + e['out'] - e['airborne'] > 0:
+            h = e['height'] + ey * 8  # above the floor of the bottom cell
+            total['heights'].append(round(h, 2))
+            if not PLATFORM_HEIGHT - PLATFORM_TOLERANCE <= h <= PLATFORM_HEIGHT + BANK_RISE * 8 + PLATFORM_TOLERANCE:
+                total['heightsOk'] = False
+    return total
+
+
+# Blocks with bank ends, by game name: side -> type, filled as the table is worked through (the
+# neighbour check below needs both sides of a joint).
+BANK_ENDS = {}
+
+
+def check_bank_neighbours(game, bid, ends, usage, report):
+    """In the user's maps a bank end must meet the other kind of bank end (left meets right): checked
+    against every neighbour end already known, by how often cars drove across the joint."""
+    own = {k[3]: t for k, t, *_ in ends if t in (BANK_LEFT, BANK_RIGHT)}
+    BANK_ENDS.setdefault(game, {}).update(own)
+    agree = disagree = 0
+    for e in usage.get(game, {}).get('ends', []):
+        if e['side'] not in own:
+            continue
+        for text in e['driven']:
+            name, cell, side, count = text.split(' ')
+            other = BANK_ENDS.get(name, {}).get(side)
+            if other is None:
+                continue
+            if other != own[e['side']]:
+                agree += int(count)
+            else:
+                disagree += int(count)
+    if disagree > agree / 10:
+        sys.exit(f'{bid}: its bank ends meet the same kind of bank end in the user\'s maps ({agree} right, {disagree} wrong): wrong high side?')
+    report.append(f'{bid}: bank ends meet the other kind in {agree} crossings, the same kind in {disagree}')
+
+
+def weight_of_passes(usage, sides):
+    """Like weight_of, but only the passes between these sides (a block used in several ways)."""
+    if usage is None:
+        return 1
+    n = sum(p['count'] for p in usage['passes'] if {p['from'].split(' ')[1], p['to'].split(' ')[1]} == sides)
+    return max(1, round(n ** 0.5))
 
 
 def units_of(info):

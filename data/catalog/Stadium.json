@@ -2,8 +2,8 @@
   "formatVersion": 1,
   "environment": "Stadium",
   "grid": {"sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1},
-  "connectorTypes": ["StadiumRoadDirtClip", "StadiumRoadDirtHighClip", "StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight", "StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "platform-surface"],
-  "connectorPairs": [["StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight"], ["StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight"]],
+  "connectorTypes": ["StadiumRoadDirtClip", "StadiumRoadDirtHighClip", "StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight", "StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "platform-bank-left", "platform-bank-right", "platform-surface"],
+  "connectorPairs": [["StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight"], ["StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight"], ["platform-bank-left", "platform-bank-right"]],
   "blocks": [
     {
       "id": "road-start",
@@ -3364,6 +3364,71 @@
       ]
     },
     {
+      "id": "circuit-turbo-down",
+      "gameName": "StadiumCircuitTurboDown",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 2, "z": 0, "side": "South", "type": "platform-surface", "flow": "in", "incline": "up"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "out", "incline": "down"}
+      ],
+      "weight": 4,
+      "description": "Turbo on a platform slope, driven downhill (2 levels).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)"}
+      ]
+    },
+    {
+      "id": "platform-turbo-up",
+      "gameName": "StadiumPlatformTurboUp",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "in", "incline": "down"},
+        {"x": 0, "y": 2, "z": 0, "side": "North", "type": "platform-surface", "flow": "out", "incline": "up"}
+      ],
+      "weight": 5,
+      "description": "Turbo on a platform slope (the thin platform set), driven uphill (2 levels).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "platform-turbo-down",
+      "gameName": "StadiumPlatformTurboDown",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 2, "z": 0, "side": "South", "type": "platform-surface", "flow": "in", "incline": "up"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "out", "incline": "down"}
+      ],
+      "weight": 4,
+      "description": "Turbo on a platform slope (the thin platform set), driven downhill (2 levels).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)"}
+      ]
+    },
+    {
       "id": "platform-turbo",
       "gameName": "StadiumPlatformTurbo",
       "role": "normal",
@@ -3402,6 +3467,295 @@
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "platform-checkpoint-up",
+      "gameName": "StadiumPlatformCheckpointUp",
+      "role": "checkpoint",
+      "placement": "air",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 2, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "up"}
+      ],
+      "weight": 1,
+      "description": "Checkpoint on a platform slope, driven uphill (2 levels).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no car drove through it in the replays: the slope's way round is taken from platform-turbo-up"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)"}
+      ]
+    },
+    {
+      "id": "platform-checkpoint-down",
+      "gameName": "StadiumPlatformCheckpointDown",
+      "role": "checkpoint",
+      "placement": "air",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 2, "z": 0, "side": "South", "type": "platform-surface", "flow": "both", "incline": "up"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "down"}
+      ],
+      "weight": 2,
+      "description": "Checkpoint on a platform slope, driven downhill (2 levels).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)"}
+      ]
+    },
+    {
+      "id": "circuit-bank-straight",
+      "gameName": "StadiumCircuitSlopeStraight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "platform-bank-left", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "platform-bank-right", "flow": "both"}
+      ],
+      "weight": 21,
+      "description": "Platform slope driven across: banked platform, rising 2 levels to the North.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-slope-turn-low-west",
+      "gameName": "StadiumCircuitSlopeStraight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "platform-bank-right", "flow": "both"}
+      ],
+      "weight": 13,
+      "description": "Platform slope entered at its foot (South), turning West onto the bank.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-slope-turn-low-east",
+      "gameName": "StadiumCircuitSlopeStraight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "platform-bank-left", "flow": "both"}
+      ],
+      "weight": 13,
+      "description": "Platform slope entered at its foot (South), turning East onto the bank.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-slope-turn-high-west",
+      "gameName": "StadiumCircuitSlopeStraight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "West", "type": "platform-bank-right", "flow": "both"},
+        {"x": 0, "y": 2, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "up"}
+      ],
+      "weight": 9,
+      "description": "Platform slope entered at its top (North), turning West onto the bank.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-slope-turn-high-east",
+      "gameName": "StadiumCircuitSlopeStraight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "East", "type": "platform-bank-left", "flow": "both"},
+        {"x": 0, "y": 2, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "up"}
+      ],
+      "weight": 7,
+      "description": "Platform slope entered at its top (North), turning East onto the bank.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-turbo-left",
+      "gameName": "StadiumCircuitTurboLeft",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-bank-left", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-bank-right", "flow": "out"}
+      ],
+      "weight": 6,
+      "description": "Turbo on banked platform (rising to the right, seen driving through).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)"}
+      ]
+    },
+    {
+      "id": "circuit-turbo-right",
+      "gameName": "StadiumCircuitTurboRight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-bank-right", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-bank-left", "flow": "out"}
+      ],
+      "weight": 4,
+      "description": "Turbo on banked platform (rising to the left, seen driving through).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)"}
+      ]
+    },
+    {
+      "id": "platform-turbo-left",
+      "gameName": "StadiumPlatformTurboLeft",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-bank-left", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-bank-right", "flow": "out"}
+      ],
+      "weight": 3,
+      "description": "Turbo on banked platform (the thin platform set; rising to the right).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)"}
+      ]
+    },
+    {
+      "id": "platform-turbo-right",
+      "gameName": "StadiumPlatformTurboRight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-bank-right", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-bank-left", "flow": "out"}
+      ],
+      "weight": 3,
+      "description": "Turbo on banked platform (the thin platform set; rising to the left).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)"}
+      ]
+    },
+    {
+      "id": "platform-checkpoint-left",
+      "gameName": "StadiumPlatformCheckpointLeft",
+      "role": "checkpoint",
+      "placement": "air",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-bank-left", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-bank-right", "flow": "both"}
+      ],
+      "weight": 8,
+      "description": "Checkpoint on banked platform (rising to the right, seen driving through).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)"}
+      ]
+    },
+    {
+      "id": "platform-checkpoint-right",
+      "gameName": "StadiumPlatformCheckpointRight",
+      "role": "checkpoint",
+      "placement": "air",
+      "intendedEntry": 0,
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-bank-right", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-bank-left", "flow": "both"}
+      ],
+      "weight": 6,
+      "description": "Checkpoint on banked platform (rising to the left, seen driving through).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
+        {"type": "user", "ref": "docs/decisions.md", "note": "the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)"}
       ]
     },
     {

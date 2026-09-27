@@ -329,6 +329,22 @@
         "ref": "data/raw/stadium-survey.json",
         "note": "platform slopes are steep: median of 791 crossings of sloped platform road ends"
       }
+    },
+    "platform-bank-left": {
+      "height": {
+        "value": 14.25,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "banked platform (a platform slope driven across, decision 99): the surface rises from 6.68 to 22.68 m across the cell; mean of the median crossing heights of its side ends, 634 crossings (midline 14.68)"
+      }
+    },
+    "platform-bank-right": {
+      "height": {
+        "value": 14.25,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "as platform-bank-left"
+      }
     }
   },
   "blocks": {
@@ -338,6 +354,30 @@
         "source": "measured",
         "ref": "decision 89",
         "note": "road, platform and thin platform turbos measure the same"
+      }
+    },
+    "circuit-turbo-down": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "circuit-turbo-left": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "circuit-turbo-right": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
       }
     },
     "circuit-turbo-up": {
@@ -401,6 +441,38 @@
         "source": "measured",
         "ref": "decision 89",
         "note": "road, platform and thin platform turbos measure the same"
+      }
+    },
+    "platform-turbo-down": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "platform-turbo-left": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "platform-turbo-right": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "platform-turbo-up": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
       }
     },
     "road-free-wheel": {

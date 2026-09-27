@@ -359,13 +359,25 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   `StadiumCircuitBorder` Straight / CornerIn / CornerOut around the floor (measured in the
   user's maps: outside the floor, facing it); ends open. Generator 0.11.0; fewer
   fullspeed seeds find a track (2, 3, 6 of 0–8 don't) → 11.1. In-game test 👤 pending:
-  demo.Challenge.Gbx = `platform-area-test` (fullspeed seed 7, regenerated). Open: diagonal
+  demo.Challenge.Gbx = `platform-area-test` (fullspeed seed 1): done, "really impressive"; sloped pieces → 8.8. Open: diagonal
   and GT curve borders for smoother turns (ask the user).*
 - [ ] **8.7 Platform checkpoints on the racing line inside areas** (user, session 11: bonus,
   part of this PR later). Today `platform-checkpoint` is a one-cell piece between two
   areas (a neck, like the turbos were before decision 97). Idea: an area step that puts the
   checkpoint gate on the cell the racing line passes (the gate is 3 levels tall: the area
   needs clearance there), counted by the checkpoint checks and the physics' gates.
+- [ ] **8.8 Sloped platform areas** (user, session 12, in-game test of
+  `platform-area-test`: "really impressive"; walls at width changes and turbo strip OK).
+  Problems: the sloped platform pieces (`circuit-slope-start/straight/end`,
+  `platform-slope-start`) are laid as a one-cell line between areas instead of across the
+  area's width like the flat floor, and they have no border walls (the flat floor has
+  `StadiumCircuitBorder`). Needs: an area step that slopes the whole width (like the turbo
+  strips, decision 97) and the sloped circuit border pieces (`CircuitBorderSlope*`, from
+  9.13) beside it. Measure their placement in the user's maps first.
+  **Transitions are part of it** (user, session 12): a sloped or banked area is led into
+  and out of by transition pieces (slope start/end) across its **whole width**, never by
+  one transition piece into a wide area ("hardly drivable"). Also no rough joints anywhere
+  (decision 100). Banked areas belong here too (a row of sideways slopes, decision 99).
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
   applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
   generated (9.11).*
@@ -446,13 +458,23 @@ physics data. Decisions 83–91.
   `PlatformRoad`, `PlatformGTCurve3Wall1/2/4`, `PlatformWallPub2`, `PlatformWall1/2/4`,
   and 36 of 42 circuit border pieces (the sloped ones). Needs a way to describe a tilted
   platform surface (today only the flat `platform-surface`). See handoff.md "Block coverage".
+  *Session 12, part 1 done (decision 99): turbos and checkpoints up/down/left/right of both
+  platform sets; banked platform = a platform slope driven across (connector pair
+  `platform-bank-left/right`, checked against the user's maps), its straight and four
+  turns off the slope; generator 0.13.0. Not yet in fullspeed (necks → 8.8). In-game
+  test 👤 done: tilt and checkpoints right; the test map lacked slope start/end pieces
+  between flat and slope ("bumpy, a no go"; fixed, re-test: "drives well"). Rough joints
+  are now an error (decision 100). Left: quarter pipes / walls (→ 10.1), sloped borders (→ 8.8), the thin set's
+  `PlatformSlope2Straight`/`BiSlope2End`/`PlatformToRoad`, `PlatformRoad` (→ 9.15),
+  `CircuitHole`, slope corners, `CircuitLoopStart`/`PlatformLoopEnd`.*
 - [ ] **9.14 Every block in the user's maps is covered** (user, session 11: final check of
   this PR). Every Stadium block in the survey (the user's maps) is either in the catalog
   or listed as excluded with a reason (decoration, water, not drivable, …); a test fails
   on any block that is neither. *Session 11: the check exists
   (`data/catalog/Stadium.coverage.json`, test `EveryBlockInTheUsersMaps_IsCatalogued_…`,
   decision 98): 146 blocks catalogued, 73 excluded (decoration 49, support 12, terrain 11,
-  multilap 1), **74 pending** (9.13: 60, 9.5: 7, 9.15: 7). Done when pending is empty (then
+  multilap 1), **74 pending** (9.13: 60, 9.5: 7, 9.15: 7). Session 12: 157 catalogued,
+  63 pending (9.13: 49). Done when pending is empty (then
   the test should forbid pending entries).*
 - [ ] **9.15 Stadium tubes** (from 9.14): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`,
   `TubeRoadLightSystem/SoundSystem`, `StadiumTube` — drivable (cars cross them in 8–25
