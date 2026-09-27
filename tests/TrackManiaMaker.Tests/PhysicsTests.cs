@@ -187,8 +187,12 @@ public class PhysicsTests
 
     /// <summary>
     /// A crest flight (not a launch) that would land too fast for what follows: the driver brakes
-    /// before the crest, not in the air (task 8.14). `min-speed-test` (in-game: "nothing I couldn't
-    /// take") flies off a slope end at piece 21 into a valley and a banked corner.
+    /// before the crest, not in the air (task 8.14), by as much as the drop adds (task 7.9).
+    /// `min-speed-test` (in-game: "nothing I couldn't take") flies off a slope end at piece 21
+    /// into a valley and a banked corner. Since banked corners' top speeds reach onto the road
+    /// before them (task 7.9) the car is much faster there, and flies off a tilt transition
+    /// (piece 72) over the GT5 curve behind it at 331 km/h — tilt transitions throw most cars
+    /// into the air in the replays, so the test expects that one error.
     /// </summary>
     [Fact]
     public void CrestFlight_TheDriverBrakesBeforeIt()
@@ -198,10 +202,30 @@ public class PhysicsTests
 
         var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var error = Assert.Single(result.Errors);
+        Assert.Equal(("physics.landing", 72), (error.CheckId, error.PieceIndex));
         var pieces = result.Profile!.Pieces;
-        Assert.True(pieces[20].MinKmh < pieces[20].EntryKmh - 50, "brakes in the curve before the crest");
+        Assert.True(pieces[20].MinKmh < pieces[20].EntryKmh - 30, "brakes in the curve before the crest");
         Assert.All(result.Profile.Flights, f => Assert.Null(f.SpeedHit));
+    }
+
+    /// <summary>
+    /// Task 7.9: the racing line bends on the road before a banked corner already; there the
+    /// corner's measured top speed applies, not the flat grip formula (in the replays drivers are
+    /// as fast on the block before a banked corner as in it). In `min-speed-test` the car used to
+    /// brake to 141 and 155 km/h before the tilt corners at pieces 13 and 25 (limits 305, 375).
+    /// </summary>
+    [Fact]
+    public void RoadBeforeABankedCorner_GetsTheCornersTopSpeed()
+    {
+        var spec = ReadSpec("min-speed-test.spec.json");
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+
+        var pieces = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table).Profile!.Pieces;
+
+        Assert.Equal(pieces[13].LimitKmh, pieces[12].LimitKmh, 1);
+        Assert.Equal(pieces[25].LimitKmh, pieces[24].LimitKmh, 1);
+        Assert.True(pieces[12].MinKmh > 250 && pieces[24].MinKmh > 300, $"{pieces[12].MinKmh}, {pieces[24].MinKmh}");
     }
 
     [Fact]

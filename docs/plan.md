@@ -493,14 +493,22 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   median). The finish
   launch "feels nice, maybe a bit dragged out with not much happening". Both wallrides are
   "impossible" at the speed the car arrives (340 / 308 km/h) → 10.1 (prefab work).*
-- [ ] **7.9 The road before a banked corner gets a flat-road speed limit** (found in 8.14;
-  user decides whether it belongs in this PR): the racing line is smoothed, so a banked
+- [x] **7.9 The road before a banked corner gets a flat-road speed limit** (found in 8.14;
+  user, session 20: check it, part of this PR): the racing line is smoothed, so a banked
   corner's bend starts on the piece before it, where the flat grip formula applies instead
   of the corner's measured top speed (e.g. 154 km/h on the slope before
   `tilt-corner-down-right`, whose own limit is 375). The model then brakes hard for nothing
   (min-speed-test: 140 km/h before the tilt corners at pieces 13 and 25). A fix tried in 8.14
   (use the neighbour's measured speed within the smoothing's reach) changed min-speed-test
   from 60.4 to 55.7 s: check against the user's replays of banked corners before adopting it.
+  *Done (decision 109, generator 0.20.0): in the replays drivers are as fast on the block
+  before a banked corner as in it (median difference −13 to +4 km/h per corner type, 12
+  types, 215 passes; braking there in 9 of them). Plain road whose racing line bends within
+  the smoothing's reach (96 m) of a curve now takes that curve's measured top speed when it
+  has one. The car then sometimes flies off a crest faster: the driver who can't brake in the
+  air now also allows for the speed a drop adds. min-speed-test 63.0 → 56.3 s, one new error:
+  a flight off a tilt transition (piece 72, 331 km/h) over the GT5 behind it (tilt
+  transitions throw most cars in the replays: 2+ airborne samples in 60–70 % of fast passes).*
 - [ ] **8.10 Smoother border walls on turns** (user, session 13: "smoother is always better"):
   the diagonal (`CircuitBorderDiagIn/Out`) and GT curve (`CircuitBorderGTCurve2–4 In/Out`)
   border pieces instead of the stair steps of corners on area turns; measure in the

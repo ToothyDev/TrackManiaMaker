@@ -67,7 +67,8 @@ public sealed record SpeedProfile(
 ///   (the car coasts) until the next checkpoint (decision 89);</item>
 /// <item>they brake (<see cref="PhysicsTable.Braking"/>) as late as possible so that every
 ///   curve is taken at its limit — the sideways grip over the driven radius, times the
-///   curve-speed margin — or at a block's measured <c>maxSpeed</c>;</item>
+///   curve-speed margin — or at a block's measured <c>maxSpeed</c>, which also holds on the
+///   plain road next to it where the racing line already bends into it (task 7.9);</item>
 /// <item>they don't brake for crests: where the road bends down faster than gravity can pull
 ///   the car along (speed² × curvature &gt; gravity), the car flies; in the air it can't
 ///   brake or steer, and after landing it keeps its speed along the road;</item>
@@ -134,6 +135,27 @@ public static class SpeedSimulation
             limit[i] = l;
         }
 
+        // The racing line starts a curve's bend on the plain road before it (and ends it after):
+        // there the nearest curve's own limit applies, so a banked corner's measured top speed
+        // reaches onto its neighbours instead of the flat grip formula (task 7.9: in the replays
+        // drivers are as fast on the block before a banked corner as in it).
+        var reach = physics.LineSmoothing.Value * DrivingLine.SmoothingPasses;
+        var (before, after) = (new int[n], new int[n]);
+        for (int i = 0, lastCurve = -1; i < n; i++)
+            before[i] = lastCurve = line.Kinds[pts[i].Piece] == PieceKind.Curve ? i : lastCurve;
+        for (int i = n - 1, nextCurve = -1; i >= 0; i--)
+            after[i] = nextCurve = line.Kinds[pts[i].Piece] == PieceKind.Curve ? i : nextCurve;
+        for (var i = 0; i < n; i++)
+        {
+            var p = pts[i];
+            if (p.TurnRadius <= 0 || pieceMax[p.Piece] is not null || line.Kinds[p.Piece] == PieceKind.Curve)
+                continue;
+            var (b, a) = (before[i], after[i]);
+            var nearest = b < 0 ? a : a < 0 ? b : p.S - pts[b].S <= pts[a].S - p.S ? b : a;
+            if (nearest >= 0 && Math.Abs(pts[nearest].S - p.S) <= reach && pieceMax[pts[nearest].Piece] is { } max)
+                limit[i] = Math.Min(vMax, margin * max / PhysicsTable.KmhPerMs);
+        }
+
         // The launches (decision 105): the driver doesn't brake before or in a launching block for
         // what lies beyond it (task 8.14; the bend of the next piece reaches back into it, but the
         // car is in the air there), unless the car turns out too slow to fly there.
@@ -159,7 +181,10 @@ public static class SpeedSimulation
                 }
                 if (noBrake[i + 1])
                 {
-                    back[i] = Math.Min(limit[i], back[i + 1]);
+                    // No braking in the air, and falling adds speed: the car must take off slower
+                    // by what the drop gives it (task 7.9: a crest before a fast banked corner).
+                    var drop = pts[i].Height - pts[i + 1].Height;
+                    back[i] = Math.Min(limit[i], Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] - 2 * g * Math.Max(0, drop))));
                     continue;
                 }
                 var (d, sin) = Step(pts[i], pts[i + 1]);
