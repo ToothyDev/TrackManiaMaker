@@ -374,13 +374,16 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   fullspeed seeds find a track (2, 3, 6 of 0–8 don't) → 11.1. In-game test 👤 pending:
   demo.Challenge.Gbx = `platform-area-test` (fullspeed seed 1): done, "really impressive"; sloped pieces → 8.8. Open: diagonal
   and GT curve borders for smoother turns (ask the user).*
-- [ ] **8.7 Platform checkpoints on the racing line inside areas** (user, session 13: the
+- [x] **8.7 Platform checkpoints on the racing line inside areas** (user, session 13: the
   one-cell checkpoint necks between areas are still there — not a seed's bad luck, the
   generator only knows `platform-checkpoint` as a one-cell piece; user, session 11: bonus,
   part of this PR later). Today `platform-checkpoint` is a one-cell piece between two
   areas (a neck, like the turbos were before decision 97). Idea: an area step that puts the
   checkpoint gate on the cell the racing line passes (the gate is 3 levels tall: the area
   needs clearance there), counted by the checkpoint checks and the physics' gates.
+  **Done (session 16, decision 104)**: area path step `{"straight": 1, "checkpoint":
+  "platform-checkpoint"}`, catalog area field `checkpoints` (a list, so banked areas, 8.9,
+  can list the banked gates), generator 0.16.0. Demo `area-checkpoint-test`; **in-game (user): the checkpoints sit right where they belong and work.**
 - [x] **8.8 Sloped platform areas** (user, session 12, in-game test of
   `platform-area-test`: "really impressive"; walls at width changes and turbo strip OK).
   Problems: the sloped platform pieces (`circuit-slope-start/straight/end`,
@@ -413,6 +416,8 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   its low edge). Measure first how banks are entered from flat floor in the user's maps
   (which pieces lead onto a row of side-by-side slopes), and the banked-turbo/checkpoint
   strips (`circuit-turbo-left/right`, `platform-checkpoint-left/right`).
+  Checkpoints must work there too (user, session 16): the banked gates go on the line's
+  cell like the flat one (decision 104; the catalog area's `checkpoints` list takes them).
 - [x] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
   `sloped-area-test`): at the transition into the first downward slope (piece 4: the 2-wide
   area's exit into the 3-wide slope's top row) a wall section is missing, so the car could
@@ -432,6 +437,13 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   banked transitions of 8.9) — measure in the user's maps how full-speed tracks go down a
   slope (which pieces, entered from which side). Until then down slopes straight on at
   high speed should be refused by the physics.
+- [ ] **8.13 `platform-to-road` launches the car** (user, session 16, in-game test of
+  `area-checkpoint-test`: "it always does, it's like a 30 cm height difference between the
+  surfaces"): driving from the platform onto the road over `StadiumPlatformToRoad` the car
+  jumps, at full speed at least. The physics doesn't see it (the joint is flat in the model).
+  Measure the step and the jumps in the replays first (car height over the block, how far
+  and at which speeds it flies), then let the physics flag it (e.g. a flight at a small step
+  down, so nothing tight follows) — only as a rule if the measurements show it matters.
 - [ ] **8.10 Smoother border walls on turns** (user, session 13: "smoother is always better"):
   the diagonal (`CircuitBorderDiagIn/Out`) and GT curve (`CircuitBorderGTCurve2–4 In/Out`)
   border pieces instead of the stair steps of corners on area turns; measure in the

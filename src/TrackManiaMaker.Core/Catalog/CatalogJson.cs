@@ -27,7 +27,7 @@ public static partial class CatalogJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "blocks", "areas"];
     private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner"];
-    private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "slope", "widthWeights", "description", "sources"];
+    private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "widthWeights", "description", "sources"];
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border"];
     private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
@@ -204,6 +204,22 @@ public static partial class CatalogJson
                 strips.Add(strip);
             }
 
+        var checkpoints = new List<CatalogBlock>();
+        if (f.Optional("checkpoints") is { } checkpointsElement)
+            foreach (var (s, sPath) in Array(checkpointsElement, path + "/checkpoints", null, allowEmpty: true))
+            {
+                var checkpointId = Text(s, sPath, null);
+                var checkpoint = blocks.FirstOrDefault(b => b.Id == checkpointId)
+                    ?? throw new CatalogFormatException("catalog.invalid-value", sPath, $"Unknown block '{checkpointId}'.");
+                bool End(Direction side) => checkpoint.Connectors.Any(c => c.Side == side && c.Type == type && c.Incline == Incline.Flat && c.Cell == new GridCell(0, 0, 0));
+                if (checkpoint.Cells.Any(c => c.X != 0 || c.Z != 0 || c.Y < 0) || checkpoint.Role != BlockRole.Checkpoint || !End(Direction.South) || !End(Direction.North))
+                    throw new CatalogFormatException("catalog.invalid-value", sPath,
+                        $"An area's checkpoint block is one cell across, a checkpoint, with flat road ends of type '{type}' on its South and North sides; '{checkpointId}' is not.");
+                if (checkpoints.Contains(checkpoint))
+                    throw new CatalogFormatException("catalog.duplicate-value", sPath, $"'{checkpointId}' is listed twice.");
+                checkpoints.Add(checkpoint);
+            }
+
         var slope = f.Optional("slope") is { } slopeElement ? ReadSlope(slopeElement, path + "/slope", type, blocks) : null;
 
         var weightsElement = f.Required("widthWeights");
@@ -243,6 +259,7 @@ public static partial class CatalogJson
             Clearance = clearance,
             Border = border,
             Strips = strips,
+            Checkpoints = checkpoints,
             Slope = slope,
             WidthWeights = weights,
             Description = f.OptionalText("description"),

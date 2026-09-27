@@ -64,9 +64,11 @@ public sealed record SpecPiece
 /// A straight step may name a <see cref="Floor"/>: a strip of that catalog block across the
 /// whole width instead of the area's own floor, e.g. a turbo (task 8.6, decision 97), or a
 /// <see cref="Slope"/>: its rows climb or fall across the whole width, from flat to flat
-/// (slope start, slope straights, slope end; task 8.8, decision 101).
+/// (slope start, slope straights, slope end; task 8.8, decision 101), or a
+/// <see cref="Checkpoint"/>: that catalog block replaces the floor on the one cell of the step's
+/// first row the line passes (task 8.7, decision 104).
 /// </summary>
-public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null);
+public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null);
 
 public enum AreaSlopeWay
 {

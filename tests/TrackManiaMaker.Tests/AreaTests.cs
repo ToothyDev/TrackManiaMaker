@@ -280,10 +280,11 @@ public class AreaTests
     [Theory]
     [InlineData("sloped-area-test.spec.json")]
     [InlineData("platform-area-test.spec.json")]
+    [InlineData("area-checkpoint-test.spec.json")]
     public void BuiltAreas_LeaveNoFloorEdgeOpen(string file)
     {
         var blocks = TrackBuilder.ToBlocks(ReadSpec(file), Stadium, TrackTypeTestsData.Prefabs);
-        var floorNames = Stadium.Areas.SelectMany(a => a.Strips.Prepend(a.Floor)).Select(b => b.GameName).ToHashSet();
+        var floorNames = Stadium.Areas.SelectMany(a => a.Strips.Concat(a.Checkpoints).Prepend(a.Floor)).Select(b => b.GameName).ToHashSet();
         var heights = blocks.Select(b => b.Name).Distinct().ToDictionary(n => n, n => Stadium.Blocks.Where(c => c.GameName == n).Max(c => c.Cells.Max(k => k.Y)));
         var at = blocks.ToLookup(b => (b.X, b.Z));
 
@@ -348,9 +349,10 @@ public class AreaTests
         var spec = new TrackSpec
         {
             Environment = "Stadium",
-            Pieces = [new SpecPiece { Area = "platform-area", X = 3, Y = 2, Z = 4, Direction = Direction.East, Width = 3, Shift = -1, Path = [new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5), new AreaStep(AreaTurn.Straight, 1, "circuit-turbo"), new AreaStep(AreaTurn.Straight, 3, Slope: AreaSlopeWay.Down)] }],
+            Pieces = [new SpecPiece { Area = "platform-area", X = 3, Y = 2, Z = 4, Direction = Direction.East, Width = 3, Shift = -1, Path = [new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5), new AreaStep(AreaTurn.Straight, 1, "circuit-turbo"), new AreaStep(AreaTurn.Straight, 3, Slope: AreaSlopeWay.Down), new AreaStep(AreaTurn.Straight, 1, Checkpoint: "platform-checkpoint")] }],
         };
         var json = SpecJson.WriteString(spec);
+        Assert.Contains("\"checkpoint\": \"platform-checkpoint\"", json);
         Assert.Contains("\"slope\": \"down\"", json);
         Assert.Contains("\"right\": 5", json);
         Assert.Contains("\"floor\": \"circuit-turbo\"", json);
@@ -374,6 +376,9 @@ public class AreaTests
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":3,"slope":"up","floor":"circuit-turbo"}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"params":{},"path":[{"straight":1}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","block":"road-straight","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"left":3,"checkpoint":"platform-checkpoint"}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"floor":"circuit-turbo","checkpoint":"platform-checkpoint"}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"checkpoint":true}]}""", "spec.wrong-type")]
     public void Spec_RejectsBadAreaPieces(string piece, string checkId)
     {
         var json = """{"formatVersion":1,"environment":"Stadium","pieces":[""" + piece + "]}";
@@ -433,6 +438,80 @@ public class AreaTests
         spec = spec.With(8, spec.Pieces[8] with { Width = 12, Shift = 0 });
 
         Assert.Contains(TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs).Errors, e => e.PieceIndex == 8 || e.CheckId.StartsWith("track.", StringComparison.Ordinal));
+    }
+
+    /// <summary>Decision 104: a checkpoint replaces the floor on the one cell of its row the line passes, facing the driving direction.</summary>
+    [Fact]
+    public void Checkpoint_ReplacesTheFloorCellOnTheLine()
+    {
+        var layout = Lay(3, 0, new AreaStep(AreaTurn.Right, 3), new AreaStep(AreaTurn.Straight, 1, Checkpoint: "platform-checkpoint"), new AreaStep(AreaTurn.Straight, 2));
+        var gate = Assert.Single(layout.Variant.Blocks, b => b.Block.Id == "platform-checkpoint");
+
+        // After the right turn the line heads East (−X); the gate sits in the line's own cell.
+        Assert.Equal(Direction.East, gate.Direction);
+        Assert.Equal(layout.Floor.Count, layout.Variant.Blocks.Count);
+        var (from, to, block) = Assert.Single(layout.Variant.LineGates!);
+        Assert.Equal("platform-checkpoint", block);
+        var line = layout.Variant.Line!;
+        for (var i = from; i <= to; i++)
+        {
+            Assert.InRange(line[i].X, gate.X, gate.X + 1);
+            Assert.InRange(line[i].Z, gate.Z, gate.Z + 1);
+        }
+        Assert.Equal(1, Math.Abs(line[to].X - line[from].X), 6);
+        // The rest of its row stays floor: the band is 3 wide there.
+        Assert.Equal(2, layout.Variant.Blocks.Count(b => b.X == gate.X && b.Block.Id == "circuit-base"));
+        // The gate is 3 levels tall: its cells above the floor are part of the shape.
+        Assert.Equal(3, layout.Shape.Cells.Count(c => c.X == gate.X && c.Z == gate.Z));
+    }
+
+    [Fact]
+    public void Checkpoint_MustBeACheckpointOfTheArea() =>
+        Assert.Contains("not a checkpoint block", AreaLayouts.Lay(Platform, 3, [new AreaStep(AreaTurn.Straight, 1, Checkpoint: "road-checkpoint")]).Error);
+
+    /// <summary>The demo: the sloped area track with its two one-cell checkpoints moved into the areas.</summary>
+    [Fact]
+    public void AreaCheckpointTrack_IsValid_AndBuildsTheGates()
+    {
+        var spec = ReadSpec("area-checkpoint-test.spec.json");
+        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+
+        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        Assert.DoesNotContain(spec.Pieces, p => p.Block == "platform-checkpoint");
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);
+        Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformCheckpoint"));
+        // Same cells driven as the sloped area track, which had them as one-cell pieces: same time.
+        var before = TrackValidator.Validate(ReadSpec("sloped-area-test.spec.json"), Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        Assert.Equal(before.Profile!.Seconds, result.Profile!.Seconds, 1);
+    }
+
+    /// <summary>The physics sees an area's checkpoint as a gate: its points span the gate's cell (32 m).</summary>
+    [Fact]
+    public void Checkpoint_IsAGateOnTheDrivingLine()
+    {
+        var spec = ReadSpec("area-checkpoint-test.spec.json");
+        var variants = spec.Pieces.Select(p => p.Area is null ? null : AreaLayouts.Resolve(p, Stadium).Variant).ToList();
+        var blocks = spec.Pieces.Select(p => p.Area is null ? Stadium.Find(p.Block!)! : AreaLayouts.Resolve(p, Stadium).Layout!.Shape).ToList();
+        var placed = blocks.Select((b, i) => (Core.Geometry.PlacedBlock?)Core.Geometry.Placement.Place(b, spec.Pieces[i])).ToList();
+        var path = TrackPath.Follow(placed);
+        var line = Core.Physics.DrivingLine.Build(blocks, [.. path.Links.Select(l => (l!.Exit, l.Entry))], PhysicsTestData.Table,
+            [.. variants.Select(v => v?.Line)], [.. variants.Select(v => v?.LineEffects)], [.. variants.Select(v => v?.LineKnots)], [.. variants.Select(v => v?.LineGates)]);
+
+        var areaGates = line.Gates.Where(g => spec.Pieces[g.Piece].Area is not null).ToList();
+        Assert.Equal([5, 6], areaGates.Select(g => g.Piece));
+        Assert.All(areaGates, g => Assert.InRange(line.Points[g.Last].S - line.Points[g.First].S, 28, 34));
+        Assert.Contains(line.Gates, g => g.Piece == spec.Pieces.Count - 1); // the finish
+    }
+
+    [Fact]
+    public void Checkpoint_InAnAreaCutOff_IsUnreachable()
+    {
+        var spec = ReadSpec("area-checkpoint-test.spec.json");
+        // Lift the piece before the first area with a checkpoint: the road breaks before it.
+        spec = spec.With(4, spec.Pieces[4] with { Y = spec.Pieces[4].Y + 3 });
+
+        Assert.Contains(TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs).Errors,
+            e => e.CheckId == "track.checkpoint-unreachable" && e.PieceIndex == 5);
     }
 }
 

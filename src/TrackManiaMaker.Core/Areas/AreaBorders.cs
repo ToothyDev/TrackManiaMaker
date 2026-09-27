@@ -121,7 +121,7 @@ public static class AreaBorders
 
     /// <summary>
     /// Area floor right beside a slope's border wall (task 8.11): each pair of a flat floor or
-    /// strip block of any area and a slope border block with that floor on one of its four
+    /// strip or checkpoint block of any area and a slope border block with that floor on one of its four
     /// sides, at a level the wall covers. A slope's border wall lines only its own slope row;
     /// flat floor beside it (e.g. a narrower area joining a wider slope off-centre, so that its
     /// floor runs into the wall's end) has an open edge there: the car can drive off behind the
@@ -138,10 +138,10 @@ public static class AreaBorders
                     yield return (f, wall);
     }
 
-    /// <summary>The blocks among <paramref name="blocks"/> that are area floor (flat floor or strips) and slope border walls.</summary>
+    /// <summary>The blocks among <paramref name="blocks"/> that are area floor (flat floor, strips or checkpoints) and slope border walls.</summary>
     public static (List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) FloorAndSlopeWalls(IEnumerable<ExpandedBlock> blocks, IReadOnlyList<CatalogArea> areas)
     {
-        var floorIds = areas.SelectMany(a => a.Strips.Prepend(a.Floor)).Select(b => b.Id).ToHashSet();
+        var floorIds = areas.SelectMany(a => a.Strips.Concat(a.Checkpoints).Prepend(a.Floor)).Select(b => b.Id).ToHashSet();
         var wallIds = areas.Select(a => a.Slope?.Border).OfType<SlopeBorder>()
             .SelectMany(w => new[] { w.StartLeft, w.StartRight, w.StraightLeft, w.StraightRight, w.EndLeft, w.EndRight })
             .Select(b => b.Id).ToHashSet();

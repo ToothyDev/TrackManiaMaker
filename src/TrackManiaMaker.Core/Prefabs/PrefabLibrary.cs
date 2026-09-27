@@ -109,6 +109,13 @@ public sealed record PrefabVariant
     public IReadOnlyList<(int Point, int Level, Incline Incline)>? LineKnots { get; init; }
 
     /// <summary>
+    /// Checkpoints along an area's line (decision 104): the indices in <see cref="Line"/> of the
+    /// points where the line enters and leaves the checkpoint's cell, and its block id. The car
+    /// passes the gate between them, like a checkpoint piece. Null = none.
+    /// </summary>
+    public IReadOnlyList<(int From, int To, string Block)>? LineGates { get; init; }
+
+    /// <summary>
     /// The prefab's approach rule for this variant (null = any way): <c>StraightCells</c> of
     /// straight road before it, unless the curve before it turns <c>CurveTurn</c> ("left" or
     /// "right"; null = no curve is enough).

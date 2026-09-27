@@ -596,6 +596,7 @@ AREAS = [
         'clearance': 1,
         'border': {'straight': 'circuit-border-straight', 'innerCorner': 'circuit-border-corner-in', 'outerCorner': 'circuit-border-corner-out'},
         'strips': ['circuit-turbo'],
+        'checkpoints': ['platform-checkpoint'],
         'slope': {
             'start': 'circuit-slope-start', 'straight': 'circuit-slope-straight', 'end': 'circuit-slope-end',
             'border': {'startLeft': 'circuit-border-slope-start-left', 'startRight': 'circuit-border-slope-start-right',
@@ -612,6 +613,8 @@ AREAS = [
             {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 95: the circuit border pieces (not StadiumPlatformWallBorder), on both sides of the platform, not where another piece joins'},
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 101: slopes across the whole width (the user\'s maps: CircuitSlopeStart/Straight/End side by side at the same y, facing the same way, 2005/3448/890 times; Start, Straight rows, End in a row), with the sloped border pieces beside them'},
             {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 101: slopes span the whole area, transitions (slope start/end) too'},
+            {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 104: a checkpoint replaces the one floor cell the driving line passes, not a one-cell neck between areas'},
+            {'type': 'survey', 'ref': 'data/raw/stadium-survey.json', 'note': 'checkpoints: the cars drove from StadiumPlatformCheckpoint into StadiumCircuitBase and back (its South and North ends, 95 + 85 times the most driven neighbour), almost never across its sides (3 of 591 passes)'},
         ],
     },
 ]

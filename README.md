@@ -102,7 +102,10 @@ for the roadmap.
   (`{"straight": 1, "floor": "circuit-turbo"}` in the path). Slopes on the platform climb
   or fall across the whole area too, with slope start and end rows and sloped border walls
   beside them (`{"straight": 3, "slope": "up"}` in the path); fullspeed tracks no longer
-  use single-cell platform slopes.
+  use single-cell platform slopes. Checkpoints on the platform sit inside the area: the
+  gate replaces the one floor cell the driving line passes
+  (`{"straight": 1, "checkpoint": "platform-checkpoint"}` in the path), instead of a
+  one-cell neck between two areas.
 
 **Not yet** (planned, see the roadmap):
 

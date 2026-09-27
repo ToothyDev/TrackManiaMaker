@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.15.0";
+    public const string Version = "0.16.0";
 
     public const int MinSeconds = 1;
 
@@ -83,9 +83,9 @@ public static class RandomGenerator
         // track type doesn't list.
         // A strip block of an area the type lays (a turbo, decision 97) comes only as a strip
         // across that area, never as a one-cell piece of its own; so do its slope pieces (a slope
-        // across the whole area, decision 101).
+        // across the whole area, decision 101) and its checkpoints (on the area's line, decision 104).
         var laid = catalog.Areas.Where(a => type?.Weight(a.Id) > 0).ToList();
-        var strips = laid.SelectMany(a => a.Strips)
+        var strips = laid.SelectMany(a => a.Strips.Concat(a.Checkpoints))
             .Concat(laid.Where(a => a.Slope is not null).SelectMany(a => new[] { a.Slope!.Start, a.Slope.Straight, a.Slope.End }))
             .Select(b => b.Id).ToHashSet();
         var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2 && !strips.Contains(b.Id))
@@ -206,12 +206,12 @@ public static class RandomGenerator
         }
 
         /// <summary>
-        /// Plain road straight ahead: no curve, gate or prefab (a straight area is fine). While the car is still in the
+        /// Plain road straight ahead: no curve, gate or prefab (a straight area without a checkpoint is fine). While the car is still in the
         /// air at the end of the track so far, only such pieces can follow; anything else would
         /// be flown over (a physics error), so it isn't even simulated.
         /// </summary>
         private static bool Straight(Candidate c) =>
-            (c.Variant is null || c.Piece.Path?.All(s => s.Turn == AreaTurn.Straight) == true) && c.Block.Role == BlockRole.Normal
+            (c.Variant is null || c.Piece.Path?.All(s => s.Turn == AreaTurn.Straight && s.Checkpoint is null) == true) && c.Block.Role == BlockRole.Normal
             && TrackPath.Exits(c.Placed, c.Entry).All(e => e.Side == Placement.Opposite(c.Entry!.Side));
 
         /// <summary>A prefab with an approach rule is reached the way it needs (the validator's <c>track.approach</c>).</summary>
@@ -402,6 +402,19 @@ public static class RandomGenerator
                         AddStraight(steps, random.Next(2));
                     }
                 }
+                // A checkpoint on the line (decision 104), as often as the type weighs the checkpoint
+                // blocks against the area: anywhere in a straight area, else after the turns.
+                if (Pick(area.Checkpoints, area) is { } checkpoint)
+                {
+                    var gate = new AreaStep(AreaTurn.Straight, 1, Checkpoint: checkpoint);
+                    if (kind == 0 || fit is null)
+                        steps.Insert(random.Next(steps.Count + 1), gate);
+                    else
+                    {
+                        steps.Add(gate);
+                        AddStraight(steps, random.Next(2));
+                    }
+                }
                 // The band centred, or all on one side of the line: along a map edge only one of them fits.
                 var (min, max) = Areas.AreaLayouts.ShiftRange(width, steps);
                 foreach (var shift in new[] { 0, min, max }.Distinct())
@@ -415,9 +428,15 @@ public static class RandomGenerator
         /// A strip block for one layout of <paramref name="area"/>, or null (most layouts): the
         /// strips' type weights against the area's own, e.g. a turbo 3 to an area 30 → one in 10.
         /// </summary>
-        private string? PickStrip(CatalogArea area)
+        private string? PickStrip(CatalogArea area) => Pick(area.Strips, area);
+
+        /// <summary>
+        /// One of <paramref name="blocks"/> (an area's strips or checkpoints) for one layout of
+        /// <paramref name="area"/>, or null: their type weights against the area's own.
+        /// </summary>
+        private string? Pick(IReadOnlyList<CatalogBlock> blocks, CatalogArea area)
         {
-            var strips = area.Strips.Select(b => (b.Id, Weight: type?.Weight(b.Id) ?? 0)).Where(s => s.Weight > 0).ToList();
+            var strips = blocks.Select(b => (b.Id, Weight: type?.Weight(b.Id) ?? 0)).Where(s => s.Weight > 0).ToList();
             var total = strips.Sum(s => s.Weight);
             if (total == 0)
                 return null;

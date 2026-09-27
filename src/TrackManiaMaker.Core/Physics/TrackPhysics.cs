@@ -39,7 +39,7 @@ public static class TrackPhysics
         var entries = new WorldConnector?[blocks.Count];
         for (var i = 1; i < blocks.Count; i++)
             entries[i] = links[i - 1].Entry;
-        return SpeedSimulation.Run(DrivingLine.Build(blocks, links, physics, Lines(variants), Effects(variants), Knots(variants)), blocks, physics,
+        return SpeedSimulation.Run(DrivingLine.Build(blocks, links, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants)), blocks, physics,
             entryBlocks: EntryBlocks(blocks, variants, entries));
     }
 
@@ -49,7 +49,7 @@ public static class TrackPhysics
     /// run then ends at the last piece's exit, and flights beyond it aren't judged yet.
     /// </summary>
     public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0, IReadOnlyList<PrefabVariant?>? variants = null) =>
-        SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics, Lines(variants), Effects(variants), Knots(variants)), blocks, physics, startKmh,
+        SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants)), blocks, physics, startKmh,
             EntryBlocks(blocks, variants, [.. ends.Select(e => e.Entry)]));
 
     /// <summary>Per piece, an area's own driving line (decision 94), or null.</summary>
@@ -63,6 +63,10 @@ public static class TrackPhysics
     /// <summary>Per piece, where an area's line climbs or falls (its slopes, decision 101), or null.</summary>
     private static IReadOnlyList<IReadOnlyList<(int Point, int Level, Incline Incline)>?>? Knots(IReadOnlyList<PrefabVariant?>? variants) =>
         variants?.Select(v => v?.LineKnots).ToList();
+
+    /// <summary>Per piece, the checkpoints along an area's line (decision 104), or null.</summary>
+    private static IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? Gates(IReadOnlyList<PrefabVariant?>? variants) =>
+        variants?.Select(v => v?.LineGates).ToList();
 
     /// <summary>
     /// Per piece, the block whose minimum entry speed applies (task 9.8): a prefab is entered on

@@ -72,6 +72,11 @@ public static class AreaLayouts
             if (step.Floor is { } stripId && !area.Strips.Any(b => b.Id == stripId))
                 return (null, $"Path step {i}: '{stripId}' is not a strip block of area '{area.Id}' " +
                     $"(strips: {(area.Strips.Count == 0 ? "none" : string.Join(", ", area.Strips.Select(b => b.Id)))}).");
+            if (step.Checkpoint is { } checkpointId && !area.Checkpoints.Any(b => b.Id == checkpointId))
+                return (null, $"Path step {i}: '{checkpointId}' is not a checkpoint block of area '{area.Id}' " +
+                    $"(checkpoints: {(area.Checkpoints.Count == 0 ? "none" : string.Join(", ", area.Checkpoints.Select(b => b.Id)))}).");
+            if (step.Checkpoint is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null))
+                return (null, $"Path step {i}: a checkpoint sits on a straight step without a floor or slope of its own.");
             if (step.Slope is not null && area.Slope is null)
                 return (null, $"Path step {i}: area '{area.Id}' has no slope pieces.");
             if (step.Slope is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Cells < 2))
@@ -88,6 +93,10 @@ public static class AreaLayouts
         // Strips (decision 97): their cells (every row of the step, the band's full width) and where the line reaches them.
         var strips = new Dictionary<(int X, int Z), (CatalogBlock Block, Direction Direction)>();
         var effects = new List<(int Point, string Block)>();
+        // Checkpoints (decision 104): the one cell of a step's first row the line passes, and the line's points through it.
+        var gates = new Dictionary<(int X, int Z), (CatalogBlock Block, Direction Direction)>();
+        var gatePoints = new List<(int From, int To, string Block)>();
+        var perCellPoints = (int)Math.Round(1 / Step);
         // Slopes (decision 101): their rows' blocks, the borders beside them and the line's levels at the row boundaries.
         var slopes = new Dictionary<(int X, int Z), PrefabBlock>();
         var slopeRing = new Dictionary<(int X, int Z), (PrefabBlock Border, int Top)>();
@@ -103,6 +112,11 @@ public static class AreaLayouts
                     for (var j = -right; j <= left; j++)
                         strips[Across(k, j)] = (strip, Side(hx, hz));
                 effects.Add((points.Count - 1, strip.Id));
+            }
+            if (step.Checkpoint is { } checkpointId)
+            {
+                gates[Across(0, 0)] = (area.Checkpoints.First(b => b.Id == checkpointId), Side(hx, hz));
+                gatePoints.Add((points.Count - 1, points.Count - 1 + perCellPoints, checkpointId));
             }
             var levelAfter = level;
             if (step.Slope is { } way)
@@ -213,11 +227,13 @@ public static class AreaLayouts
         if (error is not null)
             return (null, error);
 
+        if (gates.Keys.Where(slopes.ContainsKey).ToList() is [var sloped, ..])
+            return (null, $"The path runs a slope over its own checkpoint at ({sloped.X}, {sloped.Z}).");
         var ordered = levels.Keys.Concat(slopes.Keys).OrderBy(c => c.Z).ThenBy(c => c.X).ToList();
         IEnumerable<GridCell> Column((int X, int Z) c, int from, int to) => Enumerable.Range(from, to - from + 1).Select(y => new GridCell(c.X, y, c.Z));
         var shapeCells = ordered.SelectMany(c => slopes.TryGetValue(c, out var b)
                 ? Column(c, b.Y, b.Y + b.Block.Cells.Max(k => k.Y) + area.Clearance)
-                : Column(c, levels[c], levels[c] + area.Clearance))
+                : Column(c, levels[c], levels[c] + Math.Max(area.Clearance, gates.TryGetValue(c, out var gate) ? gate.Block.Cells.Max(k => k.Y) : 0)))
             .Concat(ring.SelectMany(c => Column((c.X, c.Z), c.Y, c.Y + area.Clearance)))
             .Concat(slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).SelectMany(r => Column(r.Key, r.Value.Border.Y, r.Value.Top)))
             .ToList();
@@ -237,12 +253,14 @@ public static class AreaLayouts
             Description = area.Description,
         };
         var floor = ordered.Select(c => slopes.TryGetValue(c, out var slopeBlock) ? slopeBlock
+            : gates.TryGetValue(c, out var gate) ? new PrefabBlock(gate.Block, c.X, levels[c], c.Z, gate.Direction)
             : strips.TryGetValue(c, out var strip) ? new PrefabBlock(strip.Block, c.X, levels[c], c.Z, strip.Direction)
             : new PrefabBlock(area.Floor, c.X, levels[c], c.Z, Direction.North));
         var borders = slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).Select(r => r.Value.Border);
 
-        // The line keeps every LineEvery-th point, the last one and the slopes' row boundaries.
-        var kept = Enumerable.Range(0, points.Count).Where(i => i % LineEvery == 0 || i == points.Count - 1 || knots.Any(k => k.Point == i)).ToList();
+        // The line keeps every LineEvery-th point, the last one, the slopes' row boundaries and the checkpoints' cell sides.
+        var kept = Enumerable.Range(0, points.Count)
+            .Where(i => i % LineEvery == 0 || i == points.Count - 1 || knots.Any(k => k.Point == i) || gatePoints.Any(g => g.From == i || g.To == i)).ToList();
         // The first kept point at or after a raw one.
         int KeptAt(int raw)
         {
@@ -258,6 +276,7 @@ public static class AreaLayouts
             Line = [.. kept.Select(i => (points[i].X, points[i].Z))],
             LineEffects = effects.Count == 0 ? null : [.. effects.Select(e => (KeptAt(e.Point), e.Block))],
             LineKnots = knots.Count == 0 ? null : [.. knots.Select(k => (KeptAt(k.Point), k.Level, k.Incline))],
+            LineGates = gatePoints.Count == 0 ? null : [.. gatePoints.Select(g => (KeptAt(g.From), KeptAt(g.To), g.Block))],
         };
         return (new AreaLayout(area, width, shift, path, shape, variant,
             [.. flatLevel.OrderBy(f => f.Key.Z).ThenBy(f => f.Key.X).Select(f => new GridCell(f.Key.X, f.Value, f.Key.Z))], ring, ends), null);

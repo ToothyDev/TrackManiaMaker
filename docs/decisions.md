@@ -1011,3 +1011,41 @@ Stadium) and asked for every drivable block in the generator.
     - **Demo fixed**: `sloped-area-test` piece 4 without the shift (x 15 → 14): the slope now
       lines up with the 2-wide area on the left, its extra cell on the right, where the ring's
       inner corner closes the step.
+
+## Session 16 — task 8.7: checkpoints inside platform areas (2026-09-27)
+
+104. **A platform checkpoint replaces the one area floor cell the driving line passes**
+    (task 8.7; user: checkpoints should "basically just replace a regular platform piece and
+    be in the ideal driving line"; before, `platform-checkpoint` was a one-cell neck between
+    two areas, like the turbos before decision 97).
+    - **Spec**: an area path step `{"straight": n, "checkpoint": "<block>"}` puts the gate on
+      the step's first row, on the line's own cell; the rest of the row (and the step) stays
+      floor. Not on a turn, not together with a strip floor or a slope.
+    - **Why the line's own cell**: on a straight step the area's line runs down the middle
+      of that cell, and the racing line never strays more than `lineOffset` (half a cell)
+      from it, so in the model the car always passes through the gate cell. No new check.
+    - **Catalog**: area field `checkpoints` (list), Stadium `platform-checkpoint` (the only
+      flat platform checkpoint). A list, not one block, so a banked area (task 8.9) can list
+      the banked gates (`platform-checkpoint-left/right`) later. The survey backs the
+      neighbours: cars drove from `StadiumPlatformCheckpoint` straight into
+      `StadiumCircuitBase` and back (its most driven neighbours on both road ends), and
+      almost never across its sides.
+    - **Shape**: the gate is 3 levels tall, so its cell's column in the area's shape goes up
+      to the gate's top (more than the floor's clearance of 1).
+    - **Physics**: the driving line keeps a list of gates (`DrivingLine.Gates`): checkpoint
+      and finish pieces as before, plus an area's gate = the line's points in its cell. A
+      flight over one is `physics.gate-overflight` on the area piece; passing it turns the
+      engine back on after a free wheel, as a checkpoint piece does.
+    - **Checks**: `track.checkpoint-unreachable` covers areas with a checkpoint; a gate cell
+      counts as area floor for the open-edge rule (decision 103).
+    - **Generator 0.16.0**: types that lay an area no longer place its checkpoints as one-cell
+      pieces. A drawn layout gets a gate with the chance checkpoint weight ÷ area weight
+      (fullspeed 4 ÷ 30): anywhere in a straight area, after the turns otherwise (like
+      strips). An area with a gate isn't "plain straight road" (nothing is placed while the
+      car is still in the air before it).
+    - **Seeds**: the new draws make fullspeed generation quicker on the whole: of seeds
+      0–15, 1, 2, 0, 5 find a 30 s track in 15–27 s; 3, 4, 6, 9, 13, 14 find none. Test seeds
+      0, 9, 14 → **1, 2** (the only quick ones driving ≥ 30 % of the distance on areas;
+      1 has two checkpoints inside areas); the sloped-area test uses seed 0.
+    - **Demo**: `testdata/specs/area-checkpoint-test.spec.json` = `sloped-area-test` with its
+      two checkpoint pieces moved into the areas before them (same cells, same 31.85 s).

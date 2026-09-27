@@ -131,6 +131,7 @@ public static class SpeedSimulation
         double? coast = null; // engine off after free wheel: the car's deceleration on flat road
         var piece0 = -1;
         var effect0 = 0;
+        var gate0 = 0;
         while (i0 < n - 1)
         {
             var p = pts[i0];
@@ -155,6 +156,10 @@ public static class SpeedSimulation
                 if (pts[effect0].Effect is { } id && physics.Blocks.TryGetValue(id, out var along)
                     && along.Turbo is { } alongStrength && physics.Turbo is { } alongTurbo)
                     (boost, boostUntil) = (alongStrength, time + alongTurbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
+            // A checkpoint inside an area (decision 104) turns the engine back on too; a flight may have skipped it.
+            for (; gate0 < line.Gates.Count && line.Gates[gate0].First <= i0; gate0++)
+                if (line.Kinds[line.Gates[gate0].Piece] != PieceKind.Gate)
+                    coast = null;
 
             if (i0 > 0 && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade))
             {
@@ -328,17 +333,15 @@ public static class SpeedSimulation
             }
         }
 
-        // Gates flown over: the car is higher than the gate above every point of the gate piece.
+        // Gates flown over: the car is higher than the gate above every point under it (a gate piece, decision 104: or a checkpoint in an area).
         int? gate = null;
         var gateHeight = 0.0;
-        for (var piece = start.Piece + 1; piece < line.Kinds.Count && gate is null; piece++)
+        foreach (var (piece, first, last) in line.Gates)
         {
-            var first = line.FirstPoint[piece];
-            if (first > end)
-                break;
-            if (line.Kinds[piece] != PieceKind.Gate)
+            if (first <= from)
                 continue;
-            var last = piece + 1 < line.Kinds.Count ? line.FirstPoint[piece + 1] - 1 : pts.Count - 1;
+            if (first > end || gate is not null)
+                break;
             var lowest = double.PositiveInfinity;
             for (var j = first; j <= last; j++)
             {

@@ -95,6 +95,8 @@ public static class SpecJson
                             w.WriteString("floor", floor);
                         if (step.Slope is { } slope)
                             w.WriteString("slope", slope.ToString().ToLowerInvariant());
+                        if (step.Checkpoint is { } checkpoint)
+                            w.WriteString("checkpoint", checkpoint);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -246,7 +248,8 @@ public static class SpecJson
     /// An area's path: a non-empty array of steps, each one of <c>straight</c>/<c>left</c>/<c>right</c>
     /// with its size, e.g. <c>{"straight": 2}</c>, <c>{"left": 6}</c>; a straight step may add a
     /// <c>floor</c> block, e.g. <c>{"straight": 1, "floor": "circuit-turbo"}</c>, or a <c>slope</c>,
-    /// e.g. <c>{"straight": 3, "slope": "up"}</c>.
+    /// e.g. <c>{"straight": 3, "slope": "up"}</c>, or a <c>checkpoint</c> block, e.g.
+    /// <c>{"straight": 1, "checkpoint": "platform-checkpoint"}</c>.
     /// </summary>
     private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
     {
@@ -260,8 +263,8 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            var f = Fields(item, stepPath, [.. names, "floor", "slope"]);
-            var turns = f.Where(p => p.Key is not ("floor" or "slope")).ToList();
+            var f = Fields(item, stepPath, [.. names, "floor", "slope", "checkpoint"]);
+            var turns = f.Where(p => p.Key is not ("floor" or "slope" or "checkpoint")).ToList();
             if (turns.Count != 1)
                 throw new SpecFormatException("spec.invalid-value", stepPath, $"A path step has exactly one of: {string.Join(", ", names)}.");
             var (name, value) = turns[0];
@@ -286,7 +289,18 @@ public static class SpecJson
                     ? Enum.Parse<AreaSlopeWay>(slopeElement.GetString()!, ignoreCase: true)
                     : throw new SpecFormatException("spec.invalid-value", stepPath + "/slope", "slope is \"up\" or \"down\".");
             }
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope));
+            string? checkpoint = null;
+            if (f.TryGetValue("checkpoint", out var checkpointElement))
+            {
+                if (turn != AreaTurn.Straight)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/checkpoint", "Only a straight step can have a checkpoint.");
+                if (floor is not null || slope is not null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/checkpoint", "A step has its own floor, a slope or a checkpoint, only one of them.");
+                checkpoint = checkpointElement.ValueKind == JsonValueKind.String && checkpointElement.GetString() is { Length: > 0 } text
+                    ? text
+                    : throw WrongType(stepPath + "/checkpoint", "a block id (text)", checkpointElement);
+            }
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint));
         }
         return steps;
     }

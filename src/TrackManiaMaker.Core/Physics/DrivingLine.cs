@@ -37,7 +37,8 @@ public enum PieceKind
 /// Distances and turn radii come from the racing line, heights from the centre line.
 /// An area piece (decision 94) brings its own line: its centre line is that line, flat, or
 /// through its slopes' row boundaries (decision 101) as a smooth curve between them, like a
-/// row of slope blocks.
+/// row of slope blocks. A checkpoint inside an area (decision 104) is a gate over the line's
+/// points in its cell.
 /// </summary>
 public sealed class DrivingLine
 {
@@ -53,11 +54,12 @@ public sealed class DrivingLine
     /// <summary>Turns wider than this radius (m) count as straight.</summary>
     public const double StraightRadius = 10_000;
 
-    private DrivingLine(IReadOnlyList<LinePoint> points, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint)
+    private DrivingLine(IReadOnlyList<LinePoint> points, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint, IReadOnlyList<(int Piece, int First, int Last)> gates)
     {
         Points = points;
         Kinds = kinds;
         FirstPoint = firstPoint;
+        Gates = gates;
     }
 
     public IReadOnlyList<LinePoint> Points { get; }
@@ -69,6 +71,12 @@ public sealed class DrivingLine
     public IReadOnlyList<int> FirstPoint { get; }
 
     /// <summary>
+    /// The gates the car passes, in driving order: the piece and the first and last point under
+    /// the gate — a whole checkpoint or finish piece, or a checkpoint inside an area (decision 104).
+    /// </summary>
+    public IReadOnlyList<(int Piece, int First, int Last)> Gates { get; }
+
+    /// <summary>
     /// Builds the line for a track whose pieces all join (the geometry checks passed):
     /// <paramref name="links"/>[i] = (exit of piece i, entry of piece i + 1).
     /// </summary>
@@ -78,14 +86,15 @@ public sealed class DrivingLine
         PhysicsTable physics,
         IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? lines = null,
         IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? effects = null,
-        IReadOnlyList<IReadOnlyList<(int Point, int Level, Incline Incline)>?>? knots = null)
+        IReadOnlyList<IReadOnlyList<(int Point, int Level, Incline Incline)>?>? knots = null,
+        IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? gates = null)
     {
         if (blocks.Count < 2 || links.Count != blocks.Count - 1)
             throw new ArgumentException("A driving line needs a start, a finish and a link between each two pieces.");
         var ends = new List<(WorldConnector?, WorldConnector?)>();
         for (var i = 0; i < blocks.Count; i++)
             ends.Add((i > 0 ? links[i - 1].Entry : null, i + 1 < blocks.Count ? links[i].Exit : null));
-        return FromEnds(blocks, ends, physics, lines, effects, knots);
+        return FromEnds(blocks, ends, physics, lines, effects, knots, gates);
     }
 
     /// <summary>
@@ -95,7 +104,9 @@ public sealed class DrivingLine
     /// <paramref name="lines"/>: per piece, an area's own line in cells (null = from its road ends);
     /// <paramref name="effects"/>: per piece, blocks along that line whose effect the car gets
     /// (index of the line point where it starts, block id); <paramref name="knots"/>: per piece,
-    /// where that line climbs or falls (index of the line point, level above the entry, incline).
+    /// where that line climbs or falls (index of the line point, level above the entry, incline);
+    /// <paramref name="gates"/>: per piece, checkpoints along that line (indices of the line points
+    /// entering and leaving the checkpoint's cell, block id).
     /// </summary>
     public static DrivingLine FromEnds(
         IReadOnlyList<CatalogBlock> blocks,
@@ -103,7 +114,8 @@ public sealed class DrivingLine
         PhysicsTable physics,
         IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? lines = null,
         IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? effects = null,
-        IReadOnlyList<IReadOnlyList<(int Point, int Level, Incline Incline)>?>? knots = null)
+        IReadOnlyList<IReadOnlyList<(int Point, int Level, Incline Incline)>?>? knots = null,
+        IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? gates = null)
     {
         if (blocks.Count < 2 || ends.Count != blocks.Count)
             throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
@@ -111,6 +123,7 @@ public sealed class DrivingLine
         var centre = new List<CentrePoint>();
         var kinds = new List<PieceKind>();
         var firstPoint = new List<int>();
+        var gatePoints = new List<(int Piece, int First, int Last)>();
         for (var i = 0; i < blocks.Count; i++)
         {
             var segment = lines?[i] is { } line && ends[i] is { Entry: { } entry, Exit: { } exit }
@@ -127,10 +140,16 @@ public sealed class DrivingLine
             if (effects?[i] is { } pieceEffects && segment.Poly is { } poly)
                 foreach (var (point, block) in pieceEffects)
                     effectAt.TryAdd(Math.Clamp((int)Math.Ceiling(poly.Along(point) / segment.Length * n - 1e-9), 0, n - 1), block);
+            if (gates?[i] is { } pieceGates && segment.Poly is { } gatePoly)
+                foreach (var (from, to, _) in pieceGates)
+                    gatePoints.Add((i, centre.Count + Math.Clamp((int)Math.Ceiling(gatePoly.Along(from) / segment.Length * n - 1e-9), 0, n - 1),
+                        centre.Count + Math.Clamp((int)Math.Floor(gatePoly.Along(to) / segment.Length * n + 1e-9), 0, n - (last ? 0 : 1))));
+            else if (kinds[i] == PieceKind.Gate)
+                gatePoints.Add((i, centre.Count, centre.Count + n - (last ? 0 : 1)));
             for (var k = 0; k < n + (last ? 1 : 0); k++)
                 centre.Add(segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k) });
         }
-        return new DrivingLine(Race(centre, physics), kinds, firstPoint);
+        return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints);
     }
 
     /// <summary>A point of the road's centre line: position (m) and height profile.</summary>

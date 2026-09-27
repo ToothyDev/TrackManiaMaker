@@ -68,6 +68,13 @@ public sealed record CatalogArea
     /// </summary>
     public IReadOnlyList<CatalogBlock> Strips { get; init; } = [];
 
+    /// <summary>
+    /// Checkpoint blocks an area's straight step may put on the cell the line passes, in place
+    /// of the floor (task 8.7, decision 104): one cell across, road ends of the area's type on
+    /// South and North.
+    /// </summary>
+    public IReadOnlyList<CatalogBlock> Checkpoints { get; init; } = [];
+
     /// <summary>The pieces an area's straight step slopes up or down with (task 8.8, decision 101), or null for none.</summary>
     public AreaSlope? Slope { get; init; }
     public required IReadOnlyDictionary<int, int> WidthWeights { get; init; }

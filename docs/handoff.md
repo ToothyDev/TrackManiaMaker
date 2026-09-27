@@ -1,8 +1,35 @@
-# Handoff — after session 15 (8.11 wall gap fixed; 8.12 downhill entry next)
+# Handoff — after session 16 (8.7 checkpoints inside areas done)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 103 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, 385 tests, ~5 minutes: fullspeed test seeds 0, 9, 14 take ~1 min each).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 104 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, 395 tests, ~2 minutes).
+
+## Session 16
+
+- User's in-game verdict on the 8.11 fix (`sloped-area-test`): "does everything
+  concerning walls nicely now".
+- User: clear the older backlog first → **8.7 before 8.12**.
+- **8.7 done** (decision 104, generator 0.16.0): area path step
+  `{"straight": 1, "checkpoint": "platform-checkpoint"}` puts the gate on the one floor
+  cell the line passes (the rest of the row stays `circuit-base`). Catalog area field
+  `checkpoints` (a list: the user wants it to work for **banked areas** later, 8.9 lists
+  `platform-checkpoint-left/right` there). Physics: `DrivingLine.Gates` (checkpoint/finish
+  pieces + area gates) for gate-overflight and the free-wheel engine reset.
+  `track.checkpoint-unreachable` covers areas with a gate.
+- Fullspeed test seeds 0, 9, 14 → **1, 2** (quick, ≥ 30 % on areas; seed 9 finds no track
+  any more); the sloped-area test uses seed 0. Seed scan: 1, 2, 0, 5 take 15–27 s.
+- **demo.Challenge.Gbx** = `testdata/specs/area-checkpoint-test.spec.json`
+  (`sloped-area-test` with its two one-cell checkpoints moved into the areas; 31.85 s,
+  valid, no warnings). **User's in-game verdict: "the checkpoints are nicely right where
+  they belong, and work".** New from that test → **8.13**: `platform-to-road` always
+  launches the car (a ~30 cm step between the surfaces); the physics doesn't see it.
+
+### Next steps (session 17)
+
+1. **8.12** downhill entry (physics must flag the take-off first), **8.13** the
+   `platform-to-road` launch (measure it in the replays first).
+2. **8.9 banked areas** (checkpoints included), **8.10 smoother walls**. **11.1** generation speed.
+3. The older lists below.
 
 ## Session 15
 
@@ -24,7 +51,8 @@ Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 103 in
 
 ### Next steps (session 16)
 
-1. **8.12** downhill entry (physics must flag the take-off first).
+1. **8.12** downhill entry (physics must flag the take-off first), **8.13** the
+   `platform-to-road` launch (measure it in the replays first).
 2. **8.9 banked areas**, **8.10 smoother walls**, 8.7. **11.1** generation speed.
 3. The older lists below.
 
