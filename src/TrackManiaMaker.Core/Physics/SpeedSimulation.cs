@@ -37,7 +37,7 @@ public sealed record Flight(
 
 /// <summary>
 /// A place where the simulated run breaks a physics rule. <see cref="Kind"/>: <c>landing</c>,
-/// <c>gate-overflight</c>, <c>curve-speed</c>, <c>min-speed</c> or <c>stuck</c>.
+/// <c>gate-overflight</c>, <c>area-takeoff</c>, <c>curve-speed</c>, <c>min-speed</c> or <c>stuck</c>.
 /// </summary>
 public sealed record PhysicsProblem(string Kind, int PieceIndex, double ActualKmh, double LimitKmh, Flight? Flight = null);
 
@@ -66,7 +66,8 @@ public sealed record SpeedProfile(
 ///   brake or steer, and after landing it keeps its speed along the road;</item>
 /// <item>a flight that passes over a curve, or lands closer to one than the landing
 ///   clearance, breaks a rule, and so does one that passes a checkpoint or the finish higher
-///   than the gate; so does arriving at a curve too fast (after a flight), a block entered
+///   than the gate, and so does any flight taking off inside a platform area (decision 105: the
+///   car must stay on the floor there); so does arriving at a curve too fast (after a flight), a block entered
 ///   slower than its minimum speed, or a climb the car can't make.</item>
 /// </list>
 /// </summary>
@@ -161,9 +162,13 @@ public static class SpeedSimulation
                 if (line.Kinds[line.Gates[gate0].Piece] != PieceKind.Gate)
                     coast = null;
 
-            if (i0 > 0 && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade))
+            // A launch (decision 105): leaving a block through its upper road end at its launch grade;
+            // inside such a block the measured launch replaces the crest of the modelled rise.
+            var launch = LaunchAt(line, blocks, physics, i0);
+            if (launch is not null || (i0 > 0 && !Launches(line, blocks, physics, p.Piece)
+                && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade)))
             {
-                var flight = Fly(line, physics, i0, speed, airborne, v);
+                var flight = Fly(line, physics, i0, speed, airborne, v, launch);
                 if (flight is not null)
                 {
                     var f = flight.Value.Flight;
@@ -172,7 +177,10 @@ public static class SpeedSimulation
                         problems.Add(new PhysicsProblem("landing", f.TakeoffPiece, f.SpeedKmh, 0, f));
                     if (f.GateMissed is not null)
                         problems.Add(new PhysicsProblem("gate-overflight", f.TakeoffPiece, f.SpeedKmh, 0, f));
-                    time += f.Metres / Math.Max(1e-6, speed / Math.Sqrt(1 + p.Grade * p.Grade));
+                    if (line.Areas[f.TakeoffPiece])
+                        problems.Add(new PhysicsProblem("area-takeoff", f.TakeoffPiece, f.SpeedKmh, 0, f));
+                    var grade = launch?.Grade ?? p.Grade;
+                    time += f.Metres / Math.Max(1e-6, speed / Math.Sqrt(1 + grade * grade));
                     i0 = flight.Value.LandingPoint;
                     continue;
                 }
@@ -276,13 +284,30 @@ public static class SpeedSimulation
     /// speeds and returns where the car lands; null when it never gets more than the bump
     /// height above the road (a bump, not a flight).
     /// </summary>
-    private static (Flight Flight, int LandingPoint)? Fly(DrivingLine line, PhysicsTable physics, int from, double speed, bool[] airborne, double[] v)
+    /// <summary>
+    /// The launch at point <paramref name="i"/>, if it is the joint where the car leaves a block
+    /// with a launch through its upper road end: the grade it takes off at and that block.
+    /// </summary>
+    /// <summary>Whether the car leaves this piece through its upper road end and the block has a launch.</summary>
+    private static bool Launches(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int piece) =>
+        line.LeavesHigher[piece] && physics.Blocks.TryGetValue(blocks[piece].Id, out var bp) && bp.Launch is not null;
+
+    private static (double Grade, int Piece)? LaunchAt(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int i)
+    {
+        var piece = line.Points[i].Piece - 1;
+        if (piece < 0 || line.FirstPoint[piece + 1] != i || !Launches(line, blocks, physics, piece))
+            return null;
+        return (line.Points[i].Grade + physics.Blocks[blocks[piece].Id].Launch!.Value, piece);
+    }
+
+    private static (Flight Flight, int LandingPoint)? Fly(DrivingLine line, PhysicsTable physics, int from, double speed, bool[] airborne, double[] v, (double Grade, int Piece)? launch = null)
     {
         var pts = line.Points;
         var start = pts[from];
-        var cos = 1 / Math.Sqrt(1 + start.Grade * start.Grade);
+        var startGrade = launch?.Grade ?? start.Grade;
+        var cos = 1 / Math.Sqrt(1 + startGrade * startGrade);
         var vh = speed * cos;
-        var vz = speed * start.Grade * cos;
+        var vz = speed * startGrade * cos;
         double g = physics.Gravity;
         var highest = 0.0;
         var landing = -1;
@@ -321,7 +346,9 @@ public static class SpeedSimulation
         var clearUntil = pts[end].S + (landing < 0 ? 0 : physics.Margins.LandingClearance);
         int? curve = null;
         var gap = 0.0;
-        for (var piece = start.Piece + 1; piece < line.Kinds.Count; piece++)
+        // (a launch takes off at the next piece's entry, so that piece counts too)
+        var after = launch is null ? start.Piece + 1 : start.Piece;
+        for (var piece = after; piece < line.Kinds.Count; piece++)
         {
             var pieceStart = pts[line.FirstPoint[piece]].S;
             if (pieceStart >= clearUntil)
@@ -338,7 +365,7 @@ public static class SpeedSimulation
         var gateHeight = 0.0;
         foreach (var (piece, first, last) in line.Gates)
         {
-            if (first <= from)
+            if (first < from || (first == from && launch is null))
                 continue;
             if (first > end || gate is not null)
                 break;
@@ -358,7 +385,7 @@ public static class SpeedSimulation
         }
 
         var kmh = PhysicsTable.KmhPerMs;
-        var flight = new Flight(start.Piece, speed * kmh, pts[end].S - start.S, highest,
+        var flight = new Flight(launch?.Piece ?? start.Piece, speed * kmh, pts[end].S - start.S, highest,
             landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, gate, gateHeight);
         return (flight, end);
     }

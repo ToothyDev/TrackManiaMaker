@@ -5,6 +5,9 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
+**Next up (user, session 17): 11.1 generation speed, then 8.9 banked areas with going
+down slopes sideways ("kind of a major map feature"), then the first unchecked task again.**
+
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
 ---
@@ -418,6 +421,10 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   strips (`circuit-turbo-left/right`, `platform-checkpoint-left/right`).
   Checkpoints must work there too (user, session 16): the banked gates go on the line's
   cell like the flat one (decision 104; the catalog area's `checkpoints` list takes them).
+  **Going down sideways** (from 8.12, decision 105): real full-speed maps go down a slope by
+  crossing the slope ends at 30–150° off their axis while turning (the crest is then bent
+  far less, the car stays down). Measure which pieces lead there, then let areas descend
+  that way; until then `physics.area-takeoff` refuses fast straight-on down slopes.
 - [x] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
   `sloped-area-test`): at the transition into the first downward slope (piece 4: the 2-wide
   area's exit into the 3-wide slope's top row) a wall section is missing, so the car could
@@ -428,7 +435,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   the slope's side wall. New error `geometry.open-edge` (validator + generator 0.15.0); demo
   re-aligned (piece 4 without shift); test that built area floor has no open side.
   In-game re-test pending.*
-- [ ] **8.12 Downhill slopes are entered sideways while turning, not straight on** (user,
+- [x] **8.12 Downhill slopes are entered sideways while turning, not straight on** (user,
   session 13): driving straight onto the downward slope the car flies a long way; in real
   maps the transition pieces are taken sideways while turning, so the car never takes off.
   Needs: (a) the physics must see that take-off (the demo track validated with no warning:
@@ -437,13 +444,24 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   banked transitions of 8.9) — measure in the user's maps how full-speed tracks go down a
   slope (which pieces, entered from which side). Until then down slopes straight on at
   high speed should be refused by the physics.
-- [ ] **8.13 `platform-to-road` launches the car** (user, session 16, in-game test of
+  *Done (decision 105): (a) the model did see the flight (156 m, 21 m high in the demo) but
+  no rule judged it; new error `physics.area-takeoff`: no flight may take off inside an area.
+  Replays: real full-speed maps cross slope ends sideways (239 of 332 passes, hops ≤ 0.7 m);
+  straight on at 270–350 km/h they fly 94–141 m. (b) the sideways layout moved to 8.9.
+  Until then full-speed areas practically lay no down slopes (the crest takes off from
+  ~130 km/h). In-game check 👤 of the next demo.*
+- [x] **8.13 `platform-to-road` launches the car** (user, session 16, in-game test of
   `area-checkpoint-test`: "it always does, it's like a 30 cm height difference between the
   surfaces"): driving from the platform onto the road over `StadiumPlatformToRoad` the car
   jumps, at full speed at least. The physics doesn't see it (the joint is flat in the model).
   Measure the step and the jumps in the replays first (car height over the block, how far
   and at which speeds it flies), then let the physics flag it (e.g. a flight at a small step
   down, so nothing tight follows) — only as a rule if the measurements show it matters.
+  *Done (decision 105): physics block field `launch` = 0.057 (rise per metre) on
+  `platform-to-road`, fitted on 91 replay flights (at ≥ 250 km/h nearly every run flies:
+  ~50 m at 400 km/h, ~130 m at 550); only leaving through the road end. No rule of its own:
+  the landing / gate rules judge the flight (all three area demos now fail `physics.landing`:
+  their last platform-to-road hops 43 m over the GT curve behind it).*
 - [ ] **8.10 Smoother border walls on turns** (user, session 13: "smoother is always better"):
   the diagonal (`CircuitBorderDiagIn/Out`) and GT curve (`CircuitBorderGTCurve2–4 In/Out`)
   border pieces instead of the stair steps of corners on area turns; measure in the
@@ -585,6 +603,10 @@ physics data. Decisions 83–91.
   (`TrackPhysics.Simulate(startKmh)` exists), cache curve speeds, reject area layouts by
   bounds before placing them, smarter search order on the platform (leaving it early is
   the usual dead end), fewer/faster generator tests (share generated tracks).
+  Worse since decision 105 (session 17): of fullspeed seeds 0–11 only 2 (15 s), 5 (2 min)
+  and 6 (6.5 min) find a 30 s track; the others give up after ~6 min each. The fullspeed
+  tests are down to seed 2. Most time is spent on seeds that never succeed: find out why
+  they fail (which rule rejects the last candidates) as well as making each step cheaper.
 
 ## Later (not scheduled yet)
 

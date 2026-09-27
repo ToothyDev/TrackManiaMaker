@@ -1,6 +1,6 @@
 # Physics table format
 
-**Status: done (task 7.1; the user left the format to us). `braking` and `cornerGrip` became speed curves after calibration (decision 78). Phase 9 added `surfaces` (where the road really is per connector type, decision 88), `turbo` and block `freeWheel` (decision 89), and made a block's `maxSpeed` always replace the grip formula there (decision 90).**
+**Status: done (task 7.1; the user left the format to us). `braking` and `cornerGrip` became speed curves after calibration (decision 78). Phase 9 added `surfaces` (where the road really is per connector type, decision 88), `turbo` and block `freeWheel` (decision 89), and made a block's `maxSpeed` always replace the grip formula there (decision 90). Block `launch` came with decision 105.**
 
 The **physics table** holds every number the physics checks use: how fast the car
 accelerates, brakes and falls, how much grip it has in curves, and a few safety
@@ -43,10 +43,13 @@ In short (details in decisions 74–76):
    (decision 89); driving onto a **free-wheel** block turns the engine off — the car
    just coasts — until the next checkpoint, though turbos still work through it. They
    **don't brake for crests**: where the road bends down faster than gravity can hold
-   the car on it, the car **flies**. In the air it can't brake or steer.
+   the car on it, the car **flies**, and a block with a **launch** throws it up at
+   its launch grade when it is left through its upper road end (platform to road,
+   decision 105). In the air it can't brake or steer.
 4. **Rules** (the checks): a flight must not pass over a curve or land right before one
    (`physics.landing`), must not pass a checkpoint or the finish higher than the gate
-   (`physics.gate-overflight`); the car must not arrive at a curve too fast to take it
+   (`physics.gate-overflight`), must not take off inside a platform area
+   (`physics.area-takeoff`, decision 105); the car must not arrive at a curve too fast to take it
    (`physics.curve-speed`), must reach a block's minimum speed (`physics.min-speed`:
    loops, wallrides) and must make every climb (`physics.stuck`).
 5. **Driving time.** The run's time is the track's estimated driving time (the
@@ -113,6 +116,7 @@ low speeds are measured and high speeds are guessed.
 | `maxSpeed` | km/h | A measured top speed through the block; always replaces the grip formula there (decision 90), e.g. for a banked curve, which the grip formula badly underestimates. |
 | `turbo` | factor | This block is a turbo: how strong, `1` = a normal turbo (the table's `turbo`, below), higher = stronger (the roulette measures about `1.1`). Needs the table to have `turbo`. |
 | `freeWheel` | m/s² | This block turns the engine off: on flat road the car just coasts, losing speed at this rate, until the next checkpoint. Turbos still work while coasting. |
+| `launch` | rise per metre | Leaving this block through its upper road end (the one whose surface is higher than where the car came in) the car takes off at this grade, e.g. `platform-to-road`: the road sits a step above the platform (decision 105). Left the other way, nothing happens. |
 
 A block id that isn't in the catalog is an error.
 

@@ -54,12 +54,15 @@ public sealed class DrivingLine
     /// <summary>Turns wider than this radius (m) count as straight.</summary>
     public const double StraightRadius = 10_000;
 
-    private DrivingLine(IReadOnlyList<LinePoint> points, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint, IReadOnlyList<(int Piece, int First, int Last)> gates)
+    private DrivingLine(IReadOnlyList<LinePoint> points, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint, IReadOnlyList<(int Piece, int First, int Last)> gates,
+        IReadOnlyList<bool> areas, IReadOnlyList<bool> leavesHigher)
     {
         Points = points;
         Kinds = kinds;
         FirstPoint = firstPoint;
         Gates = gates;
+        Areas = areas;
+        LeavesHigher = leavesHigher;
     }
 
     public IReadOnlyList<LinePoint> Points { get; }
@@ -75,6 +78,15 @@ public sealed class DrivingLine
     /// the gate — a whole checkpoint or finish piece, or a checkpoint inside an area (decision 104).
     /// </summary>
     public IReadOnlyList<(int Piece, int First, int Last)> Gates { get; }
+
+    /// <summary>Per piece: an area (it brings its own line, decision 94).</summary>
+    public IReadOnlyList<bool> Areas { get; }
+
+    /// <summary>
+    /// Per piece: the car leaves it through a road end whose surface is higher than the one it
+    /// came in through (e.g. platform to road; decision 105: such a block may launch the car).
+    /// </summary>
+    public IReadOnlyList<bool> LeavesHigher { get; }
 
     /// <summary>
     /// Builds the line for a track whose pieces all join (the geometry checks passed):
@@ -124,11 +136,16 @@ public sealed class DrivingLine
         var kinds = new List<PieceKind>();
         var firstPoint = new List<int>();
         var gatePoints = new List<(int Piece, int First, int Last)>();
+        var areas = new List<bool>();
+        var leavesHigher = new List<bool>();
         for (var i = 0; i < blocks.Count; i++)
         {
-            var segment = lines?[i] is { } line && ends[i] is { Entry: { } entry, Exit: { } exit }
-                ? AreaSegment(entry, exit, line, knots?[i], physics)
+            var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
+            var segment = area
+                ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], physics)
                 : Segment(ends[i].Entry, ends[i].Exit, physics);
+            areas.Add(area);
+            leavesHigher.Add(ends[i] is { Entry: { } inEnd, Exit: { } outEnd } && Height(outEnd, physics) > Height(inEnd, physics) + 1e-6);
             kinds.Add(segment.Radius > 0 || segment.Complex ? PieceKind.Curve
                 : blocks[i].Role is BlockRole.Checkpoint or BlockRole.Finish ? PieceKind.Gate
                 : PieceKind.Road);
@@ -149,7 +166,7 @@ public sealed class DrivingLine
             for (var k = 0; k < n + (last ? 1 : 0); k++)
                 centre.Add(segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k) });
         }
-        return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints);
+        return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints, areas, leavesHigher);
     }
 
     /// <summary>A point of the road's centre line: position (m) and height profile.</summary>

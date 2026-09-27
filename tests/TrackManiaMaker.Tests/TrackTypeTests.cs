@@ -24,8 +24,8 @@ public class TrackTypeTests
         Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
             RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
 
-    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.16.0, decision 104: of 0–15, 1, 2, 0, 5 are the quickest, 15–27 s; 3, 4, 6, 9, 13, 14 find none; only 1 and 2 of the quick ones drive 30 % on areas; 0 has a sloped area, 1 two checkpoints inside areas).</summary>
-    private static readonly int[] FullspeedSeeds = [1, 2];
+    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.17.0, decision 105: of 0–11 (8 not tried), only 2, 5, 6 find one; 2 in 15 s, 5 in 2 min with 20 % on areas, 6 in 6.5 min; 2 has two checkpoints inside areas and a platform-to-road launch).</summary>
+    private static readonly int[] FullspeedSeeds = [2];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
     private static SpeedProfile Profile(TrackSpec spec) => TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Profile!;
@@ -162,20 +162,18 @@ public class TrackTypeTests
     [Fact]
     public void Fullspeed_SlopesOnlyAcrossAreas()
     {
-        // Seed 0 (quick) has a sloped area.
-        var spec = Generate("fullspeed", 0);
-        Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Slope is not null) == true);
+        // No quick seed lays a sloped area since decision 105 (fast down slopes take off); the
+        // layout of sloped areas is tested on hand-made specs (AreaTests).
         foreach (var seed in FullspeedSeeds)
             Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Block is "circuit-slope-start" or "circuit-slope-straight" or "circuit-slope-end");
-        Assert.True(TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Valid);
     }
 
     /// <summary>Fullspeed checkpoints on the platform sit inside areas (decision 104), never as one-cell necks between them.</summary>
     [Fact]
     public void Fullspeed_PlatformCheckpointsOnlyInsideAreas()
     {
-        // Seed 1 (quick) has two checkpoints inside areas.
-        var spec = Generate("fullspeed", 1);
+        // Seed 2 (quick) has two checkpoints inside areas.
+        var spec = Generate("fullspeed", 2);
         Assert.Equal(2, spec.Pieces.Sum(p => p.Path?.Count(s => s.Checkpoint is not null) ?? 0));
         foreach (var seed in FullspeedSeeds)
             Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Block == "platform-checkpoint");

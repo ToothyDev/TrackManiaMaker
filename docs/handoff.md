@@ -1,8 +1,33 @@
-# Handoff — after session 16 (8.7 checkpoints inside areas done)
+# Handoff — after session 17 (8.12 + 8.13 done: take-offs the physics didn't flag)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 104 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, 395 tests, ~2 minutes).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 105 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 399 tests pass (`dotnet test`, ~2 minutes).
+
+## Session 17
+
+- **8.12 + 8.13 done** (decision 105, generator 0.17.0), measured on the user's 486 replays
+  (throw-away C# probe: every pass over `StadiumCircuitSlopeEnd` / `StadiumPlatformToRoadMain`,
+  heading vs the block's axis, free fall = vertical acceleration < −15 m/s²):
+  - New error `physics.area-takeoff`: no flight may take off inside an area. Real
+    full-speed maps cross slope ends sideways (hops ≤ 0.7 m); straight on they fly 94–141 m.
+  - Physics block field `launch` (rise per metre): `platform-to-road` 0.057, only leaving
+    through its upper (road) end; the existing landing / gate rules judge the flight.
+  - All three area demos now fail (`physics.landing` at their last platform-to-road into
+    a GT curve; the sloped two also `physics.area-takeoff`); tests expect exactly that.
+- Fullspeed generation got much harder: of seeds 0–11 only 2 (15 s), 5, 6 find a 30 s
+  track; tests use seed 2 only.
+- **demo.Challenge.Gbx** = `testdata/specs/launch-test.spec.json` (fullspeed seed 2, 30.7 s):
+  in-game check 👤: does the car fly off the platform-to-road (piece 10, 464 km/h) about
+  79 m and land cleanly before the diagonal / GT5 curve?
+- **User: next 11.1 generation speed, then 8.9 banked areas incl. going down slopes
+  sideways** ("kind of a major map feature"); the plan says so at the top.
+
+### Next steps (session 18)
+
+1. **11.1** generation speed (also: why most fullspeed seeds give up after ~6 min).
+2. **8.9** banked areas + sideways descent (measure the pieces leading onto slopes sideways).
+3. 8.10 smoother walls, then the older lists below.
 
 ## Session 16
 

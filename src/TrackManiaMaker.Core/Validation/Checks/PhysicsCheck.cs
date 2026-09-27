@@ -12,6 +12,9 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 ///   (on the takeoff piece);</item>
 /// <item><c>physics.gate-overflight</c> — a flight passes a checkpoint or the finish higher
 ///   than the gate (on the takeoff piece);</item>
+/// <item><c>physics.area-takeoff</c> — the car takes off inside a platform area (decision 105:
+///   full-speed maps keep the car on the floor there; a downward slope taken straight on at
+///   speed throws it far through the air);</item>
 /// <item><c>physics.curve-speed</c> — the car arrives at a curve faster than it can be taken,
 ///   because it couldn't brake in time (e.g. in the air);</item>
 /// <item><c>physics.min-speed</c> — a block with a minimum speed (loops) is entered too slowly;</item>
@@ -69,6 +72,18 @@ public static class PhysicsCheck
                     Expected: new() { ["maxHeightMetres"] = R(physics.GateHeight) },
                     Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["gatePiece"] = f.GateMissed, ["heightMetres"] = R(f.GateHeight) },
                     Delta: new() { ["metres"] = R(f.GateHeight - physics.GateHeight) });
+            }
+            case "area-takeoff":
+            {
+                var f = p.Flight!;
+                return new ValidationIssue("physics.area-takeoff",
+                    $"Piece {p.PieceIndex} ('{id}'): at {R(f.SpeedKmh)} km/h the car takes off inside this area and flies {R(f.Metres)} m, " +
+                    $"up to {R(f.Height)} m above the floor. The car must stay on the floor in an area: make it slower before the crest, " +
+                    "or leave out the slope (a downward slope taken straight on is the usual cause).",
+                    p.PieceIndex, path,
+                    Expected: new() { ["maxHeightMetres"] = R(physics.BumpHeight) },
+                    Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["flightMetres"] = R(f.Metres), ["heightMetres"] = R(f.Height) },
+                    Delta: new() { ["metres"] = R(f.Height - physics.BumpHeight) });
             }
             case "curve-speed":
                 return new ValidationIssue("physics.curve-speed",

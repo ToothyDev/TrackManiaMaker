@@ -36,13 +36,16 @@ public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpe
 /// measured top speed, a turbo (<see cref="Turbo"/>: its strength, 1 = the table's
 /// <see cref="PhysicsTable.Turbo"/>), and free wheel (<see cref="FreeWheel"/>: after this block
 /// the engine is off until the next checkpoint and the car slows down by this much on flat
-/// road, m/s²; turbos still work, decision 89).
+/// road, m/s²; turbos still work, decision 89), and a launch (<see cref="Launch"/>: leaving the
+/// block through its upper road end the car takes off at this grade, rise per metre, e.g. the
+/// step up from platform to road, decision 105).
 /// </summary>
 public sealed record BlockPhysics(
     PhysicsValue? MinEntrySpeed = null,
     PhysicsValue? MaxSpeed = null,
     PhysicsValue? Turbo = null,
-    PhysicsValue? FreeWheel = null);
+    PhysicsValue? FreeWheel = null,
+    PhysicsValue? Launch = null);
 
 /// <summary>
 /// What a turbo does (decision 89): while boosted the car accelerates at

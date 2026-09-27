@@ -29,7 +29,7 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
 
@@ -103,7 +103,8 @@ public static class PhysicsJson
                     OptionalValue(bf, "minEntrySpeed", path, v => v > 0, "positive"),
                     OptionalValue(bf, "maxSpeed", path, v => v > 0, "positive"),
                     OptionalValue(bf, "turbo", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "freeWheel", path, v => v >= 0, "0 or more"));
+                    OptionalValue(bf, "freeWheel", path, v => v >= 0, "0 or more"),
+                    OptionalValue(bf, "launch", path, v => v > 0, "positive"));
                 if (block.Turbo is not null && !f.ContainsKey("turbo"))
                     throw new PhysicsFormatException("physics.missing-field", "/turbo", $"Block '{id}' has a turbo, so the table needs 'turbo'.");
                 blocks[id] = block;

@@ -288,4 +288,47 @@ public class PhysicsTests
 
         public int GetHashCode(SpeedProfile p) => p.Pieces.Count;
     }
+
+    /// <summary>Up a slope, road → platform (turbos to get fast) → road again; <paramref name="after"/> follow the second platform-to-road.</summary>
+    private static TrackSpec PlatformRun(int turbos, params (string, int)[] after) =>
+        PhysicsTestData.Chain([("road-slope-long-start", 0), ("road-slope-long-end", 0), .. PhysicsTestData.Straights(2), ("platform-to-road", 1), .. Enumerable.Repeat(("circuit-turbo", 0), turbos), ("platform-to-road", 0), .. after, Finish]);
+
+    /// <summary>Decision 105: leaving platform-to-road through its road end launches the car; entering it from the road doesn't.</summary>
+    [Fact]
+    public void PlatformToRoad_LaunchesTheCar_OnlyTowardsTheRoad()
+    {
+        var spec = PlatformRun(8, PhysicsTestData.Straights(12));
+        var launchPiece = 5 + 8 + 1;
+
+        var profile = PhysicsTestData.Simulate(spec);
+
+        var flight = Assert.Single(profile.Flights);
+        Assert.Equal(launchPiece, flight.TakeoffPiece);
+        Assert.True(flight.SpeedKmh > 300, $"{flight.SpeedKmh} km/h");
+        // length ≈ 2 v² × grade / gravity (the fit behind the launch grade)
+        var v = flight.SpeedKmh / PhysicsTable.KmhPerMs;
+        var expected = 2 * v * v * PhysicsTestData.Table.Blocks["platform-to-road"].Launch!.Value / PhysicsTestData.Table.Gravity;
+        Assert.InRange(flight.Metres, 0.8 * expected, 1.2 * expected);
+        Assert.True(PhysicsTestData.ValidateWithPhysics(spec).Valid);
+
+        // Entered from the road (the first platform-to-road), nothing takes off.
+        Assert.DoesNotContain(profile.Flights, f => f.TakeoffPiece == 4);
+    }
+
+    [Fact]
+    public void CurveRightAfterPlatformToRoad_IsALandingError_WhenFast()
+    {
+        var launchPiece = 5 + 8 + 1;
+        var error = Assert.Single(PhysicsTestData.ValidateWithPhysics(PlatformRun(8, [("road-curve-gt3", 0), .. PhysicsTestData.Straights(2)])).Errors);
+        Assert.Equal("physics.landing", error.CheckId);
+        Assert.Equal(launchPiece, error.PieceIndex);
+        Assert.Equal(launchPiece + 1, error.Actual!["curvePiece"]!.GetValue<int>());
+
+        // Without the launch the model's smooth rise to the road only bumps the car there (the bug of 8.13).
+        var noLaunch = PhysicsTestData.Table with { Blocks = PhysicsTestData.Table.Blocks.Where(b => b.Key != "platform-to-road").ToDictionary() };
+        Assert.True(PhysicsTestData.ValidateWithPhysics(PlatformRun(8, [("road-curve-gt3", 0), .. PhysicsTestData.Straights(2)]), noLaunch).Valid);
+
+        // Slow (no turbos, a short platform): only a bump, the curve is fine.
+        Assert.True(PhysicsTestData.ValidateWithPhysics(PlatformRun(0, [("road-curve-gt3", 0), .. PhysicsTestData.Straights(2)])).Valid);
+    }
 }

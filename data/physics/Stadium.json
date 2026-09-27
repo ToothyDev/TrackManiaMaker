@@ -425,6 +425,14 @@
         "note": "as the road turbo; too few dirt turbo runs to measure (3)"
       }
     },
+    "platform-to-road": {
+      "launch": {
+        "value": 0.057,
+        "source": "measured",
+        "ref": "decision 105",
+        "note": "leaving through the road end (platform to road) the car takes off: 91 flights in the replays, flight length = 2 v² × grade / gravity gives a median launch grade of 0.057 (quartiles 0.034-0.068); at 250 km/h and more nearly every run flies (about 50 m at 400 km/h, 130 m at 550). Road to platform is a gentle drop, no launch"
+      }
+    },
     "platform-to-road2": {
       "minEntrySpeed": {
         "value": 275,

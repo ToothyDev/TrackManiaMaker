@@ -2,6 +2,7 @@ using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
@@ -234,17 +235,51 @@ public class AreaTests
             Assert.Contains(error, e);
     }
 
+    /// <summary>
+    /// The in-game-tested sloped demo: its climb passes; its straight-on down slope throws the
+    /// car off the floor (user: "flies a long way", decision 105), and its platform-to-road
+    /// launches the car over the GT curve right after it.
+    /// </summary>
     [Fact]
-    public void Slope_IsDrivenUphill()
+    public void SlopedDemo_OnlyTheDownhillAndTheLaunchAreRefused()
     {
         var spec = ReadSpec("sloped-area-test.spec.json");
         var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
 
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        var down = spec.Pieces.Select((p, k) => (p, k)).First(x => x.p.Path?.Any(s => s.Slope == AreaSlopeWay.Down) == true).k;
+        var launch = spec.Pieces.Select((p, k) => (p, k)).Last(x => x.p.Block == "platform-to-road").k;
+        Assert.Equal([(down, "physics.area-takeoff"), (launch, "physics.landing")],
+            result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
+        Assert.Empty(result.Warnings);
         Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Slope == AreaSlopeWay.Up) == true);
         Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Slope == AreaSlopeWay.Down) == true);
         // No one-cell slope pieces between areas any more.
         Assert.DoesNotContain(spec.Pieces, p => p.Block?.StartsWith("circuit-slope", StringComparison.Ordinal) == true || p.Block == "platform-slope-start");
+    }
+
+    /// <summary>The demo of session 17 (fullspeed seed 2): valid, and its platform-to-road launches the car onto plain road (decision 105).</summary>
+    [Fact]
+    public void LaunchDemo_IsValid_AndLandsBeforeTheCurves()
+    {
+        var spec = ReadSpec("launch-test.spec.json");
+        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+
+        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        var flight = Assert.Single(result.Profile!.Flights);
+        Assert.Equal("platform-to-road", spec.Pieces[flight.TakeoffPiece].Block);
+        Assert.InRange(flight.Metres, 60, 100);
+    }
+
+    /// <summary>A car slow enough at the top goes down the same slope on the floor (decision 105: the crest takes off from about 130 km/h).</summary>
+    [Fact]
+    public void DownSlope_Passes_WhenTheCarIsSlow()
+    {
+        var spec = ReadSpec("sloped-area-test.spec.json");
+        var slow = PhysicsTestData.Table with { MaxSpeed = new PhysicsValue(110, "estimate") };
+
+        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, slow);
+
+        Assert.DoesNotContain(result.Errors, e => e.CheckId == "physics.area-takeoff");
     }
 
     [Fact]
@@ -387,12 +422,14 @@ public class AreaTests
 
     /// <summary>A generated fullspeed track (seed 1, 30 s): up onto the platform, four areas (one with a turbo strip), off again.</summary>
     [Fact]
-    public void AreaTrack_IsValid_AndDrivesAlongTheAreasLines()
+    public void AreaTrack_DrivesAlongTheAreasLines()
     {
         var spec = ReadSpec("platform-area-test.spec.json");
         var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
 
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        // Its only fault since decision 105: the last platform-to-road launches the car over the GT curve behind it.
+        Assert.Equal([(17, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
+        Assert.Empty(result.Warnings);
         var areas = spec.Pieces.Select((p, i) => (p, i)).Where(x => x.p.Area is not null).Select(x => x.i).ToList();
         Assert.Equal(4, areas.Count);
         // An area is driven along its own line (straights n cells, turns a quarter circle of radius n − ½), at full-speed.
@@ -471,12 +508,14 @@ public class AreaTests
 
     /// <summary>The demo: the sloped area track with its two one-cell checkpoints moved into the areas.</summary>
     [Fact]
-    public void AreaCheckpointTrack_IsValid_AndBuildsTheGates()
+    public void AreaCheckpointTrack_BuildsTheGates()
     {
         var spec = ReadSpec("area-checkpoint-test.spec.json");
         var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
 
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        // Its only faults since decision 105, as in the sloped track it came from: the down slope and the last platform-to-road.
+        Assert.Equal([(4, "physics.area-takeoff"), (7, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
+        Assert.Empty(result.Warnings);
         Assert.DoesNotContain(spec.Pieces, p => p.Block == "platform-checkpoint");
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformCheckpoint"));

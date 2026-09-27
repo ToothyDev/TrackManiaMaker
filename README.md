@@ -58,7 +58,9 @@ for the roadmap.
   cells of straight road (or a curve turning its way) before it and after it. **Physics:** a
   simulated run — full throttle, braking for curves, a turbo boosting it, the engine
   off after a free-wheel block until the next checkpoint — must not fly off a crest
-  into a curve or over a checkpoint, arrive at a curve too fast after a flight (a
+  (or off the step from platform to road, which launches the car at speed) into a curve
+  or over a checkpoint, take off anywhere inside a platform area (e.g. a down slope taken
+  straight on at speed), arrive at a curve too fast after a flight (a
   banked curve uses its own measured top speed, not a formula), enter a loop or
   wallride too slowly, or fail to climb.
 - ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the
