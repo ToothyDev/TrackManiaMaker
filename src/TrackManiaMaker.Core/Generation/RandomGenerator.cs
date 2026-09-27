@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.18.0";
+    public const string Version = "0.19.0";
 
     public const int MinSeconds = 1;
 
@@ -52,6 +52,12 @@ public static class RandomGenerator
 
     /// <summary>Share of the wanted time during which a type's minimum share steers the search order (decision 107).</summary>
     private const double ShareLeadFraction = 0.5;
+
+    /// <summary>
+    /// How short of the wanted time (s) the run may be when it makes a last transition that leads
+    /// into the finish (task 8.14): that block and the finish add well under a second.
+    /// </summary>
+    private const double FinishLeadSeconds = 1.0;
 
     /// <summary>Random layouts drawn each time an area is tried.</summary>
     private const int AreaLayoutsPerPick = 6;
@@ -188,8 +194,12 @@ public static class RandomGenerator
         {
             var last = path[^1];
             var longEnough = times[^1] >= seconds;
-            var isLast = longEnough || path.Count >= MaxPieces - 1;
-            foreach (var candidate in Options(last, isLast ? finishes : middle))
+            var intoFinish = LastTransitionDone();
+            // Long enough but the finish has to come after the last transition: that one first.
+            var leaving = longEnough && !intoFinish && path.Count < MaxPieces - 1 && LastTransitionAhead();
+            var isLast = (longEnough && !leaving) || path.Count >= MaxPieces - 1 || intoFinish;
+            var parts = isLast ? finishes : leaving ? [.. middle.Where(p => p.Shapes.Any(s => type!.MaxTransitions!.IsTransition(s.Shape)))] : middle;
+            foreach (var candidate in Options(last, parts))
             {
                 if (--budget < 0)
                     return false;
@@ -200,7 +210,7 @@ public static class RandomGenerator
                 Push(candidate);
                 // The finish can change the racing line before it, so the whole run can end up
                 // shorter than the unfinished one: such a finish doesn't make the time.
-                if (Physics() is null || (isLast && longEnough && times[^1] < seconds))
+                if (Physics() is null || (isLast && (longEnough || intoFinish) && times[^1] < seconds))
                 {
                     Pop();
                     continue;
@@ -539,10 +549,26 @@ public static class RandomGenerator
             throw new InvalidOperationException("Unreachable: the weights add up.");
         }
 
-        /// <summary>The track type's limit on going onto or off a surface (decision 93).</summary>
-        private bool TransitionsLeft(Candidate c) =>
-            type?.MaxTransitions is not { } limit || !limit.IsTransition(c.Block)
-            || path.Count(p => limit.IsTransition(p.Block)) < limit.Count;
+        /// <summary>
+        /// The track type's limit on going onto or off a surface (decision 93). When the last one
+        /// leads into the finish (task 8.14), it waits until the run is nearly long enough.
+        /// </summary>
+        private bool TransitionsLeft(Candidate c)
+        {
+            if (type?.MaxTransitions is not { } limit || !limit.IsTransition(c.Block))
+                return true;
+            var used = path.Count(p => limit.IsTransition(p.Block));
+            return used < limit.Count && (!limit.LastIntoFinish || used + 1 < limit.Count || times[^1] >= seconds - FinishLeadSeconds);
+        }
+
+        /// <summary>The last transition the track's type allows is still to come, and it leads into the finish (task 8.14).</summary>
+        private bool LastTransitionAhead() =>
+            type?.MaxTransitions is { LastIntoFinish: true } limit && path.Count(p => limit.IsTransition(p.Block)) == limit.Count - 1;
+
+        /// <summary>The track just made the last transition its type allows, and that one leads into the finish (task 8.14).</summary>
+        private bool LastTransitionDone() =>
+            type?.MaxTransitions is { LastIntoFinish: true } limit && limit.IsTransition(path[^1].Block)
+            && path.Count(p => limit.IsTransition(p.Block)) == limit.Count;
 
         /// <summary>
         /// The track type's minimum share of a surface (dirt tracks, decision 93), by driven

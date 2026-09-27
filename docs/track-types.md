@@ -20,7 +20,9 @@ code changes.
      area ids, e.g. the wallride). Checked once the track is a quarter of the wanted time
      long, and over the whole finished track.
    - `maxTransitions`: at most this many pieces join the listed connector types to another
-     type (road ↔ platform).
+     type (road ↔ platform). With `lastIntoFinish`, the last of them is followed by the
+     finish right away (task 8.14: full-speed maps leave the platform by launching into the
+     finish); the generator makes it once the run is nearly long enough.
    - `startHeight`: levels above the ground the start is placed at (default 0).
    - A weight for a catalog **area** (`platform-area`) makes the generator lay wide areas
      (decision 94): each time, a few random layouts — a width by the area's real-map
@@ -59,11 +61,16 @@ very few road ↔ platform transitions — often only after the start and before
 finish. So: platform areas (30, see below; until task 8.5 single platform cells), platform slopes, turbos and checkpoints, the platform
 onramp `platform-to-road` (8), big road curves (GT4/GT5), long diagonals, road turbos,
 banked straights and wide banked curves, loops and wallrides (3 each); no 1 × 1 corners
-or GT2 curves. **minSpeed 180 km/h**, and **maxTransitions 2** on `platform-surface`
-(onto the platform and off it once). Tracks generate in 3–30 s (decision 106); about half the
-seeds find one (13 of seeds 0–23, decision 107), the others give up after ~25 s. For the first
-half of the run the search tries pieces leading onto the platform first, then areas that stay
-on it, so the platform starts right after the start block.
+or GT2 curves. **minSpeed 180 km/h**, and **maxTransitions 4** on `platform-surface` with
+`lastIntoFinish` (onto the platform and off it at most twice each; the last time off it,
+`platform-to-road` launches straight into the finish, decision 108). Tracks generate in
+3–50 s; about half the seeds find one (12 of seeds 0–23, decision 108), the others give up
+after ~50 s. For the first half of the run the search tries pieces leading onto the platform
+first, then areas that stay on it, so the platform starts right after the start block.
+Typical result: a first platform stint, a launch onto road (straights, slopes, a wallride),
+back onto the platform building up to 600–750 km/h, then off into the finish. The platform
+can't carry a whole 30 s run on its own: the car keeps speeding up and its turns get too wide
+for the map; draining speed with wallrides and quarter pipes on the platform is task 10.1.
 
 **Platform areas** (task 8.5, decision 94): fullspeed lays the platform as wide areas
 (`platform-area`, weight 30) instead of single platform cells (`circuit-base` and the
@@ -137,7 +144,7 @@ and connector types not in the catalog are errors.
 | `types.<id>.maxSpeed` | Optional, km/h. |
 | `types.<id>.minSpeed` | Optional, km/h. |
 | `types.<id>.minShare` | Optional: `connectorTypes` (catalog connector types), `percent` (above 0, at most 100). |
-| `types.<id>.maxTransitions` | Optional: `connectorTypes`, `count` (0 or more). |
+| `types.<id>.maxTransitions` | Optional: `connectorTypes`, `count` (0 or more), `lastIntoFinish` (optional, true/false; default false). |
 
 ## Questions for the user
 

@@ -75,7 +75,8 @@
           "platform-bank-right",
           "platform-surface"
         ],
-        "count": 2
+        "count": 4,
+        "lastIntoFinish": true
       },
       "startHeight": 2,
       "weights": {

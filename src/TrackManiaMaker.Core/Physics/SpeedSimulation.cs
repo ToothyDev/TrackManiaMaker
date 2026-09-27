@@ -18,10 +18,14 @@ public sealed record PieceSpeed(
 /// The car leaves the road at <see cref="TakeoffPiece"/> at <see cref="SpeedKmh"/>, flies
 /// <see cref="Metres"/> (horizontally), up to <see cref="Height"/> above the road, and lands in
 /// <see cref="LandingPiece"/> (null = not before the finish line) at <see cref="LandingKmh"/>.
-/// <see cref="CurveHit"/>: the first curve it flies over or lands closer to than the landing
+/// <see cref="CurveHit"/>: the first curve or diagonal it flies over or lands closer to than the landing
 /// clearance, with <see cref="CurveGap"/> = metres from the landing to that curve (negative =
 /// flown over). <see cref="GateMissed"/>: the first checkpoint or finish it flies over higher
-/// than the gate, at <see cref="GateHeight"/> above the road.
+/// than the gate, at <see cref="GateHeight"/> above the road. <see cref="SpeedHit"/>: the piece
+/// the car reaches worst too fast (task 8.14) at <see cref="SpeedHitKmh"/>: flown over (it can't
+/// steer in the air) or landed on faster than its limit, or too soon after landing to brake
+/// down to its limit in time; <see cref="SpeedHitLimitKmh"/> = that limit, or in the last case
+/// the fastest the car could have landed at and still braked in time.
 /// </summary>
 public sealed record Flight(
     int TakeoffPiece,
@@ -33,11 +37,14 @@ public sealed record Flight(
     int? CurveHit = null,
     double CurveGap = 0,
     int? GateMissed = null,
-    double GateHeight = 0);
+    double GateHeight = 0,
+    int? SpeedHit = null,
+    double SpeedHitKmh = 0,
+    double SpeedHitLimitKmh = 0);
 
 /// <summary>
 /// A place where the simulated run breaks a physics rule. <see cref="Kind"/>: <c>landing</c>,
-/// <c>gate-overflight</c>, <c>area-takeoff</c>, <c>curve-speed</c>, <c>min-speed</c> or <c>stuck</c>.
+/// <c>landing-speed</c>, <c>gate-overflight</c>, <c>area-takeoff</c>, <c>curve-speed</c>, <c>min-speed</c> or <c>stuck</c>.
 /// </summary>
 public sealed record PhysicsProblem(string Kind, int PieceIndex, double ActualKmh, double LimitKmh, Flight? Flight = null);
 
@@ -64,8 +71,13 @@ public sealed record SpeedProfile(
 /// <item>they don't brake for crests: where the road bends down faster than gravity can pull
 ///   the car along (speed² × curvature &gt; gravity), the car flies; in the air it can't
 ///   brake or steer, and after landing it keeps its speed along the road;</item>
-/// <item>a flight that passes over a curve, or lands closer to one than the landing
-///   clearance, breaks a rule, and so does one that passes a checkpoint or the finish higher
+/// <item>they never brake before a launch for what lies beyond it (task 8.14: none of 102 fast
+///   platform-to-road passes in the replays did): the launch is taken at full speed, unless
+///   the car is too slow to fly there;</item>
+/// <item>a flight that passes over a curve or a diagonal, or lands closer to one than the landing
+///   clearance, breaks a rule, and so does one that passes over road it would have to steer
+///   or brake for, or lands with too little road left to brake down to what follows (after
+///   the landing clearance), and so does one that passes a checkpoint or the finish higher
 ///   than the gate, and so does any flight taking off inside a platform area (decision 105: the
 ///   car must stay on the floor there); so does arriving at a curve too fast (after a flight), a block entered
 ///   slower than its minimum speed, or a climb the car can't make.</item>
@@ -75,6 +87,9 @@ public static class SpeedSimulation
 {
     /// <summary>Speed differences below this (km/h) are rounding, not rule breaks.</summary>
     public const double ToleranceKmh = 0.5;
+
+    /// <summary>How often the run is redone with the driver braking before crest flights that landed too fast.</summary>
+    private const int MaxRounds = 8;
 
     /// <param name="startKmh">Speed at the line's first point: 0 at the start; the generator
     /// passes the known speed when it simulates only the last pieces of a track.</param>
@@ -119,146 +134,205 @@ public static class SpeedSimulation
             limit[i] = l;
         }
 
-        // Backward pass: the fastest speed at each point from which the car can still brake
-        // down to every later limit (assuming the wheels stay on the road).
+        // The launches (decision 105): the driver doesn't brake before or in a launching block for
+        // what lies beyond it (task 8.14; the bend of the next piece reaches back into it, but the
+        // car is in the air there), unless the car turns out too slow to fly there.
+        var barriers = new SortedSet<int>();
+        for (var piece = 0; piece + 1 < blocks.Count; piece++)
+            if (Launches(line, blocks, physics, piece))
+                barriers.Add(piece);
+        // Points where the car can't brake: in the air, or settling after a landing (flights that
+        // reached road too fast; the driver then brakes before the takeoff instead, task 8.14).
+        var noBrake = new bool[n];
         var back = new double[n];
-        back[n - 1] = limit[n - 1];
-        for (var i = n - 2; i >= 0; i--)
+        for (var round = 0; ; round++)
         {
-            var (d, sin) = Step(pts[i], pts[i + 1]);
-            back[i] = Math.Min(limit[i], Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] + 2 * (Brake(back[i + 1]) + gs * sin) * d)));
+            // Backward pass: the fastest speed at each point from which the car can still brake
+            // down to every later limit (assuming the wheels stay on the road).
+            back[n - 1] = limit[n - 1];
+            for (var i = n - 2; i >= 0; i--)
+            {
+                if (barriers.Contains(pts[i].Piece))
+                {
+                    back[i] = vMax;
+                    continue;
+                }
+                if (noBrake[i + 1])
+                {
+                    back[i] = Math.Min(limit[i], back[i + 1]);
+                    continue;
+                }
+                var (d, sin) = Step(pts[i], pts[i + 1]);
+                back[i] = Math.Min(limit[i], Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] + 2 * (Brake(back[i + 1]) + gs * sin) * d)));
+            }
+            var result = Forward();
+            if (result.Grounded.Count > 0)
+            {
+                barriers.ExceptWith(result.Grounded);
+                continue;
+            }
+            // A crest flight (not a launch) that reached road too fast: the driver brakes before it.
+            var more = false;
+            if (round < MaxRounds)
+                foreach (var (from, to) in result.TooFast)
+                    for (var j = from + 1; j <= to; j++)
+                        more |= !noBrake[j] && (noBrake[j] = true);
+            if (!more)
+                return result.Profile;
         }
 
         // Forward pass: full throttle, braking only where the backward pass says so, flights at crests.
-        var v = new double[n];
-        v[0] = Math.Min(startKmh / PhysicsTable.KmhPerMs, back[0]);
-        var airborne = new bool[n];
-        var flights = new List<Flight>();
-        var problems = new List<PhysicsProblem>();
-        var stuckAt = -1;
-        var i0 = 0;
-        double time = 0, boostUntil = 0, boost = 0; // boost = the turbo's strength while it lasts
-        double? coast = null; // engine off after free wheel: the car's deceleration on flat road
-        var piece0 = -1;
-        var effect0 = 0;
-        var gate0 = 0;
-        while (i0 < n - 1)
+        // Grounded = the launching pieces the car left without flying.
+        // TooFast = the points from takeoff to the end of the landing clearance of crest flights
+        // that reached road too fast.
+        (SpeedProfile Profile, List<int> Grounded, List<(int From, int To)> TooFast) Forward()
         {
-            var p = pts[i0];
-            var speed = v[i0];
-
-            // Entering pieces (a flight may skip some): a checkpoint turns the engine back on,
-            // a turbo or free wheel the car drives onto starts its effect (decision 89).
-            for (var piece = piece0 + 1; piece <= p.Piece; piece++)
+            var grounded = new List<int>();
+            var tooFast = new List<(int, int)>();
+            var v = new double[n];
+            v[0] = Math.Min(startKmh / PhysicsTable.KmhPerMs, back[0]);
+            var airborne = new bool[n];
+            var flights = new List<Flight>();
+            var problems = new List<PhysicsProblem>();
+            var stuckAt = -1;
+            var i0 = 0;
+            double time = 0, boostUntil = 0, boost = 0; // boost = the turbo's strength while it lasts
+            double? coast = null; // engine off after free wheel: the car's deceleration on flat road
+            var piece0 = -1;
+            var effect0 = 0;
+            var gate0 = 0;
+            while (i0 < n - 1)
             {
-                if (blocks[piece].Role == BlockRole.Checkpoint)
-                    coast = null;
-                if (piece != p.Piece || !physics.Blocks.TryGetValue(blocks[piece].Id, out var effect))
-                    continue;
-                if (effect.Turbo is { } strength && physics.Turbo is { } turbo)
-                    (boost, boostUntil) = (strength, time + turbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
-                if (effect.FreeWheel is { } fw)
-                    coast = fw;
-            }
-            piece0 = Math.Max(piece0, p.Piece);
-            // A block along an area's line (a turbo strip, decision 97); a flight may have skipped some.
-            for (; effect0 <= i0; effect0++)
-                if (pts[effect0].Effect is { } id && physics.Blocks.TryGetValue(id, out var along)
-                    && along.Turbo is { } alongStrength && physics.Turbo is { } alongTurbo)
-                    (boost, boostUntil) = (alongStrength, time + alongTurbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
-            // A checkpoint inside an area (decision 104) turns the engine back on too; a flight may have skipped it.
-            for (; gate0 < line.Gates.Count && line.Gates[gate0].First <= i0; gate0++)
-                if (line.Kinds[line.Gates[gate0].Piece] != PieceKind.Gate)
-                    coast = null;
+                var p = pts[i0];
+                var speed = v[i0];
 
-            // A launch (decision 105): leaving a block through its upper road end at its launch grade;
-            // inside such a block the measured launch replaces the crest of the modelled rise.
-            var launch = LaunchAt(line, blocks, physics, i0);
-            if (launch is not null || (i0 > 0 && !Launches(line, blocks, physics, p.Piece)
-                && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade)))
-            {
-                var flight = Fly(line, physics, i0, speed, airborne, v, launch);
-                if (flight is not null)
+                // Entering pieces (a flight may skip some): a checkpoint turns the engine back on,
+                // a turbo or free wheel the car drives onto starts its effect (decision 89).
+                for (var piece = piece0 + 1; piece <= p.Piece; piece++)
                 {
-                    var f = flight.Value.Flight;
-                    flights.Add(f);
-                    if (f.CurveHit is not null)
-                        problems.Add(new PhysicsProblem("landing", f.TakeoffPiece, f.SpeedKmh, 0, f));
-                    if (f.GateMissed is not null)
-                        problems.Add(new PhysicsProblem("gate-overflight", f.TakeoffPiece, f.SpeedKmh, 0, f));
-                    if (line.Areas[f.TakeoffPiece])
-                        problems.Add(new PhysicsProblem("area-takeoff", f.TakeoffPiece, f.SpeedKmh, 0, f));
-                    var grade = launch?.Grade ?? p.Grade;
-                    time += f.Metres / Math.Max(1e-6, speed / Math.Sqrt(1 + grade * grade));
-                    i0 = flight.Value.LandingPoint;
-                    continue;
+                    if (blocks[piece].Role == BlockRole.Checkpoint)
+                        coast = null;
+                    if (piece != p.Piece || !physics.Blocks.TryGetValue(blocks[piece].Id, out var effect))
+                        continue;
+                    if (effect.Turbo is { } strength && physics.Turbo is { } turbo)
+                        (boost, boostUntil) = (strength, time + turbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
+                    if (effect.FreeWheel is { } fw)
+                        coast = fw;
+                }
+                piece0 = Math.Max(piece0, p.Piece);
+                // A block along an area's line (a turbo strip, decision 97); a flight may have skipped some.
+                for (; effect0 <= i0; effect0++)
+                    if (pts[effect0].Effect is { } id && physics.Blocks.TryGetValue(id, out var along)
+                        && along.Turbo is { } alongStrength && physics.Turbo is { } alongTurbo)
+                        (boost, boostUntil) = (alongStrength, time + alongTurbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
+                // A checkpoint inside an area (decision 104) turns the engine back on too; a flight may have skipped it.
+                for (; gate0 < line.Gates.Count && line.Gates[gate0].First <= i0; gate0++)
+                    if (line.Kinds[line.Gates[gate0].Piece] != PieceKind.Gate)
+                        coast = null;
+
+                // A launch (decision 105): leaving a block through its upper road end at its launch grade;
+                // inside such a block the measured launch replaces the crest of the modelled rise.
+                var launch = LaunchAt(line, blocks, physics, i0);
+                if (launch is not null || (i0 > 0 && !Launches(line, blocks, physics, p.Piece)
+                    && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade)))
+                {
+                    var flight = Fly(line, physics, i0, speed, airborne, v, limit, back, launch);
+                    if (flight is null && launch is { Piece: var launcher } && barriers.Contains(launcher))
+                        grounded.Add(launcher);
+                    if (flight is not null)
+                    {
+                        var f = flight.Value.Flight;
+                        flights.Add(f);
+                        if (f.CurveHit is not null)
+                            problems.Add(new PhysicsProblem("landing", f.TakeoffPiece, f.SpeedKmh, 0, f));
+                        else if (f.SpeedHit is not null)
+                        {
+                            problems.Add(new PhysicsProblem("landing-speed", f.TakeoffPiece, f.SpeedHitKmh, f.SpeedHitLimitKmh, f));
+                            if (launch is null)
+                            {
+                                var settled = flight.Value.LandingPoint;
+                                var clear = pts[settled].S + physics.Margins.LandingClearance.Value;
+                                while (settled + 1 < n && pts[settled + 1].S < clear)
+                                    settled++;
+                                tooFast.Add((i0, settled));
+                            }
+                        }
+                        if (f.GateMissed is not null)
+                            problems.Add(new PhysicsProblem("gate-overflight", f.TakeoffPiece, f.SpeedKmh, 0, f));
+                        if (line.Areas[f.TakeoffPiece])
+                            problems.Add(new PhysicsProblem("area-takeoff", f.TakeoffPiece, f.SpeedKmh, 0, f));
+                        var grade = launch?.Grade ?? p.Grade;
+                        time += f.Metres / Math.Max(1e-6, speed / Math.Sqrt(1 + grade * grade));
+                        i0 = flight.Value.LandingPoint;
+                        continue;
+                    }
+                }
+
+                var (dist, s) = Step(p, pts[i0 + 1]);
+                var engine = time < boostUntil ? boost * physics.Turbo!.Acceleration.At(speed * PhysicsTable.KmhPerMs)
+                    : coast is { } c ? -c
+                    : physics.Acceleration.At(speed * PhysicsTable.KmhPerMs);
+                var accel = engine - gs * s;
+                var next = Math.Sqrt(Math.Max(0, speed * speed + 2 * accel * dist));
+                if (next > back[i0 + 1])
+                    next = Math.Max(back[i0 + 1], Math.Sqrt(Math.Max(0, speed * speed - 2 * (Brake(speed) + gs * s) * dist)));
+                next = Math.Min(next, vMax);
+                if (next <= 1e-6 && stuckAt < 0)
+                    stuckAt = i0;
+                v[i0 + 1] = next;
+                var avg = (speed + next) / 2;
+                time += avg > 1e-6 ? dist / avg : 0;
+                i0++;
+            }
+
+            // Rule checks per piece.
+            var pieces = new List<PieceSpeed>();
+            double totalSeconds = 0, totalMetres = 0;
+            for (var piece = 0; piece < blocks.Count; piece++)
+            {
+                var first = line.FirstPoint[piece];
+                var last = piece + 1 < blocks.Count ? line.FirstPoint[piece + 1] : n - 1;
+                double seconds = 0, metres = 0, air = 0, min = double.MaxValue, max = 0, lim = double.MaxValue;
+                for (var i = first; i <= last; i++)
+                {
+                    min = Math.Min(min, v[i]);
+                    max = Math.Max(max, v[i]);
+                    if (i < last || piece + 1 == blocks.Count)
+                        lim = Math.Min(lim, limit[i]);
+                    if (i == last)
+                        break;
+                    var (d, _) = Step(pts[i], pts[i + 1]);
+                    var avg = (v[i] + v[i + 1]) / 2;
+                    seconds += avg > 1e-6 ? d / avg : 0;
+                    metres += d;
+                    if (airborne[i + 1])
+                        air += pts[i + 1].S - pts[i].S;
+                }
+                totalSeconds += seconds;
+                totalMetres += metres;
+                var kmh = PhysicsTable.KmhPerMs;
+                pieces.Add(new PieceSpeed(piece, v[first] * kmh, v[last] * kmh, min * kmh, max * kmh,
+                    Math.Min(lim, vMax) * kmh, seconds, metres, air));
+
+                if (line.Kinds[piece] == PieceKind.Curve && !flights.Any(f => f.CurveHit == piece || f.SpeedHit == piece))
+                {
+                    var worst = Enumerable.Range(first, Math.Max(1, last - first)).MaxBy(i => v[i] - limit[i]);
+                    if ((v[worst] - limit[worst]) * kmh > ToleranceKmh)
+                        problems.Add(new PhysicsProblem("curve-speed", piece, v[worst] * kmh, limit[worst] * kmh));
+                }
+                if (physics.Blocks.TryGetValue(entryBlocks?[piece] ?? blocks[piece].Id, out var bp) && bp.MinEntrySpeed is { } minEntry)
+                {
+                    var needed = minEntry * physics.Margins.MinSpeed;
+                    if (v[first] * kmh < needed - ToleranceKmh)
+                        problems.Add(new PhysicsProblem("min-speed", piece, v[first] * kmh, needed));
                 }
             }
+            if (stuckAt >= 0)
+                problems.Add(new PhysicsProblem("stuck", pts[stuckAt].Piece, 0, 0));
 
-            var (dist, s) = Step(p, pts[i0 + 1]);
-            var engine = time < boostUntil ? boost * physics.Turbo!.Acceleration.At(speed * PhysicsTable.KmhPerMs)
-                : coast is { } c ? -c
-                : physics.Acceleration.At(speed * PhysicsTable.KmhPerMs);
-            var accel = engine - gs * s;
-            var next = Math.Sqrt(Math.Max(0, speed * speed + 2 * accel * dist));
-            if (next > back[i0 + 1])
-                next = Math.Max(back[i0 + 1], Math.Sqrt(Math.Max(0, speed * speed - 2 * (Brake(speed) + gs * s) * dist)));
-            next = Math.Min(next, vMax);
-            if (next <= 1e-6 && stuckAt < 0)
-                stuckAt = i0;
-            v[i0 + 1] = next;
-            var avg = (speed + next) / 2;
-            time += avg > 1e-6 ? dist / avg : 0;
-            i0++;
+            problems.Sort((a, b) => a.PieceIndex != b.PieceIndex ? a.PieceIndex.CompareTo(b.PieceIndex) : string.CompareOrdinal(a.Kind, b.Kind));
+            return (new SpeedProfile(pieces, flights, problems, stuckAt >= 0 ? double.PositiveInfinity : totalSeconds, totalMetres), grounded, tooFast);
         }
-
-        // Rule checks per piece.
-        var pieces = new List<PieceSpeed>();
-        double totalSeconds = 0, totalMetres = 0;
-        for (var piece = 0; piece < blocks.Count; piece++)
-        {
-            var first = line.FirstPoint[piece];
-            var last = piece + 1 < blocks.Count ? line.FirstPoint[piece + 1] : n - 1;
-            double seconds = 0, metres = 0, air = 0, min = double.MaxValue, max = 0, lim = double.MaxValue;
-            for (var i = first; i <= last; i++)
-            {
-                min = Math.Min(min, v[i]);
-                max = Math.Max(max, v[i]);
-                if (i < last || piece + 1 == blocks.Count)
-                    lim = Math.Min(lim, limit[i]);
-                if (i == last)
-                    break;
-                var (d, _) = Step(pts[i], pts[i + 1]);
-                var avg = (v[i] + v[i + 1]) / 2;
-                seconds += avg > 1e-6 ? d / avg : 0;
-                metres += d;
-                if (airborne[i + 1])
-                    air += pts[i + 1].S - pts[i].S;
-            }
-            totalSeconds += seconds;
-            totalMetres += metres;
-            var kmh = PhysicsTable.KmhPerMs;
-            pieces.Add(new PieceSpeed(piece, v[first] * kmh, v[last] * kmh, min * kmh, max * kmh,
-                Math.Min(lim, vMax) * kmh, seconds, metres, air));
-
-            if (line.Kinds[piece] == PieceKind.Curve && !flights.Any(f => f.CurveHit == piece))
-            {
-                var worst = Enumerable.Range(first, Math.Max(1, last - first)).MaxBy(i => v[i] - limit[i]);
-                if ((v[worst] - limit[worst]) * kmh > ToleranceKmh)
-                    problems.Add(new PhysicsProblem("curve-speed", piece, v[worst] * kmh, limit[worst] * kmh));
-            }
-            if (physics.Blocks.TryGetValue(entryBlocks?[piece] ?? blocks[piece].Id, out var bp) && bp.MinEntrySpeed is { } minEntry)
-            {
-                var needed = minEntry * physics.Margins.MinSpeed;
-                if (v[first] * kmh < needed - ToleranceKmh)
-                    problems.Add(new PhysicsProblem("min-speed", piece, v[first] * kmh, needed));
-            }
-        }
-        if (stuckAt >= 0)
-            problems.Add(new PhysicsProblem("stuck", pts[stuckAt].Piece, 0, 0));
-
-        problems.Sort((a, b) => a.PieceIndex != b.PieceIndex ? a.PieceIndex.CompareTo(b.PieceIndex) : string.CompareOrdinal(a.Kind, b.Kind));
-        return new SpeedProfile(pieces, flights, problems, stuckAt >= 0 ? double.PositiveInfinity : totalSeconds, totalMetres);
     }
 
     /// <summary>
@@ -309,7 +383,8 @@ public static class SpeedSimulation
         return (line.Points[i].Grade + physics.Blocks[blocks[piece].Id].Launch!.Value, piece);
     }
 
-    private static (Flight Flight, int LandingPoint)? Fly(DrivingLine line, PhysicsTable physics, int from, double speed, bool[] airborne, double[] v, (double Grade, int Piece)? launch = null)
+    private static (Flight Flight, int LandingPoint)? Fly(DrivingLine line, PhysicsTable physics, int from, double speed, bool[] airborne, double[] v,
+        double[] limit, double[] back, (double Grade, int Piece)? launch = null)
     {
         var pts = line.Points;
         var start = pts[from];
@@ -362,10 +437,39 @@ public static class SpeedSimulation
             var pieceStart = pts[line.FirstPoint[piece]].S;
             if (pieceStart >= clearUntil)
                 break;
-            if (line.Kinds[piece] == PieceKind.Curve)
+            if (line.Kinds[piece] == PieceKind.Curve || line.Shifts[piece])
             {
                 (curve, gap) = (piece, pieceStart - pts[end].S);
                 break;
+            }
+        }
+
+        // Road reached too fast (task 8.14): flown over faster than it can be driven (no steering
+        // in the air), within the landing clearance faster than it can be driven, or, from the
+        // clearance's end, with too little road left to brake down to what follows. The worst counts.
+        int? speedHit = null;
+        double hitKmh = 0, hitLimit = 0;
+        void Hit(int j, double at, double max)
+        {
+            if ((at - max) * PhysicsTable.KmhPerMs > Math.Max(ToleranceKmh, hitKmh - hitLimit))
+                (speedHit, hitKmh, hitLimit) = (pts[j].Piece, at * PhysicsTable.KmhPerMs, max * PhysicsTable.KmhPerMs);
+        }
+        for (var j = from + 1; j <= end; j++)
+            Hit(j, v[j], limit[j]);
+        if (landing >= 0)
+        {
+            var j = landing + 1;
+            for (; j < pts.Count && pts[j].S < clearUntil; j++)
+                Hit(j, v[landing], limit[j]);
+            if (j < pts.Count && v[landing] > back[j])
+            {
+                // The limit it can't brake down to: where the backward pass stops braking.
+                var k = j;
+                while (k + 1 < pts.Count && back[k] < limit[k])
+                    k++;
+                var needed = v[landing] - back[j];
+                if (needed * PhysicsTable.KmhPerMs > Math.Max(ToleranceKmh, hitKmh - hitLimit))
+                    (speedHit, hitKmh, hitLimit) = (pts[k].Piece, v[landing] * PhysicsTable.KmhPerMs, (v[landing] - needed) * PhysicsTable.KmhPerMs);
             }
         }
 
@@ -395,7 +499,7 @@ public static class SpeedSimulation
 
         var kmh = PhysicsTable.KmhPerMs;
         var flight = new Flight(launch?.Piece ?? start.Piece, speed * kmh, pts[end].S - start.S, highest,
-            landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, gate, gateHeight);
+            landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, gate, gateHeight, speedHit, hitKmh, hitLimit);
         return (flight, end);
     }
 }

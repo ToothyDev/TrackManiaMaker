@@ -1172,3 +1172,76 @@ Stadium) and asked for every drivable block in the generator.
     - Cost per found track (sum of the 24 seeds' times / tracks found): 95 s → 37 s. A seed
       that finds none still gives up after ~25 s. Fullspeed tests use seed 23 now (6 s,
       a checkpoint inside an area; seed 2's new track has one, takes 18 s).
+108. **A launch is taken at full speed and must land with room; crest flights are braked
+    for before takeoff; diagonals count like curves for landings; fullspeed leaves the
+    platform last by launching into the finish** (task 8.14, session 19; user's replay of
+    `launch-test`: braked hard before `platform-to-road`, landed in the 4x3 diagonal and hit
+    its wall; in-game test of `platform-first-test`: "launched into orbit").
+    - **What the replays show** (throw-away C# probe + Python over the user's 486 replays,
+      as in decision 105): of 102 `platform-to-road` exits at 300 km/h or more, **none**
+      braked in the 2 s before it, and none braked in the 2 s after landing; a third
+      (32) go straight into the finish (fly into it or reach it within 0.2 s), most others
+      land on straight road. In the air, holding throttle loses only 2.7–4 m/s² (horizontal),
+      releasing it 27–38 m/s², braking ~31 m/s² — air control exists, but full-speed
+      drivers keep the throttle (3,872 samples with gas vs. 94 without), so the model flies
+      at full throttle and doesn't use it. Diagonals on the ground: 4x3 p90 top speed 480,
+      p90 minimum 464 km/h; the model's own limit at a 4x3's bend is ~413 km/h (its
+      entry bend reaching into the block before), close enough — the 268/288 km/h seen in
+      the demos was the GT curve right after the diagonal, so **no diagonal change**.
+    - **Why the model got it wrong**: it braked 650 → 465 km/h on the platform before the
+      launch for the diagonal and curve behind it (assuming it could brake on the road
+      under the flight), so the model's flight was short and landed "safely"; no real
+      driver brakes there. And nothing judged a landing inside a diagonal, or a landing
+      with too little road left to brake.
+    - **Model changes** (`SpeedSimulation`):
+      1. **No braking before or in a launching block** for what lies beyond it: the backward
+         pass stops at the block (the next piece's bend smooths back into the block too,
+         but the car is in the air there). If the car turns out too slow to fly there, the
+         run is redone with normal braking (a slow `platform-to-road` is plain road).
+      2. **Crest flights** (not launches) that reach road too fast: the run is redone with
+         the driver unable to brake over the flight and the landing clearance, so they brake
+         before the crest (up to 8 rounds). Launches don't get this (rule 1).
+      3. **New rule `physics.landing-speed`**: a flight must not pass over road faster than
+         it can be driven (no steering in the air), nor, after landing, reach road within
+         the landing clearance faster than it can be driven or have too little road from
+         there to brake down to what follows. The worst place is reported.
+      4. **Diagonals count like curves** for `physics.landing` (a new per-piece flag,
+         `DrivingLine.Shifts`: plain road that shifts sideways): no flying over one, no
+         landing within the clearance before one — the user's wall hit.
+    - **Tried and dropped**: letting the road just before a banked corner use the corner's
+      measured top speed (the smoothed line starts the corner's bend early, giving 154 km/h
+      on the slope before `tilt-corner-down-right` whose own limit is 375): right in
+      principle, but it changes every banked corner (min-speed-test 60.4 → 55.7 s, a new
+      flight) — its own task, **7.9**.
+    - **Generator 0.19.0, fullspeed**: taken at full speed, most launches mid-track now fail;
+      with the old type (maxTransitions 2) only 5 of seeds 0–23 found a track, all spending
+      most of it on road. Following the user (full-speed maps end with platform-to-road
+      into the finish): track type field **`maxTransitions.lastIntoFinish`** — the last
+      allowed transition is followed by the finish right away; the generator makes it only
+      once the run is within 1 s of the wanted time, and once the run is long enough while
+      still on the platform it offers only transitions, then the finish. With `count` 2
+      (platform all the way) no 30 s track was found: after 16–23 s the car is at
+      700–800 km/h, a quarter turn needs ~9 cells, and the map runs out (the search also
+      filled gigabytes of cached area layouts). **Fullspeed now has `count` 4** (onto the
+      platform, off, on again, off into the finish), close to real maps (4–7 platform
+      stretches per full-speed run in the replays). The user: draining speed on the platform
+      (wallrides, quarter pipes, tight turnarounds) belongs to the prefab rework, task 10.1.
+    - **Result** (seeds 0–23): 12 find a track (0.18.0: 13), cost per found track 79 s
+      (0.18.0: 37 s), failing seeds give up after 45–80 s. All end with `platform-to-road` →
+      finish at 410–780 km/h; mid-track launches land on straight road; areas are 53–89 %
+      of the distance (mean ~75 %; 0.18.0: 50 %); top speeds 420–780 km/h. Tech, dirt and
+      untyped still find a track for seeds 0–7.
+    - **Demos**: `launch-test` and `platform-first-test` now fail at their launch
+      (`physics.landing`, taken at 610 / 650 km/h); the three older area demos get one
+      more `physics.landing` behind their failing launch. `min-speed-test` (in-game fine)
+      stays valid: the driver brakes before its slope-end crest (60.4 → 63.0 s). New demo
+      `launch-finish-test` = fullspeed seed 18 (30.8 s). Tests use seed 18 (and 9 for an
+      area checkpoint); the wallride test moved from untyped seed 4 to 7.
+    - **In-game (user, `launch-finish-test`)**: "it actually works" — the launch at ~400 km/h
+      carries the car in one jump over the slopes, landing clean right on the turbo ("works
+      super well"). Its replay: two jumps 0.4 s apart, as in the model — the hop off
+      `platform-to-road` at 403 km/h (~75 m; model 49 m) lands at the foot of the slope up,
+      whose crest then throws the car ~185 m onto the turbo (model 211 m); the
+      launch into the finish feels good, if a bit dragged out. Both wallrides are impossible
+      at the speed the car reaches them (340 / 308 km/h): a wallride needs a top entry speed
+      too — prefab work, task 10.1.

@@ -55,8 +55,9 @@ public sealed class DrivingLine
     public const double StraightRadius = 10_000;
 
     private DrivingLine(IReadOnlyList<LinePoint> points, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint, IReadOnlyList<(int Piece, int First, int Last)> gates,
-        IReadOnlyList<bool> areas, IReadOnlyList<bool> leavesHigher)
+        IReadOnlyList<bool> areas, IReadOnlyList<bool> leavesHigher, IReadOnlyList<bool> shifts)
     {
+        Shifts = shifts;
         Points = points;
         Kinds = kinds;
         FirstPoint = firstPoint;
@@ -87,6 +88,12 @@ public sealed class DrivingLine
     /// came in through (e.g. platform to road; decision 105: such a block may launch the car).
     /// </summary>
     public IReadOnlyList<bool> LeavesHigher { get; }
+
+    /// <summary>
+    /// Per piece: plain road that shifts sideways (a diagonal): the car steers through it, so a
+    /// flight must not pass over it or land just before it, like a curve (task 8.14).
+    /// </summary>
+    public IReadOnlyList<bool> Shifts { get; }
 
     /// <summary>
     /// Builds the line for a track whose pieces all join (the geometry checks passed):
@@ -138,6 +145,7 @@ public sealed class DrivingLine
         var gatePoints = new List<(int Piece, int First, int Last)>();
         var areas = new List<bool>();
         var leavesHigher = new List<bool>();
+        var shifts = new List<bool>();
         for (var i = 0; i < blocks.Count; i++)
         {
             var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
@@ -145,6 +153,7 @@ public sealed class DrivingLine
                 ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], physics)
                 : Segment(ends[i].Entry, ends[i].Exit, physics);
             areas.Add(area);
+            shifts.Add(segment.Shifts);
             leavesHigher.Add(ends[i] is { Entry: { } inEnd, Exit: { } outEnd } && Height(outEnd, physics) > Height(inEnd, physics) + 1e-6);
             kinds.Add(segment.Radius > 0 || segment.Complex ? PieceKind.Curve
                 : blocks[i].Role is BlockRole.Checkpoint or BlockRole.Finish ? PieceKind.Gate
@@ -166,7 +175,7 @@ public sealed class DrivingLine
             for (var k = 0; k < n + (last ? 1 : 0); k++)
                 centre.Add(segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k) });
         }
-        return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints, areas, leavesHigher);
+        return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints, areas, leavesHigher, shifts);
     }
 
     /// <summary>A point of the road's centre line: position (m) and height profile.</summary>
@@ -264,7 +273,7 @@ public sealed class DrivingLine
     private sealed record SegmentShape(
         double Length, double Radius, (double X, double Z) Start, (double X, double Z) HeadingIn, (double X, double Z) HeadingOut,
         double H0, double H1, double G0, double G1, bool Complex = false, Polyline? Poly = null,
-        IReadOnlyList<(double S, double H, double G)>? Knots = null)
+        IReadOnlyList<(double S, double H, double G)>? Knots = null, bool Shifts = false)
     {
         /// <summary>
         /// The point at fraction <paramref name="t"/> of the piece: cubic Hermite for the heights,
@@ -437,7 +446,7 @@ public sealed class DrivingLine
         var dIn = radius == 0 && chord > 0 ? ((xx - ex) / chord, (xz - ez) / chord) : Heading(headingIn);
         return new SegmentShape(length, radius, (ex, ez), dIn, Heading(headingOut),
             Height(entry, physics), Height(exit, physics),
-            -Grade(entry, physics), Grade(exit, physics), complex);
+            -Grade(entry, physics), Grade(exit, physics), complex, Shifts: !complex && radius == 0 && chord > alongIn + 1e-6);
     }
 
     /// <summary>Unit vector of a direction in (x, z): North = +Z, East = −X.</summary>

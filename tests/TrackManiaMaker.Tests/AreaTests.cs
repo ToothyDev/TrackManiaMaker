@@ -248,7 +248,7 @@ public class AreaTests
 
         var down = spec.Pieces.Select((p, k) => (p, k)).First(x => x.p.Path?.Any(s => s.Slope == AreaSlopeWay.Down) == true).k;
         var launch = spec.Pieces.Select((p, k) => (p, k)).Last(x => x.p.Block == "platform-to-road").k;
-        Assert.Equal([(down, "physics.area-takeoff"), (launch, "physics.landing")],
+        Assert.Equal([(down, "physics.area-takeoff"), (launch, "physics.landing"), (launch + 3, "physics.landing")],
             result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
         Assert.Empty(result.Warnings);
         Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Slope == AreaSlopeWay.Up) == true);
@@ -257,17 +257,38 @@ public class AreaTests
         Assert.DoesNotContain(spec.Pieces, p => p.Block?.StartsWith("circuit-slope", StringComparison.Ordinal) == true || p.Block == "platform-slope-start");
     }
 
-    /// <summary>The demo of session 17 (fullspeed seed 2): valid, and its platform-to-road launches the car onto plain road (decision 105).</summary>
-    [Fact]
-    public void LaunchDemo_IsValid_AndLandsBeforeTheCurves()
+    /// <summary>
+    /// The demos of sessions 17 and 18 (user: braked hard before the launch, then hit the wall;
+    /// "launched into orbit"): taken at full speed (task 8.14: no braking before a launch), the
+    /// platform-to-road throws the car into what follows, and the validator now says so.
+    /// </summary>
+    [Theory]
+    [InlineData("launch-test.spec.json", "physics.landing")]
+    [InlineData("platform-first-test.spec.json", "physics.landing")]
+    public void LaunchDemos_AreTakenAtFullSpeed_AndRefused(string file, string check)
     {
-        var spec = ReadSpec("launch-test.spec.json");
+        var spec = ReadSpec(file);
         var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
 
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
-        var flight = Assert.Single(result.Profile!.Flights);
-        Assert.Equal("platform-to-road", spec.Pieces[flight.TakeoffPiece].Block);
-        Assert.InRange(flight.Metres, 60, 100);
+        var launch = spec.Pieces.Select((p, k) => (p, k)).Last(x => x.p.Block == "platform-to-road").k;
+        Assert.Equal((launch, check), result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).First());
+        var pieces = result.Profile!.Pieces;
+        Assert.True(pieces[launch].MinKmh >= pieces[launch].EntryKmh - SpeedSimulation.ToleranceKmh, "no braking on the launching block");
+        var flight = result.Profile.Flights.First(f => f.TakeoffPiece == launch);
+        Assert.True(flight.SpeedKmh > 600, $"{flight.SpeedKmh} km/h");
+    }
+
+    /// <summary>Too slow to fly, the car on the same track brakes before the platform-to-road as for any road (task 8.14): no landing problems.</summary>
+    [Fact]
+    public void LaunchDemo_TooSlowToFly_LandsNowhere()
+    {
+        var spec = ReadSpec("launch-test.spec.json");
+        var slow = PhysicsTestData.Table with { MaxSpeed = new PhysicsValue(200, "estimate") };
+
+        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, slow);
+
+        Assert.DoesNotContain(result.Errors, e => e.CheckId.StartsWith("physics.landing", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Profile!.Flights, f => spec.Pieces[f.TakeoffPiece].Block == "platform-to-road");
     }
 
     /// <summary>A car slow enough at the top goes down the same slope on the floor (decision 105: the crest takes off from about 130 km/h).</summary>
@@ -427,8 +448,9 @@ public class AreaTests
         var spec = ReadSpec("platform-area-test.spec.json");
         var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
 
-        // Its only fault since decision 105: the last platform-to-road launches the car over the GT curve behind it.
-        Assert.Equal([(17, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
+        // Its only fault since decision 105: the last platform-to-road launches the car over the GT curve behind it;
+        // taken at full speed (decision 108) the car is still too fast at the slope end three pieces on.
+        Assert.Equal([(17, "physics.landing"), (20, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
         Assert.Empty(result.Warnings);
         var areas = spec.Pieces.Select((p, i) => (p, i)).Where(x => x.p.Area is not null).Select(x => x.i).ToList();
         Assert.Equal(4, areas.Count);
@@ -513,8 +535,9 @@ public class AreaTests
         var spec = ReadSpec("area-checkpoint-test.spec.json");
         var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
 
-        // Its only faults since decision 105, as in the sloped track it came from: the down slope and the last platform-to-road.
-        Assert.Equal([(4, "physics.area-takeoff"), (7, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
+        // Its only faults since decision 105, as in the sloped track it came from: the down slope and the last platform-to-road
+        // (and, taken at full speed since decision 108, the slope end behind it).
+        Assert.Equal([(4, "physics.area-takeoff"), (7, "physics.landing"), (10, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
         Assert.Empty(result.Warnings);
         Assert.DoesNotContain(spec.Pieces, p => p.Block == "platform-checkpoint");
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);

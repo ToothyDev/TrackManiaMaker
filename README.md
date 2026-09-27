@@ -56,10 +56,13 @@ for the roadmap.
   into the side wall of a slope (you could drive off behind it); every checkpoint on the
   driven line; a checkpoint driven through backwards is a warning; a wallride needs 2
   cells of straight road (or a curve turning its way) before it and after it. **Physics:** a
-  simulated run — full throttle, braking for curves, a turbo boosting it, the engine
+  simulated run — full throttle, braking for curves (never in the air, and never
+  before the step from platform to road: that one is taken at full speed, as real
+  drivers do), a turbo boosting it, the engine
   off after a free-wheel block until the next checkpoint — must not fly off a crest
-  (or off the step from platform to road, which launches the car at speed) into a curve
-  or over a checkpoint, take off anywhere inside a platform area (e.g. a down slope taken
+  (or off the step from platform to road, which launches the car at speed) over or just
+  before a curve or diagonal, over a checkpoint, or land with too little road to brake for
+  what follows, take off anywhere inside a platform area (e.g. a down slope taken
   straight on at speed), arrive at a curve too fast after a flight (a
   banked curve uses its own measured top speed, not a formula), enter a loop or
   wallride too slowly, or fail to climb.
@@ -89,12 +92,13 @@ for the roadmap.
   high, drops onto **wide platform areas** 2–8 cells across that it crosses in big
   sweeping curves at 300–650 km/h, plus turbos, checkpoints, wallrides and big road
   curves; at least 65 % of the distance on the platform or wallrides, never below
-  180 km/h once up to speed, onto the platform and off it at most once each) and **dirt** (at least
+  180 km/h once up to speed, onto the platform and off it at most twice each, and the
+  last time off it launches straight into the finish, as in real full-speed maps) and **dirt** (at least
   half the driven distance on dirt). A type is data
   ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`): how
   often each block or prefab is picked, plus optional speed and surface rules. Only the
-  dirt type uses dirt. Fullspeed tracks take longer to generate (3–30 s for 30 s of
-  driving), and about half the seeds find none (after about half a minute): try another seed or
+  dirt type uses dirt. Fullspeed tracks take longer to generate (3–50 s for 30 s of
+  driving), and about half the seeds find none (after about a minute): try another seed or
   a shorter time.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight

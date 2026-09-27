@@ -1,8 +1,46 @@
-# Handoff — after session 18 (11.1 + 11.2 done: fullspeed generation faster, twice the seeds find a track)
+# Handoff — after session 19 (8.14 done: launches taken at full speed, fullspeed ends by launching into the finish)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 107 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 399 tests pass (`dotnet test`, ~1.5 minutes).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 108 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 403 tests pass (`dotnet test`, ~2.5 minutes).
+
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.9, 8.10, 9.5, 9.9–9.15
+(9.13/9.14 are the "must-have"/"final check" ones), plus 7.9 (new; ask whether it's in).
+
+## Session 19
+
+- **8.14 done** (decision 108, generator **0.19.0**). The model braked before the
+  platform-to-road (650 → 465 km/h) for the diagonal behind it; no driver does (0 of 102
+  fast passes in the replays). Now: no braking before/in a launching block, no braking in
+  the air (crest flights: the driver brakes before the crest), new `physics.landing-speed`,
+  diagonals count like curves for landings. The diagonal's own limit was fine.
+- Fullspeed: `maxTransitions` 4 + new `lastIntoFinish` (user's idea: full-speed maps end with
+  platform-to-road into the finish). 12 of seeds 0–23 find a track, ~79 s per found track.
+  With only 2 transitions (platform all the way) no seed made 30 s: the car keeps
+  accelerating, turns get wider than the map. **User: speed draining with wallrides, quarter
+  pipes, tight turnarounds belongs to the prefab rework (10.1)**; a note is in the plan.
+- Found, not fixed: **7.9** (road before a banked corner gets a flat-road limit; the model
+  brakes needlessly there). Ask the user whether it's part of this PR.
+- Memory: a fullspeed search at 700+ km/h fills GBs with cached area layouts
+  (`laidOut` in the generator; ~3 GB per run on failing seeds). Run at most 3 seeds in
+  parallel in a 16 GB container. Not fixed (bounded per run, fine for single runs).
+- Replays: the data repo was attached and extracted to the scratchpad (`add_repo
+  ToothyDev/TrackManiaMakerData`, see below). Probe: a C# console project dumping all
+  samples (file, time, block under the car, velocity, position, gas, brake, steer) to TSV,
+  then Python scripts per question.
+- **demo.Challenge.Gbx** = `testdata/specs/launch-finish-test.spec.json` (fullspeed seed 18,
+  30.8 s): start, platform (2 areas), platform-to-road at ~400 km/h onto straight road,
+  slopes with a 211 m jump over a valley, 2 wallrides, back onto the platform (6 areas up to
+  614 km/h), platform-to-road into the finish. **User: "it actually works"** — the first
+  launch lands clean on the turbo ("works super well"); their replay shows two jumps 0.4 s
+  apart (hop ~75 m onto the slope's foot, then ~185 m off its crest), as the model has
+  them (49 m + 211 m): no model issue. Finish nice but a bit dragged out;
+  both wallrides impossible at 340 / 308 km/h (no max entry speed) → noted in 10.1.
+
+### Next steps (session 20)
+
+1. **8.9** banked areas + sideways descent,
+   8.10 smoother walls, then 9.x (9.13/9.14 last, the PR's final check).
 
 ## Session 18
 

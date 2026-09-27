@@ -8,8 +8,11 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// Tasks 7.3–7.5: simulates a natural run (<see cref="SpeedSimulation"/>) and reports where it
 /// breaks a physics rule (decision 76):
 /// <list type="bullet">
-/// <item><c>physics.landing</c> — a flight passes over a curve or lands too close before one
+/// <item><c>physics.landing</c> — a flight passes over a curve or diagonal (task 8.14) or lands too close before one
 ///   (on the takeoff piece);</item>
+/// <item><c>physics.landing-speed</c> — a flight passes over road it would have to steer or
+///   brake for, or lands with too little road to brake down to what follows (task 8.14; on the
+///   takeoff piece);</item>
 /// <item><c>physics.gate-overflight</c> — a flight passes a checkpoint or the finish higher
 ///   than the gate (on the takeoff piece);</item>
 /// <item><c>physics.area-takeoff</c> — the car takes off inside a platform area (decision 105:
@@ -52,8 +55,8 @@ public static class PhysicsCheck
                 var f = p.Flight!;
                 var need = physics.Margins.LandingClearance.Value;
                 var where = f.CurveGap < 0
-                    ? $"flies over the curve at piece {f.CurveHit}"
-                    : $"lands {R(f.CurveGap)} m before the curve at piece {f.CurveHit} (needs {R(need)} m of road to settle)";
+                    ? $"flies over the curve or diagonal at piece {f.CurveHit}"
+                    : $"lands {R(f.CurveGap)} m before the curve or diagonal at piece {f.CurveHit} (needs {R(need)} m of road to settle)";
                 return new ValidationIssue("physics.landing",
                     $"Piece {p.PieceIndex} ('{id}'): at {R(f.SpeedKmh)} km/h the car takes off here and {where}. " +
                     "Add straight road before the curve, or make the car slower here.",
@@ -61,6 +64,20 @@ public static class PhysicsCheck
                     Expected: new() { ["landingClearanceMetres"] = R(need) },
                     Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["flightMetres"] = R(f.Metres), ["curvePiece"] = f.CurveHit, ["curveGapMetres"] = R(f.CurveGap) },
                     Delta: new() { ["metres"] = R(need - f.CurveGap) });
+            }
+            case "landing-speed":
+            {
+                var f = p.Flight!;
+                var where = f.LandingPiece is null || f.SpeedHit < f.LandingPiece
+                    ? $"flies over piece {f.SpeedHit} at {R(p.ActualKmh)} km/h, where the road allows only {R(p.LimitKmh)} km/h (no steering in the air)"
+                    : $"lands at {R(p.ActualKmh)} km/h with too little road to brake for piece {f.SpeedHit} (it would have to land at {R(p.LimitKmh)} km/h at most)";
+                return new ValidationIssue("physics.landing-speed",
+                    $"Piece {p.PieceIndex} ('{id}'): at {R(f.SpeedKmh)} km/h the car takes off here and {where}. " +
+                    "Add straight road after the landing, or end the track here (fly into the finish).",
+                    p.PieceIndex, path,
+                    Expected: new() { ["maxKmh"] = R(p.LimitKmh) },
+                    Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["flightMetres"] = R(f.Metres), ["kmh"] = R(p.ActualKmh), ["limitPiece"] = f.SpeedHit },
+                    Delta: new() { ["kmh"] = R(p.ActualKmh - p.LimitKmh) });
             }
             case "gate-overflight":
             {

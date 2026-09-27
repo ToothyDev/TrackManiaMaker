@@ -24,8 +24,8 @@ public class TrackTypeTests
         Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
             RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
 
-    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.18.0, decision 107: 13 of seeds 0–23 find one; 5, 23, 13 in 4–7 s; 23 has a checkpoint inside an area and three turbo strips).</summary>
-    private static readonly int[] FullspeedSeeds = [23];
+    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.19.0, decision 108: 12 of seeds 0–23 find one; 18 in 3 s: two platform stints, a launch onto road and one into the finish).</summary>
+    private static readonly int[] FullspeedSeeds = [18];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
     private static SpeedProfile Profile(TrackSpec spec) => TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Profile!;
@@ -108,16 +108,22 @@ public class TrackTypeTests
         }
     }
 
-    /// <summary>Fullspeed goes onto the platform and off it at most once each (user, decision 93).</summary>
+    /// <summary>
+    /// Fullspeed goes onto the platform and off it at most twice each (decisions 93, 108), and
+    /// the last time off it launches into the finish (task 8.14).
+    /// </summary>
     [Fact]
-    public void Fullspeed_HasAtMostTwoPlatformTransitions()
+    public void Fullspeed_FewPlatformTransitions_TheLastIntoTheFinish()
     {
         var limit = Types.Find("fullspeed")!.MaxTransitions!;
+        Assert.Equal(4, limit.Count);
+        Assert.True(limit.LastIntoFinish);
         foreach (var seed in FullspeedSeeds)
         {
             var spec = Generate("fullspeed", seed);
-            var transitions = spec.Pieces.Count(p => p.Block is { } b && limit.IsTransition(Stadium.Find(b)!));
-            Assert.True(transitions <= 2, $"seed {seed}: {transitions}");
+            var transitions = spec.Pieces.Select((p, k) => (p, k)).Where(x => x.p.Block is { } b && limit.IsTransition(Stadium.Find(b)!)).Select(x => x.k).ToList();
+            Assert.True(transitions.Count <= 4, $"seed {seed}: {transitions.Count}");
+            Assert.Equal(spec.Pieces.Count - 2, transitions[^1]);
         }
     }
 
@@ -156,7 +162,7 @@ public class TrackTypeTests
 
     [Fact]
     public void Type_ChangesTheTrack() =>
-        Assert.NotEqual(SpecJson.WriteString(Generate("tech", 23)), SpecJson.WriteString(Generate("fullspeed", 23)));
+        Assert.NotEqual(SpecJson.WriteString(Generate("tech", 18)), SpecJson.WriteString(Generate("fullspeed", 18)));
 
     /// <summary>Fullspeed slopes span whole areas (decision 101): a sloped area step, never a one-cell slope piece.</summary>
     [Fact]
@@ -172,8 +178,8 @@ public class TrackTypeTests
     [Fact]
     public void Fullspeed_PlatformCheckpointsOnlyInsideAreas()
     {
-        // Seed 23 (quick) has a checkpoint inside an area.
-        var spec = Generate("fullspeed", 23);
+        // Seed 9 (17 s) has a checkpoint inside an area.
+        var spec = Generate("fullspeed", 9);
         Assert.Equal(1, spec.Pieces.Sum(p => p.Path?.Count(s => s.Checkpoint is not null) ?? 0));
         foreach (var seed in FullspeedSeeds)
             Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Block == "platform-checkpoint");
@@ -183,6 +189,7 @@ public class TrackTypeTests
     [Theory]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"extra":1}}}""", "track-type.unknown-field")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":-1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"maxTransitions":{"connectorTypes":["platform-surface"],"count":2,"lastIntoFinish":1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":0}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1.5}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minSpeed":200,"maxSpeed":100,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]

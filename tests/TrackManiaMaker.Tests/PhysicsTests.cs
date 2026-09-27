@@ -1,6 +1,7 @@
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
+using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
 using static TrackManiaMaker.Tests.ValidatorTestData;
@@ -182,6 +183,25 @@ public class PhysicsTests
         Assert.Equal(15, error.PieceIndex);
         Assert.Equal(18, error.Actual!["curvePiece"]!.GetValue<int>());
         Assert.True(error.Delta!["metres"]!.GetValue<double>() > 0);
+    }
+
+    /// <summary>
+    /// A crest flight (not a launch) that would land too fast for what follows: the driver brakes
+    /// before the crest, not in the air (task 8.14). `min-speed-test` (in-game: "nothing I couldn't
+    /// take") flies off a slope end at piece 21 into a valley and a banked corner.
+    /// </summary>
+    [Fact]
+    public void CrestFlight_TheDriverBrakesBeforeIt()
+    {
+        var spec = ReadSpec("min-speed-test.spec.json");
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+
+        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
+
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var pieces = result.Profile!.Pieces;
+        Assert.True(pieces[20].MinKmh < pieces[20].EntryKmh - 50, "brakes in the curve before the crest");
+        Assert.All(result.Profile.Flights, f => Assert.Null(f.SpeedHit));
     }
 
     [Fact]

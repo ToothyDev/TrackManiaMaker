@@ -463,7 +463,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   ~50 m at 400 km/h, ~130 m at 550); only leaving through the road end. No rule of its own:
   the landing / gate rules judge the flight (all three area demos now fail `physics.landing`:
   their last platform-to-road hops 43 m over the GT curve behind it).*
-- [ ] **8.14 A launch must land with room to brake for what follows** (user, session 17,
+- [x] **8.14 A launch must land with room to brake for what follows** (user, session 17,
   replay of `launch-test` = fullspeed seed 2, 48.4 s driven vs 30.7 s modelled: "I still had
   to brake hard before the platform-to-road transitions"). The replay: 543 → 400 km/h braking
   before piece 10, then ~0.5 s / ~55 m in the air (the model's launch says 58 m at 400: the
@@ -475,6 +475,32 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   assume braking in the air; (b) check the diagonal's limit (288) against the replays (this run's 196 was a wall hit,
   not the limit). Result: nothing that needs braking right after
   a launch, so platform-to-road can be taken at full speed.
+  *Done (session 19, decision 108): the model no longer brakes before or in a launching block
+  (no driver in 102 replay passes did) nor in the air (it brakes before a crest instead);
+  new rule `physics.landing-speed` (a flight must not pass over or land on road it can't
+  drive that fast, and must land with room to brake for what follows); diagonals count like
+  curves for landings. (b) the diagonal's own limit (~413 km/h at a 4x3's bend) fits the
+  replays (464–480 km/h); the 268/288 was the GT curve after it. Fullspeed: `maxTransitions`
+  4 with the new `lastIntoFinish` (the last time off the platform launches into the finish,
+  user's idea); generator 0.19.0, 12 of seeds 0–23. Demo `launch-finish-test` (seed 18).
+  **In-game (user): "it actually works"**: the launch at ~400 km/h (piece 4) carries the car
+  in one jump over the slopes and lands it clean right on the turbo (piece 12), "works super
+  well". The user's replay (session 19) shows it is really two jumps 0.4 s apart, as the
+  model has them: the platform-to-road hop at 403 km/h (~75 m, ~1.7 m high; model 49 m,
+  0.9 m) lands at the foot of the slope up, the slope throws the car off its crest (still
+  rising at 24 m/s there) ~185 m onto the turbo (model 211 m, landing on the turbo too). No
+  deeper model issue; the hop is a bit short in the model (launch grade 0.057 is the replay
+  median). The finish
+  launch "feels nice, maybe a bit dragged out with not much happening". Both wallrides are
+  "impossible" at the speed the car arrives (340 / 308 km/h) → 10.1 (prefab work).*
+- [ ] **7.9 The road before a banked corner gets a flat-road speed limit** (found in 8.14;
+  user decides whether it belongs in this PR): the racing line is smoothed, so a banked
+  corner's bend starts on the piece before it, where the flat grip formula applies instead
+  of the corner's measured top speed (e.g. 154 km/h on the slope before
+  `tilt-corner-down-right`, whose own limit is 375). The model then brakes hard for nothing
+  (min-speed-test: 140 km/h before the tilt corners at pieces 13 and 25). A fix tried in 8.14
+  (use the neighbour's measured speed within the smoothing's reach) changed min-speed-test
+  from 60.4 to 55.7 s: check against the user's replays of banked corners before adopting it.
 - [ ] **8.10 Smoother border walls on turns** (user, session 13: "smoother is always better"):
   the diagonal (`CircuitBorderDiagIn/Out`) and GT curve (`CircuitBorderGTCurve2–4 In/Out`)
   border pieces instead of the stair steps of corners on area turns; measure in the
@@ -599,6 +625,16 @@ physics data. Decisions 83–91.
   and exit quarter-pipe run length, wall radius and height, angle, turn), assembled by
   rules; similar per prefab as needed. Doc first (how a prefab's parts and assembly rules
   are described as data; which reference maps are needed), user reviews, then tasks.
+  *From 8.14 (user, session 19): real full-speed maps use wallrides, quarter pipes and similar
+  elements a lot to drain speed and turn around tightly; today fullspeed can only turn on
+  the platform with ever wider area turns (at 700+ km/h a quarter turn needs ~9 cells), so a
+  track can't stay on the platform for 30 s and must leave it for road stretches (decision 108).
+  "Being so limited to platform-only curves really isn't good": this is where it gets fixed.
+  In-game test of `launch-finish-test` (8.14): both wallrides are impossible when entered
+  at 340 / 308 km/h — the fixed wallride layouts have a minimum entry speed but no maximum;
+  wallrides need a top entry speed (measure from replays) or layouts built for the speed.
+  The last platform stint (6 areas up to 614 km/h into the finish) felt "a bit dragged out
+  with not much happening": speed drains and turnarounds on the platform would help there too.*
 
 - [ ] **10.2 Prefabs from the user's maps** (user, session 10): grab suitable
   multi-block arrangements (wallrides, loops, stunt sections, jumps) from the user's
