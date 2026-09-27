@@ -1,8 +1,32 @@
-# Handoff — after session 14 (slope climbing physics; 8.11 wall gap next)
+# Handoff — after session 15 (8.11 wall gap fixed; 8.12 downhill entry next)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 102 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, 382 tests, now several minutes: fullspeed test seeds 0, 5, 9 take ~1 min each).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 103 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, 385 tests, ~5 minutes: fullspeed test seeds 0, 9, 14 take ~1 min each).
+
+## Session 15
+
+- **8.11 done** (decision 103): the wall gap in `sloped-area-test` was piece 3's 2-wide
+  floor running into the *end* of piece 4's slope side wall (`CircuitBorderSlopeEndLeft`
+  at (15, 11, 9)): the 3-wide slope sat one cell off (shift 1). No flat border can go there
+  (the cell is the slope's wall), so it is now an error, `geometry.open-edge`
+  (`Validation/Checks/AreaEdgeCheck.cs`, rule in `AreaBorders.FloorBesideSlopeWalls`), and
+  generator 0.15.0 refuses such joints while placing (`Walk.OpenEdge`).
+- Fullspeed test seeds 0, 5, 9 → **0, 9, 14** (seed 5 finds no track any more with the
+  new rule). All 385 tests pass, ~5 min.
+- Demo fixed: piece 4 without shift (x 15 → 14); slope lines up with the area. New tests:
+  the old joint is rejected; built area demos have no floor side open (a block beside
+  every floor cell at its level, never a slope wall's side).
+- **demo.Challenge.Gbx** = `sloped-area-test` again: in-game re-test pending (the joint
+  into the downhill slope should now be walled).
+- Found with a throw-away scratch program that builds a spec and prints the blocks per cell
+  as an ASCII map (quick to redo: `TrackBuilder.ToBlocks` + group by x/z).
+
+### Next steps (session 16)
+
+1. **8.12** downhill entry (physics must flag the take-off first).
+2. **8.9 banked areas**, **8.10 smoother walls**, 8.7. **11.1** generation speed.
+3. The older lists below.
 
 ## Session 14
 

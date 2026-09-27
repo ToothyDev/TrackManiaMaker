@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.14.0";
+    public const string Version = "0.15.0";
 
     public const int MinSeconds = 1;
 
@@ -166,6 +166,10 @@ public static class RandomGenerator
         private readonly List<bool> flying = [];
         private int simulations = SimulationBudget;
         private readonly HashSet<GridCell> occupied = [];
+        // Area floor (world x, z → levels) and slope border walls of the pieces so far, and each piece's own (task 8.11).
+        private readonly Dictionary<(int X, int Z), List<int>> floorAt = [];
+        private readonly List<ExpandedBlock> walls = [];
+        private readonly List<(List<ExpandedBlock> Floor, List<ExpandedBlock> Walls)> edges = [];
         private int budget = PlacementBudget;
 
         public List<SpecPiece> Pieces => [.. path.Select(c => c.Piece)];
@@ -543,10 +547,29 @@ public static class RandomGenerator
                     || cell.Y < grid.GroundY || cell.Y >= grid.SizeY || occupied.Contains(cell))
                     return false;
             }
-            return c.Variant is null
+            return (c.Variant is null
                 ? FitsPlacement(c.Block, c.Piece.Y)
-                : c.Variant.Blocks.All(b => FitsPlacement(b.Block, c.Piece.Y + b.Y));
+                : c.Variant.Blocks.All(b => FitsPlacement(b.Block, c.Piece.Y + b.Y))) && !OpenEdge(Edges(c));
         }
+
+        /// <summary>The candidate's area floor and slope border walls, placed.</summary>
+        private (List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) Edges(Candidate c) =>
+            AreaBorders.FloorAndSlopeWalls(c.Variant is null
+                ? [new ExpandedBlock(path.Count, null, c.Block, c.Piece.X, c.Piece.Y, c.Piece.Z, c.Piece.Direction)]
+                : PrefabExpansion.Expand(path.Count, c.Piece, c.Variant), catalog.Areas);
+
+        /// <summary>The validator's <c>geometry.open-edge</c> rule: new floor beside an earlier slope wall, or a new slope wall beside any floor.</summary>
+        private bool OpenEdge((List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) e)
+        {
+            if (e.Floor.Count == 0 && e.Walls.Count == 0)
+                return false;
+            var own = e.Floor.ToLookup(f => (f.X, f.Z), f => f.Y);
+            return walls.Any(w => Directions.Any(d => own[AreaBorders.Beside((w.X, w.Z), d)].Any(y => AreaBorders.Covers(w, y))))
+                || e.Walls.Any(w => Directions.Any(d => AreaBorders.Beside((w.X, w.Z), d) is var n
+                    && (own[n].Any(y => AreaBorders.Covers(w, y)) || floorAt.TryGetValue(n, out var ys) && ys.Any(y => AreaBorders.Covers(w, y)))));
+        }
+
+        private static readonly Direction[] Directions = Enum.GetValues<Direction>();
 
         private bool FitsPlacement(CatalogBlock block, int y)
         {
@@ -566,12 +589,26 @@ public static class RandomGenerator
             exitKmh.Add(0);
             flying.Add(false);
             occupied.UnionWith(c.Placed.Cells);
+            var e = Edges(c);
+            edges.Add(e);
+            foreach (var f in e.Floor)
+            {
+                if (!floorAt.TryGetValue((f.X, f.Z), out var ys))
+                    floorAt[(f.X, f.Z)] = ys = [];
+                ys.Add(f.Y);
+            }
+            walls.AddRange(e.Walls);
             return true;
         }
 
         private bool Pop()
         {
             occupied.ExceptWith(path[^1].Placed.Cells);
+            var e = edges[^1];
+            edges.RemoveAt(edges.Count - 1);
+            foreach (var f in e.Floor)
+                floorAt[(f.X, f.Z)].Remove(f.Y);
+            walls.RemoveRange(walls.Count - e.Walls.Count, e.Walls.Count);
             path.RemoveAt(path.Count - 1);
             times.RemoveAt(times.Count - 1);
             exitKmh.RemoveAt(exitKmh.Count - 1);

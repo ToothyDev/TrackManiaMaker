@@ -258,6 +258,44 @@ public class AreaTests
         Assert.Equal(blocks.Count, blocks.Select(b => (b.X, b.Y, b.Z)).Distinct().Count());
     }
 
+    /// <summary>
+    /// Task 8.11 (user's in-game test): the sloped demo as it was, its 3-wide downhill slope one
+    /// cell off the 2-wide area before it. The area's outer floor cell ran into the end of the
+    /// slope's side wall, and the car could drive off behind it.
+    /// </summary>
+    [Fact]
+    public void FloorRunningIntoASlopeWall_IsAnOpenEdge()
+    {
+        var spec = ReadSpec("sloped-area-test.spec.json");
+        var pieces = spec.Pieces.ToList();
+        pieces[4] = pieces[4] with { X = pieces[4].X + 1, Shift = 1 };
+        var result = TrackValidator.Validate(spec with { Pieces = pieces }, Stadium, TrackTypeTestsData.Prefabs);
+
+        var error = Assert.Single(result.Errors);
+        Assert.Equal(("geometry.open-edge", 4), (error.CheckId, error.PieceIndex));
+        Assert.Equal([15, 11, 9, 3, 4], new[] { "x", "y", "z", "floorPiece", "wallPiece" }.Select(k => (int)error.Actual![k]!));
+    }
+
+    /// <summary>Task 8.11: in the built demo maps every side of every floor cell has a block beside it at its level, and never the side of a slope wall.</summary>
+    [Theory]
+    [InlineData("sloped-area-test.spec.json")]
+    [InlineData("platform-area-test.spec.json")]
+    public void BuiltAreas_LeaveNoFloorEdgeOpen(string file)
+    {
+        var blocks = TrackBuilder.ToBlocks(ReadSpec(file), Stadium, TrackTypeTestsData.Prefabs);
+        var floorNames = Stadium.Areas.SelectMany(a => a.Strips.Prepend(a.Floor)).Select(b => b.GameName).ToHashSet();
+        var heights = blocks.Select(b => b.Name).Distinct().ToDictionary(n => n, n => Stadium.Blocks.Where(c => c.GameName == n).Max(c => c.Cells.Max(k => k.Y)));
+        var at = blocks.ToLookup(b => (b.X, b.Z));
+
+        foreach (var f in blocks.Where(b => floorNames.Contains(b.Name)))
+            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                var beside = at[(f.X + dx, f.Z + dz)].Where(b => b.Y <= f.Y && f.Y <= b.Y + heights[b.Name]).ToList();
+                Assert.True(beside.Count > 0 && !beside.Any(b => b.Name.StartsWith("StadiumCircuitBorderSlope", StringComparison.Ordinal)),
+                    $"Floor ({f.X}, {f.Y}, {f.Z}) is open towards ({f.X + dx}, {f.Z + dz}): {string.Join(", ", beside.Select(b => b.Name))}");
+            }
+    }
+
     [Theory]
     [InlineData(2, 0, -1, 0)] // even width: the extra cell on the right (−X) on a straight
     [InlineData(3, 1, 0, 2)] // shifted left: all extra cells on the left (+X)

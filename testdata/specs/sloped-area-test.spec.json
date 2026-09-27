@@ -58,12 +58,11 @@
     },
     {
       "area": "platform-area",
-      "x": 15,
+      "x": 14,
       "y": 12,
       "z": 9,
       "direction": "North",
       "width": 3,
-      "shift": 1,
       "path": [
         {
           "straight": 3,

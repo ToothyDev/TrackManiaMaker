@@ -413,12 +413,16 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   its low edge). Measure first how banks are entered from flat floor in the user's maps
   (which pieces lead onto a row of side-by-side slopes), and the banked-turbo/checkpoint
   strips (`circuit-turbo-left/right`, `platform-checkpoint-left/right`).
-- [ ] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
+- [x] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
   `sloped-area-test`): at the transition into the first downward slope (piece 4: the 2-wide
   area's exit into the 3-wide slope's top row) a wall section is missing, so the car could
   drive off there. Likely the seam logic (decision 96) closes end rows only against flat
   floor: the slope's overhanging top row cell gets no wall at the joint. Find the exact cell
   (render the built map around it), fix, add a test that no floor cell edge is left open.
+  *Done (decision 103): the area was one cell off the slope, its floor ran into the end of
+  the slope's side wall. New error `geometry.open-edge` (validator + generator 0.15.0); demo
+  re-aligned (piece 4 without shift); test that built area floor has no open side.
+  In-game re-test pending.*
 - [ ] **8.12 Downhill slopes are entered sideways while turning, not straight on** (user,
   session 13): driving straight onto the downward slope the car flies a long way; in real
   maps the transition pieces are taken sideways while turning, so the car never takes off.

@@ -24,8 +24,8 @@ public class TrackTypeTests
         Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
             RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
 
-    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (slope pull 30, decision 102: of 0–23, 12 find one within 5 minutes; 5, 9, 0, 8 are the quickest (8 has too little area distance for the area-share test); 3, 4, 6, 10–13, 16, 18, 20–22 find none within 5 minutes).</summary>
-    private static readonly int[] FullspeedSeeds = [0, 5, 9];
+    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.15.0, decision 103: of 0–15, 14, 9, 0 are the quickest, 43–63 s; 1, 5, 11 find none within 5 minutes; 9 has a sloped area).</summary>
+    private static readonly int[] FullspeedSeeds = [0, 9, 14];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
     private static SpeedProfile Profile(TrackSpec spec) => TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Profile!;

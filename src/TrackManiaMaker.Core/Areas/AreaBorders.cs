@@ -119,6 +119,44 @@ public static class AreaBorders
         return blocks;
     }
 
+    /// <summary>
+    /// Area floor right beside a slope's border wall (task 8.11): each pair of a flat floor or
+    /// strip block of any area and a slope border block with that floor on one of its four
+    /// sides, at a level the wall covers. A slope's border wall lines only its own slope row;
+    /// flat floor beside it (e.g. a narrower area joining a wider slope off-centre, so that its
+    /// floor runs into the wall's end) has an open edge there: the car can drive off behind the
+    /// wall. Inside one area this can't happen (the rows before and after a slope are as wide as
+    /// it), so it is a seam between two pieces. Blocks: a track's placed blocks, any order.
+    /// </summary>
+    public static IEnumerable<(ExpandedBlock Floor, ExpandedBlock Wall)> FloorBesideSlopeWalls(IEnumerable<ExpandedBlock> blocks, IReadOnlyList<CatalogArea> areas)
+    {
+        var (floor, walls) = FloorAndSlopeWalls(blocks, areas);
+        var at = floor.ToLookup(b => (b.X, b.Z));
+        foreach (var wall in walls.OrderBy(b => b.PieceIndex).ThenBy(b => b.Z).ThenBy(b => b.X).ThenBy(b => b.Y))
+            foreach (var d in Enum.GetValues<Direction>())
+                foreach (var f in at[Beside((wall.X, wall.Z), d)].Where(f => Covers(wall, f.Y)))
+                    yield return (f, wall);
+    }
+
+    /// <summary>The blocks among <paramref name="blocks"/> that are area floor (flat floor or strips) and slope border walls.</summary>
+    public static (List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) FloorAndSlopeWalls(IEnumerable<ExpandedBlock> blocks, IReadOnlyList<CatalogArea> areas)
+    {
+        var floorIds = areas.SelectMany(a => a.Strips.Prepend(a.Floor)).Select(b => b.Id).ToHashSet();
+        var wallIds = areas.Select(a => a.Slope?.Border).OfType<SlopeBorder>()
+            .SelectMany(w => new[] { w.StartLeft, w.StartRight, w.StraightLeft, w.StraightRight, w.EndLeft, w.EndRight })
+            .Select(b => b.Id).ToHashSet();
+        var (floor, walls) = (new List<ExpandedBlock>(), new List<ExpandedBlock>());
+        foreach (var b in blocks)
+            if (floorIds.Contains(b.Block.Id))
+                floor.Add(b);
+            else if (wallIds.Contains(b.Block.Id))
+                walls.Add(b);
+        return (floor, walls);
+    }
+
+    /// <summary>Whether a slope border wall covers level <paramref name="y"/> (floor there, beside it, runs into it).</summary>
+    public static bool Covers(ExpandedBlock wall, int y) => y >= wall.Y && y <= wall.Y + wall.Block.Cells.Max(c => c.Y);
+
     private static List<Direction> FloorSides((int X, int Z) cell, Func<(int X, int Z), bool> isFloor) =>
         [.. Enum.GetValues<Direction>().Where(d => isFloor(Beside(cell, d)))];
 

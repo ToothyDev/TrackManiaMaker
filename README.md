@@ -52,7 +52,8 @@ for the roadmap.
   Checks: known blocks only; start first and finish last; every piece joins the
   previous one (position, height, direction, road type, and no sudden slope change:
   flat to sloped needs a transition piece between); everything inside the map and not below ground; ground-only/air-only
-  blocks in the right place; no two pieces in the same spot; every checkpoint on the
+  blocks in the right place; no two pieces in the same spot; no platform floor running
+  into the side wall of a slope (you could drive off behind it); every checkpoint on the
   driven line; a checkpoint driven through backwards is a warning; a wallride needs 2
   cells of straight road (or a curve turning its way) before it and after it. **Physics:** a
   simulated run — full throttle, braking for curves, a turbo boosting it, the engine
