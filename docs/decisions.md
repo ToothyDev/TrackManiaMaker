@@ -1490,3 +1490,100 @@ Stadium) and asked for every drivable block in the generator.
       specs as before); a bank whose corner cell holds another slope's piece is refused.
     - **Demo**: `testdata/specs/bank-gate-test.spec.json` rebuilt (two banked hairpins, four corners).
 
+
+
+## Session 24 — task 8.19 (2026-09-28)
+
+115. **A sloped turn's rows follow the curve; the steps between rows are closed with the pieces
+    real maps use** (task 8.19; decision 113 laid the rows as one rectangle, leaving unused slope
+    cells where the turn starts; the user, session 22: the turn looks large, the start of the
+    slope should end in the diagonal downward piece; session 24: add all wall pieces).
+    - **Measured** (the user's 358 Stadium maps, throw-away C# dump + Python, as in decision 112;
+      each piece's 3 × 3 neighbourhood in the slope's own frame, uphill = the way the slope pieces
+      face, Left/Right looking uphill). Slope rows of different lengths are common (79 of 244
+      complete slope fields, flat to flat; 140 rectangles, 25 with holes); a slope start or end row is usually stepped by several
+      cells, and the cell beyond the shorter one then holds its own side border or stays empty. The
+      diagonal and square pieces only stand at the ends of slope **straight** rows (DiagIn beside a
+      straight at its y 95 of 121 times; beside a start or end row almost never):
+      - the shorter straight row's end cell: `DiagIn` when the neighbouring row is 1 cell longer,
+        `CornerIn` when 2+; `Bottom` when the longer row is above (uphill), `Top` when below; at the
+        row's y;
+      - the longer row's open edge over the gap, whatever the row: `StraightBottom` 1 level below
+        it (445 placements, mostly under straights, also under slope end rows); above it the top wall
+        (`StraightTop`, on its high side: 2 above a straight, 1 above a slope start; decision 110);
+      - the cell next to the longer row's end cell: `DiagOut` (pairs with DiagIn) or `CornerOut`
+        (closes the wall), at the wall's y (Bottom: 1 below the longer row; Top: its high side,
+        like the top wall; DiagOut Top = decision 114's corner piece).
+      - The game has no `CircuitBorderSlopeCornerOutLeftBottom`; `CircuitSlopeCornerInLeftBottom`
+        (no "Border" in the name, 76 placements) stands exactly there: beside StraightBottom, a
+        slope straight diagonally up and in, 1 above; the three other CornerOut pieces show the same
+        pattern mirrored. Used as that piece.
+    - **Catalog**: the slope's `border` gets optional `steps` (all 17 or none: `bottom` and
+      `diagIn/diagOut/cornerIn/cornerOut` × `Left/Right` × `Top/Bottom`; needs `top`). 15 new
+      blocks (weight 0, decoration); off the coverage file's pending list (54 → 39).
+    - **Layout**: each row of a sloped turn reaches as far along as the band does in it; the top
+      row also as far as the floor beside it, the bottom row as far as the floor below it (no floor
+      runs into their ends), and every row at least as far back as the one below it and as far on
+      as the one above (so where the turn starts the upper rows are longer — Bottom pieces — and
+      where it ends the lower ones — Top pieces). The top row's end where the turn starts keeps
+      decision 113's flat border at the upper level. Every cell next to a row is a piece or marked
+      empty (the flat border ring would otherwise take it).
+    - **In-game test (user, session 24) and correction**: the first version left the open edges of
+      slope end and start rows empty ("the slope immediately has no wall and drops into nowhere").
+      That rule came from counting all maps: many of the user's maps have no border walls at all,
+      so "nothing" dominated. Counted again over walled slope fields only, the walls also run under a
+      slope end row and over a slope start row; now every open edge gets its wall (a check over the
+      built demo: no slope cell side left facing an empty cell).
+    - **The top row's end where the turn starts** keeps decision 113's flat border (the user would
+      like the slope's own side border there, "the same piece sloping downwards"). The layout's
+      band runs on beside that cell, and a side border only closes the row's end: the validator
+      refuses it (the car could drive off behind the wall). In the user's walled maps the floor
+      beside a slope end row ends where the row ends, with the row's own side border (`EndLeft/Right`)
+      and a flat border above it; the one walled field whose floor runs on past the row's end has a
+      flat border there. Open: see the plan (8.19 note).
+    - **Not done**: `CircuitBorderSlopeGTCurve2…` (→ 8.20), tighter turns (→ 8.21); banks, straight
+      and sideways slopes stay rectangles (their rows are as long as the floor beside them).
+    - **Generator 0.24.0**: the draws are unchanged, but the smaller footprints change which
+      placements fit, so seeds give other tracks. Fullspeed seeds 0–11 (30 s, 3 at a time): 7 find
+      a track in 5–123 s (0.23.0: 6). After the wall fix (in-game test 1): seeds 0, 5, 6, 9, 10, 13,
+      16 find one (0–17 scanned), only 16 with a sloped turn; tests use 9 (5 s, a banked hairpin),
+      0 (a checkpoint inside an area) and 16 (a sloped turn).
+    - **Demo** `testdata/specs/stepped-slope-test.spec.json` (hand-made): `sloped-turn-test` with
+      5 rows (6 levels down): square corners, bottom and top walls, a diagonal pair. A second,
+      left-hand turn in the same map (to show the mirrored pieces) doesn't fit: at 360–470 km/h
+      the second crest needs a turn bigger than the map leaves.
+
+
+## Session 25 — task 8.19, finished (2026-09-28)
+
+116. **Where a sloped turn's start or end row meets a step, real maps' pieces or shape; the top row
+    runs back beside the floor before the turn** (task 8.19; the user's in-game test 2 of
+    `stepped-slope-test`: gaps where a slope row starts from flat or ends at a step; the user,
+    session 25: "do what's done most frequently" in real maps).
+    - **Measured** (the user's 358 Stadium maps, throw-away C# dump + Python as in decision 112;
+      only slope row ends with a slope border within 2 cells, i.e. walled fields — the lesson of
+      decision 115):
+      - a **slope start row shorter than the slope straight above it** (90 row ends): its end cell
+        holds the upper row's bottom wall `StraightBottom` at the start row's y 16 times (+2 with the
+        start row's side border too), the side border alone 3, nothing 9, the rest scattered. So the
+        upper row's bottom wall runs on over the start row's end cell; decision 115 put the start
+        row's side border there, which left the upper row's low edge open (the gap). Past the last
+        bottom wall, where the upper row ends: `DiagOut…Bottom` 5, `CornerOut` 2 → the diagonal one.
+      - a **slope end row shorter than the straight below it**: never (0 of 56 walled top rows with
+        floor beside them). The top row is now always at least as long as the row below it at the
+        turn's end (both end in their side borders); decision 115 left it shorter there (the gap).
+      - **the top row's end where the turn starts** (the user's open question): of the walled slope
+        end rows with floor beside them, the floor ends where the row ends 162 times (the row's own
+        side border the most common piece there, 63) and runs on past it 62 times (then a flat border
+        13, the side border 10). So the top row runs back beside the floor before the turn as far as
+        that floor goes (in the demos: to the area's start), and its side border closes it; the
+        flat border of decision 113 stays only where something is in the way.
+    - **Layout**: the top row's extension needs the floor beside it at the upper level and free
+      cells for the row and the row below it (the step pieces under it); the extended row's end cell
+      lies behind the area's entry row, so an area with a sloped turn starting at its entry is one
+      cell longer and its spec position moves by one (the demos' areas: z 3 → 2).
+    - **Generator 0.25.0**: the draws are unchanged, the footprints differ; fullspeed seeds 9, 0 and
+      16 still give the tests' tracks (16's climbing turn: rows 8/4/3 cells, no open neighbour).
+    - **Demos** `sloped-turn-test` and `stepped-slope-test` moved (area z 2); `stepped-slope-test`
+      is the in-game check: a gap check over the built map finds no slope cell without a
+      neighbour.

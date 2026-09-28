@@ -417,7 +417,7 @@ public static class AreaLayouts
             }
             var (a, w) = t.Frame(cell);
             if (w >= t.W0 - 1 && w <= t.W0 + t.Rows)
-                t.Reach = Math.Max(t.Reach, a);
+                t.Need[w - t.W0 + 1] = t.Need[w - t.W0 + 1] is var (lo, hi) && lo <= hi ? (Math.Min(lo, a), Math.Max(hi, a)) : (a, a);
             if (w < t.W0)
                 Mark(cell, t.Upper);
             else if (w >= t.W0 + t.Rows)
@@ -447,19 +447,49 @@ public static class AreaLayouts
             if (Sloped(t) is { } slopedError)
                 return (null, slopedError);
 
-        // A sloped turn (task 8.16): its rows as one rectangle, from where the turn starts (going
-        // down; where it ends going up) to as far as the band reaches in them or beside them, so
-        // that no floor runs into the rows' side borders. The top row's end where the turn starts
-        // gets a flat border at the upper level instead (the band before runs on beside it; the
-        // user's maps close it so); the line's heights from the row it is on.
+        // A sloped turn (task 8.16): each row as far along as the band reaches in it (task 8.19,
+        // decision 115), the rows lower down starting and ending later, as the band crosses them. The
+        // top row also reaches as far as the floor beside it, the bottom row as far as the floor below
+        // it, so no floor runs into their ends; the top row at least as far on as the row below it and
+        // back beside the floor before the turn as far as that floor goes (task 8.19, decision 116).
+        // The row ends get the slope's side borders, or at a step between two rows the step pieces
+        // the user's maps close it with (decisions 115, 116); the line's heights from the row it is on.
         string? Sloped(SlopedTurn t)
         {
             var uphill = Side(-t.Nx, -t.Nz);
+            var steps = area.Slope!.Border.Steps;
             var borders = new List<(int X, int Z)>();
+            var lo = new int[t.Rows];
+            var hi = new int[t.Rows];
+            for (var i = 0; i < t.Rows; i++)
+                (lo[i], hi[i]) = t.Need[i + 1];
+            (lo[0], hi[0]) = Cover(t.Need[0] with { Lo = Math.Max(0, t.Need[0].Lo) }, (lo[0], hi[0]));
+            (lo[^1], hi[^1]) = Cover(t.Need[^1], (lo[^1], hi[^1]));
+            // Every row reaches at least as far back as the one below it and as far on as the one above it.
+            for (var i = t.Rows - 2; i >= 0; i--)
+                lo[i] = Math.Min(lo[i], lo[i + 1]);
+            for (var i = 1; i < t.Rows; i++)
+                hi[i] = Math.Max(hi[i], hi[i - 1]);
+            // The top row is never shorter than the row below it (the user's walled maps: 0 of 56).
+            hi[0] = Math.Max(hi[0], hi[1]);
+            if (Enumerable.Range(0, t.Rows).Any(i => lo[i] > hi[i]))
+                return "A sloped turn's band misses one of its rows.";
+            // Where the turn starts, the top row runs back beside the floor before it as far as that
+            // floor goes, so the floor ends where the row ends and the row's own side border closes
+            // it (the user's walled maps: 162 top row ends so, 62 with the floor running on). If
+            // something is in the way, it starts with the turn and a flat border closes it (decision 113).
+            bool Free((int X, int Z) c) => !slopes.ContainsKey(c) && !slopeRing.ContainsKey(c) && !levels.ContainsKey(c) && !empty.Contains(c);
+            var back = lo[0];
+            while (levels.TryGetValue(t.Cell(back - 1, t.W0 - 1), out var beside) && beside == t.Upper
+                && Free(t.Cell(back - 1, t.W0)) && Free(t.Cell(back - 1, t.W0 + 1)) && Free(t.Cell(back - 2, t.W0)) && Free(t.Cell(back - 2, t.W0 + 1)))
+                back--;
+            var floorEnds = !levels.ContainsKey(t.Cell(back - 1, t.W0 - 1));
+            if (floorEnds)
+                lo[0] = back;
             for (var i = 0; i < t.Rows; i++)
             {
-                var (block, bl, br, y, surface) = t.Row[i];
-                for (var a = 0; a <= t.Reach; a++)
+                var (block, _, _, y, surface) = t.Row[i];
+                for (var a = lo[i]; a <= hi[i]; a++)
                 {
                     var cell = t.Cell(a, t.W0 + i);
                     if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell))
@@ -469,20 +499,109 @@ public static class AreaLayouts
                     bankCells.Add(cell);
                     PutSlope(cell, block, y, uphill, surface);
                 }
-                var ends = new List<((int X, int Z) Cell, (int, int) Towards)>();
-                if (i == 0)
-                    ringLevels[t.Cell(-1, t.W0)] = t.Upper;
-                else
-                    ends.Add((t.Cell(-1, t.W0 + i), (-t.Ax, -t.Az)));
-                ends.Add((t.Cell(t.Reach + 1, t.W0 + i), (t.Ax, t.Az)));
-                foreach (var (border, towards) in ends)
-                {
-                    borders.Add(border);
-                    if (slopes.ContainsKey(border) || slopeRing.ContainsKey(border) || levels.ContainsKey(border))
-                        return $"A sloped turn's side border runs into the area at ({border.X}, {border.Z}).";
-                    PutSideBorder(border, block, bl, br, y, uphill, towards);
-                }
             }
+
+            // The step between row u and the row below it at one end (towards = (dx, dz)): the
+            // shorter row's end cell, the longer row's open edge over (or under) the gap, and the
+            // cell beside the longer row's end cell. Where the turn starts the upper rows are longer
+            // (Bottom pieces), where it ends the lower ones (Top pieces).
+            string? Step(int u, bool far)
+            {
+
+                var (dx, dz) = far ? (t.Ax, t.Az) : (-t.Ax, -t.Az);
+                var sign = far ? 1 : -1;
+                var (longer, shorter) = far ? (u + 1, u) : (u, u + 1);
+                int End(int row) => far ? hi[row] : lo[row];
+                var d = (End(longer) - End(shorter)) * sign;
+                var (ux, uz) = Heading(uphill);
+                var left = (uz, -ux) == (dx, dz);
+                var (sb, sbl, sbr, sy, _) = t.Row[shorter];
+                var (lb, _, _, ly, _) = t.Row[longer];
+                var straight = area.Slope.Straight;
+                // Bottom pieces: 1 below the longer row above; Top pieces: on the longer row's high side.
+                var wallY = far ? ly + lb.Connectors.Single(k => k.Side == Direction.North).Cell.Y : ly - 1;
+                var inner = t.Cell(End(shorter) + sign, t.W0 + shorter);
+                SlopeStepKind? innerKind = steps is not null && d >= 1 && sb == straight ? d == 1 ? SlopeStepKind.DiagIn : SlopeStepKind.CornerIn : null;
+                // A slope start row shorter than the row above: the upper row's bottom wall runs on
+                // over the start row's end cell (the user's walled maps: 18 of 25), no side border there.
+                var startStep = steps is not null && d >= 1 && !far && sb == area.Slope.Start;
+                if (startStep)
+                {
+                    if (Taken(inner) is { } taken)
+                        return taken;
+                    slopeRing[inner] = (new PrefabBlock(steps!.Bottom, inner.X, wallY, inner.Z, uphill), wallY + steps.Bottom.Cells.Max(c => c.Y));
+                    borders.Add(inner);
+                }
+                else if (innerKind is { } kind)
+                {
+                    var piece = steps!.Piece(kind, left, far);
+                    if (Taken(inner) is { } taken)
+                        return taken;
+                    slopeRing[inner] = (new PrefabBlock(piece, inner.X, sy, inner.Z, uphill), Math.Max(sy + sb.Cells.Max(k => k.Y) + area.Clearance, sy + piece.Cells.Max(k => k.Y)));
+                    borders.Add(inner);
+                }
+                else
+                {
+                    if (Taken(inner) is { } taken)
+                        return taken;
+                    borders.Add(inner);
+                    PutSideBorder(inner, sb, sbl, sbr, sy, uphill, (dx, dz));
+                }
+                if (d < 1)
+                    return null;
+                // The longer row's open edge always gets its wall, whatever the row (the user's walled maps: under a slope end row too).
+                var walls = steps is not null;
+                for (var k = 2; k <= d; k++)
+                {
+                    var cell = t.Cell(End(shorter) + sign * k, t.W0 + shorter);
+                    if (Taken(cell) is { } taken)
+                        return taken;
+                    if (walls)
+                    {
+                        var wall = far ? area.Slope.Border.Top! : steps!.Bottom;
+                        slopeRing[cell] = (new PrefabBlock(wall, cell.X, wallY, cell.Z, uphill), wallY + wall.Cells.Max(c => c.Y));
+                        borders.Add(cell);
+                    }
+                    else
+                        empty.Add(cell);
+                }
+                var outer = t.Cell(End(longer) + sign, t.W0 + shorter);
+                if (Taken(outer) is { } outerTaken)
+                    return outerTaken;
+                // The outer piece closes a wall along the longer row, or pairs with a diagonal inner
+                // piece; beside a start row's step the diagonal one (the user's walled maps: 5 of 7).
+                if (walls || innerKind == SlopeStepKind.DiagIn)
+                {
+                    var piece = steps!.Piece(innerKind == SlopeStepKind.DiagIn || startStep ? SlopeStepKind.DiagOut : SlopeStepKind.CornerOut, left, far);
+                    slopeRing[outer] = (new PrefabBlock(piece, outer.X, wallY, outer.Z, uphill), wallY + piece.Cells.Max(c => c.Y));
+                    borders.Add(outer);
+                }
+                else
+                    empty.Add(outer);
+                return null;
+            }
+            string? Taken((int X, int Z) cell) => slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || levels.ContainsKey(cell) || empty.Contains(cell)
+                ? $"A sloped turn's border runs into the area at ({cell.X}, {cell.Z})." : null;
+            for (var u = 0; u + 1 < t.Rows; u++)
+                if ((Step(u, false) ?? Step(u, true)) is { } stepError)
+                    return stepError;
+            // The bottom row's far end: no row below it.
+            var bottom = t.Cell(hi[^1] + 1, t.W0 + t.Rows - 1);
+            if (Taken(bottom) is { } bottomTaken)
+                return bottomTaken;
+            borders.Add(bottom);
+            PutSideBorder(bottom, t.Row[^1].Block, t.Row[^1].BorderLeft, t.Row[^1].BorderRight, t.Row[^1].Y, uphill, (t.Ax, t.Az));
+            var topEnd = t.Cell(lo[0] - 1, t.W0);
+            if (floorEnds)
+            {
+                if (Taken(topEnd) is { } topTaken)
+                    return topTaken;
+                borders.Add(topEnd);
+                PutSideBorder(topEnd, t.Row[0].Block, t.Row[0].BorderLeft, t.Row[0].BorderRight, t.Row[0].Y, uphill, (-t.Ax, -t.Az));
+            }
+            else
+                // The band before runs on beside it: a flat border at the upper level (decision 113).
+                ringLevels[topEnd] = t.Upper;
             foreach (var border in borders)
                 foreach (var d in Enum.GetValues<Direction>())
                     if (AreaBorders.Beside(border, d) is var f && levels.ContainsKey(f))
@@ -864,14 +983,21 @@ public static class AreaLayouts
         public int Upper { get; set; }
         public int Lower { get; set; }
 
-        /// <summary>The farthest a the turn's band reaches on the rows or beside them.</summary>
-        public int Reach { get; set; }
+        /// <summary>
+        /// How far along (a) the turn's band reaches in each line of cells from the one beside the
+        /// top row (index 0) to the one beside the bottom row (index Rows + 1); (1, 0) where it doesn't.
+        /// </summary>
+        public (int Lo, int Hi)[] Need { get; } = [.. Enumerable.Repeat((1, 0), rows + 2)];
 
         public (int A, int W) Frame((int X, int Z) c) => ((int)Math.Floor((c.X + 0.5 - Ox) * Ax + (c.Z + 0.5 - Oz) * Az),
             (int)Math.Round((c.X + 0.5 - Ox) * Nx + (c.Z + 0.5 - Oz) * Nz));
 
         public (int X, int Z) Cell(int a, int w) => ((int)Math.Floor(Ox + (a + 0.5) * Ax + w * Nx), (int)Math.Floor(Oz + (a + 0.5) * Az + w * Nz));
     }
+
+    /// <summary>The smallest range holding both (an empty range, Lo > Hi, holds nothing).</summary>
+    private static (int Lo, int Hi) Cover((int Lo, int Hi) a, (int Lo, int Hi) b) =>
+        a.Lo > a.Hi ? b : b.Lo > b.Hi ? a : (Math.Min(a.Lo, b.Lo), Math.Max(a.Hi, b.Hi));
 
     private static (int, int) Neighbour((int X, int Z) c, int hx, int hz) => (c.X + hx, c.Z + hz);
 

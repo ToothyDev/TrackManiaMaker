@@ -74,6 +74,8 @@ KEEP = ['road-start', 'road-straight', 'road-checkpoint', 'road-finish', 'road-c
 USER = 'the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)'
 SLOPE_BORDER = ('placement: in the user\'s maps it stands beside the matching platform slope piece, on its side looking uphill, '
                 'at the same y and facing the same way (decision 101); decoration, no road ends')
+SLOPE_STEP = ('placement: in the user\'s maps at the steps between slope rows of different lengths (decision 115): inner pieces at the '
+              'shorter straight row\'s end at its y, the wall and the outer piece along the longer row\'s edge, all facing uphill; decoration, no road ends')
 BANK_CORNER = ('placement: in the user\'s maps, beside the top wall\'s end of banks whose top row ends in the slope straight\'s side border, '
                'at the wall\'s y and facing the same way, 17 of 24 times (decision 114); decoration, no road ends')
 SMART = {2: 'North East', 3: 'North South', 4: 'North East South', 5: 'North East South West'}
@@ -307,6 +309,45 @@ BLOCKS = [
     ('StadiumCircuitBorderSlopeDiagOutRightTop', 0, 'circuit-border-slope-diag-out-right-top', 'Diagonal corner closing the right end (looking uphill) of a platform bank\'s top wall, '
      'in the cell beside the wall\'s end, at its y and facing the same way. Lines banked platform areas (task 8.17).',
      {'weight': 0, 'note': BANK_CORNER}),
+    # Stepped slope rows (task 8.19, decision 115): measured in the user's maps (358 Stadium maps, 3 x 3
+    # neighbourhoods of every piece, in the slope pieces' own frame): where a row of slope straights is
+    # shorter than the row above or below it, its end cell holds an inner piece (DiagIn if the other row
+    # is one cell longer, else CornerIn; Bottom when the longer row is above, Top when below) at the row's
+    # y; the longer row's edge over the gap gets its wall (StraightBottom 1 below the row above, the top
+    # wall on the row below's high side), and the cell next to the longer row's end cell an outer piece
+    # (DiagOut/CornerOut, at the wall's y). All face uphill like the slope. Decoration: no road ends.
+    # The game has no CircuitBorderSlopeCornerOutLeftBottom: CircuitSlopeCornerInLeftBottom stands
+    # where it would (beside StraightBottom, a slope straight diagonally up and in, 1 above).
+    ('StadiumCircuitBorderSlopeStraightBottom', 0, 'circuit-border-slope-straight-bottom', 'Border wall along the low edge of a platform slope straight row where no row lies below it, in the cell beneath, 1 level below the slope straight. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeDiagInLeftTop', 0, 'circuit-border-slope-diag-in-left-top', 'Diagonal inner piece at the left end (looking uphill) of a slope straight row one cell shorter than the row below it, at the row y. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeCornerInLeftTop', 0, 'circuit-border-slope-corner-in-left-top', 'Square inner corner at the left end (looking uphill) of a slope straight row two or more cells shorter than the row below it, at the row y. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeCornerOutLeftTop', 0, 'circuit-border-slope-corner-out-left-top', 'Square outer corner above the left end cell (looking uphill) of a slope row two or more cells longer than the row above it, at the y of that row wall. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeDiagInLeftBottom', 0, 'circuit-border-slope-diag-in-left-bottom', 'Diagonal inner piece at the left end (looking uphill) of a slope straight row one cell shorter than the row above it, at the row y. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeCornerInLeftBottom', 0, 'circuit-border-slope-corner-in-left-bottom', 'Square inner corner at the left end (looking uphill) of a slope straight row two or more cells shorter than the row above it, at the row y. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeDiagOutLeftBottom', 0, 'circuit-border-slope-diag-out-left-bottom', 'Diagonal outer piece beneath the left end cell (looking uphill) of a slope row one cell longer than the row below it, 1 level below the longer row. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitSlopeCornerInLeftBottom', 0, 'circuit-border-slope-corner-out-left-bottom', 'Square outer corner beneath the left end cell (looking uphill) of a slope row two or more cells longer than the row below it, at the y of that row wall. The game names this piece CircuitSlopeCornerInLeftBottom (it has no CircuitBorderSlopeCornerOutLeftBottom). Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeDiagInRightTop', 0, 'circuit-border-slope-diag-in-right-top', 'Diagonal inner piece at the right end (looking uphill) of a slope straight row one cell shorter than the row below it, at the row y. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeCornerInRightTop', 0, 'circuit-border-slope-corner-in-right-top', 'Square inner corner at the right end (looking uphill) of a slope straight row two or more cells shorter than the row below it, at the row y. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeCornerOutRightTop', 0, 'circuit-border-slope-corner-out-right-top', 'Square outer corner above the right end cell (looking uphill) of a slope row two or more cells longer than the row above it, at the y of that row wall. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeDiagInRightBottom', 0, 'circuit-border-slope-diag-in-right-bottom', 'Diagonal inner piece at the right end (looking uphill) of a slope straight row one cell shorter than the row above it, at the row y. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeCornerInRightBottom', 0, 'circuit-border-slope-corner-in-right-bottom', 'Square inner corner at the right end (looking uphill) of a slope straight row two or more cells shorter than the row above it, at the row y. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeDiagOutRightBottom', 0, 'circuit-border-slope-diag-out-right-bottom', 'Diagonal outer piece beneath the right end cell (looking uphill) of a slope row one cell longer than the row below it, 1 level below the longer row. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
+    ('StadiumCircuitBorderSlopeCornerOutRightBottom', 0, 'circuit-border-slope-corner-out-right-bottom', 'Square outer corner beneath the right end cell (looking uphill) of a slope row two or more cells longer than the row below it, at the y of that row wall. Lines stepped sloped platform areas (task 8.19).',
+     {'weight': 0, 'note': SLOPE_STEP}),
     ('StadiumPlatformToRoadMain', 0, 'platform-to-road', 'Platform to road: the road end is one level above the platform cell.',
      {'surface': ['0,0,0 South']}),
 ]
@@ -622,7 +663,16 @@ AREAS = [
                        'straightLeft': 'circuit-border-slope-straight-left', 'straightRight': 'circuit-border-slope-straight-right',
                        'endLeft': 'circuit-border-slope-end-left', 'endRight': 'circuit-border-slope-end-right',
                        'top': 'circuit-border-slope-straight-top',
-                       'topLeft': 'circuit-border-slope-diag-out-left-top', 'topRight': 'circuit-border-slope-diag-out-right-top'},
+                       'topLeft': 'circuit-border-slope-diag-out-left-top', 'topRight': 'circuit-border-slope-diag-out-right-top',
+                       'steps': {'bottom': 'circuit-border-slope-straight-bottom', 'diagInLeftTop': 'circuit-border-slope-diag-in-left-top',
+                                 'diagOutLeftTop': 'circuit-border-slope-diag-out-left-top', 'cornerInLeftTop': 'circuit-border-slope-corner-in-left-top',
+                                 'cornerOutLeftTop': 'circuit-border-slope-corner-out-left-top', 'diagInLeftBottom': 'circuit-border-slope-diag-in-left-bottom',
+                                 'diagOutLeftBottom': 'circuit-border-slope-diag-out-left-bottom', 'cornerInLeftBottom': 'circuit-border-slope-corner-in-left-bottom',
+                                 'cornerOutLeftBottom': 'circuit-border-slope-corner-out-left-bottom', 'diagInRightTop': 'circuit-border-slope-diag-in-right-top',
+                                 'diagOutRightTop': 'circuit-border-slope-diag-out-right-top', 'cornerInRightTop': 'circuit-border-slope-corner-in-right-top',
+                                 'cornerOutRightTop': 'circuit-border-slope-corner-out-right-top', 'diagInRightBottom': 'circuit-border-slope-diag-in-right-bottom',
+                                 'diagOutRightBottom': 'circuit-border-slope-diag-out-right-bottom', 'cornerInRightBottom': 'circuit-border-slope-corner-in-right-bottom',
+                                 'cornerOutRightBottom': 'circuit-border-slope-corner-out-right-bottom'}},
             'bank': {'straight': 'circuit-bank-straight', 'turbos': ['circuit-turbo-left', 'circuit-turbo-right'],
                      'checkpoints': ['platform-checkpoint-left', 'platform-checkpoint-right']},
         },

@@ -115,9 +115,38 @@ public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock
 /// <see cref="TopLeft"/> and <see cref="TopRight"/> (optional, task 8.17, decision 114): the corner
 /// pieces closing the top wall's left and right ends (looking uphill), in the cell beside the
 /// wall's end, at the wall's y and facing the same way.
+/// <see cref="Steps"/> (optional, task 8.19, decision 115): the pieces closing the steps between
+/// slope rows of different lengths.
 /// </summary>
 public sealed record SlopeBorder(CatalogBlock StartLeft, CatalogBlock StartRight, CatalogBlock StraightLeft, CatalogBlock StraightRight, CatalogBlock EndLeft, CatalogBlock EndRight,
-    CatalogBlock? Top = null, CatalogBlock? TopLeft = null, CatalogBlock? TopRight = null);
+    CatalogBlock? Top = null, CatalogBlock? TopLeft = null, CatalogBlock? TopRight = null, SlopeSteps? Steps = null);
+
+/// <summary>The kinds of piece at a step between slope rows (task 8.19, decision 115).</summary>
+public enum SlopeStepKind
+{
+    /// <summary>In the shorter straight row's end cell when the other row is one cell longer.</summary>
+    DiagIn,
+    /// <summary>Beside the longer row's end cell, over (or under) the shorter row, when it is one cell longer.</summary>
+    DiagOut,
+    /// <summary>In the shorter straight row's end cell when the other row is two or more cells longer.</summary>
+    CornerIn,
+    /// <summary>Beside the longer row's end cell when it is two or more cells longer.</summary>
+    CornerOut,
+}
+
+/// <summary>
+/// The pieces closing a step between two slope rows of different lengths (task 8.19, decision 115),
+/// measured in the user's maps. All face uphill like the slope; Left/Right = the step's end looking
+/// uphill; Top = the longer row is below the shorter one (its high edge is open), Bottom = above.
+/// <see cref="Bottom"/> is the wall under a slope straight row's low edge where no row lies below,
+/// 1 level below the row. Inner pieces (<see cref="SlopeStepKind.DiagIn"/>, <see cref="SlopeStepKind.CornerIn"/>)
+/// stand at the shorter row's y; outer pieces at the y of the longer row's wall (Bottom: 1 below the
+/// row; Top: the row's high side, as the top wall).
+/// </summary>
+public sealed record SlopeSteps(CatalogBlock Bottom, IReadOnlyDictionary<(SlopeStepKind Kind, bool Left, bool Top), CatalogBlock> Pieces)
+{
+    public CatalogBlock Piece(SlopeStepKind kind, bool left, bool top) => Pieces[(kind, left, top)];
+}
 
 /// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
 public sealed record CatalogGrid(int SizeX, int SizeY, int SizeZ, int GroundY);

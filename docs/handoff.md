@@ -1,11 +1,97 @@
-# Handoff — after session 23 (8.17 done: corner pieces at a bank's top wall)
+# Handoff — after session 25 (8.19 finished: start/end row steps as in real maps, top row runs back)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 114 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 456 tests pass (`dotnet test`, ~2 minutes).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 116 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 458 tests pass (`dotnet test`, ~8 minutes here).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.18, 8.19,
-9.5, 9.9–9.15 (9.13/9.14 are the "must-have"/"final check" ones).
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.18, 8.20, 8.21,
+9.5, 9.9–9.15 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
+should add **all drivable blocks, all wall pieces included** (pending in
+`data/catalog/Stadium.coverage.json`: 39; walls among them → 8.10 and 8.20).
+
+## Session 25
+
+- Start: `git pull` refused (a shallow clone of an older commit, not a real divergence);
+  `git fetch --unshallow` showed the local branch was simply behind → fast-forward.
+- User on the open question (flat corner vs running the top row back): "look at the real maps
+  and do what's done most frequently"; "keep going until done or you need info; when unsure,
+  use the real maps as reference".
+- **8.19 finished** (decision 116, generator 0.25.0). Data work: data repo attached
+  (`ToothyDev/TrackManiaMakerData`, 7z-extracted to the scratchpad), a throw-away C# probe
+  (references Core; `MapReader`/`ReplayReader`; strip control characters from map names — one
+  has a newline) dumped all 358 Stadium maps' blocks to TSV (map, name, x, y, z, dir), Python
+  looked at slope row ends in the slope's frame (uphill = the facing, Right = turned right),
+  only walled fields (a slope border within 2 cells). Results: start row shorter than the row
+  above → that row's bottom wall over its end cell, a diagonal outer corner past it; top row never
+  shorter than the row below; floor beside a top row mostly ends with the row → the top row runs
+  back beside the floor before the turn and ends in its own side border.
+- Areas whose sloped turn starts at the entry are one cell longer behind the entry: hand-made
+  specs with such areas move by one (both demos: area z 3 → 2).
+- **demo.Challenge.Gbx** = `testdata/specs/stepped-slope-test.spec.json` rebuilt. In-game check
+  pending 👤: no gaps where the slope start row ends under the longer row, the top row's end at
+  the turn's end, and the top row's start (now its sloping side border at the area's entry).
+
+### Next steps (session 26)
+
+1. The user's verdict on the rebuilt `stepped-slope-test`.
+2. 8.20 (curved slope border pieces), 8.10 smoother flat walls (with the flat DiagOut/GTCurveOut
+   pieces), 8.21 tighter sloped turns, 8.18 turbo layouts ("fix it later"), then 9.x (9.13/9.14
+   last, the PR's final check).
+
+## Session 24
+
+- Start of session: the local branch had diverged from the remote (an older copy of the Phase 9
+  commits with other hashes); the remote had all of it and more, so the local branch was reset to
+  it. If `git pull` refuses again, compare before merging.
+- `bank-gate-test` verdict (8.17): "the corners are there, works as expected".
+- **8.19 done** (decision 115, generator 0.24.0). Measured with the data repo attached
+  (`ToothyDev/TrackManiaMakerData`, extracted to the scratchpad; a throw-away C# probe dumped
+  every Stadium map's blocks to TSV, Python looked at each slope wall piece's 3 × 3
+  neighbourhood in the slope's frame). Rules: inner piece (DiagIn / CornerIn) in the shorter
+  slope straight row's end cell, the longer row's wall over the gap (StraightBottom / top wall),
+  outer piece (DiagOut / CornerOut) beside the longer row's end cell. 15 new catalog blocks, the
+  slope border's new `steps` group; `CircuitSlopeCornerInLeftBottom` is the game's name for the
+  missing `CircuitBorderSlopeCornerOutLeftBottom`.
+- Sloped turn layout: each row as long as the band needs (the top row as long as the floor
+  beside it); the steps get the pieces. Seeds changed (smaller footprints): fullspeed tests now
+  use seeds 9, 2 and 10 (0 and 4 no longer find a 30 s track).
+- The user offered to build a map with all the wall pieces for block data; not needed so far (the
+  358 maps had enough), but useful if a piece's look/height needs checking.
+- **In-game test 1 of `stepped-slope-test`** (user): width better, but the slope end row's low
+  edge was open ("drops into nowhere") and other walls missing — my rule "open edges of slope
+  end/start rows stay empty" came from counting all maps, many of which have no walls at all.
+  Recounted over walled fields only: walls run under slope end rows and over slope start rows
+  too. Fixed (every open edge gets its wall; a gap check over the built map finds none). Lesson:
+  **when measuring wall pieces, count only fields that have walls.**
+- **Open 👤**: the user wants the slope's own sloping side border at the top row's start instead
+  of the flat curved corner (decision 113). Not possible while the band runs on beside that cell
+  (the floor would be open behind the wall; the validator refuses it). Asked: keep the flat
+  corner, or run the top row back along the approach to the area's start.
+- **demo.Challenge.Gbx** = `testdata/specs/stepped-slope-test.spec.json` rebuilt (5 rows, 6 levels
+  down, ~610 km/h). In-game re-check pending 👤. Only right-hand pieces are in it; the mirrored
+  ones appear in generated fullspeed tracks with a climbing right turn.
+
+- **In-game test 2** (user, end of session): most open areas closed and look correct, but gaps
+  remain around places where a slope row starts (from flat) or ends: "there seems to be no wall
+  piece for a slope beginning that is also a corner". Not fixed; the user's limit ran out.
+
+- **Known open / broken at the end of session 24** (pushed as is, the user's limit ran out):
+  1. 8.19 gaps (above; the user's in-game test 2).
+  2. Fullspeed seeds after the wall fix (0–17 scanned): 0, 5, 6, 9, 10, 13, 16 find a 30 s track;
+     only 16 has a sloped turn (a 3-row climbing left turn). Tests use 9 (bank), 0 (checkpoint in
+     an area) and 16 (sloped turn). All 458 tests pass.
+
+### Next steps (session 25)
+
+1. **Finish 8.19** (see its plan note): study real walled maps for the end cells of slope start
+   and end rows at a step (and the top row's start beside the flat approach, the flat curved
+   corner the user dislikes); use the piece real maps use or avoid the situation (keep slope
+   start/end rows flush with their neighbour; step only between straights). Rebuild
+   `stepped-slope-test`, gap-check it (every slope cell side and every corner, not only empty
+   cells), send it as demo.Challenge.Gbx.
+2. 8.20 (curved slope border pieces), 8.10 smoother flat walls (with the flat DiagOut/GTCurveOut
+   pieces), 8.21 tighter sloped turns, 8.18 turbo layouts ("fix it later"), then 9.x (9.13/9.14
+   last, the PR's final check).
 
 ## Session 23
 

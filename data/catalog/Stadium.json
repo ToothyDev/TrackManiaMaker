@@ -4165,6 +4165,284 @@
       ]
     },
     {
+      "id": "circuit-border-slope-straight-bottom",
+      "gameName": "StadiumCircuitBorderSlopeStraightBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Border wall along the low edge of a platform slope straight row where no row lies below it, in the cell beneath, 1 level below the slope straight. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-diag-in-left-top",
+      "gameName": "StadiumCircuitBorderSlopeDiagInLeftTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Diagonal inner piece at the left end (looking uphill) of a slope straight row one cell shorter than the row below it, at the row y. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-corner-in-left-top",
+      "gameName": "StadiumCircuitBorderSlopeCornerInLeftTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Square inner corner at the left end (looking uphill) of a slope straight row two or more cells shorter than the row below it, at the row y. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-corner-out-left-top",
+      "gameName": "StadiumCircuitBorderSlopeCornerOutLeftTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Square outer corner above the left end cell (looking uphill) of a slope row two or more cells longer than the row above it, at the y of that row wall. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-diag-in-left-bottom",
+      "gameName": "StadiumCircuitBorderSlopeDiagInLeftBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Diagonal inner piece at the left end (looking uphill) of a slope straight row one cell shorter than the row above it, at the row y. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-corner-in-left-bottom",
+      "gameName": "StadiumCircuitBorderSlopeCornerInLeftBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Square inner corner at the left end (looking uphill) of a slope straight row two or more cells shorter than the row above it, at the row y. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-diag-out-left-bottom",
+      "gameName": "StadiumCircuitBorderSlopeDiagOutLeftBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Diagonal outer piece beneath the left end cell (looking uphill) of a slope row one cell longer than the row below it, 1 level below the longer row. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-corner-out-left-bottom",
+      "gameName": "StadiumCircuitSlopeCornerInLeftBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Square outer corner beneath the left end cell (looking uphill) of a slope row two or more cells longer than the row below it, at the y of that row wall. The game names this piece CircuitSlopeCornerInLeftBottom (it has no CircuitBorderSlopeCornerOutLeftBottom). Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-diag-in-right-top",
+      "gameName": "StadiumCircuitBorderSlopeDiagInRightTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Diagonal inner piece at the right end (looking uphill) of a slope straight row one cell shorter than the row below it, at the row y. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-corner-in-right-top",
+      "gameName": "StadiumCircuitBorderSlopeCornerInRightTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Square inner corner at the right end (looking uphill) of a slope straight row two or more cells shorter than the row below it, at the row y. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-corner-out-right-top",
+      "gameName": "StadiumCircuitBorderSlopeCornerOutRightTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Square outer corner above the right end cell (looking uphill) of a slope row two or more cells longer than the row above it, at the y of that row wall. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-diag-in-right-bottom",
+      "gameName": "StadiumCircuitBorderSlopeDiagInRightBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Diagonal inner piece at the right end (looking uphill) of a slope straight row one cell shorter than the row above it, at the row y. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-corner-in-right-bottom",
+      "gameName": "StadiumCircuitBorderSlopeCornerInRightBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Square inner corner at the right end (looking uphill) of a slope straight row two or more cells shorter than the row above it, at the row y. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-diag-out-right-bottom",
+      "gameName": "StadiumCircuitBorderSlopeDiagOutRightBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Diagonal outer piece beneath the right end cell (looking uphill) of a slope row one cell longer than the row below it, 1 level below the longer row. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-corner-out-right-bottom",
+      "gameName": "StadiumCircuitBorderSlopeCornerOutRightBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Square outer corner beneath the right end cell (looking uphill) of a slope row two or more cells longer than the row below it, at the y of that row wall. Lines stepped sloped platform areas (task 8.19).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps at the steps between slope rows of different lengths (decision 115): inner pieces at the shorter straight row's end at its y, the wall and the outer piece along the longer row's edge, all facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
       "id": "platform-to-road",
       "gameName": "StadiumPlatformToRoadMain",
       "role": "normal",
@@ -4194,7 +4472,7 @@
       "border": {"straight": "circuit-border-straight", "innerCorner": "circuit-border-corner-in", "outerCorner": "circuit-border-corner-out"},
       "strips": ["circuit-turbo"],
       "checkpoints": ["platform-checkpoint"],
-      "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end", "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", "straightLeft": "circuit-border-slope-straight-left", "straightRight": "circuit-border-slope-straight-right", "endLeft": "circuit-border-slope-end-left", "endRight": "circuit-border-slope-end-right", "top": "circuit-border-slope-straight-top", "topLeft": "circuit-border-slope-diag-out-left-top", "topRight": "circuit-border-slope-diag-out-right-top"}, "bank": {"straight": "circuit-bank-straight", "turbos": ["circuit-turbo-left", "circuit-turbo-right"], "checkpoints": ["platform-checkpoint-left", "platform-checkpoint-right"]}},
+      "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end", "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", "straightLeft": "circuit-border-slope-straight-left", "straightRight": "circuit-border-slope-straight-right", "endLeft": "circuit-border-slope-end-left", "endRight": "circuit-border-slope-end-right", "top": "circuit-border-slope-straight-top", "topLeft": "circuit-border-slope-diag-out-left-top", "topRight": "circuit-border-slope-diag-out-right-top", "steps": {"bottom": "circuit-border-slope-straight-bottom", "diagInLeftTop": "circuit-border-slope-diag-in-left-top", "diagOutLeftTop": "circuit-border-slope-diag-out-left-top", "cornerInLeftTop": "circuit-border-slope-corner-in-left-top", "cornerOutLeftTop": "circuit-border-slope-corner-out-left-top", "diagInLeftBottom": "circuit-border-slope-diag-in-left-bottom", "diagOutLeftBottom": "circuit-border-slope-diag-out-left-bottom", "cornerInLeftBottom": "circuit-border-slope-corner-in-left-bottom", "cornerOutLeftBottom": "circuit-border-slope-corner-out-left-bottom", "diagInRightTop": "circuit-border-slope-diag-in-right-top", "diagOutRightTop": "circuit-border-slope-diag-out-right-top", "cornerInRightTop": "circuit-border-slope-corner-in-right-top", "cornerOutRightTop": "circuit-border-slope-corner-out-right-top", "diagInRightBottom": "circuit-border-slope-diag-in-right-bottom", "diagOutRightBottom": "circuit-border-slope-diag-out-right-bottom", "cornerInRightBottom": "circuit-border-slope-corner-in-right-bottom", "cornerOutRightBottom": "circuit-border-slope-corner-out-right-bottom"}}, "bank": {"straight": "circuit-bank-straight", "turbos": ["circuit-turbo-left", "circuit-turbo-right"], "checkpoints": ["platform-checkpoint-left", "platform-checkpoint-right"]}},
       "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
       "description": "Open platform floor: circuit-base on every cell, crossed along the piece's own line.",
       "sources": [

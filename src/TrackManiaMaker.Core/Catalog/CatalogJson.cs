@@ -30,7 +30,10 @@ public static partial class CatalogJson
     private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "widthWeights", "description", "sources"];
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
     private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
-    private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top", "topLeft", "topRight"];
+    private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top", "topLeft", "topRight", "steps"];
+    private static readonly string[] SlopeStepFields = [.. new[] { "bottom" }.Concat(
+        from kind in Enum.GetNames<SlopeStepKind>() from side in new[] { "Left", "Right" } from end in new[] { "Top", "Bottom" }
+        select char.ToLowerInvariant(kind[0]) + kind[1..] + side + end)];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     private static readonly string[] BlockFields =
         ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "description", "sources", "unconfirmed"];
@@ -307,9 +310,35 @@ public static partial class CatalogJson
         }
         var border = new SlopeBorder(Border("startLeft"), Border("startRight"), Border("straightLeft"), Border("straightRight"), Border("endLeft"), Border("endRight"),
             bf.OptionalText("top") is null ? null : Border("top"),
-            bf.OptionalText("topLeft") is null ? null : Border("topLeft"), bf.OptionalText("topRight") is null ? null : Border("topRight"));
+            bf.OptionalText("topLeft") is null ? null : Border("topLeft"), bf.OptionalText("topRight") is null ? null : Border("topRight"),
+            bf.Optional("steps") is { } stepsElement ? ReadSteps(stepsElement) : null);
         if ((border.TopLeft ?? border.TopRight) is not null && border.Top is null)
             throw new CatalogFormatException("catalog.invalid-value", bPath, "The top wall's corner pieces need the top wall ('top').");
+        if (border.Steps is not null && border.Top is null)
+            throw new CatalogFormatException("catalog.invalid-value", bPath, "The step pieces need the top wall ('top').");
+
+        // The step pieces (task 8.19, decision 115): all of them, each one cell across.
+        SlopeSteps ReadSteps(JsonElement element)
+        {
+            var sPath = bPath + "/steps";
+            var sf = new Reader(Fields(element, sPath, SlopeStepFields, null), sPath, null);
+            CatalogBlock Step(string field)
+            {
+                var block = Find(sf, sPath, field);
+                if (block.Cells.Any(c => c.X != 0 || c.Z != 0 || c.Y < 0))
+                    throw new CatalogFormatException("catalog.invalid-value", sPath + "/" + field, $"A border piece is one cell across; '{block.Id}' is not.");
+                return block;
+            }
+            var pieces = new Dictionary<(SlopeStepKind, bool, bool), CatalogBlock>();
+            foreach (var kind in Enum.GetValues<SlopeStepKind>())
+                foreach (var left in new[] { true, false })
+                    foreach (var top in new[] { true, false })
+                    {
+                        var name = kind.ToString();
+                        pieces[(kind, left, top)] = Step(char.ToLowerInvariant(name[0]) + name[1..] + (left ? "Left" : "Right") + (top ? "Top" : "Bottom"));
+                    }
+            return new SlopeSteps(Step("bottom"), pieces);
+        }
         return new AreaSlope(start, straight, end, border, f.Optional("bank") is { } bankElement ? ReadSlopeBank(bankElement, path + "/bank", straight, blocks) : null);
     }
 

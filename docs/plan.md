@@ -497,14 +497,58 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   (`Left/Right` × `Top/Bottom`, 65–81 each), `CircuitBorderSlopeDiagIn/Out…` (98–216 each),
   `CircuitBorderSlopeStraightBottom` (445) — none in the catalog yet.
   **Done** (session 23, decision 114): `CircuitBorderSlopeDiagOutLeft/RightTop` beside the top
-  wall's ends (17 of 24 matching banks). In-game check pending 👤 (`bank-gate-test`).
-- [ ] **8.19 Sloped turns that follow the curve** (from 8.16): real descents are often not
+  wall's ends (17 of 24 matching banks). In-game check 👤 done (session 24, `bank-gate-test`):
+  "the corners are there, works as expected".
+- [x] **8.19 Sloped turns that follow the curve** (from 8.16): real descents are often not
   rectangles (64 of 177): the rows get shorter along the car's curve, the staircase edge closed
   with `CircuitBorderSlopeDiagIn/Out…` (not in the catalog yet, like 8.17's corners). Measure
   which diagonal/corner piece stands where, add them to the catalog, then trim the rows to the
   band. Do with or after 8.17. User, session 22: at the slope start row's end the wall should be
   the diagonal downward piece. Also: the turn is sized conservatively (the user turns much tighter
   in-game); revisit the crest sizing (`CrestFit`) once rows follow the curve.
+  *Done (session 24, decision 115, generator 0.24.0). Measured in the user's maps: stepped slope
+  rows are closed with 16 step pieces (diagonal and square inner/outer corners, Top/Bottom,
+  Left/Right; the bottom wall `StraightBottom`); all added to the catalog (the slope's
+  `border.steps`), including `CircuitSlopeCornerInLeftBottom`, the game's name for the missing
+  `CircuitBorderSlopeCornerOutLeftBottom`. Each row of a sloped turn now reaches only as far as
+  the band does in it; the steps get the pieces real maps use. Only slope straights take the
+  diagonal/corner pieces (as in the user's maps); a slope start or end row keeps its side border.
+  Crest sizing not revisited (→ 8.21).
+  In-game test 1 (session 24): open edges under the slope end row / over the slope start row
+  ("drops into nowhere") → fixed, walls on every open edge. **Open 👤**: at the top row's start
+  the user wants the slope's own sloping side border instead of the flat curved corner; with the
+  band running on beside that cell it would leave the floor open (validator refuses it). Options
+  asked: keep the flat corner (as the one real walled example), or run the top row back along the
+  approach to the area's start so the floor ends where the row ends (as walled real maps do).
+  In-game test 2 (session 24, user): most open areas closed and correct, but **still not
+  finished**: gaps remain where a slope row starts (from flat) or ends at a step — there seems to
+  be no wall piece for "slope start/end row end that is also a corner" (a slope start or end row
+  whose end cell also has to close a step to the neighbouring row). **Next session**: look at
+  real (walled!) map examples again for exactly these cells (the end cells of slope start/end
+  rows next to a longer or shorter row, and the top row's start beside the flat approach), and
+  either use the piece real maps use there or avoid the situation entirely (e.g. keep slope
+  start/end rows flush with their neighbour row, stepping only between straights; or run the top
+  row back to the area's start). Count only fields that have walls. The user will test again.*
+  *Finished (session 25, decision 116, generator 0.25.0; the user: "do what's done most
+  frequently"). Walled real maps: a slope start row shorter than the row above gets that row's
+  bottom wall over its end cell (18 of 25; a diagonal outer corner past it), no side border; a top
+  row is never shorter than the row below (0 of 56), so it now reaches as far on; and the floor
+  beside a top row mostly ends where the row ends (162 vs 62), so the top row runs back beside the
+  floor before the turn (to the area's start in the demos) and ends in its own sloping side border
+  — the user's wish; the flat corner stays only where something is in the way. Demo
+  `stepped-slope-test` rebuilt 👤: in-game re-check (no gaps at the row ends? the side border at
+  the top row's start?).*
+- [ ] **8.20 Curved slope border pieces** (from 8.19; user, session 24: "this PR adds all
+  drivable blocks, including all the wall pieces"): `CircuitBorderSlopeGTCurve2In/Out`
+  (`Left/Right` × `Top/Bottom`, 8 pieces, 4–42 placements each) are still pending in the
+  coverage file. They round off the steps of slope rows along a curve (2-cell pieces). Measure
+  where they stand (as decision 115), add them, and use them where a step allows (likely instead
+  of a square corner pair). The flat `CircuitBorderDiagOut` and `CircuitBorderGTCurve2–4Out`
+  belong to 8.10.
+- [ ] **8.21 Tighter sloped turns** (from 8.16/8.19; user, session 22: "I can turn much
+  tighter in-game"): revisit `CrestFit` (the turn sized so the slope end, half a cell beside
+  the line, is crossed at arrival speed + 60 km/h without lifting the car) against the replays'
+  fast descents (radius 15–110 cells, median ~41) now that the rows follow the curve.
 - [ ] **8.18 Turbos laid like real maps** (user, session 21: "real full speed maps kind of have
   a mix of both"; measured in decision 112). Decision 97 always lays a flat turbo as a one-row
   strip across the whole area; real fast maps (surfaces ≥ 2 wide): one cell across 49 %, full
@@ -600,7 +644,9 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
 - [ ] **8.10 Smoother border walls on turns** (user, session 13: "smoother is always better"):
   the diagonal (`CircuitBorderDiagIn/Out`) and GT curve (`CircuitBorderGTCurve2–4 In/Out`)
   border pieces instead of the stair steps of corners on area turns; measure in the
-  user's maps where they stand against the floor (like decision 95).
+  user's maps where they stand against the floor (like decision 95). The outer ones
+  (`CircuitBorderDiagOut`, `CircuitBorderGTCurve2–4Out`) are still pending in the coverage
+  file (session 24: part of "all wall pieces" for this PR).
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
   applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
   generated (9.11).*
