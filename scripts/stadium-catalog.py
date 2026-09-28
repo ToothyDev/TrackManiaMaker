@@ -76,6 +76,8 @@ SLOPE_BORDER = ('placement: in the user\'s maps it stands beside the matching pl
                 'at the same y and facing the same way (decision 101); decoration, no road ends')
 SLOPE_STEP = ('placement: in the user\'s maps at the steps between slope rows of different lengths (decision 115): inner pieces at the '
               'shorter straight row\'s end at its y, the wall and the outer piece along the longer row\'s edge, all facing uphill; decoration, no road ends')
+SLOPE_CURVE_IN = "placement: in the user's maps (decision 117) at a step between slope rows where one row is 2+ cells longer than two flush rows beside it, facing uphill; decoration, no road ends"
+SLOPE_CURVE_OUT = "placement: in the user's maps (decision 117) at the top or bottom row's end where the next row is one cell longer, facing uphill; decoration, no road ends"
 BANK_CORNER = ('placement: in the user\'s maps, beside the top wall\'s end of banks whose top row ends in the slope straight\'s side border, '
                'at the wall\'s y and facing the same way, 17 of 24 times (decision 114); decoration, no road ends')
 SMART = {2: 'North East', 3: 'North South', 4: 'North East South', 5: 'North East South West'}
@@ -274,6 +276,18 @@ BLOCKS = [
     ('StadiumCircuitBorderCornerOut', 0, 'circuit-border-corner-out', 'Outer corner of a platform border: the border turns around a floor corner '
      'that touches this cell only diagonally (its North-East corner). Lines platform areas (task 8.6).',
      {'weight': 0, 'note': 'placement: in the user\'s maps its North and East neighbours are border pieces and the floor lies diagonally North-East (decision 95); too few crossings for road ends'}),
+    # Smoother borders (task 8.10, decision 120), measured in the user's maps (358 Stadium maps, each
+    # piece's neighbourhood in its own frame): DiagOut stands like CornerOut (floor diagonally beyond its
+    # North-East corner, 1405 of 4432) and goes with DiagIn along 45-degree stair steps; the outer GT
+    # curves wrap round a floor corner cut by a stair step (1, 3 or 1-2-1 cells). Decoration: no road ends.
+    ('StadiumCircuitBorderDiagOut', 0, 'circuit-border-diag-out', 'Diagonal outer border piece: the back of a diagonal border wall, where the floor touches this cell only diagonally (its North-East corner) and a diagonal inner piece stands beside it. Lines platform areas (task 8.10).',
+     {'weight': 0, 'note': 'placement: floor diagonally North-East (1405 of 4432 placements; like CornerOut); beside a CircuitBorderDiagIn it is used more often than CornerOut (decision 120)'}),
+    ('StadiumCircuitBorderGTCurve2Out', 0, 'circuit-border-curve-gt2-out', 'Curved outer border piece (2 x 2 cells, 3 of them): rounds a floor corner cut by a one-cell stair step. Lines platform areas (task 8.10).',
+     {'weight': 0, 'note': 'placement: the floor North-East of it, its corner cut by one step (decision 120)'}),
+    ('StadiumCircuitBorderGTCurve3Out', 0, 'circuit-border-curve-gt3-out', 'Curved outer border piece (3 x 3 cells, 7 of them): rounds a floor corner cut by a three-cell diagonal stair. Lines platform areas (task 8.10).',
+     {'weight': 0, 'note': 'placement: the floor North-East of it, its corner cut by a 3-cell diagonal stair (decision 120)'}),
+    ('StadiumCircuitBorderGTCurve4Out', 0, 'circuit-border-curve-gt4-out', 'Curved outer border piece (4 x 4 cells, 9 of them): rounds a floor corner cut by stair steps of 1, 2 and 1 cells. Lines platform areas (task 8.10).',
+     {'weight': 0, 'note': 'placement: the floor North-East of it, its corner cut by steps of 1, 2 and 1 cells (decision 120)'}),
     # Sloped borders (task 8.8, decision 101): the wall beside a platform slope, one per slope piece and
     # side. Measured in the user's maps (358 Stadium maps, 3 x 3 neighbourhoods): a Left piece stands on
     # the left of the slope looking uphill, a Right piece on its right, at the slope piece's own y and
@@ -348,6 +362,23 @@ BLOCKS = [
      {'weight': 0, 'note': SLOPE_STEP}),
     ('StadiumCircuitBorderSlopeCornerOutRightBottom', 0, 'circuit-border-slope-corner-out-right-bottom', 'Square outer corner beneath the right end cell (looking uphill) of a slope row two or more cells longer than the row below it, at the y of that row wall. Lines stepped sloped platform areas (task 8.19).',
      {'weight': 0, 'note': SLOPE_STEP}),
+    # Curved slope step pieces (task 8.20, decision 117): all 8 catalogued; only the inner Bottom ones are laid.
+    ('StadiumCircuitBorderSlopeGTCurve2InLeftTop', 0, 'circuit-border-slope-curve-in-left-top', "Curved inner corner at the left end (looking uphill) of a slope row two or more cells shorter than the row below it, where the row above ends flush with it: covers the row's end cell, the next cell of the lower row's top wall and the upper row's end cell, at the row's y. Not laid by the generator: real maps close this step with the square pieces more often (task 8.20).",
+     {'weight': 0, 'note': SLOPE_CURVE_IN, 'noteRef': 'docs/decisions.md'}),
+    ('StadiumCircuitBorderSlopeGTCurve2InLeftBottom', 0, 'circuit-border-slope-curve-in-left-bottom', "Curved inner corner at the left end (looking uphill) of a slope straight row two or more cells shorter than the row above it, where the row below ends flush with it: covers the row's end cell, the next cell of the upper row's bottom wall and the lower row's end cell, 2 levels below the row. Rounds off stepped sloped platform areas (task 8.20).",
+     {'weight': 0, 'note': SLOPE_CURVE_IN, 'noteRef': 'docs/decisions.md'}),
+    ('StadiumCircuitBorderSlopeGTCurve2InRightTop', 0, 'circuit-border-slope-curve-in-right-top', "Curved inner corner at the right end (looking uphill) of a slope row two or more cells shorter than the row below it, where the row above ends flush with it: covers the row's end cell, the next cell of the lower row's top wall and the upper row's end cell, at the row's y. Not laid by the generator: real maps close this step with the square pieces more often (task 8.20).",
+     {'weight': 0, 'note': SLOPE_CURVE_IN, 'noteRef': 'docs/decisions.md'}),
+    ('StadiumCircuitBorderSlopeGTCurve2InRightBottom', 0, 'circuit-border-slope-curve-in-right-bottom', "Curved inner corner at the right end (looking uphill) of a slope straight row two or more cells shorter than the row above it, where the row below ends flush with it: covers the row's end cell, the next cell of the upper row's bottom wall and the lower row's end cell, 2 levels below the row. Rounds off stepped sloped platform areas (task 8.20).",
+     {'weight': 0, 'note': SLOPE_CURVE_IN, 'noteRef': 'docs/decisions.md'}),
+    ('StadiumCircuitBorderSlopeGTCurve2OutLeftTop', 0, 'circuit-border-slope-curve-out-left-top', "Curved outer corner at the left end (looking uphill) of the top slope row where the row below is one cell longer: rounds the top wall's end and the step (in place of the diagonal pair and the top wall's corner piece). Not laid by the generator: real maps use the diagonal pieces there far more often (task 8.20).",
+     {'weight': 0, 'note': SLOPE_CURVE_OUT, 'noteRef': 'docs/decisions.md'}),
+    ('StadiumCircuitBorderSlopeGTCurve2OutLeftBottom', 0, 'circuit-border-slope-curve-out-left-bottom', "Curved outer corner at the left end (looking uphill) of the bottom slope row where the row above is one cell longer: rounds the bottom wall's end and the step (in place of the diagonal pair). Not laid by the generator: real maps use the diagonal pair there far more often (task 8.20).",
+     {'weight': 0, 'note': SLOPE_CURVE_OUT, 'noteRef': 'docs/decisions.md'}),
+    ('StadiumCircuitBorderSlopeGTCurve2OutRightTop', 0, 'circuit-border-slope-curve-out-right-top', "Curved outer corner at the right end (looking uphill) of the top slope row where the row below is one cell longer: rounds the top wall's end and the step (in place of the diagonal pair and the top wall's corner piece). Not laid by the generator: real maps use the diagonal pieces there far more often (task 8.20).",
+     {'weight': 0, 'note': SLOPE_CURVE_OUT, 'noteRef': 'docs/decisions.md'}),
+    ('StadiumCircuitBorderSlopeGTCurve2OutRightBottom', 0, 'circuit-border-slope-curve-out-right-bottom', "Curved outer corner at the right end (looking uphill) of the bottom slope row where the row above is one cell longer: rounds the bottom wall's end and the step (in place of the diagonal pair). Not laid by the generator: real maps use the diagonal pair there far more often (task 8.20).",
+     {'weight': 0, 'note': SLOPE_CURVE_OUT, 'noteRef': 'docs/decisions.md'}),
     ('StadiumPlatformToRoadMain', 0, 'platform-to-road', 'Platform to road: the road end is one level above the platform cell.',
      {'surface': ['0,0,0 South']}),
 ]
@@ -503,7 +534,7 @@ def main():
         survey_note = 'platform road ends, slopes, driving direction' if opts.get('surface') or opts.get('bank') else 'slopes of the road ends, driving direction'
         if 'note' in opts:
             survey_note = opts['note']
-        sources.append({'type': 'survey', 'ref': SURVEY, 'note': survey_note + ('; ' + '; '.join(notes) if notes else '')})
+        sources.append({'type': 'survey', 'ref': opts.get('noteRef', SURVEY), 'note': survey_note + ('; ' + '; '.join(notes) if notes else '')})
         if user:
             sources.append({'type': 'user', 'ref': 'docs/decisions.md', 'note': opts['user']})
         entry['sources'] = sources
@@ -654,7 +685,31 @@ AREAS = [
         'floor': 'circuit-base',
         'connectorType': 'platform-surface',
         'clearance': 1,
-        'border': {'straight': 'circuit-border-straight', 'innerCorner': 'circuit-border-corner-in', 'outerCorner': 'circuit-border-corner-out'},
+        # Smoother borders (task 8.10, decision 120): the curves where the floor around them has the shape
+        # measured in the user's maps (their own frame, facing North; the cells in >= 60 % of placements
+        # floor, <= 10 % open, the arms' straight walls beyond them open), largest first; else the
+        # diagonal pieces along 45-degree stair steps.
+        'border': {'straight': 'circuit-border-straight', 'innerCorner': 'circuit-border-corner-in', 'outerCorner': 'circuit-border-corner-out',
+                   'diagIn': 'circuit-border-diag-in', 'diagOut': 'circuit-border-diag-out',
+                   'curves': [
+                               {'block': 'circuit-border-curve-gt4',
+                                'floor': [{'x': 4, 'z': 0}, {'x': 4, 'z': 1}, {'x': 4, 'z': 2}, {'x': 3, 'z': 3}, {'x': 4, 'z': 3}, {'x': 0, 'z': 4}, {'x': 1, 'z': 4}, {'x': 2, 'z': 4}, {'x': 3, 'z': 4}],
+                                'open': [{'x': 3, 'z': -1}, {'x': 0, 'z': 0}, {'x': 1, 'z': 0}, {'x': 2, 'z': 0}, {'x': 0, 'z': 1}, {'x': 1, 'z': 1}, {'x': 2, 'z': 1}, {'x': 0, 'z': 2}, {'x': 1, 'z': 2}, {'x': -1, 'z': 3}]},
+                               {'block': 'circuit-border-curve-gt4-out',
+                                'floor': [{'x': -1, 'z': 1}, {'x': -1, 'z': 2}, {'x': 0, 'z': 2}, {'x': 1, 'z': 2}, {'x': 1, 'z': 3}, {'x': 2, 'z': 4}],
+                                'open': [{'x': -1, 'z': 0}, {'x': 2, 'z': 0}, {'x': 3, 'z': 0}, {'x': 3, 'z': 1}, {'x': 3, 'z': 4}]},
+                               {'block': 'circuit-border-curve-gt3',
+                                'floor': [{'x': 3, 'z': 0}, {'x': 3, 'z': 1}, {'x': 3, 'z': 2}, {'x': 0, 'z': 3}, {'x': 1, 'z': 3}, {'x': 2, 'z': 3}],
+                                'open': [{'x': 2, 'z': -1}, {'x': 0, 'z': 0}, {'x': 1, 'z': 0}, {'x': 0, 'z': 1}, {'x': -1, 'z': 2}]},
+                               {'block': 'circuit-border-curve-gt3-out',
+                                'floor': [{'x': -2, 'z': 1}, {'x': -1, 'z': 1}, {'x': -1, 'z': 2}, {'x': 0, 'z': 2}, {'x': 0, 'z': 3}, {'x': 1, 'z': 3}, {'x': 1, 'z': 4}],
+                                'open': [{'x': -2, 'z': 0}, {'x': -1, 'z': 0}, {'x': 2, 'z': 0}, {'x': 2, 'z': 3}, {'x': 2, 'z': 4}]},
+                               {'block': 'circuit-border-curve-gt2',
+                                'floor': [{'x': 2, 'z': 0}, {'x': 2, 'z': 1}, {'x': 0, 'z': 2}, {'x': 1, 'z': 2}],
+                                'open': [{'x': 1, 'z': -1}, {'x': 0, 'z': 0}, {'x': -1, 'z': 1}]},
+                               {'block': 'circuit-border-curve-gt2-out',
+                                'floor': [{'x': -2, 'z': 1}, {'x': -1, 'z': 1}, {'x': -1, 'z': 2}, {'x': 0, 'z': 2}, {'x': 0, 'z': 3}],
+                                'open': [{'x': -2, 'z': 0}, {'x': -1, 'z': 0}, {'x': 1, 'z': 0}, {'x': 1, 'z': 2}, {'x': 1, 'z': 3}]}]},
         'strips': ['circuit-turbo'],
         'checkpoints': ['platform-checkpoint'],
         'slope': {
@@ -672,7 +727,8 @@ AREAS = [
                                  'diagOutRightTop': 'circuit-border-slope-diag-out-right-top', 'cornerInRightTop': 'circuit-border-slope-corner-in-right-top',
                                  'cornerOutRightTop': 'circuit-border-slope-corner-out-right-top', 'diagInRightBottom': 'circuit-border-slope-diag-in-right-bottom',
                                  'diagOutRightBottom': 'circuit-border-slope-diag-out-right-bottom', 'cornerInRightBottom': 'circuit-border-slope-corner-in-right-bottom',
-                                 'cornerOutRightBottom': 'circuit-border-slope-corner-out-right-bottom'}},
+                                 'cornerOutRightBottom': 'circuit-border-slope-corner-out-right-bottom'},
+                       'curves': {'inLeftTop': 'circuit-border-slope-curve-in-left-top', 'inLeftBottom': 'circuit-border-slope-curve-in-left-bottom', 'inRightTop': 'circuit-border-slope-curve-in-right-top', 'inRightBottom': 'circuit-border-slope-curve-in-right-bottom', 'outLeftTop': 'circuit-border-slope-curve-out-left-top', 'outLeftBottom': 'circuit-border-slope-curve-out-left-bottom', 'outRightTop': 'circuit-border-slope-curve-out-right-top', 'outRightBottom': 'circuit-border-slope-curve-out-right-bottom'}},
             'bank': {'straight': 'circuit-bank-straight', 'turbos': ['circuit-turbo-left', 'circuit-turbo-right'],
                      'checkpoints': ['platform-checkpoint-left', 'platform-checkpoint-right']},
         },
@@ -688,6 +744,7 @@ AREAS = [
             {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 101: slopes span the whole area, transitions (slope start/end) too'},
             {'type': 'user', 'ref': 'docs/decisions.md', 'note': 'decision 104: a checkpoint replaces the one floor cell the driving line passes, not a one-cell neck between areas'},
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 110: banks (slope rows beside the floor, driven across) in the user\'s maps: a slope start row on the flat floor, 1-4 slope straight rows, CircuitBorderSlopeStraightTop beyond the top row (431 of 138 banks\' top cells), the slope\'s side borders at the rows\' ends'},
+            {'type': 'survey', 'ref': 'docs/decisions.md', 'note': "decision 117: the curved step pieces (CircuitBorderSlopeGTCurve2…) in the user's maps; the inner Bottom ones where a row is 2+ cells shorter than the row above and flush with the row below (about 68 times, the square pieces there 32)"},
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 114: the top wall\'s ends closed by CircuitBorderSlopeDiagOutLeft/RightTop beside them (17 of 24 banks ending in a side border)'},
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 111: banked turbos and checkpoints (CircuitTurboLeft/Right, PlatformCheckpointLeft/Right) sit in banks\' slope straight rows, driven along the bank (every banked turbo and checkpoint sits between side-by-side slopes, decision 99)'},
             {'type': 'survey', 'ref': 'data/raw/stadium-survey.json', 'note': 'checkpoints: the cars drove from StadiumPlatformCheckpoint into StadiumCircuitBase and back (its South and North ends, 95 + 85 times the most driven neighbour), almost never across its sides (3 of 591 passes)'},

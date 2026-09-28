@@ -659,12 +659,13 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   air now also allows for the speed a drop adds. min-speed-test 63.0 → 56.3 s, one new error:
   a flight off a tilt transition (piece 72, 331 km/h) over the GT5 behind it (tilt
   transitions throw most cars in the replays: 2+ airborne samples in 60–70 % of fast passes).*
-- [ ] **8.10 Smoother border walls on turns** (user, session 13: "smoother is always better"):
-  the diagonal (`CircuitBorderDiagIn/Out`) and GT curve (`CircuitBorderGTCurve2–4 In/Out`)
-  border pieces instead of the stair steps of corners on area turns; measure in the
-  user's maps where they stand against the floor (like decision 95). The outer ones
-  (`CircuitBorderDiagOut`, `CircuitBorderGTCurve2–4Out`) are still pending in the coverage
-  file (session 24: part of "all wall pieces" for this PR).
+- [x] **8.10 Smoother border walls on turns** (user, session 13: "smoother is always better";
+  session 27: make every non-straight edge piece appear). *Done (decision 120): measured in the
+  user's maps; the diagonal pair (`CircuitBorderDiagIn/Out`) along 45° stair steps, the GT curves
+  (`CircuitBorderGTCurve2–4 In/Out`) wherever the floor has the shape real maps use them in,
+  largest first. The 4 outer pieces are in the catalog (coverage pending 31 → 27). Every flat
+  border piece stands in `testdata/specs/border-walls-test.spec.json`. In-game (user, session 27):
+  "looks good", done.*
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
   applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
   generated (9.11).*
@@ -837,6 +838,8 @@ physics data. Decisions 83–91.
   (ground only), scenery (castles, trees; ground only). Needs its own rules beyond a
   chain of connected pieces (catalog doc, "Not covered").
 - Other TMUF environments (bonus) — catalog + physics data per environment.
+- Area width polish (user, session 27, not in the 8.x/9.x PR): tracks randomly go super wide
+  only to tighten again right after. Smooth the widths chosen for consecutive areas.
 
 ---
 

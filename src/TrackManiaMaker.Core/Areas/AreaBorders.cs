@@ -103,20 +103,82 @@ public static class AreaBorders
         var blocks = new List<ExpandedBlock>();
         foreach (var f in filled)
             blocks.Add(new ExpandedBlock(f.Index, null, f.Area.Floor, f.Cell.X, f.Y, f.Cell.Z, Direction.North));
+
+        // Curved pieces (task 8.10, decision 120), the largest first, wherever the floor around them
+        // has their shape; their cells are the ring's (or free cells behind it) and get nothing else.
+        var byCell = usable.ToDictionary(c => (c.Y, c.Cell.X, c.Cell.Z));
+        var claimed = new HashSet<(int Y, int X, int Z)>();
+        bool FreeCell(CatalogArea area, int y, (int X, int Z) c) =>
+            c.X >= 0 && c.X < grid.SizeX && c.Z >= 0 && c.Z < grid.SizeZ && y + area.Clearance < grid.SizeY
+            && Enumerable.Range(0, area.Clearance + 1).All(dy => !occupied.Contains(new GridCell(c.X, y + dy, c.Z)));
+        bool TryCurve((int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own) c, BorderCurve curve)
+        {
+            var own = curve.Block.Cells.Select(u => (u.X, u.Z)).Distinct().ToList();
+            foreach (var d in Enum.GetValues<Direction>())
+                foreach (var anchor in own)
+                {
+                    // The piece turned to face d, with its cell `anchor` on the candidate cell.
+                    var t = Turned(anchor, d);
+                    (int X, int Z) World((int X, int Z) local)
+                    {
+                        var w = Turned(local, d);
+                        return (c.Cell.X - t.X + w.X, c.Cell.Z - t.Z + w.Z);
+                    }
+                    var cells = own.Select(World).ToList();
+                    if (!curve.Floor.All(l => floor[c.Y].Contains(World(l))) || curve.Open.Any(l => floor[c.Y].Contains(World(l)))
+                        || cells.Any(w => floor[c.Y].Contains(w) || claimed.Contains((c.Y, w.X, w.Z))
+                            || !byCell.ContainsKey((c.Y, w.X, w.Z)) && !FreeCell(c.Area, c.Y, w)))
+                        continue;
+                    foreach (var w in cells)
+                        claimed.Add((c.Y, w.X, w.Z));
+                    blocks.Add(new ExpandedBlock(c.Index, null, curve.Block, cells.Min(w => w.X), c.Y, cells.Min(w => w.Z), d));
+                    return true;
+                }
+            return false;
+        }
+        var mostCurves = usable.Select(c => c.Area.Border!.Curves?.Count ?? 0).DefaultIfEmpty().Max();
+        for (var k = 0; k < mostCurves; k++)
+            foreach (var c in usable.OrderBy(c => c.Y).ThenBy(c => c.Cell.Z).ThenBy(c => c.Cell.X))
+                if (c.Area.Border!.Curves is { } curves && k < curves.Count && !claimed.Contains((c.Y, c.Cell.X, c.Cell.Z)) && !floor[c.Y].Contains(c.Cell))
+                    TryCurve(c, curves[k]);
+
+        // The rest cell by cell; along a 45° stair step the diagonal pieces (decision 120): an inner
+        // corner whose wall turns again right beside it (floor not beyond either arm), and an outer
+        // corner beside such a diagonal inner piece.
+        var chosen = new Dictionary<(int Y, int X, int Z), (BorderPiece Piece, Direction Direction, bool Diagonal)>();
         foreach (var c in usable)
         {
-            if (floor[c.Y].Contains(c.Cell) || Choose(c.Cell, floor[c.Y].Contains) is not { } choice)
+            if (claimed.Contains((c.Y, c.Cell.X, c.Cell.Z)) || floor[c.Y].Contains(c.Cell) || Choose(c.Cell, floor[c.Y].Contains) is not { } choice)
+                continue;
+            var diagonal = choice.Piece == BorderPiece.InnerCorner && c.Area.Border!.DiagIn is not null
+                && (!floor[c.Y].Contains(Beside(Beside(c.Cell, choice.Direction), Placement.Turn(choice.Direction, 1)))
+                    || !floor[c.Y].Contains(Beside(Beside(c.Cell, Placement.Opposite(choice.Direction)), Placement.Turn(choice.Direction, 3))));
+            chosen[(c.Y, c.Cell.X, c.Cell.Z)] = (choice.Piece, choice.Direction, diagonal);
+        }
+        foreach (var c in usable)
+        {
+            if (!chosen.TryGetValue((c.Y, c.Cell.X, c.Cell.Z), out var choice))
                 continue;
             var border = c.Area.Border!;
+            bool DiagonalBeside(Direction side) => chosen.TryGetValue((c.Y, Beside(c.Cell, side).X, Beside(c.Cell, side).Z), out var n) && n.Diagonal;
             var block = choice.Piece switch
             {
                 BorderPiece.Straight => border.Straight,
-                BorderPiece.InnerCorner => border.InnerCorner,
-                _ => border.OuterCorner,
+                BorderPiece.InnerCorner => choice.Diagonal ? border.DiagIn! : border.InnerCorner,
+                _ => border.DiagOut is { } diagOut && (DiagonalBeside(choice.Direction) || DiagonalBeside(Placement.Turn(choice.Direction, 1))) ? diagOut : border.OuterCorner,
             };
             blocks.Add(new ExpandedBlock(c.Index, null, block, c.Cell.X, c.Y, c.Cell.Z, choice.Direction));
         }
         return blocks;
+    }
+
+    /// <summary>A cell of a piece's own frame (facing North) turned to face <paramref name="d"/>, around (0, 0).</summary>
+    private static (int X, int Z) Turned((int X, int Z) c, Direction d)
+    {
+        var (x, z) = c;
+        for (var i = 0; i < (int)d; i++)
+            (x, z) = (-z, x);
+        return (x, z);
     }
 
     /// <summary>

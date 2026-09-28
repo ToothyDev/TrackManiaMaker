@@ -32,11 +32,14 @@ public class AreaTests
         X = layout.Shape.Cells.Min(c => c.X) + dx, Y = 1, Z = layout.Shape.Cells.Min(c => c.Z) + dz,
     };
 
-    /// <summary>The border of one area on its own, with both ends taken (as if other pieces joined there).</summary>
+    /// <summary>
+    /// The border of one area on its own, with both ends taken (as if other pieces joined there), in
+    /// the area's grid (placed 10 cells in from the map's edge, so that cells behind the ring are free).
+    /// </summary>
     private static List<PrefabBlock> Border(AreaLayout layout)
     {
-        var taken = layout.Ends.SelectMany(c => new[] { c with { Y = 1 }, c with { Y = 2 } }).ToHashSet();
-        return [.. AreaBorders.Place([(0, layout, At(layout))], taken, Stadium.Grid).Select(b => new PrefabBlock(b.Block, b.X, b.Y - 1, b.Z, b.Direction))];
+        var taken = layout.Ends.SelectMany(c => new[] { new GridCell(c.X + 10, 1, c.Z + 10), new GridCell(c.X + 10, 2, c.Z + 10) }).ToHashSet();
+        return [.. AreaBorders.Place([(0, layout, At(layout, 10, 10))], taken, Stadium.Grid).Select(b => new PrefabBlock(b.Block, b.X - 10, b.Y - 1, b.Z - 10, b.Direction))];
     }
 
     [Fact]
@@ -73,18 +76,27 @@ public class AreaTests
             .Concat(Enumerable.Range(0, 4).Select(z => ("circuit-border-straight", 2, z, Direction.East))).Order()], border);
     }
 
-    /// <summary>Around a turn: every cell beside the floor (not at the ends) holds the piece that fits it, facing the floor.</summary>
-    [Fact]
-    public void Turn_IsRingedByBorderPieces_ThatFitTheFloor()
+    /// <summary>
+    /// Around a turn: every cell beside the floor (not at the ends) is covered by a piece that fits
+    /// it, facing the floor; along the 45° stair steps the diagonal pieces (task 8.10, decision 120).
+    /// </summary>
+    [Theory]
+    [InlineData(3, 1, 4, "circuit-border-diag-in", "circuit-border-diag-out")]
+    [InlineData(3, 3, 3, "circuit-border-curve-gt4", "circuit-border-curve-gt2-out")]
+    [InlineData(2, 3, 5, "circuit-border-curve-gt2", "circuit-border-curve-gt3-out")]
+    [InlineData(2, 3, 10, "circuit-border-diag-in", "circuit-border-curve-gt4-out")]
+    public void Turn_IsRingedByBorderPieces_ThatFitTheFloor(int width, int straight, int size, string inside, string outside)
     {
-        var layout = Lay(3, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Left, 4), new AreaStep(AreaTurn.Straight, 1));
+        var layout = Lay(width, 0, new AreaStep(AreaTurn.Straight, straight), new AreaStep(AreaTurn.Left, size), new AreaStep(AreaTurn.Straight, straight));
         var floor = Floor(layout).ToHashSet();
         var border = Border(layout);
         bool IsFloor(GridCell c) => floor.Contains((c.X, c.Z));
         GridCell At(PrefabBlock b) => new(b.X, 0, b.Z);
+        List<GridCell> CellsOf(PrefabBlock b) => [.. Placement.Place(b.Block, b.X, 0, b.Z, b.Direction).Cells.Where(c => c.Y == 0)];
 
-        Assert.Equal(border.Count, border.Select(b => (b.X, b.Z)).Distinct().Count());
-        Assert.DoesNotContain(border, b => IsFloor(At(b)));
+        var covered = border.SelectMany(CellsOf).ToList();
+        Assert.Equal(covered.Count, covered.Distinct().Count());
+        Assert.DoesNotContain(covered, IsFloor);
         foreach (var b in border)
         {
             var ahead = Placement.Neighbour(At(b), b.Direction);
@@ -95,24 +107,68 @@ public class AreaTests
                 case "circuit-border-straight":
                     Assert.True(IsFloor(ahead) && !IsFloor(Placement.Neighbour(At(b), leftSide)) && !IsFloor(Placement.Neighbour(At(b), right)), $"{b}");
                     break;
-                case "circuit-border-corner-in":
+                case "circuit-border-corner-in" or "circuit-border-diag-in":
                     Assert.True(IsFloor(ahead) && IsFloor(Placement.Neighbour(At(b), leftSide)), $"{b}");
                     break;
-                default:
-                    Assert.Equal("circuit-border-corner-out", b.Block.Id);
+                case "circuit-border-corner-out" or "circuit-border-diag-out":
                     Assert.True(!IsFloor(ahead) && IsFloor(Placement.Neighbour(ahead, right)), $"{b}");
+                    break;
+                default:
+                    // A curve: the floor around it as measured in real maps.
+                    var curve = Platform.Border!.Curves!.Single(c => c.Block.Id == b.Block.Id);
+                    var toWorld = Placement.Transform(curve.Block.Cells, b.X, 0, b.Z, b.Direction);
+                    Assert.All(curve.Floor, l => Assert.True(IsFloor(toWorld(new GridCell(l.X, 0, l.Z))), $"{b}: {l}"));
+                    Assert.All(curve.Open, l => Assert.False(IsFloor(toWorld(new GridCell(l.X, 0, l.Z))), $"{b}: {l}"));
                     break;
             }
         }
         // Every cell touching the floor has a piece, except behind the entry and beyond the exit.
         var exit = layout.Shape.Connectors[1];
         var beyond = Placement.Neighbour(exit.Cell, exit.Side);
-        var ringCells = border.Select(b => (b.X, b.Z)).ToHashSet();
+        var ringCells = covered.Select(c => (c.X, c.Z)).ToHashSet();
         var touching = floor.SelectMany(c => from dx in new[] { -1, 0, 1 } from dz in new[] { -1, 0, 1 } select (X: c.X + dx, Z: c.Z + dz))
             .Where(c => !floor.Contains(c)).Distinct();
         Assert.All(touching, c => Assert.True(ringCells.Contains(c) || c.Z == -1 || c.X == beyond.X, $"{c}"));
-        Assert.Contains(border, b => b.Block.Id == "circuit-border-corner-in");
-        Assert.Contains(border, b => b.Block.Id == "circuit-border-corner-out");
+        Assert.Contains(border, b => b.Block.Id == inside);
+        Assert.Contains(border, b => b.Block.Id == outside);
+    }
+
+    /// <summary>
+    /// Where a much wider area goes on into a 2-wide one, the square corners between the wider end
+    /// and the narrow sides are rounded with the inner curves (task 8.10, decision 120): 2 cells
+    /// of overhang on each side take the 2 × 2 curve, 3 cells the 3 × 3 one.
+    /// </summary>
+    [Theory]
+    [InlineData(6, "circuit-border-curve-gt2")]
+    [InlineData(8, "circuit-border-curve-gt3")]
+    public void Seam_FromAMuchWiderArea_IsRounded(int width, string curve)
+    {
+        var a = Lay(width, 0, new AreaStep(AreaTurn.Straight, 3));
+        var b = Lay(2, 0, new AreaStep(AreaTurn.Straight, 5));
+        var (pa, pb) = (At(a, 10, 10), At(b, 10, 13));
+        var pieces = new[] { pa, pb };
+        var occupied = new[] { a, b }.SelectMany((l, i) => Placement.Place(l.Shape, pieces[i]).Cells).ToHashSet();
+        var blocks = AreaBorders.Place([(0, a, pa), (1, b, pb)], occupied, Stadium.Grid);
+
+        Assert.Equal(2, blocks.Count(x => x.Block.Id == curve));
+        Assert.DoesNotContain(blocks, x => x.Block.Id is "circuit-border-corner-in" or "circuit-border-diag-in");
+    }
+
+    /// <summary>
+    /// The border walls demo (task 8.10): turns and seams of every kind the smoother pieces need, so
+    /// every flat border piece of the catalog stands in it, none overlapping another block.
+    /// </summary>
+    [Fact]
+    public void BorderWallsDemo_UsesEveryFlatBorderPiece()
+    {
+        var spec = ReadSpec("border-walls-test.spec.json");
+        Assert.True(TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table).Valid);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);
+
+        var border = Platform.Border!;
+        var pieces = new[] { border.Straight, border.InnerCorner, border.OuterCorner, border.DiagIn!, border.DiagOut! }.Concat(border.Curves!.Select(c => c.Block));
+        Assert.All(pieces, p => Assert.Contains(blocks, b => b.Name == p.GameName));
+        BuiltBlocks.AssertNoOverlap(blocks, Stadium);
     }
 
     /// <summary>Where a 4-wide area goes on into a 2-wide one, the wider end is closed and the corners fit across the seam.</summary>
@@ -135,8 +191,9 @@ public class AreaTests
         var touching = floor.SelectMany(c => from dx in new[] { -1, 0, 1 } from dz in new[] { -1, 0, 1 } select (c.X + dx, c.Z + dz))
             .Where(c => !floor.Contains(c)).Distinct();
         Assert.All(touching, c => Assert.True(border.Contains(c) || openEnds.Contains(c), $"{c}"));
-        // The cells beside b's first row, in front of a's wider last row: inner corners (floor behind and beside).
-        Assert.Equal(2, blocks.Count(x => x.Block.Id == "circuit-border-corner-in" && x.Z == 13));
+        // The cells beside b's first row, in front of a's wider last row: inner corners (floor behind and
+        // beside), diagonal ones since the wall turns again right beside them (decision 120).
+        Assert.Equal(2, blocks.Count(x => x.Block.Id == "circuit-border-diag-in" && x.Z == 13));
     }
 
     /// <summary>Decision 97: a straight step with a floor block is a strip of it across the whole width, facing the driving direction.</summary>
@@ -311,7 +368,7 @@ public class AreaTests
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitSlopeStart");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeStraightLeft");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeEndRight");
-        Assert.Equal(blocks.Count, blocks.Select(b => (b.X, b.Y, b.Z)).Distinct().Count());
+        BuiltBlocks.AssertNoOverlap(blocks, Stadium);
     }
 
     /// <summary>
@@ -342,13 +399,12 @@ public class AreaTests
     {
         var blocks = TrackBuilder.ToBlocks(ReadSpec(file), Stadium, TrackTypeTestsData.Prefabs);
         var floorNames = Stadium.Areas.SelectMany(a => a.Strips.Concat(a.Checkpoints).Prepend(a.Floor)).Select(b => b.GameName).ToHashSet();
-        var heights = blocks.Select(b => b.Name).Distinct().ToDictionary(n => n, n => Stadium.Blocks.Where(c => c.GameName == n).Max(c => c.Cells.Max(k => k.Y)));
-        var at = blocks.ToLookup(b => (b.X, b.Z));
+        var at = blocks.SelectMany(b => BuiltBlocks.Cells(b, Stadium).Select(c => (Cell: c, Block: b))).ToLookup(p => p.Cell, p => p.Block);
 
         foreach (var f in blocks.Where(b => floorNames.Contains(b.Name)))
             foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
             {
-                var beside = at[(f.X + dx, f.Z + dz)].Where(b => b.Y <= f.Y && f.Y <= b.Y + heights[b.Name]).ToList();
+                var beside = at[new GridCell(f.X + dx, f.Y, f.Z + dz)].ToList();
                 Assert.True(beside.Count > 0 && !beside.Any(b => b.Name.StartsWith("StadiumCircuitBorderSlope", StringComparison.Ordinal)),
                     $"Floor ({f.X}, {f.Y}, {f.Z}) is open towards ({f.X + dx}, {f.Z + dz}): {string.Join(", ", beside.Select(b => b.Name))}");
             }
@@ -474,7 +530,7 @@ public class AreaTests
         // Every area cell, plus the odd notch where two areas meet (filled across the seam).
         Assert.InRange(blocks.Count(b => b.Name == "StadiumCircuitBase"), cells, cells + 5);
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderStraight");
-        Assert.Equal(blocks.Count, blocks.Select(b => (b.X, b.Y, b.Z)).Distinct().Count());
+        BuiltBlocks.AssertNoOverlap(blocks, Stadium);
     }
 
     [Theory]

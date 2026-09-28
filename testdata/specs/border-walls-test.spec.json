@@ -1,0 +1,118 @@
+{
+  "formatVersion": 1,
+  "name": "Border walls test",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 24,
+      "y": 9,
+      "z": 0,
+      "direction": "North"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 24,
+      "y": 8,
+      "z": 1,
+      "direction": "South"
+    },
+    {
+      "area": "platform-area",
+      "x": 20,
+      "y": 8,
+      "z": 2,
+      "direction": "North",
+      "width": 6,
+      "path": [
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 18,
+      "y": 8,
+      "z": 3,
+      "direction": "North",
+      "width": 2,
+      "path": [
+        {
+          "straight": 2
+        },
+        {
+          "right": 5
+        },
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 10,
+      "y": 8,
+      "z": 7,
+      "direction": "East",
+      "width": 3,
+      "path": [
+        {
+          "straight": 3
+        },
+        {
+          "left": 3
+        },
+        {
+          "straight": 4
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 7,
+      "y": 8,
+      "z": 16,
+      "direction": "North",
+      "width": 8,
+      "path": [
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 11,
+      "y": 8,
+      "z": 18,
+      "direction": "North",
+      "width": 2,
+      "path": [
+        {
+          "straight": 3
+        },
+        {
+          "left": 10
+        },
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 24,
+      "y": 8,
+      "z": 30,
+      "direction": "West"
+    },
+    {
+      "block": "road-finish",
+      "x": 25,
+      "y": 9,
+      "z": 30,
+      "direction": "West"
+    }
+  ]
+}

@@ -159,7 +159,7 @@ public class BankGateDemoTests
         Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
         Assert.Single(blocks, b => b.Name == "StadiumPlatformCheckpointLeft");
         Assert.Single(blocks, b => b.Name == "StadiumCircuitTurboRight");
-        Assert.Equal(blocks.Count, blocks.Select(b => (b.X, b.Y, b.Z)).Distinct().Count());
+        BuiltBlocks.AssertNoOverlap(blocks, Stadium);
         // The turbo's boost shows in the run: without it the same track is slower.
         var area = spec.Pieces[2];
         var bare = spec with { Pieces = [.. spec.Pieces.Select(p => p == area ? p with { Path = [.. area.Path!.Select(s => s with { Floor = null })] } : p)] };

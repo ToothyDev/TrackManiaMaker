@@ -60,6 +60,32 @@ public class CatalogJsonTests
         Assert.Contains(error, e.Message);
     }
 
+    /// <summary>Task 8.10: the smoother border pieces: the diagonal pair together, curves with where they fit.</summary>
+    [Theory]
+    [InlineData("\"diagIn\": \"wall\", \"diagOut\": \"wall\"", null, null)]
+    [InlineData("\"diagIn\": \"wall\"", "", "come as a pair")]
+    [InlineData("\"curves\": [{ \"block\": \"wall\", \"floor\": [{ \"x\": 0, \"z\": 1 }], \"open\": [] }]", null, null)]
+    [InlineData("\"curves\": [{ \"block\": \"wall\", \"floor\": [{ \"x\": 0, \"z\": 0 }], \"open\": [] }]", "/curves/0/floor/0", "a cell of 'wall' itself")]
+    [InlineData("\"curves\": [{ \"block\": \"wall\", \"floor\": [{ \"x\": 0, \"z\": 1 }], \"open\": [{ \"x\": 0, \"z\": 1 }] }]", "/curves/0/open", "as floor and as open")]
+    public void AreaBorder_SmootherPieces_AreChecked(string fields, string? path, string? error)
+    {
+        const string wall = """{ "id": "wall", "gameName": "Wall", "role": "normal", "cells": [{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 1, "z": 0 }], "connectors": [], "sources": [{ "type": "user", "ref": "test" }] },""";
+        var areas = $$"""
+            , "areas": [{ "id": "floor", "floor": "road-straight", "connectorType": "road", "clearance": 1,
+                          "border": { "straight": "wall", "innerCorner": "wall", "outerCorner": "wall", {{fields}} },
+                          "widthWeights": { "3": 1 }, "sources": [{ "type": "user", "ref": "test" }] }] }
+            """;
+        var json = Minimal.Replace("\"blocks\": [", "\"blocks\": [" + wall).TrimEnd()[..^1] + areas;
+        if (error is null)
+        {
+            Assert.NotNull(CatalogJson.Read(json).FindArea("floor")!.Border);
+            return;
+        }
+        var e = Assert.Throws<CatalogFormatException>(() => CatalogJson.Read(json));
+        Assert.Equal("/areas/0/border" + path, e.Path);
+        Assert.Contains(error, e.Message);
+    }
+
     /// <summary>
     /// Task 9.14 (user): every Stadium block in the user's maps is in the catalog, excluded with
     /// a reason (decoration, terrain, …), or pending with the task that adds it — and no block is

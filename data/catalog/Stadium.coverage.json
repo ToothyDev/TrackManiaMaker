@@ -80,10 +80,6 @@
   "pending": [
     {"gameName": "StadiumCheckpointRingHRoad", "task": "9.5", "note": "placed 25 times in 10 maps, driven through in 4 of the user's replays"},
     {"gameName": "StadiumCheckpointRingV", "task": "9.5", "note": "placed 680 times in 153 maps, driven through in 89 of the user's replays"},
-    {"gameName": "StadiumCircuitBorderDiagOut", "task": "9.13", "note": "placed 4619 times in 150 maps, driven through in 14 of the user's replays"},
-    {"gameName": "StadiumCircuitBorderGTCurve2Out", "task": "9.13", "note": "placed 502 times in 69 maps, driven through in 3 of the user's replays"},
-    {"gameName": "StadiumCircuitBorderGTCurve3Out", "task": "9.13", "note": "placed 70 times in 39 maps, driven through in 7 of the user's replays"},
-    {"gameName": "StadiumCircuitBorderGTCurve4Out", "task": "9.13", "note": "placed 159 times in 78 maps, driven through in 16 of the user's replays"},
     {"gameName": "StadiumCircuitBumpUp", "task": "9.5", "note": "placed 279 times in 52 maps, driven through in 3 of the user's replays"},
     {"gameName": "StadiumCircuitBumpUp2", "task": "9.5", "note": "placed 96 times in 36 maps, driven through in 4 of the user's replays"},
     {"gameName": "StadiumCircuitHole", "task": "9.13", "note": "placed 543 times in 61 maps, driven through in 12 of the user's replays"},

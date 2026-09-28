@@ -104,9 +104,11 @@ for the roadmap.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).
-  Every platform area is ringed by the circuit border pieces (straight, inner and outer
-  corners), also where areas of different widths meet; only the cells where the track goes
-  on stay open. Turbos on the platform are strips across the whole area
+  Every platform area is ringed by the circuit border pieces, also where areas of different
+  widths meet; only the cells where the track goes on stay open. Where the wall turns it is
+  smooth, as in real maps: diagonal pieces along 45° steps, and the round GT curve pieces
+  (2 × 2 to 4 × 4, inner and outer) wherever the floor has their shape (tight turns, and
+  where a much wider area narrows); square corners are left only where nothing smoother fits. Turbos on the platform are strips across the whole area
   (`{"straight": 1, "floor": "circuit-turbo"}` in the path). Slopes on the platform climb
   or fall across the whole area too, with slope start and end rows and sloped border walls
   beside them (`{"straight": 3, "slope": "up"}` in the path); fullspeed tracks no longer

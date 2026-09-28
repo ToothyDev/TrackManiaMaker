@@ -86,9 +86,21 @@ public sealed record CatalogArea
 /// The pieces of an area's border (task 8.6, decision 95), each one cell across, standing in
 /// the ring of cells around the floor: <see cref="Straight"/> has the floor on its North side,
 /// <see cref="InnerCorner"/> on its North and West sides, <see cref="OuterCorner"/> only
-/// diagonally, beyond its North-East corner.
+/// diagonally, beyond its North-East corner. Optionally (task 8.10, decision 120) the smoother
+/// pieces where the border turns: <see cref="DiagIn"/> and <see cref="DiagOut"/> (the diagonal
+/// wall, standing like the inner and outer corner) and <see cref="Curves"/>, larger curved pieces
+/// laid wherever the floor around them has their shape.
 /// </summary>
-public sealed record AreaBorder(CatalogBlock Straight, CatalogBlock InnerCorner, CatalogBlock OuterCorner);
+public sealed record AreaBorder(CatalogBlock Straight, CatalogBlock InnerCorner, CatalogBlock OuterCorner,
+    CatalogBlock? DiagIn = null, CatalogBlock? DiagOut = null, IReadOnlyList<BorderCurve>? Curves = null);
+
+/// <summary>
+/// A curved border piece (task 8.10, decision 120) and where it fits, in its own frame (facing
+/// North, cells as in the block): <see cref="Floor"/> cells must be the area's floor at the
+/// piece's level, <see cref="Open"/> cells and the piece's own cells must not be. Measured in
+/// the user's maps around each piece.
+/// </summary>
+public sealed record BorderCurve(CatalogBlock Block, IReadOnlyList<(int X, int Z)> Floor, IReadOnlyList<(int X, int Z)> Open);
 
 /// <summary>
 /// The pieces of a slope across a whole area (task 8.8, decision 101), in a row driving uphill:

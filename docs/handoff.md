@@ -1,13 +1,44 @@
-# Handoff — after session 26 (8.22: the slope start row reaches as far back as the row above; no curved piece over it)
+# Handoff — after session 27 (8.10: smoother flat border walls, every flat wall piece in use)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 119 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 459 tests pass (`dotnet test`, ~4–8 minutes here).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 120 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, ~5 minutes here).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.18, 8.21,
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.18, 8.21,
 9.5, 9.9–9.16 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
-`data/catalog/Stadium.coverage.json`: 31; walls among them → 8.10).
+`data/catalog/Stadium.coverage.json`: 27; every circuit border piece is in now, the `PlatformWall*` pieces are 9.13).
+User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 27
+
+- Start: `git pull` refused again (shallow clone); `git fetch --unshallow` + fast-forward.
+- User: do 8.10, "reference how real maps use these pieces … see if you can make them all appear".
+- **8.10 done** (decision 120). Data repo attached, extracted with `py7zr` (`pip install py7zr`;
+  no 7z here: `cat Autosaves.7z.00* > auto.7z` first), a throw-away probe (Core reference;
+  `MapReader`, `ReplayReader(...).Map`) dumped the 358 Stadium maps' blocks to TSV; Python placed
+  each block's cells (`airUnits` from `data/raw/tmnf-blocks.json`, turned like `Placement`) and
+  looked at every border piece's neighbourhood in its own frame. Found: the diagonal pair along
+  45° steps, and a floor template per GT curve (cells floor in ≥ 60 % / open in ≤ 10 % of
+  placements); where a template fits, real maps mostly use that curve.
+- Code: `AreaBorders.Place` lays the curves first (largest first, anywhere their template fits,
+  cells = ring or free cells behind it), then the cell pieces with the diagonal rule. Catalog:
+  `border.diagIn/diagOut/curves` (format doc updated); 4 new outer pieces. The catalog script was
+  missing decision 117's slope curve pieces (hand-added last session): now in the script.
+- Tests: blocks may share a stored position (a curve's smallest x/z need not be its cell), so the
+  tests check shared *cells* (`tests/.../BuiltBlocks.cs`).
+- **demo.Challenge.Gbx** = `testdata/specs/border-walls-test.spec.json` (hand-chained, valid):
+  every flat border piece (straight, square corners, diagonal pair, all 6 GT curves) — 6-wide into
+  2-wide (2 × 2 inner curves), a 2-wide right 5 (inner 2 × 2, outer 3 × 3), a 3-wide left 3 (inner
+  4 × 4, outer 2 × 2), 8-wide into 2-wide (inner 3 × 3), a 2-wide left 10 (diagonals, outer 4 × 4).
+  **In-game verdict (user)**: "looks good", 8.10 done. Noticed: tracks randomly go super wide
+  and tighten again; polishing for later, not this PR (plan, "Later").
+
+### Next steps (session 28)
+
+1. 8.21 tighter sloped turns, 8.18 turbo layouts ("fix it later"), then 9.x (9.16 curved slope
+   step pieces near the end, 9.13/9.14 last, the PR's final check).
+2. Fullspeed test seeds still 9, 10, 20 (borders are built, not generated: specs unchanged).
 
 ## Session 26
 

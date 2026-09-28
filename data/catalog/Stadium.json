@@ -4003,6 +4003,100 @@
       ]
     },
     {
+      "id": "circuit-border-diag-out",
+      "gameName": "StadiumCircuitBorderDiagOut",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Diagonal outer border piece: the back of a diagonal border wall, where the floor touches this cell only diagonally (its North-East corner) and a diagonal inner piece stands beside it. Lines platform areas (task 8.10).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: floor diagonally North-East (1405 of 4432 placements; like CornerOut); beside a CircuitBorderDiagIn it is used more often than CornerOut (decision 120)"}
+      ]
+    },
+    {
+      "id": "circuit-border-curve-gt2-out",
+      "gameName": "StadiumCircuitBorderGTCurve2Out",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 1}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved outer border piece (2 x 2 cells, 3 of them): rounds a floor corner cut by a one-cell stair step. Lines platform areas (task 8.10).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: the floor North-East of it, its corner cut by one step (decision 120)"}
+      ]
+    },
+    {
+      "id": "circuit-border-curve-gt3-out",
+      "gameName": "StadiumCircuitBorderGTCurve3Out",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 0, "z": 2},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 1, "z": 2},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 1, "z": 2}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved outer border piece (3 x 3 cells, 7 of them): rounds a floor corner cut by a three-cell diagonal stair. Lines platform areas (task 8.10).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: the floor North-East of it, its corner cut by a 3-cell diagonal stair (decision 120)"}
+      ]
+    },
+    {
+      "id": "circuit-border-curve-gt4-out",
+      "gameName": "StadiumCircuitBorderGTCurve4Out",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 0, "z": 1},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 1},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 0, "z": 3},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 1, "z": 2},
+        {"x": 3, "y": 0, "z": 2},
+        {"x": 3, "y": 0, "z": 3},
+        {"x": 3, "y": 1, "z": 2},
+        {"x": 3, "y": 1, "z": 3}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved outer border piece (4 x 4 cells, 9 of them): rounds a floor corner cut by stair steps of 1, 2 and 1 cells. Lines platform areas (task 8.10).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: the floor North-East of it, its corner cut by steps of 1, 2 and 1 cells (decision 120)"}
+      ]
+    },
+    {
       "id": "circuit-border-slope-start-left",
       "gameName": "StadiumCircuitBorderSlopeStartLeft",
       "role": "normal",
@@ -4673,7 +4767,7 @@
       "floor": "circuit-base",
       "connectorType": "platform-surface",
       "clearance": 1,
-      "border": {"straight": "circuit-border-straight", "innerCorner": "circuit-border-corner-in", "outerCorner": "circuit-border-corner-out"},
+      "border": {"straight": "circuit-border-straight", "innerCorner": "circuit-border-corner-in", "outerCorner": "circuit-border-corner-out", "diagIn": "circuit-border-diag-in", "diagOut": "circuit-border-diag-out", "curves": [{"block": "circuit-border-curve-gt4", "floor": [{"x": 4, "z": 0}, {"x": 4, "z": 1}, {"x": 4, "z": 2}, {"x": 3, "z": 3}, {"x": 4, "z": 3}, {"x": 0, "z": 4}, {"x": 1, "z": 4}, {"x": 2, "z": 4}, {"x": 3, "z": 4}], "open": [{"x": 3, "z": -1}, {"x": 0, "z": 0}, {"x": 1, "z": 0}, {"x": 2, "z": 0}, {"x": 0, "z": 1}, {"x": 1, "z": 1}, {"x": 2, "z": 1}, {"x": 0, "z": 2}, {"x": 1, "z": 2}, {"x": -1, "z": 3}]}, {"block": "circuit-border-curve-gt4-out", "floor": [{"x": -1, "z": 1}, {"x": -1, "z": 2}, {"x": 0, "z": 2}, {"x": 1, "z": 2}, {"x": 1, "z": 3}, {"x": 2, "z": 4}], "open": [{"x": -1, "z": 0}, {"x": 2, "z": 0}, {"x": 3, "z": 0}, {"x": 3, "z": 1}, {"x": 3, "z": 4}]}, {"block": "circuit-border-curve-gt3", "floor": [{"x": 3, "z": 0}, {"x": 3, "z": 1}, {"x": 3, "z": 2}, {"x": 0, "z": 3}, {"x": 1, "z": 3}, {"x": 2, "z": 3}], "open": [{"x": 2, "z": -1}, {"x": 0, "z": 0}, {"x": 1, "z": 0}, {"x": 0, "z": 1}, {"x": -1, "z": 2}]}, {"block": "circuit-border-curve-gt3-out", "floor": [{"x": -2, "z": 1}, {"x": -1, "z": 1}, {"x": -1, "z": 2}, {"x": 0, "z": 2}, {"x": 0, "z": 3}, {"x": 1, "z": 3}, {"x": 1, "z": 4}], "open": [{"x": -2, "z": 0}, {"x": -1, "z": 0}, {"x": 2, "z": 0}, {"x": 2, "z": 3}, {"x": 2, "z": 4}]}, {"block": "circuit-border-curve-gt2", "floor": [{"x": 2, "z": 0}, {"x": 2, "z": 1}, {"x": 0, "z": 2}, {"x": 1, "z": 2}], "open": [{"x": 1, "z": -1}, {"x": 0, "z": 0}, {"x": -1, "z": 1}]}, {"block": "circuit-border-curve-gt2-out", "floor": [{"x": -2, "z": 1}, {"x": -1, "z": 1}, {"x": -1, "z": 2}, {"x": 0, "z": 2}, {"x": 0, "z": 3}], "open": [{"x": -2, "z": 0}, {"x": -1, "z": 0}, {"x": 1, "z": 0}, {"x": 1, "z": 2}, {"x": 1, "z": 3}]}]},
       "strips": ["circuit-turbo"],
       "checkpoints": ["platform-checkpoint"],
       "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end", "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", "straightLeft": "circuit-border-slope-straight-left", "straightRight": "circuit-border-slope-straight-right", "endLeft": "circuit-border-slope-end-left", "endRight": "circuit-border-slope-end-right", "top": "circuit-border-slope-straight-top", "topLeft": "circuit-border-slope-diag-out-left-top", "topRight": "circuit-border-slope-diag-out-right-top", "steps": {"bottom": "circuit-border-slope-straight-bottom", "diagInLeftTop": "circuit-border-slope-diag-in-left-top", "diagOutLeftTop": "circuit-border-slope-diag-out-left-top", "cornerInLeftTop": "circuit-border-slope-corner-in-left-top", "cornerOutLeftTop": "circuit-border-slope-corner-out-left-top", "diagInLeftBottom": "circuit-border-slope-diag-in-left-bottom", "diagOutLeftBottom": "circuit-border-slope-diag-out-left-bottom", "cornerInLeftBottom": "circuit-border-slope-corner-in-left-bottom", "cornerOutLeftBottom": "circuit-border-slope-corner-out-left-bottom", "diagInRightTop": "circuit-border-slope-diag-in-right-top", "diagOutRightTop": "circuit-border-slope-diag-out-right-top", "cornerInRightTop": "circuit-border-slope-corner-in-right-top", "cornerOutRightTop": "circuit-border-slope-corner-out-right-top", "diagInRightBottom": "circuit-border-slope-diag-in-right-bottom", "diagOutRightBottom": "circuit-border-slope-diag-out-right-bottom", "cornerInRightBottom": "circuit-border-slope-corner-in-right-bottom", "cornerOutRightBottom": "circuit-border-slope-corner-out-right-bottom"}, "curves": {"inLeftTop": "circuit-border-slope-curve-in-left-top", "inLeftBottom": "circuit-border-slope-curve-in-left-bottom", "inRightTop": "circuit-border-slope-curve-in-right-top", "inRightBottom": "circuit-border-slope-curve-in-right-bottom", "outLeftTop": "circuit-border-slope-curve-out-left-top", "outLeftBottom": "circuit-border-slope-curve-out-left-bottom", "outRightTop": "circuit-border-slope-curve-out-right-top", "outRightBottom": "circuit-border-slope-curve-out-right-bottom"}}, "bank": {"straight": "circuit-bank-straight", "turbos": ["circuit-turbo-left", "circuit-turbo-right"], "checkpoints": ["platform-checkpoint-left", "platform-checkpoint-right"]}},

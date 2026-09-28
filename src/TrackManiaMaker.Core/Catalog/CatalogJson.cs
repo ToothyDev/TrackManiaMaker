@@ -26,7 +26,9 @@ public sealed class CatalogFormatException(string checkId, string path, string m
 public static partial class CatalogJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "blocks", "areas"];
-    private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner"];
+    private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner", "diagIn", "diagOut", "curves"];
+    private static readonly string[] BorderCurveFields = ["block", "floor", "open"];
+    private static readonly string[] CurveCellFields = ["x", "z"];
     private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "widthWeights", "description", "sources"];
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
     private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
@@ -190,7 +192,44 @@ public static partial class CatalogJson
                         $"A border piece is one cell across and at most the floor plus its clearance ({clearance}) high; '{pieceId}' is not.");
                 return piece;
             }
-            border = new AreaBorder(Piece("straight"), Piece("innerCorner"), Piece("outerCorner"));
+            if ((bf.OptionalText("diagIn") is null) != (bf.OptionalText("diagOut") is null))
+                throw new CatalogFormatException("catalog.invalid-value", bPath, "The diagonal border pieces come as a pair: 'diagIn' and 'diagOut'.");
+            var curves = new List<BorderCurve>();
+            if (bf.Optional("curves") is { } curvesElement)
+                foreach (var (c, cPath) in Array(curvesElement, bPath + "/curves", null, allowEmpty: false))
+                {
+                    var cf = new Reader(Fields(c, cPath, BorderCurveFields, null), cPath, null);
+                    var blockId = cf.RequiredText("block");
+                    var block = blocks.FirstOrDefault(b => b.Id == blockId)
+                        ?? throw new CatalogFormatException("catalog.invalid-value", cPath + "/block", $"Unknown block '{blockId}'.");
+                    if (block.Cells.Any(u => u.Y < 0 || u.Y > clearance) || block.Cells.All(u => u.Y != 0))
+                        throw new CatalogFormatException("catalog.invalid-value", cPath + "/block",
+                            $"A curved border piece stands on the floor's level and is at most the floor plus its clearance ({clearance}) high; '{blockId}' is not.");
+                    var own = block.Cells.Select(u => (u.X, u.Z)).ToHashSet();
+                    List<(int X, int Z)> Cells(string field)
+                    {
+                        var list = new List<(int X, int Z)>();
+                        foreach (var (e, ePath) in Array(cf.Required(field), cPath + "/" + field, null, allowEmpty: field == "open"))
+                        {
+                            var r = new Reader(Fields(e, ePath, CurveCellFields, null), ePath, null);
+                            var cell = (r.RequiredInt("x"), r.RequiredInt("z"));
+                            if (own.Contains(cell))
+                                throw new CatalogFormatException("catalog.invalid-value", ePath, $"({cell.Item1}, {cell.Item2}) is a cell of '{blockId}' itself.");
+                            if (list.Contains(cell))
+                                throw new CatalogFormatException("catalog.duplicate-value", ePath, $"({cell.Item1}, {cell.Item2}) is listed twice.");
+                            list.Add(cell);
+                        }
+                        return list;
+                    }
+                    var floorCells = Cells("floor");
+                    var open = Cells("open");
+                    foreach (var both in open.Where(floorCells.Contains))
+                        throw new CatalogFormatException("catalog.invalid-value", cPath + "/open", $"({both.X}, {both.Z}) is listed as floor and as open.");
+                    curves.Add(new BorderCurve(block, floorCells, open));
+                }
+            border = new AreaBorder(Piece("straight"), Piece("innerCorner"), Piece("outerCorner"),
+                bf.OptionalText("diagIn") is null ? null : Piece("diagIn"), bf.OptionalText("diagOut") is null ? null : Piece("diagOut"),
+                curves.Count == 0 ? null : curves);
         }
 
         var strips = new List<CatalogBlock>();

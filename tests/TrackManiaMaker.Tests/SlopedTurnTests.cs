@@ -261,6 +261,6 @@ public class SlopedTurnTests
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitSlopeStraight");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitSlopeStart");
         Assert.Contains(blocks, b => b.Name.StartsWith("StadiumCircuitBorderSlopeStart", StringComparison.Ordinal));
-        Assert.Equal(blocks.Count, blocks.Select(b => (b.X, b.Y, b.Z)).Distinct().Count());
+        BuiltBlocks.AssertNoOverlap(blocks, Stadium);
     }
 }

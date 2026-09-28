@@ -199,6 +199,6 @@ public class BankTests
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitSlopeEnd");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeStartLeft");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeDiagOutLeftTop");
-        Assert.Equal(blocks.Count, blocks.Select(b => (b.X, b.Y, b.Z)).Distinct().Count());
+        BuiltBlocks.AssertNoOverlap(blocks, Stadium);
     }
 }
