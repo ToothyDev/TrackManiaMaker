@@ -112,9 +112,12 @@ public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock
 /// (optional; banks need it, task 8.9, decision 110): the wall along the high edge of a row of
 /// slope straights driven across, in the cell beyond it, facing the same way, standing on the
 /// slope straight's high side (its y = the slope straight's y + the straight's rise).
+/// <see cref="TopLeft"/> and <see cref="TopRight"/> (optional, task 8.17, decision 114): the corner
+/// pieces closing the top wall's left and right ends (looking uphill), in the cell beside the
+/// wall's end, at the wall's y and facing the same way.
 /// </summary>
 public sealed record SlopeBorder(CatalogBlock StartLeft, CatalogBlock StartRight, CatalogBlock StraightLeft, CatalogBlock StraightRight, CatalogBlock EndLeft, CatalogBlock EndRight,
-    CatalogBlock? Top = null);
+    CatalogBlock? Top = null, CatalogBlock? TopLeft = null, CatalogBlock? TopRight = null);
 
 /// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
 public sealed record CatalogGrid(int SizeX, int SizeY, int SizeZ, int GroundY);

@@ -49,7 +49,10 @@ public class BankTests
         var (minX, maxX) = (start.Min(b => b.X), start.Max(b => b.X));
         Assert.Equal([(minX - 1, "circuit-border-slope-start-right"), (maxX + 1, "circuit-border-slope-start-left")],
             layout.Variant.Blocks.Where(b => b.Z == 8 && b.Block.Id.StartsWith("circuit-border-slope", StringComparison.Ordinal)).Select(b => (b.X, b.Block.Id)).Order());
-        // Below the side borders' low ends: the flat ring; the corners beside the top wall stay empty.
+        // The top wall's ends: the diagonal corners beside them (task 8.17), at its level, Left on the left.
+        Assert.Equal([(minX - 1, 11, 5, Direction.North, "circuit-border-slope-diag-out-right-top"), (maxX + 1, 11, 5, Direction.North, "circuit-border-slope-diag-out-left-top")],
+            layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-border-slope-diag", StringComparison.Ordinal)).Select(b => (b.X, b.Z, b.Y, b.Direction, b.Block.Id)).Order());
+        // Below the side borders' low ends: the flat ring; none beside the bank's rows or its top wall.
         Assert.Contains(new GridCell(minX - 1, 0, 7), layout.Ring);
         Assert.Contains(new GridCell(maxX + 1, 0, 7), layout.Ring);
         Assert.DoesNotContain(layout.Ring, c => c.Z >= 8);
@@ -195,6 +198,7 @@ public class BankTests
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeStraightTop");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitSlopeEnd");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeStartLeft");
+        Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeDiagOutLeftTop");
         Assert.Equal(blocks.Count, blocks.Select(b => (b.X, b.Y, b.Z)).Distinct().Count());
     }
 }

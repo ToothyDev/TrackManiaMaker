@@ -4129,6 +4129,42 @@
       ]
     },
     {
+      "id": "circuit-border-slope-diag-out-left-top",
+      "gameName": "StadiumCircuitBorderSlopeDiagOutLeftTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Diagonal corner closing the left end (looking uphill) of a platform bank's top wall, in the cell beside the wall's end, at its y and facing the same way. Lines banked platform areas (task 8.17).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps, beside the top wall's end of banks whose top row ends in the slope straight's side border, at the wall's y and facing the same way, 17 of 24 times (decision 114); decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-diag-out-right-top",
+      "gameName": "StadiumCircuitBorderSlopeDiagOutRightTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Diagonal corner closing the right end (looking uphill) of a platform bank's top wall, in the cell beside the wall's end, at its y and facing the same way. Lines banked platform areas (task 8.17).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "placement: in the user's maps, beside the top wall's end of banks whose top row ends in the slope straight's side border, at the wall's y and facing the same way, 17 of 24 times (decision 114); decoration, no road ends"}
+      ]
+    },
+    {
       "id": "platform-to-road",
       "gameName": "StadiumPlatformToRoadMain",
       "role": "normal",
@@ -4158,7 +4194,7 @@
       "border": {"straight": "circuit-border-straight", "innerCorner": "circuit-border-corner-in", "outerCorner": "circuit-border-corner-out"},
       "strips": ["circuit-turbo"],
       "checkpoints": ["platform-checkpoint"],
-      "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end", "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", "straightLeft": "circuit-border-slope-straight-left", "straightRight": "circuit-border-slope-straight-right", "endLeft": "circuit-border-slope-end-left", "endRight": "circuit-border-slope-end-right", "top": "circuit-border-slope-straight-top"}, "bank": {"straight": "circuit-bank-straight", "turbos": ["circuit-turbo-left", "circuit-turbo-right"], "checkpoints": ["platform-checkpoint-left", "platform-checkpoint-right"]}},
+      "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end", "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", "straightLeft": "circuit-border-slope-straight-left", "straightRight": "circuit-border-slope-straight-right", "endLeft": "circuit-border-slope-end-left", "endRight": "circuit-border-slope-end-right", "top": "circuit-border-slope-straight-top", "topLeft": "circuit-border-slope-diag-out-left-top", "topRight": "circuit-border-slope-diag-out-right-top"}, "bank": {"straight": "circuit-bank-straight", "turbos": ["circuit-turbo-left", "circuit-turbo-right"], "checkpoints": ["platform-checkpoint-left", "platform-checkpoint-right"]}},
       "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
       "description": "Open platform floor: circuit-base on every cell, crossed along the piece's own line.",
       "sources": [
@@ -4171,6 +4207,7 @@
         {"type": "user", "ref": "docs/decisions.md", "note": "decision 101: slopes span the whole area, transitions (slope start/end) too"},
         {"type": "user", "ref": "docs/decisions.md", "note": "decision 104: a checkpoint replaces the one floor cell the driving line passes, not a one-cell neck between areas"},
         {"type": "survey", "ref": "docs/decisions.md", "note": "decision 110: banks (slope rows beside the floor, driven across) in the user's maps: a slope start row on the flat floor, 1-4 slope straight rows, CircuitBorderSlopeStraightTop beyond the top row (431 of 138 banks' top cells), the slope's side borders at the rows' ends"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "decision 114: the top wall's ends closed by CircuitBorderSlopeDiagOutLeft/RightTop beside them (17 of 24 banks ending in a side border)"},
         {"type": "survey", "ref": "docs/decisions.md", "note": "decision 111: banked turbos and checkpoints (CircuitTurboLeft/Right, PlatformCheckpointLeft/Right) sit in banks' slope straight rows, driven along the bank (every banked turbo and checkpoint sits between side-by-side slopes, decision 99)"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "checkpoints: the cars drove from StadiumPlatformCheckpoint into StadiumCircuitBase and back (its South and North ends, 95 + 85 times the most driven neighbour), almost never across its sides (3 of 591 passes)"}
       ]

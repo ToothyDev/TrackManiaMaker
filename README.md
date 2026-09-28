@@ -114,8 +114,8 @@ for the roadmap.
   gate replaces the one floor cell the driving line passes
   (`{"straight": 1, "checkpoint": "platform-checkpoint"}` in the path), instead of a
   one-cell neck between two areas. **Banked turns**: a hairpin's end can be a bank —
-  rows of platform slope rising outwards across the whole end, with a wall along the top,
-  as in real full-speed maps — that the car rides up onto and down from as it turns
+  rows of platform slope rising outwards across the whole end, with a wall along the top
+  closed by diagonal corner pieces at its ends, as in real full-speed maps — that the car rides up onto and down from as it turns
   (`{"left": 9, "bank": 3}, {"left": 9}` in the path). A bank can carry a banked turbo
   or checkpoint on the cell the car drives along at the hairpin's end
   (`{"left": 9, "bank": 3, "checkpoint": "platform-checkpoint-left"}`; a left hairpin

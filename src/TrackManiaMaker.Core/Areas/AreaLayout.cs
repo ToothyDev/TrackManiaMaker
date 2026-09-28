@@ -576,8 +576,17 @@ public static class AreaLayouts
                     return $"A bank's top wall runs into another slope at ({cell.X}, {cell.Z}).";
                 slopeRing[cell] = (new PrefabBlock(wall, cell.X, wallY, cell.Z, uphill), wallY + wall.Cells.Max(k => k.Y));
             }
-            empty.Add(Cell(aMin - 1, top + 1));
-            empty.Add(Cell(aMax + 1, top + 1));
+            // The wall's two ends: closed by the corner pieces (task 8.17, decision 114), else left empty.
+            foreach (var (cell, towards) in new[] { (Cell(aMin - 1, top + 1), (-b.Hx, -b.Hz)), (Cell(aMax + 1, top + 1), (b.Hx, b.Hz)) })
+            {
+                var corner = (b.Oz, -b.Ox) == towards ? slope.Border.TopLeft : slope.Border.TopRight;
+                if (corner is null)
+                    empty.Add(cell);
+                else if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell))
+                    return $"A bank's top wall corner runs into another slope at ({cell.X}, {cell.Z}).";
+                else
+                    slopeRing[cell] = (new PrefabBlock(corner, cell.X, wallY, cell.Z, uphill), wallY + corner.Cells.Max(k => k.Y));
+            }
             foreach (var border in borders)
                 foreach (var d in Enum.GetValues<Direction>())
                     if (AreaBorders.Beside(border, d) is var f && levels.ContainsKey(f))

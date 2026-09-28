@@ -1,11 +1,29 @@
-# Handoff — after session 22 (8.16 done: sloped turns, going down while turning)
+# Handoff — after session 23 (8.17 done: corner pieces at a bank's top wall)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 113 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 114 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All 456 tests pass (`dotnet test`, ~2 minutes).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.17, 8.18, 8.19 (new),
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.18, 8.19,
 9.5, 9.9–9.15 (9.13/9.14 are the "must-have"/"final check" ones).
+
+## Session 23
+
+- **8.17 done** (decision 114). Measured (data repo attached, maps dumped with a throw-away probe
+  in the scratchpad): banks shaped like ours (top row ending in the slope's side border) close
+  each end of the top wall with `CircuitBorderSlopeDiagOut{Left,Right}Top` (17 of 24), beside the
+  wall's end, at its y, facing uphill. Catalog: slope border `topLeft`/`topRight`. Decoration
+  only; generator and specs unchanged.
+- **demo.Challenge.Gbx** = `testdata/specs/bank-gate-test.spec.json` rebuilt (two banked hairpins,
+  four corner pieces). **In-game test pending 👤**: are the wall ends closed, do the diagonal
+  pieces line up with the top wall and the side walls?
+
+### Next steps (session 24)
+
+1. `bank-gate-test` corner verdict (user).
+2. 8.19 (diagonal slope borders, staircase rows; the measuring probe of decision 114 is the
+   starting point: `DiagIn`/`CornerIn` pieces at non-rectangular banks' top-row ends), 8.10 smoother
+   walls, 8.18 turbo layouts ("fix it later"), then 9.x (9.13/9.14 last, the PR's final check).
 
 ## Session 22
 

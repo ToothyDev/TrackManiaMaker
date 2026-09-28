@@ -30,7 +30,7 @@ public static partial class CatalogJson
     private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "widthWeights", "description", "sources"];
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
     private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
-    private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top"];
+    private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top", "topLeft", "topRight"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     private static readonly string[] BlockFields =
         ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "description", "sources", "unconfirmed"];
@@ -306,7 +306,10 @@ public static partial class CatalogJson
             return block;
         }
         var border = new SlopeBorder(Border("startLeft"), Border("startRight"), Border("straightLeft"), Border("straightRight"), Border("endLeft"), Border("endRight"),
-            bf.OptionalText("top") is null ? null : Border("top"));
+            bf.OptionalText("top") is null ? null : Border("top"),
+            bf.OptionalText("topLeft") is null ? null : Border("topLeft"), bf.OptionalText("topRight") is null ? null : Border("topRight"));
+        if ((border.TopLeft ?? border.TopRight) is not null && border.Top is null)
+            throw new CatalogFormatException("catalog.invalid-value", bPath, "The top wall's corner pieces need the top wall ('top').");
         return new AreaSlope(start, straight, end, border, f.Optional("bank") is { } bankElement ? ReadSlopeBank(bankElement, path + "/bank", straight, blocks) : null);
     }
 

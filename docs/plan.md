@@ -488,7 +488,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   walls closed. Still on the large side (the user can turn much tighter than the turn is) but
   "fine for now"; the only artifact: where the slope start row ends, the wall isn't the
   diagonal downward piece (→ 8.19).*
-- [ ] **8.17 Corner walls of a bank** (user, session 21 in-game test of `banked-area-test`:
+- [x] **8.17 Corner walls of a bank** (user, session 21 in-game test of `banked-area-test`:
   "the banked turn is missing corner wall pieces"). Decision 110 leaves the two cells beside
   the top wall's ends empty (mostly empty in the user's maps) and doesn't use the slope's
   diagonal/corner border pieces real banks also use. Measure in the user's maps what stands
@@ -496,6 +496,8 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   Candidates seen in the user's maps (session 21 dump): `CircuitBorderSlopeCornerIn/Out`
   (`Left/Right` × `Top/Bottom`, 65–81 each), `CircuitBorderSlopeDiagIn/Out…` (98–216 each),
   `CircuitBorderSlopeStraightBottom` (445) — none in the catalog yet.
+  **Done** (session 23, decision 114): `CircuitBorderSlopeDiagOutLeft/RightTop` beside the top
+  wall's ends (17 of 24 matching banks). In-game check pending 👤 (`bank-gate-test`).
 - [ ] **8.19 Sloped turns that follow the curve** (from 8.16): real descents are often not
   rectangles (64 of 177): the rows get shorter along the car's curve, the staircase edge closed
   with `CircuitBorderSlopeDiagIn/Out…` (not in the catalog yet, like 8.17's corners). Measure

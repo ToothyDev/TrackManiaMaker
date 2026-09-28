@@ -1464,3 +1464,29 @@ Stadium) and asked for every drivable block in the generator.
       use seed 0 (20 s: a banked hairpin and a checkpoint inside an area; was 3 and 0) and seed 4.
     - **Demo** `testdata/specs/sloped-turn-test.spec.json` (hand-made): two turbos, a right turn of
       size 22 going down 3 rows (4 levels) at 400+ km/h, a launch into the finish.
+
+
+## Session 23 — task 8.17 (2026-09-28)
+
+114. **A bank's top wall ends in the slope's diagonal corner pieces** (task 8.17; user, session 21
+    in-game test of `banked-area-test`: "the banked turn is missing corner wall pieces").
+    Decision 110 left the two cells beside the top wall's ends empty: over all banks in the
+    user's maps those cells were mostly empty, but most of those banks aren't the shape the
+    layout lays.
+    - **Measured** (the user's 358 Stadium maps, throw-away C# dump + Python, as in decision 112):
+      of the top wall's run ends (334), those whose top row is a slope straight ending in the
+      slope's own side border (`CircuitBorderSlopeStraightLeft/Right`, the layout's rectangle):
+      24. Beside the wall's end: `CircuitBorderSlopeDiagOut{Left,Right}Top` 17 (in 12 maps),
+      `CircuitBorderSlopeCornerOut{Left,Right}Top` 6, nothing 1; always at the wall's y and facing
+      the same way, `Left` at the left end looking uphill (the same side as the `…Left` side
+      border below it). The other run ends belong to banks shaped differently (rows that go on
+      past the wall, diagonal/staircase edges: 8.19's `DiagIn` and `CornerIn` pieces).
+    - **Rule**: the diagonal piece (the most common) closes each end. `CornerOut` (square) would
+      also fit; not used.
+    - **Catalog**: the slope's `border` gets optional `topLeft`/`topRight`
+      (`circuit-border-slope-diag-out-left-top`/`-right-top`, new, weight 0, off the coverage
+      file's pending list); only with `top`. Without them the cells stay empty as before.
+    - Decoration only: the line, the physics and the generator's draws are unchanged (seeds and
+      specs as before); a bank whose corner cell holds another slope's piece is refused.
+    - **Demo**: `testdata/specs/bank-gate-test.spec.json` rebuilt (two banked hairpins, four corners).
+
