@@ -74,13 +74,13 @@ public static class AreaLayouts
             if (step.Cells < 1)
                 return (null, $"Path step {i}: {step.Cells} cells; a step is at least 1 cell.");
             var inside = step.Turn == AreaTurn.Left ? left : step.Turn == AreaTurn.Right ? right : 0;
-            if (step.Floor is { } stripId && !area.Strips.Any(b => b.Id == stripId))
+            if (step.Bank is null && step.Floor is { } stripId && !area.Strips.Any(b => b.Id == stripId))
                 return (null, $"Path step {i}: '{stripId}' is not a strip block of area '{area.Id}' " +
                     $"(strips: {(area.Strips.Count == 0 ? "none" : string.Join(", ", area.Strips.Select(b => b.Id)))}).");
-            if (step.Checkpoint is { } checkpointId && !area.Checkpoints.Any(b => b.Id == checkpointId))
+            if (step.Bank is null && step.Checkpoint is { } checkpointId && !area.Checkpoints.Any(b => b.Id == checkpointId))
                 return (null, $"Path step {i}: '{checkpointId}' is not a checkpoint block of area '{area.Id}' " +
                     $"(checkpoints: {(area.Checkpoints.Count == 0 ? "none" : string.Join(", ", area.Checkpoints.Select(b => b.Id)))}).");
-            if (step.Checkpoint is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null))
+            if (step.Bank is null && step.Checkpoint is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null))
                 return (null, $"Path step {i}: a checkpoint sits on a straight step without a floor or slope of its own.");
             if (step.Slope is not null && area.Slope is null)
                 return (null, $"Path step {i}: area '{area.Id}' has no slope pieces.");
@@ -105,6 +105,14 @@ public static class AreaLayouts
                     return (null, $"Path step {i}: only a turn is banked.");
                 if (bankRows < 2 || bankRows > MaxSideRows)
                     return (null, $"Path step {i}: a bank has 2 to {MaxSideRows} rows.");
+                if (step.Floor is not null && step.Checkpoint is not null)
+                    return (null, $"Path step {i}: a bank carries a turbo (floor) or a checkpoint, not both.");
+                var bankBlocks = area.Slope.Bank;
+                string Listed(IReadOnlyList<CatalogBlock>? blocks) => blocks is null || blocks.Count == 0 ? "none" : string.Join(", ", blocks.Select(b => b.Id));
+                if (step.Floor is { } turboId && bankBlocks?.Turbos.Any(b => b.Id == turboId) != true)
+                    return (null, $"Path step {i}: '{turboId}' is not a bank turbo of area '{area.Id}' (bank turbos: {Listed(bankBlocks?.Turbos)}).");
+                if (step.Checkpoint is { } gateId && bankBlocks?.Checkpoints.Any(b => b.Id == gateId) != true)
+                    return (null, $"Path step {i}: '{gateId}' is not a bank checkpoint of area '{area.Id}' (bank checkpoints: {Listed(bankBlocks?.Checkpoints)}).");
             }
             if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
                 return (null, $"Path step {i}: a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
@@ -136,7 +144,7 @@ public static class AreaLayouts
         var sideways = false;
         (int X, int Z) Across(int k, int j) => ((int)Math.Floor(px + hx * (k + 0.5) + hz * j), (int)Math.Floor(pz + hz * (k + 0.5) - hx * j));
         // Banked turns (decision 110): where each banked turn ends, which way it heads and where its outside is.
-        var banked = new List<(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows)>();
+        var banked = new List<(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows, string? Turbo, string? Gate)>();
         foreach (var step in path)
         {
             if (step.Side is not null)
@@ -153,7 +161,7 @@ public static class AreaLayouts
                         strips[Across(k, j)] = (strip, Side(hx, hz));
                 effects.Add((points.Count - 1, strip.Id));
             }
-            if (step.Checkpoint is { } checkpointId)
+            if (step.Turn == AreaTurn.Straight && step.Checkpoint is { } checkpointId)
             {
                 gates[Across(0, 0)] = (area.Checkpoints.First(b => b.Id == checkpointId), Side(hx, hz));
                 gatePoints.Add((points.Count - 1, points.Count - 1 + perCellPoints, checkpointId));
@@ -231,7 +239,7 @@ public static class AreaLayouts
             surfaces.Add(LineRow.Flat(level));
             // At the turn's end its outside points the way it started: away from its centre.
             if (step.Bank is { } bankRows)
-                banked.Add((px, pz, hx, hz, ox, oz, step.Turn == AreaTurn.Left ? right : left, bankRows));
+                banked.Add((px, pz, hx, hz, ox, oz, step.Turn == AreaTurn.Left ? right : left, bankRows, step.Floor, step.Checkpoint));
         }
 
         // A sideways slope (decision 110): in the step's rows, the band (and a shoulder of one more
@@ -371,7 +379,7 @@ public static class AreaLayouts
         // it become a bank — a slope start and slope straights rising outwards, as wide as the flat
         // floor next to them reaches (so no floor runs into the rows' side borders), the top wall
         // beyond; the line crosses the rows as it turns, its heights from the rows it is on.
-        string? Bank((double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows) b)
+        string? Bank((double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows, string? Turbo, string? Gate) b)
         {
             sideways = true;
             var slope = area.Slope!;
@@ -456,6 +464,30 @@ public static class AreaLayouts
                 var rate = (dx * b.Ox + dz * b.Oz) / Math.Max(1e-9, Math.Sqrt(dx * dx + dz * dz));
                 surfaces[i] = rowSurface[u - first] with { T = Math.Clamp(outwards - (u - 0.5), 0, 1), Rate = rate };
             }
+            return b.Turbo is null && b.Gate is null ? null : OnBank(b.Turbo ?? b.Gate!, b.Gate is not null, Cell(0, 0), -first, uphill, Side(b.Hx, b.Hz));
+        }
+
+        // A banked turbo or checkpoint (task 8.15, decision 111): it replaces the slope straight
+        // the line runs along just after the turn's end (the line's own row, driven along the
+        // bank), turned so that its ends match the bank straight's there (the same tilt) and the
+        // line enters it through an end it may be entered by, the intended one for a checkpoint.
+        string? OnBank(string id, bool isGate, (int X, int Z) cell, int row, Direction uphill, Direction heading)
+        {
+            var bank = area.Slope!.Bank!;
+            if (!slopes.TryGetValue(cell, out var straight) || straight.Block != area.Slope.Straight || row < 1)
+                return "A bank's turbo or checkpoint goes on a slope straight row the line runs along at the turn's end; that row is a slope start or not on the bank (more rows reach further in).";
+            var block = (isGate ? bank.Checkpoints : bank.Turbos).First(k => k.Id == id);
+            if (BankDirection(bank, block, uphill, heading) is not { } d)
+            {
+                var other = (isGate ? bank.Checkpoints : bank.Turbos).FirstOrDefault(k => BankDirection(bank, k, uphill, heading) is not null);
+                return $"'{id}' tilts the wrong way for this bank{(other is null ? "" : $"; use '{other.Id}'")}.";
+            }
+            slopes[cell] = new PrefabBlock(block, cell.X, straight.Y, cell.Z, d);
+            var through = Enumerable.Range(0, points.Count).Where(i => ((int)Math.Floor(points[i].X), (int)Math.Floor(points[i].Z)) == cell).ToList();
+            if (isGate)
+                gatePoints.Add((through[0], through[^1], id));
+            else
+                effects.Add((through[0], id));
             return null;
         }
 
@@ -524,13 +556,34 @@ public static class AreaLayouts
             ConnectorBlocks = [ordered.IndexOf((0, 0)), ordered.IndexOf(exitCell)],
             Shape = shape,
             Line = [.. kept.Select(i => (points[i].X, points[i].Z))],
-            LineEffects = effects.Count == 0 ? null : [.. effects.Select(e => (KeptAt(e.Point), e.Block))],
+            LineEffects = effects.Count == 0 ? null : [.. effects.OrderBy(e => e.Point).Select(e => (KeptAt(e.Point), e.Block))],
             LineKnots = sideways || knots.Count == 0 ? null : [.. knots.Select(k => (KeptAt(k.Point), k.Level, k.Incline))],
             LineRows = sideways ? [.. kept.Select(i => surfaces[i])] : null,
-            LineGates = gatePoints.Count == 0 ? null : [.. gatePoints.Select(g => (KeptAt(g.From), KeptAt(g.To), g.Block))],
+            LineGates = gatePoints.Count == 0 ? null : [.. gatePoints.OrderBy(g => g.From).Select(g => (KeptAt(g.From), KeptAt(g.To), g.Block))],
         };
         return (new AreaLayout(area, width, shift, path, shape, variant,
             [.. flatLevel.OrderBy(f => f.Key.Z).ThenBy(f => f.Key.X).Select(f => new GridCell(f.Key.X, f.Value, f.Key.Z))], ring, ends), null);
+    }
+
+    /// <summary>
+    /// Which way <paramref name="block"/> (a bank turbo or checkpoint, task 8.15) faces in a bank
+    /// row rising towards <paramref name="uphill"/>, driven towards <paramref name="heading"/>: its
+    /// ends where the bank straight's are, of the same types (the same tilt), the car entering
+    /// through an end it may (the intended one, if the block has one); null if it tilts the wrong way.
+    /// </summary>
+    public static Direction? BankDirection(SlopeBank bank, CatalogBlock block, Direction uphill, Direction heading)
+    {
+        var tilt = bank.Straight.Connectors.ToDictionary(c => Placement.Turn(c.Side, (int)uphill), c => c.Type);
+        var back = Placement.Opposite(heading);
+        foreach (var d in Enum.GetValues<Direction>())
+        {
+            var ends = block.Connectors.Select((c, index) => (Index: index, Side: Placement.Turn(c.Side, (int)d), c.Type, c.Flow)).ToList();
+            if (ends.All(e => tilt.TryGetValue(e.Side, out var type) && type == e.Type)
+                && ends.FindIndex(e => e.Side == back) is var i and >= 0 && ends[i].Flow != ConnectorFlow.Out
+                && (block.IntendedEntry is not { } intended || ends[i].Index == intended))
+                return d;
+        }
+        return null;
     }
 
     /// <summary>

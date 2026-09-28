@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.21.0";
+    public const string Version = "0.22.0";
 
     public const int MinSeconds = 1;
 
@@ -100,9 +100,11 @@ public static class RandomGenerator
         // track type doesn't list.
         // A strip block of an area the type lays (a turbo, decision 97) comes only as a strip
         // across that area, never as a one-cell piece of its own; so do its slope pieces (a slope
-        // across the whole area, decision 101) and its checkpoints (on the area's line, decision 104).
+        // across the whole area, decision 101), its checkpoints (on the area's line, decision 104) and
+        // its bank's turbos and checkpoints (on a banked turn, decision 111).
         var laid = catalog.Areas.Where(a => type?.Weight(a.Id) > 0).ToList();
         var strips = laid.SelectMany(a => a.Strips.Concat(a.Checkpoints))
+            .Concat(laid.SelectMany(a => a.Slope?.Bank is { } bank ? bank.Turbos.Concat(bank.Checkpoints) : []))
             .Concat(laid.Where(a => a.Slope is not null).SelectMany(a => new[] { a.Slope!.Start, a.Slope.Straight, a.Slope.End }))
             .Select(b => b.Id).ToHashSet();
         var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2 && !strips.Contains(b.Id))
@@ -419,7 +421,9 @@ public static class RandomGenerator
                     // A banked turn (decision 110) is a hairpin: its outside banked where the two
                     // quarter turns meet, the line crossing the bank as it turns.
                     var bank = PickBank(area);
-                    steps.Add(new AreaStep(turn, Math.Max(size, width + 1), Bank: bank ? Math.Min(Areas.AreaLayouts.MaxSideRows, (width - 1) / 2 + random.Next(MinBankRows, MaxBankRows)) : null));
+                    var rows = bank ? Math.Min(Areas.AreaLayouts.MaxSideRows, (width - 1) / 2 + random.Next(MinBankRows, MaxBankRows)) : (int?)null;
+                    var (turbo, gate) = bank ? PickOnBank(area, turn) : (null, null);
+                    steps.Add(new AreaStep(turn, Math.Max(size, width + 1), Floor: turbo, Checkpoint: gate, Bank: rows));
                     AddStraight(steps, random.Next(3));
                     if (bank || random.Next(4) == 0)
                     {
@@ -542,6 +546,33 @@ public static class RandomGenerator
                 return false;
             var weight = type?.Weight(top.Id) ?? 0;
             return weight > 0 && random.Next(Math.Max(weight, type!.Weight(area.Id))) < weight;
+        }
+
+        /// <summary>
+        /// A banked turbo or checkpoint for a banked <paramref name="turn"/> (decision 111), or
+        /// neither (most banks): the weights of those that tilt the right way for it against the
+        /// bank's top wall.
+        /// </summary>
+        private (string? Turbo, string? Gate) PickOnBank(CatalogArea area, AreaTurn turn)
+        {
+            if (area.Slope?.Bank is not { } bank || area.Slope.Border.Top is not { } top)
+                return (null, null);
+            // In the turn end's frame: heading North, the bank on the outside (the right of a left turn).
+            var uphill = turn == AreaTurn.Left ? Direction.East : Direction.West;
+            var fitting = bank.Turbos.Select(b => (Block: b, Gate: false)).Concat(bank.Checkpoints.Select(b => (Block: b, Gate: true)))
+                .Where(b => Areas.AreaLayouts.BankDirection(bank, b.Block, uphill, Direction.North) is not null)
+                .Select(b => (b.Block.Id, b.Gate, Weight: type?.Weight(b.Block.Id) ?? 0)).Where(b => b.Weight > 0).ToList();
+            var total = fitting.Sum(b => b.Weight);
+            if (total == 0)
+                return (null, null);
+            var pick = random.Next(Math.Max(total, type!.Weight(top.Id)));
+            foreach (var (id, isGate, weight) in fitting)
+            {
+                if (pick < weight)
+                    return isGate ? (null, id) : (id, null);
+                pick -= weight;
+            }
+            return (null, null);
         }
 
         /// <summary>A slope laid sideways (decision 110): 2–4 levels, to either side, a lane change the car can take.</summary>

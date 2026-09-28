@@ -94,8 +94,17 @@ public sealed record AreaBorder(CatalogBlock Straight, CatalogBlock InnerCorner,
 /// The pieces of a slope across a whole area (task 8.8, decision 101), in a row driving uphill:
 /// <see cref="Start"/> (flat → up), <see cref="Straight"/> (as many as needed), <see cref="End"/>
 /// (up → flat); each has its road ends on its South (low) and North (high) side.
+/// <see cref="Bank"/> (optional, task 8.15): the blocks a bank's slope straight rows may carry.
 /// </summary>
-public sealed record AreaSlope(CatalogBlock Start, CatalogBlock Straight, CatalogBlock End, SlopeBorder Border);
+public sealed record AreaSlope(CatalogBlock Start, CatalogBlock Straight, CatalogBlock End, SlopeBorder Border, SlopeBank? Bank = null);
+
+/// <summary>
+/// The blocks on a bank (task 8.15): <see cref="Straight"/> is the slope straight driven across
+/// (the same game block as the slope's straight, in the same orientation), its two side ends the
+/// bank's; <see cref="Turbos"/> and <see cref="Checkpoints"/> are banked blocks with two such ends,
+/// each replacing a slope straight when turned so that its ends match the straight's (the same tilt).
+/// </summary>
+public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock> Turbos, IReadOnlyList<CatalogBlock> Checkpoints);
 
 /// <summary>
 /// The border pieces beside a slope (decision 101): the one on the left or right of each slope

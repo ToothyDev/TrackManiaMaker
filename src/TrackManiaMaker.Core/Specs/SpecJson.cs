@@ -257,7 +257,9 @@ public static class SpecJson
     /// e.g. <c>{"straight": 3, "slope": "up"}</c>, or a <c>checkpoint</c> block, e.g.
     /// <c>{"straight": 1, "checkpoint": "platform-checkpoint"}</c>, or a slope laid sideways, e.g.
     /// <c>{"straight": 14, "slope": "down", "side": "right", "rows": 2}</c>; a turn may add a
-    /// <c>bank</c> of so many rows, e.g. <c>{"left": 9, "bank": 3}</c>.
+    /// <c>bank</c> of so many rows, e.g. <c>{"left": 9, "bank": 3}</c>, and a banked turn a
+    /// banked turbo (<c>floor</c>) or <c>checkpoint</c> on the bank, e.g.
+    /// <c>{"left": 9, "bank": 3, "checkpoint": "platform-checkpoint-left"}</c> (task 8.15).
     /// </summary>
     private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
     {
@@ -278,11 +280,12 @@ public static class SpecJson
                 throw new SpecFormatException("spec.invalid-value", stepPath, $"A path step has exactly one of: {string.Join(", ", names)}.");
             var (name, value) = turns[0];
             var turn = Enum.Parse<AreaTurn>(name, ignoreCase: true);
+            int? bank = f.TryGetValue("bank", out var bankElement) ? Int(bankElement, stepPath + "/bank") : null;
             string? floor = null;
             if (f.TryGetValue("floor", out var floorElement))
             {
-                if (turn != AreaTurn.Straight)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/floor", "Only a straight step can have its own floor.");
+                if (turn != AreaTurn.Straight && bank is null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/floor", "Only a straight step or a banked turn can have its own floor.");
                 floor = floorElement.ValueKind == JsonValueKind.String && floorElement.GetString() is { Length: > 0 } text
                     ? text
                     : throw WrongType(stepPath + "/floor", "a block id (text)", floorElement);
@@ -301,8 +304,8 @@ public static class SpecJson
             string? checkpoint = null;
             if (f.TryGetValue("checkpoint", out var checkpointElement))
             {
-                if (turn != AreaTurn.Straight)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/checkpoint", "Only a straight step can have a checkpoint.");
+                if (turn != AreaTurn.Straight && bank is null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/checkpoint", "Only a straight step or a banked turn can have a checkpoint.");
                 if (floor is not null || slope is not null)
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/checkpoint", "A step has its own floor, a slope or a checkpoint, only one of them.");
                 checkpoint = checkpointElement.ValueKind == JsonValueKind.String && checkpointElement.GetString() is { Length: > 0 } text
@@ -314,7 +317,6 @@ public static class SpecJson
                     ? Enum.Parse<AreaSide>(sideElement.GetString()!, ignoreCase: true)
                     : throw new SpecFormatException("spec.invalid-value", stepPath + "/side", "side is \"left\" or \"right\".")
                 : null;
-            int? bank = f.TryGetValue("bank", out var bankElement) ? Int(bankElement, stepPath + "/bank") : null;
             int? rows = f.TryGetValue("rows", out var rowsElement) ? Int(rowsElement, stepPath + "/rows") : null;
             if (bank is not null && turn == AreaTurn.Straight)
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/bank", "Only a turn can be banked.");

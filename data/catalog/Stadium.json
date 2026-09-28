@@ -4158,7 +4158,7 @@
       "border": {"straight": "circuit-border-straight", "innerCorner": "circuit-border-corner-in", "outerCorner": "circuit-border-corner-out"},
       "strips": ["circuit-turbo"],
       "checkpoints": ["platform-checkpoint"],
-      "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end", "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", "straightLeft": "circuit-border-slope-straight-left", "straightRight": "circuit-border-slope-straight-right", "endLeft": "circuit-border-slope-end-left", "endRight": "circuit-border-slope-end-right", "top": "circuit-border-slope-straight-top"}},
+      "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end", "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", "straightLeft": "circuit-border-slope-straight-left", "straightRight": "circuit-border-slope-straight-right", "endLeft": "circuit-border-slope-end-left", "endRight": "circuit-border-slope-end-right", "top": "circuit-border-slope-straight-top"}, "bank": {"straight": "circuit-bank-straight", "turbos": ["circuit-turbo-left", "circuit-turbo-right"], "checkpoints": ["platform-checkpoint-left", "platform-checkpoint-right"]}},
       "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
       "description": "Open platform floor: circuit-base on every cell, crossed along the piece's own line.",
       "sources": [
@@ -4171,6 +4171,7 @@
         {"type": "user", "ref": "docs/decisions.md", "note": "decision 101: slopes span the whole area, transitions (slope start/end) too"},
         {"type": "user", "ref": "docs/decisions.md", "note": "decision 104: a checkpoint replaces the one floor cell the driving line passes, not a one-cell neck between areas"},
         {"type": "survey", "ref": "docs/decisions.md", "note": "decision 110: banks (slope rows beside the floor, driven across) in the user's maps: a slope start row on the flat floor, 1-4 slope straight rows, CircuitBorderSlopeStraightTop beyond the top row (431 of 138 banks' top cells), the slope's side borders at the rows' ends"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "decision 111: banked turbos and checkpoints (CircuitTurboLeft/Right, PlatformCheckpointLeft/Right) sit in banks' slope straight rows, driven along the bank (every banked turbo and checkpoint sits between side-by-side slopes, decision 99)"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "checkpoints: the cars drove from StadiumPlatformCheckpoint into StadiumCircuitBase and back (its South and North ends, 95 + 85 times the most driven neighbour), almost never across its sides (3 of 591 passes)"}
       ]
     }

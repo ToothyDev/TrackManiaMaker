@@ -1,11 +1,40 @@
-# Handoff — after session 20 (7.9 and 8.9 done: banked corners' speed reaches onto the road before them; banked hairpins and sideways slopes on the platform)
+# Handoff — after session 21 (8.15 done: banked turbos and checkpoints on banks; the user's verdict on the banked-area demo)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 110 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 423 tests pass (`dotnet test`, ~1.5 minutes).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 111 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 441 tests pass (`dotnet test`, ~5.5 minutes:
+fullspeed seed 0 is slow to generate).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.15, 8.16 (new),
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.16, 8.17 (new),
 9.5, 9.9–9.15 (9.13/9.14 are the "must-have"/"final check" ones).
+
+## Session 21
+
+- **User's in-game verdict on `banked-area-test`** (replay 17.64 s = the model's 17.64 s): walls
+  right except the bank's missing **corner wall pieces** (→ new task 8.17); the sideways descent
+  is **way too big** for its speed and the area **way too wide**, most of it not needed (→ 8.16);
+  the banked hairpin a bit too big, "might be alright".
+- **8.15 done** (decision 111, generator 0.22.0): a banked turn may carry a banked turbo
+  (`"floor"`) or checkpoint on the slope straight the line runs along just past the turn's end.
+  Catalog: the area slope's new `bank` group (`circuit-bank-straight`, the two banked turbos and
+  checkpoints); the block is turned to match the bank straight's bank ends (so a left hairpin
+  takes the `-left` blocks, the wrong one is refused naming the right one). Fullspeed weighs
+  them 1 each against the top wall's 8 (≈ a quarter of banked hairpins).
+- Fullspeed seeds: 11 no longer finds a track; tests use 3 (34 s, banked hairpin) and 0 (area
+  checkpoint, slow: ~280 s with 3 parallel). Only seeds 0–6 were scanned (0, 3, 4 find one).
+- **demo.Challenge.Gbx** = `testdata/specs/bank-gate-test.spec.json` (hand-made with a throw-away
+  chaining tool, 18.8 s, valid): a left banked hairpin with a banked checkpoint, then a right
+  banked hairpin with a banked turbo, a launch into the finish. **In-game test pending 👤**: are
+  the banked checkpoint and turbo the right way round (tilted with the bank, facing along it),
+  does the car pass through them, does the turbo fire?
+
+### Next steps (session 22)
+
+1. `bank-gate-test` verdict (user, session 21): tilts right, checkpoint fine. Open: single
+   banked turbo vs a strip across the bank — the user isn't sure (real maps mix both);
+   measuring it in the user's maps is the proposed way to decide (ask first).
+2. 8.16 (with the user's size feedback), 8.17 corner walls, 8.10 smoother walls, then 9.x
+   (9.13/9.14 last, the PR's final check).
 
 ## Session 20
 

@@ -28,7 +28,8 @@ public static partial class CatalogJson
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "blocks", "areas"];
     private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner"];
     private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "widthWeights", "description", "sources"];
-    private static readonly string[] SlopeFields = ["start", "straight", "end", "border"];
+    private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
+    private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
     private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     private static readonly string[] BlockFields =
@@ -304,9 +305,46 @@ public static partial class CatalogJson
                 throw new CatalogFormatException("catalog.invalid-value", bPath + "/" + field, $"A border piece is one cell across; '{block.Id}' is not.");
             return block;
         }
-        return new AreaSlope(start, straight, end,
-            new SlopeBorder(Border("startLeft"), Border("startRight"), Border("straightLeft"), Border("straightRight"), Border("endLeft"), Border("endRight"),
-                bf.OptionalText("top") is null ? null : Border("top")));
+        var border = new SlopeBorder(Border("startLeft"), Border("startRight"), Border("straightLeft"), Border("straightRight"), Border("endLeft"), Border("endRight"),
+            bf.OptionalText("top") is null ? null : Border("top"));
+        return new AreaSlope(start, straight, end, border, f.Optional("bank") is { } bankElement ? ReadSlopeBank(bankElement, path + "/bank", straight, blocks) : null);
+    }
+
+    /// <summary>
+    /// A slope's bank blocks (task 8.15): the straight driven across (the slope straight's game
+    /// block, two ends on opposite sides), and banked turbos (normal blocks) and checkpoints, each
+    /// one cell across with two ends on opposite sides of the same types as the straight's.
+    /// </summary>
+    private static SlopeBank ReadSlopeBank(JsonElement element, string path, CatalogBlock slopeStraight, List<CatalogBlock> blocks)
+    {
+        var f = new Reader(Fields(element, path, SlopeBankFields, null), path, null);
+        CatalogBlock Find(string id, string idPath) => blocks.FirstOrDefault(b => b.Id == id)
+            ?? throw new CatalogFormatException("catalog.invalid-value", idPath, $"Unknown block '{id}'.");
+        static bool TwoEnds(CatalogBlock b) => b.Cells.All(c => c.X == 0 && c.Z == 0 && c.Y >= 0) && b.Connectors.Count == 2
+            && b.Connectors[0].Side == Geometry.Placement.Opposite(b.Connectors[1].Side);
+        var straight = Find(f.RequiredText("straight"), path + "/straight");
+        if (straight.GameName != slopeStraight.GameName || !TwoEnds(straight))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/straight",
+                $"The bank straight is the slope straight's game block ('{slopeStraight.GameName}') with two ends on opposite sides; '{straight.Id}' is not.");
+        var types = straight.Connectors.Select(c => c.Type).Order(StringComparer.Ordinal).ToList();
+        List<CatalogBlock> List(string field, BlockRole role, string what)
+        {
+            var list = new List<CatalogBlock>();
+            if (f.Optional(field) is not { } listElement)
+                return list;
+            foreach (var (s, sPath) in Array(listElement, path + "/" + field, null, allowEmpty: true))
+            {
+                var block = Find(Text(s, sPath, null), sPath);
+                if (block.Role != role || !TwoEnds(block) || !block.Connectors.Select(c => c.Type).Order(StringComparer.Ordinal).SequenceEqual(types))
+                    throw new CatalogFormatException("catalog.invalid-value", sPath,
+                        $"A bank's {what} is one cell across with two ends on opposite sides of the bank straight's types ({string.Join(", ", types)}); '{block.Id}' is not.");
+                if (list.Contains(block))
+                    throw new CatalogFormatException("catalog.duplicate-value", sPath, $"'{block.Id}' is listed twice.");
+                list.Add(block);
+            }
+            return list;
+        }
+        return new SlopeBank(straight, List("turbos", BlockRole.Normal, "turbo"), List("checkpoints", BlockRole.Checkpoint, "checkpoint"));
     }
 
     /// <summary>The widest area (cells across) a catalog may list.</summary>

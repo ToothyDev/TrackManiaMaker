@@ -438,16 +438,43 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   some hairpins, lays 3 of 4 slopes sideways. Sideways descents stay long at speed (~20 cells
   at 290 km/h) → 8.16. Banked turbos/checkpoints → 8.15. Demo `banked-area-test` 👤: do the
   bank and the sideways slope look and drive right?*
-- [ ] **8.15 Turbos and checkpoints on banks** (from 8.9): real banks carry banked turbos
+  *In-game test (user, session 21, replay 17.64 s = the model's 17.64 s): the walls are placed
+  right, except the bank's missing corner wall pieces (→ 8.17). The sideways descent is far
+  too big for its speed (18 cells for 2 levels) and the area as a whole far too wide, most of
+  it isn't needed (→ 8.16). The banked hairpin is a bit too big, "but that might be alright"
+  (→ 8.16: keep an eye on bank sizes).*
+- [x] **8.15 Turbos and checkpoints on banks** (from 8.9): real banks carry banked turbos
   and checkpoints in their rows (`circuit-turbo-left/right`, `platform-checkpoint-left/right`,
   measured in 8.9's data: they sit in the slope straight rows, facing along the bank). Put them
   on the line's cell of a bank row (like decision 104), with the gate/turbo on the line.
+  *Done (decision 111, generator 0.22.0): a banked turn may name a bank turbo (`floor`) or
+  checkpoint; it replaces the slope straight the line runs along just past the turn's end,
+  turned to the bank's tilt (catalog: the area slope's new `bank` group, the tilt read from the
+  blocks' bank ends, so a left hairpin takes the `-left` blocks). Fullspeed puts one on about a
+  quarter of its banked hairpins. Demo `bank-gate-test` 👤: are the banked checkpoint and turbo
+  the right way round, and does the car go through them?*
+  *In-game test (user, session 21): both tilts correct; the checkpoint looks good ("maybe one
+  block too high in this map", fine if it's on the ideal line — it sits on the bank's first
+  slope straight row, where the line runs at the apex). Open 👤: one banked turbo cell (now) or
+  a turbo strip across the bank? Flat areas use full-width strips (decision 97, user), real
+  full-speed maps mix both → measure in the user's maps how banked turbos are laid (cells per
+  bank, across how many rows) before changing it.*
 - [ ] **8.16 Going down while turning** (from 8.9): a sideways slope on a straight step needs
   ~20+ cells at speed (the slope end is a crest unless crossed at a very flat angle), so
   full-speed tracks still hardly descend. Real maps descend while turning. Idea: the bank's
   rows-over-a-turn model (decision 110) with a slope end and a lower floor beyond, laid where
   an S-bend's two turns meet (the line crosses the slope end almost along it there). Needs the
   area's levels to change inside a turn.
+  User, session 21 (in-game test of `banked-area-test`): at that speed the sideways descent
+  (2 levels over 18 cells) is **way too big**, and the area in general **way too wide** — most
+  of it isn't needed (the band + shoulder + slope rows + shoulder + a second band as wide).
+  So: shorter, narrower descents; the lower band only as wide as the line needs. The banked
+  hairpin (size 7, 3 rows, ~2 cells wide) was "a bit too big, but that might be alright".
+- [ ] **8.17 Corner walls of a bank** (user, session 21 in-game test of `banked-area-test`:
+  "the banked turn is missing corner wall pieces"). Decision 110 leaves the two cells beside
+  the top wall's ends empty (mostly empty in the user's maps) and doesn't use the slope's
+  diagonal/corner border pieces real banks also use. Measure in the user's maps what stands
+  at a bank's corners (beside the top wall's ends and the side borders' tops), then place it.
 - [x] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
   `sloped-area-test`): at the transition into the first downward slope (piece 4: the 2-wide
   area's exit into the 3-wide slope's top row) a wall section is missing, so the car could

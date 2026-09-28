@@ -69,7 +69,9 @@ public sealed record SpecPiece
 /// first row the line passes (task 8.7, decision 104).
 /// A turn may have a <see cref="Bank"/> (task 8.9, decision 110): that many slope rows on the
 /// outside of its end, rising outwards, across the whole area there, topped by a wall; the line
-/// crosses them as it turns (a banked turn). A straight step may lay its <see cref="Slope"/>
+/// crosses them as it turns (a banked turn). A banked turn may name a banked turbo as its
+/// <see cref="Floor"/> or a banked <see cref="Checkpoint"/> (task 8.15): that block replaces the
+/// slope straight the line runs along at the turn's end. A straight step may lay its <see cref="Slope"/>
 /// sideways, on one <see cref="Side"/> (decision 110): <see cref="Rows"/> slope rows beside the
 /// band that the line crosses sideways to a band as wide on their far side, higher or lower.
 /// </summary>
