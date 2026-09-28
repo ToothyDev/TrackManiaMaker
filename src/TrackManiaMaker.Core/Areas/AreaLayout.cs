@@ -470,7 +470,8 @@ public static class AreaLayouts
                 lo[i] = Math.Min(lo[i], lo[i + 1]);
             for (var i = 1; i < t.Rows; i++)
                 hi[i] = Math.Max(hi[i], hi[i - 1]);
-            // The top row is never shorter than the row below it (the user's walled maps: 0 of 56).
+            // The top row is never shorter than the row below it (the user's walled top rows with floor beside
+            // their end: 0 of 56; of all walled top rows 32 of 170, mostly differently shaped fields).
             hi[0] = Math.Max(hi[0], hi[1]);
             if (Enumerable.Range(0, t.Rows).Any(i => lo[i] > hi[i]))
                 return "A sloped turn's band misses one of its rows.";
@@ -479,13 +480,27 @@ public static class AreaLayouts
             // it (the user's walled maps: 162 top row ends so, 62 with the floor running on). If
             // something is in the way, it starts with the turn and a flat border closes it (decision 113).
             bool Free((int X, int Z) c) => !slopes.ContainsKey(c) && !slopeRing.ContainsKey(c) && !levels.ContainsKey(c) && !empty.Contains(c);
+            bool Below((int X, int Z) c) => Free(c) || levels.TryGetValue(c, out var y) && y == t.Lower;
             var back = lo[0];
             while (levels.TryGetValue(t.Cell(back - 1, t.W0 - 1), out var beside) && beside == t.Upper
-                && Free(t.Cell(back - 1, t.W0)) && Free(t.Cell(back - 1, t.W0 + 1)) && Free(t.Cell(back - 2, t.W0)) && Free(t.Cell(back - 2, t.W0 + 1)))
+                && Free(t.Cell(back - 1, t.W0)) && Free(t.Cell(back - 1, t.W0 + 1)) && Free(t.Cell(back - 2, t.W0)) && Free(t.Cell(back - 2, t.W0 + 1))
+                && (t.Rows > 2 || Below(t.Cell(back - 1, t.W0 + 2))))
                 back--;
             var floorEnds = !levels.ContainsKey(t.Cell(back - 1, t.W0 - 1));
             if (floorEnds)
                 lo[0] = back;
+            // Where the turn starts, the bottom row (a slope start) reaches as far back as the row above
+            // it and ends in its own side border, the floor below it running as far (task 8.22). Shorter,
+            // the start's side faces the upper row's bottom wall with nothing closing it (the user's
+            // in-game test: the game has no piece for that corner); the user's walled maps have the
+            // bottom row flush with the row above 192 times, shorter 59.
+            lo[^1] = Math.Min(lo[^1], lo[^2]);
+            for (var a = lo[^1]; a <= hi[^1] && t.Cell(a, t.W0 + t.Rows) is var cell && !(levels.TryGetValue(cell, out var y) && y == t.Lower); a++)
+            {
+                if (!Free(cell))
+                    return $"The floor below a sloped turn's bottom row runs into the area at ({cell.X}, {cell.Z}).";
+                levels[cell] = t.Lower;
+            }
             for (var i = 0; i < t.Rows; i++)
             {
                 var (block, _, _, y, surface) = t.Row[i];
@@ -505,17 +520,10 @@ public static class AreaLayouts
             // shorter row's end cell, the longer row's open edge over (or under) the gap, and the
             // cell beside the longer row's end cell. Where the turn starts the upper rows are longer
             // (Bottom pieces), where it ends the lower ones (Top pieces).
-            // Where a straight row is 2+ cells shorter than the row above and flush with the row below,
-            // one curved piece closes both steps (task 8.20, decision 117: the user's maps, about 68
-            // times against 32 for the square pieces there).
-            var curves = steps is null ? null : area.Slope.Border.Curves;
-            var curvedAt = Enumerable.Range(0, t.Rows).Select(u => curves is not null && u + 2 < t.Rows && lo[u + 1] - lo[u] >= 2 && lo[u + 2] == lo[u + 1]
-                && t.Row[u + 1].Block == area.Slope.Straight).ToArray();
+            // The curved step pieces (decision 117) are not laid: the only steps they fit are over the
+            // slope start, where they clash with its rise (the user's in-game test, task 8.22, decision 119).
             string? Step(int u, bool far)
             {
-                if (!far && u > 0 && curvedAt[u - 1])
-                    return null; // the row below's end cell is the curved piece's
-
                 var (dx, dz) = far ? (t.Ax, t.Az) : (-t.Ax, -t.Az);
                 var sign = far ? 1 : -1;
                 var (longer, shorter) = far ? (u + 1, u) : (u, u + 1);
@@ -530,33 +538,7 @@ public static class AreaLayouts
                 var wallY = far ? ly + lb.Connectors.Single(k => k.Side == Direction.North).Cell.Y : ly - 1;
                 var inner = t.Cell(End(shorter) + sign, t.W0 + shorter);
                 SlopeStepKind? innerKind = steps is not null && d >= 1 && sb == straight ? d == 1 ? SlopeStepKind.DiagIn : SlopeStepKind.CornerIn : null;
-                // A slope start row shorter than the row above: the upper row's bottom wall runs on
-                // over the start row's end cell (the user's walled maps: 18 of 25), no side border there.
-                var startStep = steps is not null && d >= 1 && !far && sb == area.Slope.Start;
-                if (!far && curvedAt[u])
-                {
-                    var piece = curves!.Piece(true, left, false);
-                    var cells = new[] { inner, t.Cell(End(shorter) - 2, t.W0 + shorter), t.Cell(End(shorter) - 1, t.W0 + u + 2) };
-                    var (cx, cz) = (cells.Min(c => c.X), cells.Min(c => c.Z));
-                    var curve = new PrefabBlock(piece, cx, sy - 2, cz, uphill);
-                    if (Placement.Transform(piece.Cells, cx, 0, cz, uphill) is var toWorld && !piece.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cells))
-                        return $"The curved step piece '{piece.Id}' doesn't fit the step at ({inner.X}, {inner.Z}).";
-                    foreach (var cell in cells)
-                    {
-                        if (Taken(cell) is { } taken)
-                            return taken;
-                        slopeRing[cell] = (curve, Math.Max(sy + sb.Cells.Max(k => k.Y) + area.Clearance, curve.Y + piece.Cells.Max(k => k.Y)));
-                        borders.Add(cell);
-                    }
-                }
-                else if (startStep)
-                {
-                    if (Taken(inner) is { } taken)
-                        return taken;
-                    slopeRing[inner] = (new PrefabBlock(steps!.Bottom, inner.X, wallY, inner.Z, uphill), wallY + steps.Bottom.Cells.Max(c => c.Y));
-                    borders.Add(inner);
-                }
-                else if (innerKind is { } kind)
+                if (innerKind is { } kind)
                 {
                     var piece = steps!.Piece(kind, left, far);
                     if (Taken(inner) is { } taken)
@@ -575,7 +557,7 @@ public static class AreaLayouts
                     return null;
                 // The longer row's open edge always gets its wall, whatever the row (the user's walled maps: under a slope end row too).
                 var walls = steps is not null;
-                for (var k = !far && curvedAt[u] ? 3 : 2; k <= d; k++)
+                for (var k = 2; k <= d; k++)
                 {
                     var cell = t.Cell(End(shorter) + sign * k, t.W0 + shorter);
                     if (Taken(cell) is { } taken)
@@ -592,11 +574,10 @@ public static class AreaLayouts
                 var outer = t.Cell(End(longer) + sign, t.W0 + shorter);
                 if (Taken(outer) is { } outerTaken)
                     return outerTaken;
-                // The outer piece closes a wall along the longer row, or pairs with a diagonal inner
-                // piece; beside a start row's step the diagonal one (the user's walled maps: 5 of 7).
+                // The outer piece closes a wall along the longer row, or pairs with a diagonal inner piece.
                 if (walls || innerKind == SlopeStepKind.DiagIn)
                 {
-                    var piece = steps!.Piece(innerKind == SlopeStepKind.DiagIn || startStep ? SlopeStepKind.DiagOut : SlopeStepKind.CornerOut, left, far);
+                    var piece = steps!.Piece(innerKind == SlopeStepKind.DiagIn ? SlopeStepKind.DiagOut : SlopeStepKind.CornerOut, left, far);
                     slopeRing[outer] = (new PrefabBlock(piece, outer.X, wallY, outer.Z, uphill), wallY + piece.Cells.Max(c => c.Y));
                     borders.Add(outer);
                 }
@@ -819,7 +800,7 @@ public static class AreaLayouts
             : gates.TryGetValue(c, out var gate) ? new PrefabBlock(gate.Block, c.X, levels[c], c.Z, gate.Direction)
             : strips.TryGetValue(c, out var strip) ? new PrefabBlock(strip.Block, c.X, levels[c], c.Z, strip.Direction)
             : new PrefabBlock(area.Floor, c.X, levels[c], c.Z, Direction.North));
-        var borders = slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).Select(r => r.Value.Border).Distinct(); // a curved step piece stands in three cells
+        var borders = slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).Select(r => r.Value.Border).Distinct();
 
         // The line keeps every LineEvery-th point, the last one, the slopes' row boundaries and the checkpoints' cell sides.
         var marks = knots.Select(k => k.Point).Concat(gatePoints.SelectMany(g => new[] { g.From, g.To })).ToHashSet();

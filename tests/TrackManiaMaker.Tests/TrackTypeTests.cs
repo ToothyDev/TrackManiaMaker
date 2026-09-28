@@ -24,7 +24,7 @@ public class TrackTypeTests
         Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
             RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
 
-    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.25.0, decision 116: 9, with a banked hairpin).</summary>
+    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.27.0, decisions 118–119: 9, with a banked hairpin).</summary>
     private static readonly int[] FullspeedSeeds = [9];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
@@ -178,8 +178,8 @@ public class TrackTypeTests
     [Fact]
     public void Fullspeed_PlatformCheckpointsOnlyInsideAreas()
     {
-        // Seed 0 (about 25 s) has a checkpoint inside an area.
-        var spec = Generate("fullspeed", 0);
+        // Seed 10 (about 40 s) has a checkpoint inside an area.
+        var spec = Generate("fullspeed", 10);
         Assert.Equal(1, spec.Pieces.Sum(p => p.Path?.Count(s => s.Checkpoint is not null) ?? 0));
         foreach (var seed in FullspeedSeeds)
             Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Block == "platform-checkpoint");
@@ -197,11 +197,11 @@ public class TrackTypeTests
         Assert.Equal(2, banked.Path!.Count(s => s.Turn == turn.Turn));
     }
 
-    /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113): seed 16 (about 60 s) has one, and the track is valid.</summary>
+    /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113): seed 20 (about 60 s, generator 0.27.0) has one, and the track is valid.</summary>
     [Fact]
     public void Fullspeed_SlopesSomeTurns()
     {
-        var spec = Generate("fullspeed", 16);
+        var spec = Generate("fullspeed", 20);
 
         var sloped = Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.Slope is not null && s.Turn != AreaTurn.Straight) == true);
         var turn = sloped.Path!.First(s => s.Slope is not null);

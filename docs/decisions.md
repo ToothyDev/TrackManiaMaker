@@ -1569,8 +1569,10 @@ Stadium) and asked for every drivable block in the generator.
         upper row's bottom wall runs on over the start row's end cell; decision 115 put the start
         row's side border there, which left the upper row's low edge open (the gap). Past the last
         bottom wall, where the upper row ends: `DiagOut…Bottom` 5, `CornerOut` 2 → the diagonal one.
-      - a **slope end row shorter than the straight below it**: never (0 of 56 walled top rows with
-        floor beside them). The top row is now always at least as long as the row below it at the
+      - a **slope end row shorter than the straight below it**: never among the 56 walled top rows
+        with floor beside their end (correction, session 25: over all walled top rows 32 of 170,
+        against 138 of the same length; those 32 are mostly differently shaped fields — a row
+        carrying on as a straight, merged fields — none a clean turn's end). The top row is now always at least as long as the row below it at the
         turn's end (both end in their side borders); decision 115 left it shorter there (the gap).
       - **the top row's end where the turn starts** (the user's open question): of the walled slope
         end rows with floor beside them, the floor ends where the row ends 162 times (the row's own
@@ -1609,4 +1611,62 @@ Stadium) and asked for every drivable block in the generator.
       instead of its square inner corner, the first bottom-wall cell and the lower row's side
       border. Only tight descents have such rows (size 4–6, 3 rows: 10 of 1456 layouts tried);
       at the speeds a track reaches there the physics refuses them (the car takes off over the
-      crest), so generated tracks rarely show it and there is no in-game demo; a unit test covers it.
+      crest at 220–290 km/h at full throttle, even after a climb), so no valid track shows it yet
+      and there is no in-game demo (the builder refuses tracks that fail validation); a unit test
+      covers it. Tighter sloped turns (task 8.21) may make room for it.
+
+
+## Session 26 — task 8.22 (2026-09-28)
+
+118. **A sloped turn's bottom row (the slope start) reaches as far back as the row above it, the
+    floor below it as far** (task 8.22; the user's in-game test of `stepped-slope-test`, clarified in
+    session 26 with the map itself: the gap was at the lower level, where the slope start row ended
+    at the south end of the map, not at the top row's far end as the plan had guessed).
+    - **The gap**: where the turn starts, the slope start row was shorter than the straight above it.
+      Decision 116 ran that straight's bottom wall (`StraightBottom`) on past the start row's end,
+      closed by a diagonal outer corner, with the lower floor's flat border corners beside it. The
+      slope start's own side (its ramp rising from the floor) faced that wall cell with nothing
+      closing it. The game has no piece that is a slope start end and a bottom-wall corner in one
+      (the user).
+    - **Measured** (the user's maps, 133 distinct Stadium maps from `Challenges.7z` and the replays
+      in `Autosaves.7z`, throw-away C# dump + Python as in decision 112; walled start rows, i.e. a
+      slope border within 2 cells). At a slope start row's end, the straight above it is **flush
+      192 times, longer 59**; the longer cases are mostly stunt maps with other blocks filling the
+      corner (loops, tubes, platforms), and only 5 have the floor running on in front, as ours did.
+      With a flush row the floor in front mostly ends with the row too (70, against 34 running on,
+      88 without floor in front, e.g. on the ground).
+    - **Rule**: at the turn's start the bottom row reaches at least as far back as the row above it
+      and ends in its own side border (`StartLeft/Right`); the floor below it (the lower level, the
+      line of cells in front of the row) runs from the row's end until it meets the band's floor, so
+      no slope start cell faces a border ring piece or empty space. If that floor would run into
+      something else, the layout is refused. For 2-row turns (slope end + slope start) the top row
+      runs back beside the upper floor only as far as the floor in front of the start row can follow
+      (decision 116). The same as decision 116's rule for the top row at the turn's end, mirrored.
+      The `StraightBottom`-over-the-start-row case of decision 116 is gone.
+    - **Side effect**: a straight 2+ cells shorter than the row above and now flush with the slope
+      start below got decision 117's curved inner piece (`GTCurve2InLeftBottom`); the in-game test
+      showed it clashes with the slope start → decision 119.
+    - **Generator 0.26.0**: the draws are unchanged, sloped turns' footprints differ. Fullspeed seeds
+      0–23 (30 s): 10 find a track (0, 4, 6, 9, 10, 14, 16, 17, 20, 22); tests now use 9 (a banked
+      hairpin, as before), 10 (a checkpoint inside an area; was 0) and 20 (a climbing sloped turn,
+      2 rows; was 16, which no longer has one).
+    - **Demo** `testdata/specs/stepped-slope-test.spec.json`, unchanged spec, rebuilt: the slope start
+      row starts 2 cells earlier (south), in its side border, with floor in front of it; the curved
+      piece beside it. A gap check over the built map finds no drivable slope cell without a neighbour.
+
+119. **The curved slope step piece is not laid over a slope start: the square pieces instead, as the
+    user fixed it** (task 8.22, in-game test 2 of `stepped-slope-test`, session 26: "the tilted turn
+    piece used now also conflicts with the slope-to-flat pieces"; the user sent the map fixed by hand).
+    - **The user's fix** (a diff of their map against ours, 3 blocks): instead of
+      `GTCurve2InLeftBottom` (covering the straight's end cell, the next cell under the row above and
+      the slope start's end cell), the square inner corner `CornerInLeftBottom` in the straight's
+      end cell, the row above's bottom wall `StraightBottom` in the next cell, and the slope start's
+      own side border `StartLeft` in its end cell. The rebuilt demo is identical to the user's map.
+    - **Rule**: the curved piece only where the row below the shorter straight is a straight too.
+      Real maps agree: 27 of 31 curved placements sit over slope straights, 4 over a slope start.
+    - **Consequence**: no layout lays it any more. The only rows that fit it were in 3-row tight
+      turns, always over the slope start; 2,820 layouts with 4–6 rows (sizes up to 30, both turn
+      ways, up and down, widths 1–4, all shifts) have none. So its layout code is removed; the 8
+      curved pieces stay in the catalog (decision 117). The user wants them used: task 9.16 looks
+      again near the end of the PR (after 8.21's tighter sloped turns).
+    - **Generator 0.27.0** (tight 3-row turns get other pieces); the test seeds are unchanged.

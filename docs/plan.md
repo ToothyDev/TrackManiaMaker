@@ -549,6 +549,20 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   inner Bottom ones are laid, where a straight row is 2+ shorter than the row above and flush with
   the row below (real maps: curve ~68 vs square 32); inner Top and outer ones lose to the square /
   diagonal pieces in their places and are not laid. Occurs only in tight descents (no demo).*
+  *Session 26 (decision 119): over a slope start the curved piece clashes in-game; that was the
+  only place it fit, so it is no longer laid → task 9.16.*
+- [x] **8.22 Gap at the slope start row's end** (user, session 25 in-game test of
+  `stepped-slope-test`; first guessed to be at the top row's far end, the user clarified in
+  session 26 with the map: the lower level, where the slope start row ends at the south end).
+  *Done (session 26, decision 118, generator 0.26.0): the slope start row was shorter than the
+  straight above it, whose bottom wall ran on past it, so the ramp's side stayed open (the game
+  has no piece for that corner). Real walled maps have that row flush with the row above 192
+  times, shorter 59: the bottom row now reaches as far back as the row above, ends in its side
+  border, and the floor in front runs to its end. In-game test 2 (user): the 8.20 curved piece
+  that then appeared clashed with the slope start; the user's hand fix (square corner, bottom wall,
+  the start's side border) is now the rule (decision 119, generator 0.27.0); the rebuilt demo
+  matches the user's map exactly; the user considers it done. The curved pieces are never laid
+  now → task 9.16.*
 - [ ] **8.21 Tighter sloped turns** (from 8.16/8.19; user, session 22: "I can turn much
   tighter in-game"): revisit `CrestFit` (the turn sized so the slope end, half a cell beside
   the line, is crossed at arrival speed + 60 km/h without lifting the car) against the replays'
@@ -752,6 +766,15 @@ physics data. Decisions 83–91.
 - [ ] **9.15 Stadium tubes** (from 9.14): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`,
   `TubeRoadLightSystem/SoundSystem`, `StadiumTube` — drivable (cars cross them in 8–25
   replays); `StadiumPlatformRoad` joins them (its clip is `StadiumTubeRoadClip`).
+- [ ] **9.16 Make the curved slope step pieces work** (user, session 26: "those blocks clearly
+  can be used somewhere"; do near the end of the PR, before 9.14's final check).
+  `CircuitBorderSlopeGTCurve2In/Out` (`Left/Right` × `Top/Bottom`, 8 pieces) are in the catalog
+  (decision 117) but never laid: the only step they fitted was over the slope start, where the
+  in-game test showed a clash (decision 119), and 2,820 layouts with 4–6 rows have no other spot.
+  Look again at where real maps use them (27 of 31 inner Bottom ones over slope straights; Top
+  and Out ones beside the diagonal/square pieces), after 8.21 (tighter sloped turns) has changed
+  the row shapes; find layouts (or a layout change) that give them a place, lay them, and have
+  the user check one in-game.
 - [x] **9.7 Docs:** README (survey, import --replay, new blocks), catalog-format.md
   (connectorPairs, weight, survey source, platform-surface), physics-format.md (surfaces,
   turbo, freeWheel, maxSpeed), prefab-format.md (weight).

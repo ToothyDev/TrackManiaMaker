@@ -1,13 +1,41 @@
-# Handoff — after session 25 (8.19 finished: start/end row steps as in real maps, top row runs back)
+# Handoff — after session 26 (8.22: the slope start row reaches as far back as the row above; no curved piece over it)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 117 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 458 tests pass (`dotnet test`, ~8 minutes here).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 119 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 459 tests pass (`dotnet test`, ~4–8 minutes here).
 
 **Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.18, 8.21,
-9.5, 9.9–9.15 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
+9.5, 9.9–9.16 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
 `data/catalog/Stadium.coverage.json`: 31; walls among them → 8.10).
+
+## Session 26
+
+- Start: `git pull` refused again (shallow clone); `git fetch --unshallow` + fast-forward, as in session 25.
+- The user uploaded their `demo.Challenge.Gbx` (identical to what `stepped-slope-test` builds) and
+  clarified: the gap is at the **lower level**, where the slope start row ends at the **south end**,
+  not at the top row's far end (the plan's guess). "The game appears to have no corner
+  slope-to-level piece like the one that would be needed there"; check real maps.
+- **8.22 done** (decision 118, generator 0.26.0). Data repo attached and extracted to the scratchpad
+  (133 distinct Stadium maps from challenges and replays); throw-away C# dump + Python. The slope
+  start row was shorter than the straight above it (decision 116's bottom wall ran on past it), so
+  the ramp's side stayed open. Real walled maps: flush with the row above 192, shorter 59. Now the
+  bottom row reaches as far back as the row above, in its side border, with the floor in front
+  running to its end. A side effect: the demo now shows 8.20's curved inner piece.
+- In-game test 2 (user): an improvement, but the curved piece now laid beside the slope start
+  clashed with it (screenshot); the user fixed the map by hand (square corner, bottom wall, the
+  start's side border). That is now the rule (decision 119, generator 0.27.0): the curved piece is
+  never laid over a slope start, which was the only place it fit, so its layout code is gone.
+- **demo.Challenge.Gbx** = `stepped-slope-test` rebuilt, identical to the user's fixed map. The user
+  considers 8.22 done; they don't like that the curved pieces are never used → task 9.16.
+
+### Next steps (session 27)
+
+1. 8.10 smoother flat walls (with the flat DiagOut/GTCurveOut pieces), 8.21 tighter sloped turns,
+   8.18 turbo layouts ("fix it later"), then 9.x (9.13/9.14 last, the PR's final check).
+2. Fullspeed test seeds now 9, 10, 20 (decision 118).
+3. **9.16** (user, end of session 26): the curved slope step pieces must get used somewhere; revisit
+   near the end of the PR, before 9.14's final check.
 
 ## Session 25
 
@@ -40,8 +68,12 @@ should add **all drivable blocks, all wall pieces included** (pending in
 
 ### Next steps (session 26)
 
-1. Fix the missing wall at the top row's end (the user's answer on which end).
-2. 8.10 smoother flat walls (with the flat DiagOut/GTCurveOut
+1. 8.22: the gap at the top row's far end (user's screenshot: between the flat wall and the step
+   walls). Investigate walled real examples (list them for the user), likely fix: the floor
+   beside the top row runs to the row's end. Decide with the user.
+2. 8.20 demo: none possible yet (the curve's spot only exists in tight descents the physics
+   refuses at full throttle); the user was asked whether a look-only map is wanted.
+3. 8.10 smoother flat walls (with the flat DiagOut/GTCurveOut
    pieces), 8.21 tighter sloped turns, 8.18 turbo layouts ("fix it later"), then 9.x (9.13/9.14
    last, the PR's final check).
 
@@ -145,6 +177,9 @@ should add **all drivable blocks, all wall pieces included** (pending in
    the slope start row's end wall should be the diagonal downward piece (→ 8.19).
 2. 8.17 corner walls with 8.19 (diagonal slope borders, staircase rows), 8.10 smoother walls,
    8.18 turbo layouts ("fix it later"), then 9.x (9.13/9.14 last, the PR's final check).
+2. Fullspeed test seeds now 9, 10, 20 (decision 118).
+3. **9.16** (user, end of session 26): the curved slope step pieces must get used somewhere; revisit
+   near the end of the PR, before 9.14's final check.
 
 ## Session 21
 
