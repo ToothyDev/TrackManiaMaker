@@ -128,12 +128,14 @@ for the roadmap.
   turns**: an area can go down (or up) while it turns, as fast real maps do: rows of
   platform slope run along the way the turn starts, right beside the platform, and the car
   crosses them as it turns, the top edge almost along it so it stays on the floor
-  (`{"right": 22, "slope": "down", "rows": 3}` = 4 levels down). Each row only reaches as
+  (`{"right": 16, "slope": "down", "rows": 3}` = 4 levels down, at about 450 km/h). Each row only reaches as
   far as the car's band crosses it, so the rows step along the curve, and the steps are
   closed with the slope's diagonal and square corner pieces and bottom/top walls, as in real
   maps; the top row runs back beside the platform before the turn, so the floor ends where the
-  row ends, in its own sloping wall. The faster the car, the wider the turn has to be; generated tracks lay one where an
-  area turns and has a slope.
+  row ends, in its own sloping wall. The faster the car, the wider the turn has to be (the physics assumes the driver starts the
+  turn close to the slope's top edge, as fast real runs do; the car lifts once it crosses that
+  edge faster than about 105 km/h sideways); generated tracks lay one where an area turns and
+  has a slope, the tightest the car takes without flying.
 
 **Not yet** (planned, see the roadmap):
 

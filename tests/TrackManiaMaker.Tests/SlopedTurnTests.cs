@@ -126,7 +126,8 @@ public class SlopedTurnTests
 
     /// <summary>
     /// The line crosses the slope end (0 → −1, a crest) almost along it where the turn has barely
-    /// begun, then the slope start more steeply, as the user's fast runs do (decision 113).
+    /// begun, then the slope start more steeply, as the user's fast runs do (decision 113); the car
+    /// starts the turn a quarter cell from the edge (decision 121): about 11° at size 14.
     /// </summary>
     [Fact]
     public void Down_TheLineCrossesTheCrestAlmostAlongIt()
@@ -136,7 +137,7 @@ public class SlopedTurnTests
 
         var crossing = rows.Where(r => r.Level0 != r.Level1).ToList();
         Assert.Equal([(0, 0, -1, -1), (-1, -1, -2, 0)], crossing.Select(r => (r.Level0, r.Grade0, r.Level1, r.Grade1)).Distinct());
-        Assert.InRange(crossing[0].Rate, 0.2, 0.35);
+        Assert.InRange(crossing[0].Rate, 0.15, 0.25);
         Assert.True(crossing[^1].Rate > crossing[0].Rate);
         Assert.Equal(LineRow.Flat(-2), rows[^1]);
     }
@@ -194,7 +195,7 @@ public class SlopedTurnTests
     }
 
     /// <summary>
-    /// The demo (hand-made): two turbos, then a right turn of size 22 going down 3 rows (4 levels)
+    /// The demo (hand-made): two turbos, then a right turn of size 16 going down 3 rows (4 levels)
     /// at 400+ km/h, a launch into the finish. Valid, no warnings, the car stays on the floor.
     /// </summary>
     [Fact]
@@ -238,18 +239,24 @@ public class SlopedTurnTests
     }
 
     /// <summary>
-    /// The crest angle matters: the same turn with its band centred (an extra cell on the inside
-    /// moves the rows one cell further in, crossed more steeply) throws the car off at that speed.
+    /// The demo's turn is the tightest the car takes there without flying (decision 121): one
+    /// size smaller (the straights around it one cell longer, the exit unchanged), the slope end
+    /// is crossed more steeply and the car takes off.
     /// </summary>
     [Fact]
-    public void Demo_WithTheRowsOneCellFurtherIn_TakesOff()
+    public void Demo_OneSizeTighter_TakesOff()
     {
         var spec = ReadSpec("sloped-turn-test.spec.json");
-        var steeper = spec with { Pieces = [.. spec.Pieces.Select(p => p.Area is null ? p : p with { Shift = 0 })] };
+        static IReadOnlyList<AreaStep> Tighter(IReadOnlyList<AreaStep> path)
+        {
+            var turn = path.ToList().FindIndex(s => s.Slope is not null);
+            return [.. path.Select((s, i) => i == turn ? s with { Cells = s.Cells - 1 } : i == turn - 1 || i == turn + 1 ? s with { Cells = s.Cells + 1 } : s)];
+        }
+        var tighter = spec with { Pieces = [.. spec.Pieces.Select(p => p.Path is null ? p : p with { Path = Tighter(p.Path) })] };
 
-        var errors = TrackValidator.Validate(steeper, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table).Errors;
+        var errors = TrackValidator.Validate(tighter, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table).Errors;
 
-        Assert.Contains(errors, e => (e.CheckId, e.PieceIndex) == ("physics.area-takeoff", 2));
+        Assert.Equal([("physics.area-takeoff", 2)], errors.Select(e => (e.CheckId, e.PieceIndex)));
     }
 
     [Fact]

@@ -182,6 +182,14 @@ public sealed class DrivingLine
         return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints, areas, leavesHigher, shifts);
     }
 
+    /// <summary>
+    /// The road across a slope row as the line reads it (decision 101): height, grade and
+    /// curvature at <paramref name="t"/> (0–1) of the way from the edge at <paramref name="h0"/>
+    /// (grade <paramref name="g0"/>) to the one at <paramref name="h1"/>, <paramref name="l"/> m apart.
+    /// </summary>
+    internal static (double H, double Dh, double Ddh) RowProfile(double h0, double h1, double g0, double g1, double l, double t) =>
+        SegmentShape.Hermite(h0, h1, g0, g1, l, t);
+
     /// <summary>A point of the road's centre line: position (m) and height profile.</summary>
     private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature, string? Effect = null);
 

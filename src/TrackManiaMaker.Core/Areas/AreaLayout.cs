@@ -51,6 +51,14 @@ public static class AreaLayouts
     /// <summary>Distance (cells) between offsets across the line when marking the band.</summary>
     private const double AcrossStep = 0.1;
 
+    /// <summary>
+    /// How far (cells) from the top edge of a sloped turn's rows the car starts the turn: it keeps
+    /// to the band's inside, next to the edge, and crosses the slope end at a flatter angle
+    /// (decision 121; fast descents in the user's replays cross 0–0.7 cells beside it, a third of
+    /// the tight ones within 0.2).
+    /// </summary>
+    public const double SlopedTurnEdgeGap = 0.25;
+
     /// <summary>Most slope rows a bank or sideways slope may have (decision 110; real banks have 2–5).</summary>
     public const int MaxSideRows = 6;
 
@@ -615,7 +623,8 @@ public static class AreaLayouts
             for (var i = t.From; i <= t.To; i++)
             {
                 var (x, z) = (points[i].X, points[i].Z);
-                var e = (x - t.Ox) * t.Nx + (z - t.Oz) * t.Nz - (t.W0 - 0.5);
+                // Across the rows from their top edge, for a car that starts the turn next to it (decision 121).
+                var e = (x - t.Ox) * t.Nx + (z - t.Oz) * t.Nz - SlopedTurnEdgeGap;
                 var row = (int)Math.Floor(e);
                 var (before, after) = (points[i - 1], points[Math.Min(points.Count - 1, i + 1)]);
                 var (dx, dz) = (after.X - before.X, after.Z - before.Z);

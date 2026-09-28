@@ -563,10 +563,16 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   the start's side border) is now the rule (decision 119, generator 0.27.0); the rebuilt demo
   matches the user's map exactly; the user considers it done. The curved pieces are never laid
   now → task 9.16.*
-- [ ] **8.21 Tighter sloped turns** (from 8.16/8.19; user, session 22: "I can turn much
+- [x] **8.21 Tighter sloped turns** (from 8.16/8.19; user, session 22: "I can turn much
   tighter in-game"): revisit `CrestFit` (the turn sized so the slope end, half a cell beside
   the line, is crossed at arrival speed + 60 km/h without lifting the car) against the replays'
   fast descents (radius 15–110 cells, median ~41) now that the rows follow the curve.
+  *Done (session 28, decision 121, generator 0.28.0): replays confirm the physics (the car lifts
+  once its speed across the slope end passes ~29 m/s). Tighter now because the car starts the
+  turn a quarter cell from the edge (user: "go with b"): the demo is size 16 at ~450 km/h (was
+  22); the generator sizes turns exactly as the validator judges them (it proposed refused ones).
+  In-game check (user, session 28): "looks really good"; the long top row beside the run-up is
+  noted under "Later".*
 - [ ] **8.18 Turbos laid like real maps** (user, session 21: "real full speed maps kind of have
   a mix of both"; measured in decision 112). Decision 97 always lays a flat turbo as a one-row
   strip across the whole area; real fast maps (surfaces ≥ 2 wide): one cell across 49 %, full
@@ -840,6 +846,14 @@ physics data. Decisions 83–91.
 - Other TMUF environments (bonus) — catalog + physics data per environment.
 - Area width polish (user, session 27, not in the 8.x/9.x PR): tracks randomly go super wide
   only to tighten again right after. Smooth the widths chosen for consecutive areas.
+- Sloped turn's top row along the whole run-up (user, session 28, after the in-game test of
+  8.21; quality of life, not in the 8.x/9.x PR): beside the run-up a long strip of slope end
+  pieces seems to invite you down, while the part you take comes a few hundred metres later.
+  Cause: decision 116 runs the top row back beside the floor as far as that floor goes (real
+  walled maps: the floor ends where the row ends 162 of 224). Options: (a) start the row a
+  little before the turn, its end closed with the flat border (decision 113's look; real maps
+  62 of 224); (b) run it back at most 2–3 cells, then as (a) — suggested; (c) only shorten
+  the demo's run-up.
 
 ---
 

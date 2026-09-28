@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.27.0";
+    public const string Version = "0.28.0";
 
     public const int MinSeconds = 1;
 
@@ -84,6 +84,9 @@ public static class RandomGenerator
 
     /// <summary>Speed (km/h) an area's turn is sized for beyond the car's speed at its entry: the car keeps accelerating.</summary>
     private const double AreaSpeedHeadroomKmh = 60;
+
+    /// <summary>Points across a sloped turn's slope end row at which <see cref="CrestFit"/> checks for a takeoff.</summary>
+    private const int CrestSamples = 16;
 
     /// <param name="seconds">Wanted driving time: pieces are added until the simulated run
     /// (a careful driver, decision 76) takes at least this long, then the finish (decision 22).</param>
@@ -631,20 +634,37 @@ public static class RandomGenerator
         }
 
         /// <summary>
-        /// The smallest sloped turn (task 8.16, decision 113) whose slope end, half a cell beside
-        /// the line where the turn starts (the band all on its outside), the car crosses at
-        /// <paramref name="kmh"/> without taking off: the slope end's curvature (its grade over a
-        /// cell) times sin² of the crossing angle, acos(1 − ½ / radius), against gravity. Null =
-        /// none up to <see cref="MaxTurnCells"/>.
+        /// The smallest sloped turn (task 8.16, decisions 113 and 121) the car crosses at
+        /// <paramref name="kmh"/> without taking off, judged as the physics judges it: the car
+        /// starts the turn <see cref="Areas.AreaLayouts.SlopedTurnEdgeGap"/> beside the slope end row's
+        /// top edge and crosses the row at the angle the turn has reached there; the road bends
+        /// down by the row's curvature (<see cref="DrivingLine.RowProfile"/>) times the square of
+        /// that angle's sine, and the car flies where speed² × that exceeds gravity. Null = none up
+        /// to <see cref="MaxTurnCells"/>.
         /// </summary>
         private int? CrestFit(CatalogArea area, double kmh)
         {
-            var v = physics.Margins.CurveSpeed.Value > 0 ? kmh / PhysicsTable.KmhPerMs / physics.Margins.CurveSpeed.Value : kmh / PhysicsTable.KmhPerMs;
-            var curvature = physics.SurfaceGrade(area.ConnectorType) / physics.CellWidth.Value;
+            var v = kmh / PhysicsTable.KmhPerMs;
+            var width = physics.CellWidth.Value;
+            var grade = physics.SurfaceGrade(area.ConnectorType);
+            // The slope end row going down: flat at its top edge, falling by its levels to the slope's grade.
+            var end = area.Slope!.End;
+            var levels = end.Connectors.Single(c => c.Side == Direction.North).Cell.Y - end.Connectors.Single(c => c.Side == Direction.South).Cell.Y;
+            var drop = levels * physics.CellHeight;
             for (var n = 2; n <= MaxTurnCells; n++)
             {
-                var cos = 1 - 0.5 / (n - 0.5);
-                if (v * v * curvature * (1 - cos * cos) <= physics.Gravity.Value)
+                var radius = n - 0.5;
+                var fits = true;
+                for (var k = 0; k <= CrestSamples && fits; k++)
+                {
+                    var e = k / (double)CrestSamples;
+                    var cos = Math.Max(0, 1 - (Areas.AreaLayouts.SlopedTurnEdgeGap + e) / radius);
+                    var rate2 = 1 - cos * cos;
+                    var (_, dh, ddh) = DrivingLine.RowProfile(0, -drop, 0, -grade, width, e);
+                    var along = dh * Math.Sqrt(rate2);
+                    fits = v * v * -ddh * rate2 <= physics.Gravity.Value / Math.Sqrt(1 + along * along);
+                }
+                if (fits)
                     return n;
             }
             return null;

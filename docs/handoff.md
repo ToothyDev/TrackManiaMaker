@@ -1,14 +1,42 @@
-# Handoff — after session 27 (8.10: smoother flat border walls, every flat wall piece in use)
+# Handoff — after session 28 (8.21: tighter sloped turns, measured in replays)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 120 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, ~5 minutes here).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 121 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, ~1 minute here).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.18, 8.21,
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.18,
 9.5, 9.9–9.16 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
 `data/catalog/Stadium.coverage.json`: 27; every circuit border piece is in now, the `PlatformWall*` pieces are 9.13).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 28
+
+- Start: `git pull` refused (shallow clone); `git fetch --unshallow` + fast-forward.
+- **8.21 done** (decision 121, generator 0.28.0). Data repo attached, extracted with `py7zr` to the
+  scratchpad. Throw-away probe (Core reference; `ReplayReader.Read(f).Map` for the blocks,
+  `Gbx.ParseNode<CGameCtnReplayRecord>` for the raw samples): the samples carry **per-wheel ground
+  contact** (`CSceneVehicleCar.Sample.FL/FR/RL/RROnGround`, set in TMNF replays), so airtime is read
+  directly — useful for any future takeoff question. Block names in replays carry a `Stadium` prefix.
+- Found: the physics already matched the replays (lift above ~29 m/s across the slope end); the
+  generator's `CrestFit` proposed turns the validator refused. First committed as findings only,
+  the user chose "b": the car starts a sloped turn a quarter cell from the top edge (`AreaLayouts.
+  SlopedTurnEdgeGap`), `CrestFit` reads the row as the physics does. Demo 22 → 16.
+- User idea (session 28): the far-out corner of a sloped turn could converge towards the slope's
+  start to save space — already so (the band follows the curve, the walls step along it).
+- **demo.Challenge.Gbx** = `testdata/specs/sloped-turn-test.spec.json` (size 16, ~450 km/h).
+  **In-game verdict (user)**: "looks really good". Noticed: the top row runs back along the whole
+  run-up (a long strip that seems to invite you down; decision 116, and the demo's run-up grew
+  from 1 to 7 cells) → plan "Later", after this PR.
+
+### Next steps (session 29)
+
+1. In-game verdict (user): "looks really good" — the car stays down at size 16, 8.21 closed.
+   The long strip of the top row beside the run-up (decision 116) is noted under the plan's
+   "Later" (user: quality of life, after this PR).
+2. 8.18 turbo layouts ("fix it later"), then 9.x (9.16 curved slope step pieces near the end —
+   tighter turns may now make room for them; 9.13/9.14 last, the PR's final check).
+3. Fullspeed test seeds now 4, 16, 19 (generator 0.28.0).
 
 ## Session 27
 
