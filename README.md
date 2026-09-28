@@ -122,7 +122,12 @@ for the roadmap.
   takes the `-left` blocks, a right one the `-right` ones). **Sideways slopes**: a slope can
   also lie beside the platform and be crossed sideways, the car changing lanes over it to
   a platform strip higher or lower (`{"straight": 14, "slope": "down", "side": "right",
-  "rows": 2}`); the faster the car, the longer that lane change has to be.
+  "rows": 2}`); the faster the car, the longer that lane change has to be. **Sloped
+  turns**: an area can go down (or up) while it turns, as fast real maps do: rows of
+  platform slope run along the way the turn starts, right beside the platform, and the car
+  crosses them as it turns, the top edge almost along it so it stays on the floor
+  (`{"right": 22, "slope": "down", "rows": 3}` = 4 levels down). The faster the car, the
+  wider the turn has to be; generated tracks lay one where an area turns and has a slope.
 
 **Not yet** (planned, see the roadmap):
 

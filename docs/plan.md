@@ -462,7 +462,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   across is the most common (20 of 30), a row of 2–6 along the bank as common as a single
   cell, all rows across 9 of 30; the change goes with the flat turbos in 8.18. In-game replay
   of the demo: 18.81 s = the model's 18.79 s.*
-- [ ] **8.16 Going down while turning** (from 8.9): a sideways slope on a straight step needs
+- [x] **8.16 Going down while turning** (from 8.9): a sideways slope on a straight step needs
   ~20+ cells at speed (the slope end is a crest unless crossed at a very flat angle), so
   full-speed tracks still hardly descend. Real maps descend while turning. Idea: the bank's
   rows-over-a-turn model (decision 110) with a slope end and a lower floor beyond, laid where
@@ -473,6 +473,21 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   of it isn't needed (the band + shoulder + slope rows + shoulder + a second band as wide).
   So: shorter, narrower descents; the lower band only as wide as the line needs. The banked
   hairpin (size 7, 3 rows, ~2 cells wide) was "a bit too big, but that might be alright".
+  *Done (decision 113, generator 0.23.0). Measured in the user's maps and replays: fast runs
+  (400–640 km/h) cross a descent's slope end 1–21° off along it (median 12°) while turning
+  (radius ~15–110 cells), and stay on the floor. A turn may now slope:
+  `{"right": 22, "slope": "down", "rows": 3}` lays the rows along the heading the turn starts
+  with, right beside the band, and the area goes on 4 levels lower (`"up"`: the same turn driven
+  backwards). No shoulders and no second band: the floor beyond the rows is only the band the
+  line needs. The faster the car, the wider the turn (the crest angle shrinks with the radius);
+  the generator sizes it for that. Rows are still a rectangle (unused cells where the turn
+  starts); following the curve needs the slope's diagonal borders → 8.19.
+  Demo `sloped-turn-test` 👤: does the descent drive right at ~450 km/h (the car should stay on
+  the floor over the top edge), do the walls close (the top row's end at the flat border)?*
+  *In-game test (user, session 22): full throttle at a slight enough angle stays grounded; all
+  walls closed. Still on the large side (the user can turn much tighter than the turn is) but
+  "fine for now"; the only artifact: where the slope start row ends, the wall isn't the
+  diagonal downward piece (→ 8.19).*
 - [ ] **8.17 Corner walls of a bank** (user, session 21 in-game test of `banked-area-test`:
   "the banked turn is missing corner wall pieces"). Decision 110 leaves the two cells beside
   the top wall's ends empty (mostly empty in the user's maps) and doesn't use the slope's
@@ -481,6 +496,13 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   Candidates seen in the user's maps (session 21 dump): `CircuitBorderSlopeCornerIn/Out`
   (`Left/Right` × `Top/Bottom`, 65–81 each), `CircuitBorderSlopeDiagIn/Out…` (98–216 each),
   `CircuitBorderSlopeStraightBottom` (445) — none in the catalog yet.
+- [ ] **8.19 Sloped turns that follow the curve** (from 8.16): real descents are often not
+  rectangles (64 of 177): the rows get shorter along the car's curve, the staircase edge closed
+  with `CircuitBorderSlopeDiagIn/Out…` (not in the catalog yet, like 8.17's corners). Measure
+  which diagonal/corner piece stands where, add them to the catalog, then trim the rows to the
+  band. Do with or after 8.17. User, session 22: at the slope start row's end the wall should be
+  the diagonal downward piece. Also: the turn is sized conservatively (the user turns much tighter
+  in-game); revisit the crest sizing (`CrestFit`) once rows follow the curve.
 - [ ] **8.18 Turbos laid like real maps** (user, session 21: "real full speed maps kind of have
   a mix of both"; measured in decision 112). Decision 97 always lays a flat turbo as a one-row
   strip across the whole area; real fast maps (surfaces ≥ 2 wide): one cell across 49 %, full

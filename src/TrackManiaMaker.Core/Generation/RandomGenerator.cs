@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.22.0";
+    public const string Version = "0.23.0";
 
     public const int MinSeconds = 1;
 
@@ -78,6 +78,9 @@ public static class RandomGenerator
     /// sideways slope may get.
     /// </summary>
     private const int MinBankRows = 2, MaxBankRows = 4, MinSidewaysRows = 2, MaxSidewaysRows = 3, SidewaysWidening = 5;
+
+    /// <summary>Rows of a sloped turn (task 8.16): 2–4 levels (the user's fast descents: mostly 2 rows).</summary>
+    private const int MinSlopedTurnRows = 2, MaxSlopedTurnRows = 3;
 
     /// <summary>Speed (km/h) an area's turn is sized for beyond the car's speed at its entry: the car keeps accelerating.</summary>
     private const double AreaSpeedHeadroomKmh = 60;
@@ -451,20 +454,32 @@ public static class RandomGenerator
                     }
                 }
                 // A slope (decision 101), as often as the type weighs the slope pieces against the
-                // area: anywhere in a straight area, else after the turns. Mostly laid sideways, the
-                // line changing lanes over it (decision 110), sometimes driven straight up or down.
-                // A bank (decision 110) as often as the type weighs its top wall, placed the same way.
+                // area. In a straight area anywhere, mostly laid sideways, the line changing lanes
+                // over it (decision 110), sometimes driven straight up or down. In an area that
+                // turns, mostly the first turn slopes (task 8.16: real maps go down while turning;
+                // not a banked one), sometimes a straight slope after the turns.
                 if (PickSlope(area) is { } way)
                 {
-                    var slope = random.Next(4) == 0
-                        ? new AreaStep(AreaTurn.Straight, random.Next(MinSlopeRows, MaxSlopeRows + 1), Slope: way)
-                        : Sideways(width, fit, way);
-                    if (kind == 0 || fit is null)
-                        steps.Insert(random.Next(steps.Count + 1), slope);
+                    var straight = random.Next(4) == 0;
+                    var turning = kind != 0 && fit is not null;
+                    var first = steps.FindIndex(s => s.Turn != AreaTurn.Straight);
+                    if (turning && !straight && steps[first].Bank is null && CrestFit(area, kmh + AreaSpeedHeadroomKmh) is { } crest)
+                    {
+                        var rows = random.Next(MinSlopedTurnRows, MaxSlopedTurnRows + 1);
+                        steps[first] = steps[first] with { Cells = Math.Max(Math.Max(steps[first].Cells, width + rows), crest), Slope = way, Rows = rows };
+                    }
                     else
                     {
-                        steps.Add(slope);
-                        AddStraight(steps, random.Next(2));
+                        var slope = straight || turning
+                            ? new AreaStep(AreaTurn.Straight, random.Next(MinSlopeRows, MaxSlopeRows + 1), Slope: way)
+                            : Sideways(width, fit, way);
+                        if (!turning)
+                            steps.Insert(random.Next(steps.Count + 1), slope);
+                        else
+                        {
+                            steps.Add(slope);
+                            AddStraight(steps, random.Next(2));
+                        }
                     }
                 }
                 // A checkpoint on the line (decision 104), as often as the type weighs the checkpoint
@@ -612,6 +627,26 @@ public static class RandomGenerator
             for (var n = 2; n <= MaxTurnCells; n++)
                 if (margin * SpeedSimulation.CurveSpeed(physics.CornerGrip, (n - 0.5) * physics.CellWidth.Value) * PhysicsTable.KmhPerMs >= kmh)
                     return n;
+            return null;
+        }
+
+        /// <summary>
+        /// The smallest sloped turn (task 8.16, decision 113) whose slope end, half a cell beside
+        /// the line where the turn starts (the band all on its outside), the car crosses at
+        /// <paramref name="kmh"/> without taking off: the slope end's curvature (its grade over a
+        /// cell) times sin² of the crossing angle, acos(1 − ½ / radius), against gravity. Null =
+        /// none up to <see cref="MaxTurnCells"/>.
+        /// </summary>
+        private int? CrestFit(CatalogArea area, double kmh)
+        {
+            var v = physics.Margins.CurveSpeed.Value > 0 ? kmh / PhysicsTable.KmhPerMs / physics.Margins.CurveSpeed.Value : kmh / PhysicsTable.KmhPerMs;
+            var curvature = physics.SurfaceGrade(area.ConnectorType) / physics.CellWidth.Value;
+            for (var n = 2; n <= MaxTurnCells; n++)
+            {
+                var cos = 1 - 0.5 / (n - 0.5);
+                if (v * v * curvature * (1 - cos * cos) <= physics.Gravity.Value)
+                    return n;
+            }
             return null;
         }
 

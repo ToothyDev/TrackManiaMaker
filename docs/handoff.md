@@ -1,12 +1,39 @@
-# Handoff — after session 21 (8.15 done: banked turbos and checkpoints on banks; the user's verdict on the banked-area demo)
+# Handoff — after session 22 (8.16 done: sloped turns, going down while turning)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 112 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 441 tests pass (`dotnet test`, ~5.5 minutes:
-fullspeed seed 0 is slow to generate).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 113 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All 456 tests pass (`dotnet test`, ~2 minutes).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.16, 8.17, 8.18 (new),
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.17, 8.18, 8.19 (new),
 9.5, 9.9–9.15 (9.13/9.14 are the "must-have"/"final check" ones).
+
+## Session 22
+
+- **8.16 done** (decision 113, generator 0.23.0). Measured first (user: "grab real examples
+  from my uploaded maps"; data repo attached and dumped as in decision 112, throw-away probe
+  in the scratchpad): fast runs (400–640 km/h) cross a descent's slope end 1–21° off along it
+  (median 12°) while turning (radius ~15–110 cells) and stay on the floor; the approach runs
+  on beside the top row, whose end there is closed by a flat border.
+- Spec: a turn may slope, `{"right": 22, "slope": "down", "rows": 3}` (up: the same turn
+  driven backwards). Rows = a rectangle along the turn's start heading, right beside the band's
+  inside edge; the band takes the level of its side of the rows. The crest angle is
+  acos(1 − (inside extra + ½) / R): shift the band to the outside for fast turns.
+- Generator: in turning areas a drawn slope makes the first turn sloped (3 in 4), the size also
+  chosen for the crest (`CrestFit`). Fullspeed seeds 0–11: 6 find a track (4–66 s), seed 4 has
+  an uphill sloped turn; descents at 400+ km/h need size 14–21 and rarely fit on the map.
+  Tests now use fullspeed seeds 0 (was 3 and 0) and 4.
+- **demo.Challenge.Gbx** = `testdata/specs/sloped-turn-test.spec.json` (hand-made with a
+  throw-away chaining tool): two turbos, a right turn of size 22 going down 3 rows (4 levels)
+  at ~450 km/h, a launch into the finish. **In-game test pending 👤**: does the car stay on the
+  floor over the top edge, do the walls close (top row's near end = flat border)? → yes (see Next steps).
+
+### Next steps (session 23)
+
+1. `sloped-turn-test` verdict (user, session 22): stays grounded at full throttle at a slight
+   enough angle, walls closed; a bit large (the user can turn much tighter) but fine for now;
+   the slope start row's end wall should be the diagonal downward piece (→ 8.19).
+2. 8.17 corner walls with 8.19 (diagonal slope borders, staircase rows), 8.10 smoother walls,
+   8.18 turbo layouts ("fix it later"), then 9.x (9.13/9.14 last, the PR's final check).
 
 ## Session 21
 

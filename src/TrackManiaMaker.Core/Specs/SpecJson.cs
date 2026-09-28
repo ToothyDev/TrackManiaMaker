@@ -259,7 +259,8 @@ public static class SpecJson
     /// <c>{"straight": 14, "slope": "down", "side": "right", "rows": 2}</c>; a turn may add a
     /// <c>bank</c> of so many rows, e.g. <c>{"left": 9, "bank": 3}</c>, and a banked turn a
     /// banked turbo (<c>floor</c>) or <c>checkpoint</c> on the bank, e.g.
-    /// <c>{"left": 9, "bank": 3, "checkpoint": "platform-checkpoint-left"}</c> (task 8.15).
+    /// <c>{"left": 9, "bank": 3, "checkpoint": "platform-checkpoint-left"}</c> (task 8.15), or a turn
+    /// sloped over so many rows, e.g. <c>{"right": 30, "slope": "down", "rows": 2}</c> (task 8.16).
     /// </summary>
     private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
     {
@@ -293,8 +294,8 @@ public static class SpecJson
             AreaSlopeWay? slope = null;
             if (f.TryGetValue("slope", out var slopeElement))
             {
-                if (turn != AreaTurn.Straight)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/slope", "Only a straight step can slope.");
+                if (turn != AreaTurn.Straight && !f.ContainsKey("rows"))
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/slope", "A turn slopes with rows (a sloped turn); otherwise only a straight step can slope.");
                 if (floor is not null)
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/slope", "A step has its own floor or a slope, not both.");
                 slope = slopeElement.ValueKind == JsonValueKind.String && slopeElement.GetString() is "up" or "down"
@@ -322,8 +323,8 @@ public static class SpecJson
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/bank", "Only a turn can be banked.");
             if (side is not null && slope is null)
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/side", "side goes with a slope (\"up\" or \"down\"): the slope laid sideways.");
-            if ((side is not null) != rows.HasValue)
-                throw new SpecFormatException("spec.invalid-value", stepPath + "/rows", "rows goes with a slope laid sideways (side), and it needs them.");
+            if ((side is not null || (turn != AreaTurn.Straight && slope is not null)) != rows.HasValue)
+                throw new SpecFormatException("spec.invalid-value", stepPath + "/rows", "rows goes with a slope laid sideways (side) or a sloped turn, and they need them.");
             steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows));
         }
         return steps;
