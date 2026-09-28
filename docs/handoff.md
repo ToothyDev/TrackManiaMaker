@@ -1,11 +1,11 @@
 # Handoff — after session 21 (8.15 done: banked turbos and checkpoints on banks; the user's verdict on the banked-area demo)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 111 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 112 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All 441 tests pass (`dotnet test`, ~5.5 minutes:
 fullspeed seed 0 is slow to generate).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.16, 8.17 (new),
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.16, 8.17, 8.18 (new),
 9.5, 9.9–9.15 (9.13/9.14 are the "must-have"/"final check" ones).
 
 ## Session 21
@@ -30,9 +30,10 @@ fullspeed seed 0 is slow to generate).
 
 ### Next steps (session 22)
 
-1. `bank-gate-test` verdict (user, session 21): tilts right, checkpoint fine. Open: single
-   banked turbo vs a strip across the bank — the user isn't sure (real maps mix both);
-   measuring it in the user's maps is the proposed way to decide (ask first).
+1. `bank-gate-test` verdict (user, session 21): tilts right, checkpoint fine, replay 18.81 s
+   vs the model's 18.79 s. Turbo layout measured (decision 112): real maps mix single cells,
+   partial and full-width strips, on the flat and on banks → new task 8.18 (the user: "fix it
+   later"). Dump method in decision 112 (data repo cloned to /home/user/trackmaniamakerdata).
 2. 8.16 (with the user's size feedback), 8.17 corner walls, 8.10 smoother walls, then 9.x
    (9.13/9.14 last, the PR's final check).
 

@@ -458,7 +458,10 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   slope straight row, where the line runs at the apex). Open 👤: one banked turbo cell (now) or
   a turbo strip across the bank? Flat areas use full-width strips (decision 97, user), real
   full-speed maps mix both → measure in the user's maps how banked turbos are laid (cells per
-  bank, across how many rows) before changing it.*
+  bank, across how many rows) before changing it.* *Measured (decision 112): on banks one cell
+  across is the most common (20 of 30), a row of 2–6 along the bank as common as a single
+  cell, all rows across 9 of 30; the change goes with the flat turbos in 8.18. In-game replay
+  of the demo: 18.81 s = the model's 18.79 s.*
 - [ ] **8.16 Going down while turning** (from 8.9): a sideways slope on a straight step needs
   ~20+ cells at speed (the slope end is a crest unless crossed at a very flat angle), so
   full-speed tracks still hardly descend. Real maps descend while turning. Idea: the bank's
@@ -475,6 +478,18 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   the top wall's ends empty (mostly empty in the user's maps) and doesn't use the slope's
   diagonal/corner border pieces real banks also use. Measure in the user's maps what stands
   at a bank's corners (beside the top wall's ends and the side borders' tops), then place it.
+  Candidates seen in the user's maps (session 21 dump): `CircuitBorderSlopeCornerIn/Out`
+  (`Left/Right` × `Top/Bottom`, 65–81 each), `CircuitBorderSlopeDiagIn/Out…` (98–216 each),
+  `CircuitBorderSlopeStraightBottom` (445) — none in the catalog yet.
+- [ ] **8.18 Turbos laid like real maps** (user, session 21: "real full speed maps kind of have
+  a mix of both"; measured in decision 112). Decision 97 always lays a flat turbo as a one-row
+  strip across the whole area; real fast maps (surfaces ≥ 2 wide): one cell across 49 %, full
+  width 32 %, partial 19 %; along the driving direction 1 row 55 %, 2–5 rows most of the rest.
+  Width matters (2 wide: half single, half full; 3+ wide: mostly single). On banks (8.15, one
+  cell now): single cell most common, rows of 2–6 along the bank as common, all rows across
+  sometimes. Let the spec and generator lay all three (single cell on the line, partial, full
+  width) and 1–5 rows deep, weighted as measured. A single cell must sit on the line (drivers
+  miss real single turbos in 41 % of passes; ours are placed where the model drives).
 - [x] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
   `sloped-area-test`): at the transition into the first downward slope (piece 4: the 2-wide
   area's exit into the 3-wide slope's top row) a wall section is missing, so the car could
