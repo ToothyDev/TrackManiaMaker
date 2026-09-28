@@ -538,13 +538,17 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   — the user's wish; the flat corner stays only where something is in the way. Demo
   `stepped-slope-test` rebuilt 👤: in-game re-check (no gaps at the row ends? the side border at
   the top row's start?).*
-- [ ] **8.20 Curved slope border pieces** (from 8.19; user, session 24: "this PR adds all
+- [x] **8.20 Curved slope border pieces** (from 8.19; user, session 24: "this PR adds all
   drivable blocks, including all the wall pieces"): `CircuitBorderSlopeGTCurve2In/Out`
   (`Left/Right` × `Top/Bottom`, 8 pieces, 4–42 placements each) are still pending in the
   coverage file. They round off the steps of slope rows along a curve (2-cell pieces). Measure
   where they stand (as decision 115), add them, and use them where a step allows (likely instead
   of a square corner pair). The flat `CircuitBorderDiagOut` and `CircuitBorderGTCurve2–4Out`
   belong to 8.10.
+  *Done (session 25, decision 117): all 8 in the catalog (the slope border's `curves`); only the
+  inner Bottom ones are laid, where a straight row is 2+ shorter than the row above and flush with
+  the row below (real maps: curve ~68 vs square 32); inner Top and outer ones lose to the square /
+  diagonal pieces in their places and are not laid. Occurs only in tight descents (no demo).*
 - [ ] **8.21 Tighter sloped turns** (from 8.16/8.19; user, session 22: "I can turn much
   tighter in-game"): revisit `CrestFit` (the turn sized so the slope end, half a cell beside
   the line, is crossed at arrival speed + 60 km/h without lifting the car) against the replays'

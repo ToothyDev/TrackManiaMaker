@@ -1587,3 +1587,26 @@ Stadium) and asked for every drivable block in the generator.
     - **Demos** `sloped-turn-test` and `stepped-slope-test` moved (area z 2); `stepped-slope-test`
       is the in-game check: a gap check over the built map finds no slope cell without a
       neighbour.
+
+117. **Curved slope step pieces: catalogued; only the inner Bottom one is laid, where real maps
+    prefer it** (task 8.20; the user, session 24: the PR adds all wall pieces).
+    - **Measured** (walled maps, as decision 116; each `CircuitBorderSlopeGTCurve2…` placement's
+      cells from the game's block data, in the frame of the slope rows around it; all face uphill
+      like the slope). Each covers three cells of a 2 × 2 square:
+      - `In…Bottom` (39 + 38 placements): where a slope straight row is 2+ cells shorter than the
+        row above and ends flush with the row below: the row's end cell, the next cell of the
+        upper row's bottom wall and the lower row's end cell, anchored 2 levels below the row (53 of
+        53 measurable). The square pieces in the same place (`CornerIn…Bottom` with the row below
+        flush): 32. → laid.
+      - `In…Top` (4 + 9): the same step with the longer row below; square pieces there 21. → not laid.
+      - `Out…Top` (21 + 20) / `Out…Bottom` (5 + 5): the top (bottom) row's end where the next row
+        is one cell longer, in place of the diagonal pair and the wall's corner; the diagonal pair
+        there: 154 / 126. → not laid.
+    - **Catalog**: the slope border's optional `curves` (all 8 or none, needs `steps`), pieces up to
+      2 × 2 cells; the 8 blocks weight 0, off the coverage file's pending list (39 → 31).
+    - **Layout**: in a sloped turn, where the turn starts (the upper rows longer), a straight row
+      2+ cells shorter than the row above and flush with the row below gets the curved piece
+      instead of its square inner corner, the first bottom-wall cell and the lower row's side
+      border. Only tight descents have such rows (size 4–6, 3 rows: 10 of 1456 layouts tried);
+      at the speeds a track reaches there the physics refuses them (the car takes off over the
+      crest), so generated tracks rarely show it and there is no in-game demo; a unit test covers it.

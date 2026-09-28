@@ -1,13 +1,13 @@
 # Handoff — after session 25 (8.19 finished: start/end row steps as in real maps, top row runs back)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 116 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 117 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All 458 tests pass (`dotnet test`, ~8 minutes here).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.18, 8.20, 8.21,
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.10, 8.18, 8.21,
 9.5, 9.9–9.15 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
-`data/catalog/Stadium.coverage.json`: 39; walls among them → 8.10 and 8.20).
+`data/catalog/Stadium.coverage.json`: 31; walls among them → 8.10).
 
 ## Session 25
 
@@ -31,10 +31,17 @@ should add **all drivable blocks, all wall pieces included** (pending in
   pending 👤: no gaps where the slope start row ends under the longer row, the top row's end at
   the turn's end, and the top row's start (now its sloping side border at the area's entry).
 
+- **In-game test of `stepped-slope-test`** (user, end of session 25): "almost flawless
+  wall-wise", one wall missing at one end of the slope end (top) row, next to a flat wall
+  "occupying the same space". Which end (the entry end beside the platform-to-road, or the far
+  end beside the flat border corner) was asked; the far end matches real maps exactly.
+- **8.20 done** (decision 117): the 8 curved slope step pieces catalogued; the inner Bottom
+  ones laid where real maps prefer them (tight descents only; no demo).
+
 ### Next steps (session 26)
 
-1. The user's verdict on the rebuilt `stepped-slope-test`.
-2. 8.20 (curved slope border pieces), 8.10 smoother flat walls (with the flat DiagOut/GTCurveOut
+1. Fix the missing wall at the top row's end (the user's answer on which end).
+2. 8.10 smoother flat walls (with the flat DiagOut/GTCurveOut
    pieces), 8.21 tighter sloped turns, 8.18 turbo layouts ("fix it later"), then 9.x (9.13/9.14
    last, the PR's final check).
 

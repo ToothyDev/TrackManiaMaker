@@ -505,8 +505,16 @@ public static class AreaLayouts
             // shorter row's end cell, the longer row's open edge over (or under) the gap, and the
             // cell beside the longer row's end cell. Where the turn starts the upper rows are longer
             // (Bottom pieces), where it ends the lower ones (Top pieces).
+            // Where a straight row is 2+ cells shorter than the row above and flush with the row below,
+            // one curved piece closes both steps (task 8.20, decision 117: the user's maps, about 68
+            // times against 32 for the square pieces there).
+            var curves = steps is null ? null : area.Slope.Border.Curves;
+            var curvedAt = Enumerable.Range(0, t.Rows).Select(u => curves is not null && u + 2 < t.Rows && lo[u + 1] - lo[u] >= 2 && lo[u + 2] == lo[u + 1]
+                && t.Row[u + 1].Block == area.Slope.Straight).ToArray();
             string? Step(int u, bool far)
             {
+                if (!far && u > 0 && curvedAt[u - 1])
+                    return null; // the row below's end cell is the curved piece's
 
                 var (dx, dz) = far ? (t.Ax, t.Az) : (-t.Ax, -t.Az);
                 var sign = far ? 1 : -1;
@@ -525,7 +533,23 @@ public static class AreaLayouts
                 // A slope start row shorter than the row above: the upper row's bottom wall runs on
                 // over the start row's end cell (the user's walled maps: 18 of 25), no side border there.
                 var startStep = steps is not null && d >= 1 && !far && sb == area.Slope.Start;
-                if (startStep)
+                if (!far && curvedAt[u])
+                {
+                    var piece = curves!.Piece(true, left, false);
+                    var cells = new[] { inner, t.Cell(End(shorter) - 2, t.W0 + shorter), t.Cell(End(shorter) - 1, t.W0 + u + 2) };
+                    var (cx, cz) = (cells.Min(c => c.X), cells.Min(c => c.Z));
+                    var curve = new PrefabBlock(piece, cx, sy - 2, cz, uphill);
+                    if (Placement.Transform(piece.Cells, cx, 0, cz, uphill) is var toWorld && !piece.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cells))
+                        return $"The curved step piece '{piece.Id}' doesn't fit the step at ({inner.X}, {inner.Z}).";
+                    foreach (var cell in cells)
+                    {
+                        if (Taken(cell) is { } taken)
+                            return taken;
+                        slopeRing[cell] = (curve, Math.Max(sy + sb.Cells.Max(k => k.Y) + area.Clearance, curve.Y + piece.Cells.Max(k => k.Y)));
+                        borders.Add(cell);
+                    }
+                }
+                else if (startStep)
                 {
                     if (Taken(inner) is { } taken)
                         return taken;
@@ -551,7 +575,7 @@ public static class AreaLayouts
                     return null;
                 // The longer row's open edge always gets its wall, whatever the row (the user's walled maps: under a slope end row too).
                 var walls = steps is not null;
-                for (var k = 2; k <= d; k++)
+                for (var k = !far && curvedAt[u] ? 3 : 2; k <= d; k++)
                 {
                     var cell = t.Cell(End(shorter) + sign * k, t.W0 + shorter);
                     if (Taken(cell) is { } taken)
@@ -795,7 +819,7 @@ public static class AreaLayouts
             : gates.TryGetValue(c, out var gate) ? new PrefabBlock(gate.Block, c.X, levels[c], c.Z, gate.Direction)
             : strips.TryGetValue(c, out var strip) ? new PrefabBlock(strip.Block, c.X, levels[c], c.Z, strip.Direction)
             : new PrefabBlock(area.Floor, c.X, levels[c], c.Z, Direction.North));
-        var borders = slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).Select(r => r.Value.Border);
+        var borders = slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).Select(r => r.Value.Border).Distinct(); // a curved step piece stands in three cells
 
         // The line keeps every LineEvery-th point, the last one, the slopes' row boundaries and the checkpoints' cell sides.
         var marks = knots.Select(k => k.Point).Concat(gatePoints.SelectMany(g => new[] { g.From, g.To })).ToHashSet();

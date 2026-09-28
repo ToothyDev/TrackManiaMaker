@@ -4443,6 +4443,210 @@
       ]
     },
     {
+      "id": "circuit-border-slope-curve-in-left-top",
+      "gameName": "StadiumCircuitBorderSlopeGTCurve2InLeftTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 3, "z": 0},
+        {"x": 0, "y": 3, "z": 1},
+        {"x": 0, "y": 4, "z": 1},
+        {"x": 0, "y": 5, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 2, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved inner corner at the left end (looking uphill) of a slope row two or more cells shorter than the row below it, where the row above ends flush with it: covers the row's end cell, the next cell of the lower row's top wall and the upper row's end cell, at the row's y. Not laid by the generator: real maps close this step with the square pieces more often (task 8.20).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "placement: in the user's maps (decision 117) at a step between slope rows where one row is 2+ cells longer than two flush rows beside it, facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-curve-in-left-bottom",
+      "gameName": "StadiumCircuitBorderSlopeGTCurve2InLeftBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 3, "z": 0},
+        {"x": 0, "y": 3, "z": 1},
+        {"x": 0, "y": 4, "z": 1},
+        {"x": 1, "y": 3, "z": 1},
+        {"x": 1, "y": 4, "z": 1},
+        {"x": 1, "y": 5, "z": 1}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved inner corner at the left end (looking uphill) of a slope straight row two or more cells shorter than the row above it, where the row below ends flush with it: covers the row's end cell, the next cell of the upper row's bottom wall and the lower row's end cell, 2 levels below the row. Rounds off stepped sloped platform areas (task 8.20).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "placement: in the user's maps (decision 117) at a step between slope rows where one row is 2+ cells longer than two flush rows beside it, facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-curve-in-right-top",
+      "gameName": "StadiumCircuitBorderSlopeGTCurve2InRightTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 1, "y": 3, "z": 0},
+        {"x": 1, "y": 3, "z": 1},
+        {"x": 1, "y": 4, "z": 1},
+        {"x": 1, "y": 5, "z": 1}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved inner corner at the right end (looking uphill) of a slope row two or more cells shorter than the row below it, where the row above ends flush with it: covers the row's end cell, the next cell of the lower row's top wall and the upper row's end cell, at the row's y. Not laid by the generator: real maps close this step with the square pieces more often (task 8.20).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "placement: in the user's maps (decision 117) at a step between slope rows where one row is 2+ cells longer than two flush rows beside it, facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-curve-in-right-bottom",
+      "gameName": "StadiumCircuitBorderSlopeGTCurve2InRightBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 3, "z": 1},
+        {"x": 0, "y": 4, "z": 1},
+        {"x": 0, "y": 5, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 1, "y": 3, "z": 0},
+        {"x": 1, "y": 3, "z": 1},
+        {"x": 1, "y": 4, "z": 1}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved inner corner at the right end (looking uphill) of a slope straight row two or more cells shorter than the row above it, where the row below ends flush with it: covers the row's end cell, the next cell of the upper row's bottom wall and the lower row's end cell, 2 levels below the row. Rounds off stepped sloped platform areas (task 8.20).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "placement: in the user's maps (decision 117) at a step between slope rows where one row is 2+ cells longer than two flush rows beside it, facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-curve-out-left-top",
+      "gameName": "StadiumCircuitBorderSlopeGTCurve2OutLeftTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 3, "z": 0},
+        {"x": 0, "y": 3, "z": 1},
+        {"x": 0, "y": 4, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 1, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved outer corner at the left end (looking uphill) of the top slope row where the row below is one cell longer: rounds the top wall's end and the step (in place of the diagonal pair and the top wall's corner piece). Not laid by the generator: real maps use the diagonal pieces there far more often (task 8.20).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "placement: in the user's maps (decision 117) at the top or bottom row's end where the next row is one cell longer, facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-curve-out-left-bottom",
+      "gameName": "StadiumCircuitBorderSlopeGTCurve2OutLeftBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 3, "z": 1},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 1, "y": 3, "z": 1},
+        {"x": 1, "y": 4, "z": 1}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved outer corner at the left end (looking uphill) of the bottom slope row where the row above is one cell longer: rounds the bottom wall's end and the step (in place of the diagonal pair). Not laid by the generator: real maps use the diagonal pair there far more often (task 8.20).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "placement: in the user's maps (decision 117) at the top or bottom row's end where the next row is one cell longer, facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-curve-out-right-top",
+      "gameName": "StadiumCircuitBorderSlopeGTCurve2OutRightTop",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 1, "y": 3, "z": 0},
+        {"x": 1, "y": 3, "z": 1},
+        {"x": 1, "y": 4, "z": 1}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved outer corner at the right end (looking uphill) of the top slope row where the row below is one cell longer: rounds the top wall's end and the step (in place of the diagonal pair and the top wall's corner piece). Not laid by the generator: real maps use the diagonal pieces there far more often (task 8.20).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "placement: in the user's maps (decision 117) at the top or bottom row's end where the next row is one cell longer, facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
+      "id": "circuit-border-slope-curve-out-right-bottom",
+      "gameName": "StadiumCircuitBorderSlopeGTCurve2OutRightBottom",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 1, "z": 1},
+        {"x": 0, "y": 2, "z": 1},
+        {"x": 0, "y": 3, "z": 1},
+        {"x": 0, "y": 4, "z": 1},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 1, "z": 1},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 1, "y": 2, "z": 1},
+        {"x": 1, "y": 3, "z": 1}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved outer corner at the right end (looking uphill) of the bottom slope row where the row above is one cell longer: rounds the bottom wall's end and the step (in place of the diagonal pair). Not laid by the generator: real maps use the diagonal pair there far more often (task 8.20).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "placement: in the user's maps (decision 117) at the top or bottom row's end where the next row is one cell longer, facing uphill; decoration, no road ends"}
+      ]
+    },
+    {
       "id": "platform-to-road",
       "gameName": "StadiumPlatformToRoadMain",
       "role": "normal",
@@ -4472,7 +4676,7 @@
       "border": {"straight": "circuit-border-straight", "innerCorner": "circuit-border-corner-in", "outerCorner": "circuit-border-corner-out"},
       "strips": ["circuit-turbo"],
       "checkpoints": ["platform-checkpoint"],
-      "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end", "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", "straightLeft": "circuit-border-slope-straight-left", "straightRight": "circuit-border-slope-straight-right", "endLeft": "circuit-border-slope-end-left", "endRight": "circuit-border-slope-end-right", "top": "circuit-border-slope-straight-top", "topLeft": "circuit-border-slope-diag-out-left-top", "topRight": "circuit-border-slope-diag-out-right-top", "steps": {"bottom": "circuit-border-slope-straight-bottom", "diagInLeftTop": "circuit-border-slope-diag-in-left-top", "diagOutLeftTop": "circuit-border-slope-diag-out-left-top", "cornerInLeftTop": "circuit-border-slope-corner-in-left-top", "cornerOutLeftTop": "circuit-border-slope-corner-out-left-top", "diagInLeftBottom": "circuit-border-slope-diag-in-left-bottom", "diagOutLeftBottom": "circuit-border-slope-diag-out-left-bottom", "cornerInLeftBottom": "circuit-border-slope-corner-in-left-bottom", "cornerOutLeftBottom": "circuit-border-slope-corner-out-left-bottom", "diagInRightTop": "circuit-border-slope-diag-in-right-top", "diagOutRightTop": "circuit-border-slope-diag-out-right-top", "cornerInRightTop": "circuit-border-slope-corner-in-right-top", "cornerOutRightTop": "circuit-border-slope-corner-out-right-top", "diagInRightBottom": "circuit-border-slope-diag-in-right-bottom", "diagOutRightBottom": "circuit-border-slope-diag-out-right-bottom", "cornerInRightBottom": "circuit-border-slope-corner-in-right-bottom", "cornerOutRightBottom": "circuit-border-slope-corner-out-right-bottom"}}, "bank": {"straight": "circuit-bank-straight", "turbos": ["circuit-turbo-left", "circuit-turbo-right"], "checkpoints": ["platform-checkpoint-left", "platform-checkpoint-right"]}},
+      "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end", "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", "straightLeft": "circuit-border-slope-straight-left", "straightRight": "circuit-border-slope-straight-right", "endLeft": "circuit-border-slope-end-left", "endRight": "circuit-border-slope-end-right", "top": "circuit-border-slope-straight-top", "topLeft": "circuit-border-slope-diag-out-left-top", "topRight": "circuit-border-slope-diag-out-right-top", "steps": {"bottom": "circuit-border-slope-straight-bottom", "diagInLeftTop": "circuit-border-slope-diag-in-left-top", "diagOutLeftTop": "circuit-border-slope-diag-out-left-top", "cornerInLeftTop": "circuit-border-slope-corner-in-left-top", "cornerOutLeftTop": "circuit-border-slope-corner-out-left-top", "diagInLeftBottom": "circuit-border-slope-diag-in-left-bottom", "diagOutLeftBottom": "circuit-border-slope-diag-out-left-bottom", "cornerInLeftBottom": "circuit-border-slope-corner-in-left-bottom", "cornerOutLeftBottom": "circuit-border-slope-corner-out-left-bottom", "diagInRightTop": "circuit-border-slope-diag-in-right-top", "diagOutRightTop": "circuit-border-slope-diag-out-right-top", "cornerInRightTop": "circuit-border-slope-corner-in-right-top", "cornerOutRightTop": "circuit-border-slope-corner-out-right-top", "diagInRightBottom": "circuit-border-slope-diag-in-right-bottom", "diagOutRightBottom": "circuit-border-slope-diag-out-right-bottom", "cornerInRightBottom": "circuit-border-slope-corner-in-right-bottom", "cornerOutRightBottom": "circuit-border-slope-corner-out-right-bottom"}, "curves": {"inLeftTop": "circuit-border-slope-curve-in-left-top", "inLeftBottom": "circuit-border-slope-curve-in-left-bottom", "inRightTop": "circuit-border-slope-curve-in-right-top", "inRightBottom": "circuit-border-slope-curve-in-right-bottom", "outLeftTop": "circuit-border-slope-curve-out-left-top", "outLeftBottom": "circuit-border-slope-curve-out-left-bottom", "outRightTop": "circuit-border-slope-curve-out-right-top", "outRightBottom": "circuit-border-slope-curve-out-right-bottom"}}, "bank": {"straight": "circuit-bank-straight", "turbos": ["circuit-turbo-left", "circuit-turbo-right"], "checkpoints": ["platform-checkpoint-left", "platform-checkpoint-right"]}},
       "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
       "description": "Open platform floor: circuit-base on every cell, crossed along the piece's own line.",
       "sources": [
@@ -4485,6 +4689,7 @@
         {"type": "user", "ref": "docs/decisions.md", "note": "decision 101: slopes span the whole area, transitions (slope start/end) too"},
         {"type": "user", "ref": "docs/decisions.md", "note": "decision 104: a checkpoint replaces the one floor cell the driving line passes, not a one-cell neck between areas"},
         {"type": "survey", "ref": "docs/decisions.md", "note": "decision 110: banks (slope rows beside the floor, driven across) in the user's maps: a slope start row on the flat floor, 1-4 slope straight rows, CircuitBorderSlopeStraightTop beyond the top row (431 of 138 banks' top cells), the slope's side borders at the rows' ends"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "decision 117: the curved step pieces (CircuitBorderSlopeGTCurve2…) in the user's maps; the inner Bottom ones where a row is 2+ cells shorter than the row above and flush with the row below (about 68 times, the square pieces there 32)"},
         {"type": "survey", "ref": "docs/decisions.md", "note": "decision 114: the top wall's ends closed by CircuitBorderSlopeDiagOutLeft/RightTop beside them (17 of 24 banks ending in a side border)"},
         {"type": "survey", "ref": "docs/decisions.md", "note": "decision 111: banked turbos and checkpoints (CircuitTurboLeft/Right, PlatformCheckpointLeft/Right) sit in banks' slope straight rows, driven along the bank (every banked turbo and checkpoint sits between side-by-side slopes, decision 99)"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "checkpoints: the cars drove from StadiumPlatformCheckpoint into StadiumCircuitBase and back (its South and North ends, 95 + 85 times the most driven neighbour), almost never across its sides (3 of 591 passes)"}

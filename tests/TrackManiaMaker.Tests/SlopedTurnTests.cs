@@ -99,6 +99,32 @@ public class SlopedTurnTests
         Assert.All(layout.Variant.Blocks.Where(b => b.Block.Id.Contains("slope", StringComparison.Ordinal)), b => Assert.Equal(Direction.West, b.Direction));
     }
 
+    /// <summary>
+    /// A tight turn (size 5, 3 rows): the slope straight and the slope start below it start flush,
+    /// 4 cells after the slope end. One curved inner piece (task 8.20, decision 117) closes both
+    /// steps: the straight's end cell, the next cell of the bottom wall under the slope end and the
+    /// slope start's end cell, 2 levels below the straight; the bottom wall and the outer corner go
+    /// on as before, the slope start has no side border there.
+    /// </summary>
+    [Fact]
+    public void Down_FlushRowsUnderALongerRow_GetACurvedPiece()
+    {
+        var layout = Lay(2, 0, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5, Slope: AreaSlopeWay.Down, Rows: 3), new AreaStep(AreaTurn.Straight, 2));
+
+        var curve = Assert.Single(layout.Variant.Blocks, b => b.Block.Id.Contains("curve", StringComparison.Ordinal));
+        Assert.Equal(("circuit-border-slope-curve-in-left-bottom", -5, Direction.West), (curve.Block.Id, curve.Y, curve.Direction));
+        var toWorld = TrackManiaMaker.Core.Geometry.Placement.Transform(curve.Block.Cells, curve.X, curve.Y, curve.Z, curve.Direction);
+        Assert.Equal([(-4, 3), (-3, 2), (-3, 3)], curve.Block.Cells.Select(toWorld).Select(c => (c.X, c.Z)).Distinct().Order());
+        var pieces = layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-border-slope", StringComparison.Ordinal) && b != curve)
+            .Select(b => (b.X, b.Z, b.Y, b.Block.Id["circuit-border-slope-".Length..])).Order().ToList();
+        Assert.Equal(
+        [
+            (-4, 7, -4, "start-right"),
+            (-3, -1, -2, "corner-out-left-bottom"), (-3, 0, -2, "straight-bottom"), (-3, 1, -2, "straight-bottom"), (-3, 7, -3, "straight-right"),
+            (-2, -1, -1, "end-left"), (-2, 7, -1, "end-right"),
+        ], pieces);
+    }
+
     private static (int, int) Span(AreaLayout layout, string id) => (Blocks(layout, id).Min(b => b.Z), Blocks(layout, id).Max(b => b.Z));
 
     /// <summary>

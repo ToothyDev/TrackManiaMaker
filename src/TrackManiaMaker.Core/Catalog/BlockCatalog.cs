@@ -119,7 +119,7 @@ public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock
 /// slope rows of different lengths.
 /// </summary>
 public sealed record SlopeBorder(CatalogBlock StartLeft, CatalogBlock StartRight, CatalogBlock StraightLeft, CatalogBlock StraightRight, CatalogBlock EndLeft, CatalogBlock EndRight,
-    CatalogBlock? Top = null, CatalogBlock? TopLeft = null, CatalogBlock? TopRight = null, SlopeSteps? Steps = null);
+    CatalogBlock? Top = null, CatalogBlock? TopLeft = null, CatalogBlock? TopRight = null, SlopeSteps? Steps = null, SlopeCurves? Curves = null);
 
 /// <summary>The kinds of piece at a step between slope rows (task 8.19, decision 115).</summary>
 public enum SlopeStepKind
@@ -146,6 +146,20 @@ public enum SlopeStepKind
 public sealed record SlopeSteps(CatalogBlock Bottom, IReadOnlyDictionary<(SlopeStepKind Kind, bool Left, bool Top), CatalogBlock> Pieces)
 {
     public CatalogBlock Piece(SlopeStepKind kind, bool left, bool top) => Pieces[(kind, left, top)];
+}
+
+/// <summary>
+/// The curved step pieces (task 8.20, decision 117), each covering three cells of a 2 × 2 square,
+/// facing uphill like the slope; Left/Right and Top/Bottom as for <see cref="SlopeSteps"/>. An inner
+/// Bottom piece rounds the step where a slope straight row is two or more cells shorter than the
+/// row above it and ends flush with the row below: it covers the row's end cell, the next cell of
+/// the upper row's bottom wall and the lower row's end cell, 2 levels below the row. The others
+/// (inner Top, outer) are in the user's maps less often than the square and diagonal pieces in
+/// their places, and are not laid.
+/// </summary>
+public sealed record SlopeCurves(IReadOnlyDictionary<(bool Inner, bool Left, bool Top), CatalogBlock> Pieces)
+{
+    public CatalogBlock Piece(bool inner, bool left, bool top) => Pieces[(inner, left, top)];
 }
 
 /// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
