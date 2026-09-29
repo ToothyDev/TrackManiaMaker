@@ -192,7 +192,8 @@ public class PhysicsTests
     /// into a valley and a banked corner. Since banked corners' top speeds reach onto the road
     /// before them (task 7.9) the car is much faster there, and flies off a tilt transition
     /// (piece 72) over the GT5 curve behind it at 331 km/h — tilt transitions throw most cars
-    /// into the air in the replays, so the test expects that one error.
+    /// into the air in the replays, so the test expects that one landing error (the turbos before
+    /// tight turns fail since task 9.9, see <see cref="TurboRightBeforeATightTurn_IsACurveSpeedError"/>).
     /// </summary>
     [Fact]
     public void CrestFlight_TheDriverBrakesBeforeIt()
@@ -202,11 +203,30 @@ public class PhysicsTests
 
         var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
 
-        var error = Assert.Single(result.Errors);
+        var error = Assert.Single(result.Errors, e => e.CheckId != "physics.curve-speed");
         Assert.Equal(("physics.landing", 72), (error.CheckId, error.PieceIndex));
         var pieces = result.Profile!.Pieces;
         Assert.True(pieces[20].MinKmh < pieces[20].EntryKmh - 30, "brakes in the curve before the crest");
         Assert.All(result.Profile.Flights, f => Assert.Null(f.SpeedHit));
+    }
+
+    /// <summary>
+    /// Task 9.9, decision 126: braking doesn't cancel a turbo's boost. In `min-speed-test` the
+    /// user hit the wall in the corner (piece 5) right after a turbo (piece 4) even while braking;
+    /// the model used to brake on the turbo from 190 to 143 km/h and pass it.
+    /// </summary>
+    [Fact]
+    public void TurboRightBeforeATightTurn_IsACurveSpeedError()
+    {
+        var spec = ReadSpec("min-speed-test.spec.json");
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+
+        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
+
+        var error = Assert.Single(result.Errors, e => e.PieceIndex == 5);
+        Assert.Equal("physics.curve-speed", error.CheckId);
+        var pieces = result.Profile!.Pieces;
+        Assert.True(pieces[4].ExitKmh > pieces[4].EntryKmh, $"the boost beats the braking: {pieces[4].EntryKmh} → {pieces[4].ExitKmh}");
     }
 
     /// <summary>
@@ -368,9 +388,11 @@ public class PhysicsTests
         Assert.Equal(launchPiece, error.PieceIndex);
         Assert.Equal(launchPiece + 1, error.Actual!["curvePiece"]!.GetValue<int>());
 
-        // Without the launch the model's smooth rise to the road only bumps the car there (the bug of 8.13).
+        // Without the launch the model's smooth rise to the road only bumps the car there (the bug of 8.13);
+        // the last turbos' boost still carries it into the curve too fast (task 9.9), but nothing flies.
         var noLaunch = PhysicsTestData.Table with { Blocks = PhysicsTestData.Table.Blocks.Where(b => b.Key != "platform-to-road").ToDictionary() };
-        Assert.True(PhysicsTestData.ValidateWithPhysics(PlatformRun(8, [("road-curve-gt3", 0), .. PhysicsTestData.Straights(2)]), noLaunch).Valid);
+        Assert.DoesNotContain(PhysicsTestData.ValidateWithPhysics(PlatformRun(8, [("road-curve-gt3", 0), .. PhysicsTestData.Straights(2)]), noLaunch).Errors,
+            e => e.CheckId == "physics.landing");
 
         // Slow (no turbos, a short platform): only a bump, the curve is fine.
         Assert.True(PhysicsTestData.ValidateWithPhysics(PlatformRun(0, [("road-curve-gt3", 0), .. PhysicsTestData.Straights(2)])).Valid);

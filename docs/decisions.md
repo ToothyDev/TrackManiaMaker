@@ -1963,3 +1963,44 @@ Stadium) and asked for every drivable block in the generator.
       table, never measured) would only matter for a car skimming a wall's top edge. Revisit if an
       in-game test shows a clipped wall top.
     - `jump-test` is unchanged as a spec; built again, its landing area's entry row is open.
+126. **Braking doesn't cancel a turbo's boost; the two add up, and the driver doesn't brake
+    before a turbo for what lies after it** (task 9.9) — in `min-speed-test` the user hit the
+    wall in the 1 × 1 corner right after a turbo even while braking; the model braked on the
+    turbo from 190 to 143 km/h (it replaced the boost by braking). Measured in the user's turbo
+    test replay (`TMMakerTest`, 0.1 s samples; 1 km/h per step ≈ 2.8 m/s²):
+    - full gas on a turbo at 145–210 km/h: +55–64 m/s² (the table's `turbo.acceleration`);
+      no gas (idle): +39–41; so the boost stays on without the throttle.
+    - **full brake on a turbo at 285–245 km/h: −18 m/s²**; braking there without a turbo is
+      −54 (the table), a boost alone +39. So braking and boost simply add up: 39 − 54 = −15.
+      The user's earlier replay (Random 27, not in the repo): full brake on a turbo at 185
+      km/h sped the car up to 201 over 0.8 s (≈ +5.6 m/s²); the rule gives 54 − 45 = +9.
+      Both times the rule brakes ~3–4 m/s² less than the car does — the safe side (the car
+      arrives faster at what follows). No fudge factor added for two data points.
+    - Braking after the finish line is much weaker (~25 m/s² at 280 km/h, both in this replay and
+      in `physics-test`): the game's after-finish state, not the car. Not used.
+    - **Rule**: while boosted, the car's acceleration is the boost (as before); where it
+      brakes, it slows by `braking − boost` (never faster). The backward pass (where to start
+      braking) still assumes plain braking: the driver doesn't brake before a turbo for what
+      lies after its boost, as with launches (task 8.14). A try that let the driver foresee the
+      boost made it crawl into the turbo in `min-speed-test` (it braked to a stop on the hill
+      before it and got stuck) — no real driver does that, and a turbo that must be entered at
+      walking pace is a bad track anyway. So a turbo right before a turn that needs braking now
+      fails with `physics.curve-speed` at the turn (`min-speed-test`: 193 km/h into a corner
+      good for 115).
+    - **Where a boost keeps the car faster than the driver aimed for, the curve-speed margin is
+      used up**: the curve is judged by its limit itself (grip or measured `maxSpeed`), not the
+      90 % the driver aims at. The margin is the driver's aim, not the car's limit. Without this,
+      tracks the user drove fine failed: `jump-test` (turbo → GT5 curve, 445 km/h against 407
+      with the margin, 452 without; in the user's replay that curve was taken flat out) and
+      `banked-platform-test` (181 against 163 / 181). The corner after the turbo in
+      `min-speed-test` still fails by far (193 against 115), and so does the roulette → corner at
+      piece 58 (211 against 166). Applies from the boosted point on while the car stays above the
+      speed the driver would brake to; everywhere else the margin stays.
+    - **Prefabs (loop, wallride) aren't judged there at all**: their limit comes from treating the
+      whole prefab as one flat curve (decision 79), which the user's replays show is wrong for the
+      wallride (a U-turn up a wall, task 10.1). Judging it made fullspeed seed 2 reject two turbos
+      into a wallride (383 against 361 km/h) and lose `jump-test`; the generator's search then went
+      elsewhere and found no 30 s track. With the exemption every one of seed 2's 17 470 simulated
+      steps decides as before. User (session 33): the wallride model is invalid for now; the test
+      that seed 6 still places a wallride was removed, to come back with the prefab rework (10.1).
+      Flag passed per piece from `TrackPhysics` (a prefab variant without its own line; areas have one).

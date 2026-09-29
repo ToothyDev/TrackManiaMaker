@@ -1,14 +1,39 @@
-# Handoff — after session 32 (9.5: jumps see the area border walls)
+# Handoff — after session 33 (9.9: braking doesn't cancel a turbo)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 125 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 126 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, several minutes here: the fullspeed seed tests generate 30 s tracks, ~1–2.5 min each).
 
 **Scope of this PR (user, session 19): all of 8.x and 9.x.** Open:
-9.9–9.18 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
+9.10–9.18 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
 `data/catalog/Stadium.coverage.json`: 24; every circuit border piece is in now, the `PlatformWall*` pieces are 9.13).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 33
+
+- Start: local shallow clone behind the remote again (`git pull` refused, "unrelated histories");
+  `git fetch --unshallow`, local HEAD was an ancestor → fast-forward.
+- **9.9 done** (decision 126). The user sent a turbo test replay (`TMMakerTest`, not in the repo:
+  full gas / brake / idle on four turbos). Braking on a turbo at 285 km/h: −18 m/s² (plain braking
+  −54, boost +39) → braking and boost add up. Model: while boosted, braking slows by
+  `braking − boost`; the backward pass (where to brake) ignores boosts, i.e. the driver doesn't
+  brake before a turbo for what's after it (a boost-aware backward pass was tried: the driver
+  crawled into the turbo and got stuck on the hill before it — dropped). Where a boost keeps the
+  car above the speed it meant to brake to, curves are judged without the 10 % margin (else
+  `jump-test`, `banked-platform-test` failed, which the user drove fine), and prefabs not at all.
+- `min-speed-test` now fails at 5/6 (turbo → corner, 193 vs 115) and 58 (roulette → corner).
+- User: wallrides are modelled completely wrongly → wallride generator test removed, note in 10.1.
+- Tools: a throw-away console project in the scratchpad printing `ReplayReader.Read` samples
+  (time, cell, km/h, gas, brake, steer). Braking after the finish line is weak (~25 m/s²):
+  the game's after-finish state, ignore those samples. To find why a seed's track changed: log
+  every `Physics()` call in `RandomGenerator` (path ids, problems, accepted) for old and new code
+  and diff the first call whose accept/reject differs (the search is deterministic).
+
+### Next steps (session 34)
+
+1. 9.x in plan order: 9.10 (dead-end junctions — ask the user a/b/c), 9.11 (loops, ask),
+   9.12 …; 9.16 near the end; 9.13/9.14 last.
 
 ## Session 32
 

@@ -44,7 +44,7 @@ public static class TrackPhysics
             entries[i] = links[i - 1].Entry;
         return SpeedSimulation.Run(DrivingLine.Build(blocks, links, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants)), blocks, physics,
             entryBlocks: EntryBlocks(blocks, variants, entries), solid: Solid(placed!),
-            walls: walls);
+            walls: walls, prefabs: Prefabs(variants));
     }
 
     /// <summary>
@@ -81,7 +81,11 @@ public static class TrackPhysics
     public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0, IReadOnlyList<PrefabVariant?>? variants = null,
         IReadOnlyDictionary<GridCell, int>? solid = null, IReadOnlyDictionary<GridCell, int>? walls = null) =>
         SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants)), blocks, physics, startKmh,
-            EntryBlocks(blocks, variants, [.. ends.Select(e => e.Entry)]), solid, walls);
+            EntryBlocks(blocks, variants, [.. ends.Select(e => e.Entry)]), solid, walls, Prefabs(variants));
+
+    /// <summary>Per piece, whether it is a prefab simulated as one piece (a loop or wallride, decision 79; not an area), or null.</summary>
+    private static IReadOnlyList<bool>? Prefabs(IReadOnlyList<PrefabVariant?>? variants) =>
+        variants?.Select(v => v is { Line: null }).ToList();
 
     /// <summary>Per piece, an area's own driving line (decision 94), or null.</summary>
     private static IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? Lines(IReadOnlyList<PrefabVariant?>? variants) =>

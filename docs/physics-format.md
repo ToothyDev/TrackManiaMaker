@@ -40,7 +40,9 @@ In short (details in decisions 74–76):
    table has one (decision 90; a banked curve holds the car far better than flat grip
    would predict, so it gets its own measured limit instead). Driving onto a **turbo**
    block gives a measured boost of acceleration for a measured time, both by speed
-   (decision 89); driving onto a **free-wheel** block turns the engine off — the car
+   (decision 89) — braking doesn't cancel it, the car only slows by the braking minus
+   the boost, and the driver doesn't brake before a turbo for what lies after its boost
+   (decision 126); driving onto a **free-wheel** block turns the engine off — the car
    just coasts — until the next checkpoint, though turbos still work through it. They
    **don't brake for crests**: where the road bends down faster than gravity can hold
    the car on it, the car **flies**, and a block with a **launch** throws it up at
@@ -122,7 +124,7 @@ low speeds are measured and high speeds are guessed.
 
 | Field | Unit | Meaning |
 |---|---|---|
-| `curveSpeed` | factor (0–1] | Curves are taken at this share of their grip limit, or of a block's `maxSpeed` (0.9 = 90 %). |
+| `curveSpeed` | factor (0–1] | Curves are taken at this share of their grip limit, or of a block's `maxSpeed` (0.9 = 90 %). Where a turbo's boost keeps the car faster than that, the curve is judged by the full limit (decision 126). |
 | `minSpeed` | factor ≥ 1 | A block's minimum speed must be beaten by this factor. |
 | `landingClearance` | m | Road needed between a landing and the next curve. |
 | `landingAngle` | degrees | The steepest angle a jump over a gap may meet the road after it at (task 9.5). Stadium: 10, measured. |
@@ -165,7 +167,7 @@ floor of the lip's cell and `slopeGrade` is the grade the car takes off at, both
 
 | Field | Unit | Meaning |
 |---|---|---|
-| `acceleration` | km/h → m/s² | Acceleration while boosted, by speed (a curve, like `acceleration`). Engine included, gravity apart. |
+| `acceleration` | km/h → m/s² | Acceleration while boosted, by speed (a curve, like `acceleration`). Engine included, gravity apart. Braking during a boost subtracts `braking` from it (decision 126). |
 | `seconds` | km/h → s | How long the boost lasts, by the speed the car enters the turbo with (a curve). |
 
 A block's `turbo` value (above) scales this table's acceleration; the boost time

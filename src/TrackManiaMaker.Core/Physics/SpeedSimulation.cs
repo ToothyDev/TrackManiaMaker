@@ -83,7 +83,11 @@ public sealed record SpeedProfile(
 ///   (<see cref="PhysicsTable.Acceleration"/> minus the slope's pull,
 ///   <see cref="PhysicsTable.AlongSlopeGravity"/> × its sine, decision 102); a turbo gives its
 ///   boost acceleration for its boost time, and after a free wheel block the engine is off
-///   (the car coasts) until the next checkpoint (decision 89);</item>
+///   (the car coasts) until the next checkpoint (decision 89); braking during a boost only
+///   takes the braking minus the boost off, and the driver doesn't brake before a turbo for what
+///   lies after its boost (decision 126), so a turbo right before a tight turn fails; where the
+///   boost keeps the car faster than the driver aimed for, a curve is judged by its limit
+///   without the curve-speed margin;</item>
 /// <item>they brake (<see cref="PhysicsTable.Braking"/>) as late as possible so that every
 ///   curve is taken at its limit — the sideways grip over the driven radius, times the
 ///   curve-speed margin — or at a block's measured <c>maxSpeed</c>, which also holds on the
@@ -125,6 +129,8 @@ public static class SpeedSimulation
     /// over a gap must not fly into one (task 9.5). Null = not checked.</param>
     /// <param name="walls">The grid cells areas' border walls can stand in, and whose they are
     /// (<see cref="Areas.AreaBorders.WallCells"/>): a jump must not fly into one anywhere on its flight. Null = not checked.</param>
+    /// <param name="prefabs">Per piece, whether it is a prefab simulated as one piece (a loop or wallride): its curve
+    /// limit is only a rough guess, so a boost that keeps the car above it is not an error there (decision 126). Null = none.</param>
     public static SpeedProfile Run(
         DrivingLine line,
         IReadOnlyList<CatalogBlock> blocks,
@@ -132,7 +138,8 @@ public static class SpeedSimulation
         double startKmh = 0,
         IReadOnlyList<string>? entryBlocks = null,
         IReadOnlyDictionary<GridCell, int>? solid = null,
-        IReadOnlyDictionary<GridCell, int>? walls = null)
+        IReadOnlyDictionary<GridCell, int>? walls = null,
+        IReadOnlyList<bool>? prefabs = null)
     {
         var pts = line.Points;
         var n = pts.Count;
@@ -250,6 +257,9 @@ public static class SpeedSimulation
             var grounded = new List<int>();
             var tooFast = new List<(int, int)>();
             var v = new double[n];
+            // Points where a boost kept the car faster than the driver meant to go (task 9.9): there
+            // the curve-speed margin is used up and a curve is judged by its limit itself.
+            var boostOver = new bool[n];
             v[0] = Math.Min(startKmh / PhysicsTable.KmhPerMs, back[0]);
             var airborne = new bool[n];
             var flights = new List<Flight>();
@@ -340,13 +350,17 @@ public static class SpeedSimulation
                 }
 
                 var (dist, s) = Step(p, pts[i0 + 1]);
-                var engine = time < boostUntil ? boost * physics.Turbo!.Acceleration.At(speed * PhysicsTable.KmhPerMs)
+                // Braking doesn't cancel a boost, the two add up (task 9.9, decision 126): braking on a
+                // turbo only slows the car by the braking minus the boost; below ~200 km/h it still speeds up.
+                var boosted = time < boostUntil ? boost * physics.Turbo!.Acceleration.At(speed * PhysicsTable.KmhPerMs) : 0;
+                var engine = time < boostUntil ? boosted
                     : coast is { } c ? -c
                     : physics.Acceleration.At(speed * PhysicsTable.KmhPerMs);
                 var accel = engine - gs * s;
                 var next = Math.Sqrt(Math.Max(0, speed * speed + 2 * accel * dist));
                 if (next > back[i0 + 1])
-                    next = Math.Max(back[i0 + 1], Math.Sqrt(Math.Max(0, speed * speed - 2 * (Brake(speed) + gs * s) * dist)));
+                    next = Math.Max(back[i0 + 1], Math.Sqrt(Math.Max(0, speed * speed - 2 * (Brake(speed) - boosted + gs * s) * dist)));
+                boostOver[i0 + 1] = next > back[i0 + 1] && (time < boostUntil || boostOver[i0]);
                 next = Math.Min(next, vMax);
                 if (next <= 1e-6 && stuckAt < 0)
                     stuckAt = i0;
@@ -387,9 +401,12 @@ public static class SpeedSimulation
 
                 if (line.Kinds[piece] == PieceKind.Curve && !flights.Any(f => f.CurveHit == piece || f.SpeedHit == piece))
                 {
-                    var worst = Enumerable.Range(first, Math.Max(1, last - first)).MaxBy(i => v[i] - limit[i]);
-                    if ((v[worst] - limit[worst]) * kmh > ToleranceKmh)
-                        problems.Add(new PhysicsProblem("curve-speed", piece, v[worst] * kmh, limit[worst] * kmh));
+                    double Allowed(int i) => boostOver[i] ? limit[i] / margin : limit[i];
+                    var worst = Enumerable.Range(first, Math.Max(1, last - first)).MaxBy(i => v[i] - Allowed(i));
+                    // A prefab's limit is only a rough guess (the wallride is modelled as a flat curve):
+                    // where a boost keeps the car above it, it isn't judged (decision 126).
+                    if ((v[worst] - Allowed(worst)) * kmh > ToleranceKmh && !(boostOver[worst] && prefabs?[piece] == true))
+                        problems.Add(new PhysicsProblem("curve-speed", piece, v[worst] * kmh, Allowed(worst) * kmh));
                 }
                 if (physics.Blocks.TryGetValue(entryBlocks?[piece] ?? blocks[piece].Id, out var bp) && bp.MinEntrySpeed is { } minEntry)
                 {

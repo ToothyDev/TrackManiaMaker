@@ -757,7 +757,7 @@ physics data. Decisions 83–91.
   pieces 1 and 35 (and narrowly at 23, 293 vs 302 km/h). Generator 0.7.0: only ~1 in 4
   tracks still gets a loop/wallride. In-game check (user, `testdata/specs/min-speed-test.spec.json`,
   seed 27): "drivable now … nothing I couldn't take for speed reasons". New problems → 9.9, 9.10.*
-- [ ] **9.9 Turbo right before a tight turn.** In `min-speed-test` the car hits a turbo
+- [x] **9.9 Turbo right before a tight turn.** In `min-speed-test` the car hits a turbo
   (piece 4) at 190 km/h and the next piece is a 1 × 1 corner (piece 5); the user hit the
   wall even while braking. The model has the car brake on the turbo from 190 to 143 and
   take the corner at 104 km/h, i.e. it lets braking cancel the boost. Same pattern as the
@@ -766,6 +766,13 @@ physics data. Decisions 83–91.
   *User's replay of it (Random 27, not in the repo): full brake from 185 km/h right on
   the turbo, yet the car sped up to 201 km/h over the next 0.8 s; only then did it slow
   down. So the boost beats full braking; the model must not brake during a boost.*
+  *Done (decision 126), from the user's turbo test replay (gas / idle / brake on a turbo):
+  braking and boost add up (−18 m/s² braking on a turbo at 285 km/h, −54 without it). The
+  driver doesn't brake before a turbo for what lies after it; where the boost keeps the car
+  too fast, a curve is judged without the 10 % margin, and a prefab (wallride) not at all
+  (its limit is a flat-curve guess; → 10.1). `min-speed-test` now fails at pieces 5/6
+  (193 km/h into a corner good for 115) and 58 (roulette → corner). Generated tracks are
+  unchanged for the test seeds (fullspeed seed 2 still gives `jump-test`).*
 - [ ] **9.10 Junctions with a dead-end branch.** A T or Y junction used as a plain road
   piece leaves one branch leading nowhere; the user doesn't know which way to go
   (`min-speed-test`: Y at piece 7, T at 41, 45, 53; 9.6 already had one, then accepted).
@@ -891,6 +898,11 @@ physics data. Decisions 83–91.
   So a dynamic wallride needs its own line (the counter-turns, the U-turn on the wall, climb and
   drop as height) and its speed loss measured from replays, not the curve model (decision 79),
   plus a top entry speed. Longer quarter-pipe run-ups and exits would shorten the counter-turns.*
+  *From 9.9 (user, session 33: "wallrides are modelled completely wrongly"): the test that a
+  60 s untyped track still gets a wallride (`PrefabsWithAMinimumSpeed_AreStillPlaced`, seed 6)
+  was removed, and a turbo's boost that carries the car past a prefab's curve limit is not
+  judged (decision 126). With the rework: bring back a wallride test and judge the entry speed
+  after a turbo against the wallride's real (measured) top entry speed.*
 
 - [ ] **10.2 Prefabs from the user's maps** (user, session 10): grab suitable
   multi-block arrangements (wallrides, loops, stunt sections, jumps) from the user's

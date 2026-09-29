@@ -58,7 +58,8 @@ for the roadmap.
   cells of straight road (or a curve turning its way) before it and after it. **Physics:** a
   simulated run — full throttle, braking for curves (never in the air, and never
   before the step from platform to road: that one is taken at full speed, as real
-  drivers do), a turbo boosting it, the engine
+  drivers do), a turbo boosting it (braking on a turbo only takes the braking minus the
+  boost off, so a turbo right before a tight turn fails), the engine
   off after a free-wheel block until the next checkpoint — must not fly off a crest
   (or off the step from platform to road, which launches the car at speed) over or just
   before a curve or diagonal, over a checkpoint, or land with too little road to brake for

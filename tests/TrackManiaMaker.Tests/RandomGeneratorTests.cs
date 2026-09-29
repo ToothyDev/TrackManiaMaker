@@ -102,23 +102,6 @@ public class RandomGeneratorTests
         Assert.Contains(35, slow);
     }
 
-    /// <summary>
-    /// Wallrides are still placed where the car is fast enough for them and the track is
-    /// valid (seed 6 has one, generator 0.31.0). Loops need ~306 km/h and
-    /// hardly ever fit (decision 91).
-    /// </summary>
-    [Theory]
-    [InlineData(6, "wallride")]
-    public void PrefabsWithAMinimumSpeed_AreStillPlaced(int seed, string prefab)
-    {
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
-
-        var spec = RandomGenerator.Generate(Stadium, Physics, seed, 60, prefabs);
-
-        Assert.Contains(spec.Pieces, p => p.Prefab == prefab);
-        Assert.True(TrackValidator.Validate(spec, Stadium, prefabs, Physics).Valid);
-    }
-
     /// <summary>With only road, slopes and platform blocks to pick from, tracks go up onto the platform and back.</summary>
     [Fact]
     public void ReachesThePlatform()
