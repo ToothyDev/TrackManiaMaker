@@ -124,7 +124,10 @@ for the roadmap.
   (`{"left": 9, "bank": 3}, {"left": 9}` in the path). A bank can carry a banked turbo
   or checkpoint on the cell the car drives along at the hairpin's end
   (`{"left": 9, "bank": 3, "checkpoint": "platform-checkpoint-left"}`; a left hairpin
-  takes the `-left` blocks, a right one the `-right` ones). **Sideways slopes**: a slope can
+  takes the `-left` blocks, a right one the `-right` ones). A banked turbo can also run
+  several cells along that row or cover all the bank's rows, as real maps lay them
+  (`"along": 3`, `"across": 2` on the banked turn; the generator mostly keeps one cell).
+  **Sideways slopes**: a slope can
   also lie beside the platform and be crossed sideways, the car changing lanes over it to
   a platform strip higher or lower (`{"straight": 14, "slope": "down", "side": "right",
   "rows": 2}`); the faster the car, the longer that lane change has to be. **Sloped

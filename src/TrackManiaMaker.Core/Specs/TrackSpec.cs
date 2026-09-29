@@ -72,12 +72,13 @@ public sealed record SpecPiece
 /// outside of its end, rising outwards, across the whole area there, topped by a wall; the line
 /// crosses them as it turns (a banked turn). A banked turn may name a banked turbo as its
 /// <see cref="Floor"/> or a banked <see cref="Checkpoint"/> (task 8.15): that block replaces the
-/// slope straight the line runs along at the turn's end. A straight step may lay its <see cref="Slope"/>
+/// slope straight the line runs along at the turn's end; a banked turbo may cover <see cref="Along"/>
+/// cells along that row and <see cref="Across"/> rows across the bank (task 8.24, decision 123; both 1 by default). A straight step may lay its <see cref="Slope"/>
 /// sideways, on one <see cref="Side"/> (decision 110): <see cref="Rows"/> slope rows beside the
 /// band that the line crosses sideways to a band as wide on their far side, higher or lower.
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
-    int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null);
+    int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null);
 
 /// <summary>Which side of the driving line a sideways slope lies on.</summary>
 public enum AreaSide

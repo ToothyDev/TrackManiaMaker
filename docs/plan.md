@@ -589,11 +589,17 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   turn 2:1). Our line keeps its lane on straights, so the generator uses the in-lane weights by
   width; rows 1–5 by pattern. Spec: `"across": n` on a floor step; each row restarts the turbo. In-game verdict
   (user, session 30): "good for what was worked on".*
-- [ ] **8.24 Banked turbos laid like real maps** (from 8.18, decision 112): on banks a single
+- [x] **8.24 Banked turbos laid like real maps** (from 8.18, decision 112): on banks a single
   cell is most common (8.15 lays that), a row of 2–6 cells along the bank row about as common,
   all rows across sometimes. Let a banked turn's `floor` cover more cells along its row / all
   rows; weigh as measured (30 patches). Check first whether the line's sweep across the rows
   explains it, as on the flat (decision 122).
+  *Done (decision 123, generator 0.30.0). The sweep doesn't explain it (all-rows patches are
+  driven almost along the row); the number of slope straights does: 2 → half one row, half all
+  rows; 3+ → mostly one row. Spec: `"along": k` (1–6) and `"across": n` on a banked turbo.
+  Fullspeed test seeds now 28 and 6. Demo `bank-turbo-shapes-test` (hand-made from 8.15's): 3
+  cells along the first bank's row, both rows on the second. In-game (user): the turbos sit higher
+  than they would drive (→ Later, with drift).*
 - [x] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
   `sloped-area-test`): at the transition into the first downward slope (piece 4: the 2-wide
   area's exit into the 3-wide slope's top row) a wall section is missing, so the car could
@@ -881,6 +887,16 @@ physics data. Decisions 83–91.
   little before the turn, its end closed with the flat border (decision 113's look; real maps
   62 of 224); (b) run it back at most 2–3 cells, then as (a) — suggested; (c) only shorten
   the demo's run-up.
+- Banked turbos too high on the bank (user, session 30, in-game test of 8.24's
+  `bank-turbo-shapes-test`; not in the 8.x/9.x PR): the user drives lower on the bank; reaching
+  the turbos takes a much wider curve than that speed needs. The area's line rides up to the
+  bank's row at the hairpin's end (decision 111), a real line cuts lower. Let the line (and so
+  the turbos) sit lower on the bank, e.g. from replays of banked hairpins at speed.
+- Drift (user, session 30; not in the 8.x/9.x PR): above ~500 km/h, or in some situations below
+  it (e.g. entering a slope while turning fast), the car starts to drift, which limits how hard
+  it can turn. The physics has no drift yet; above ~500 km/h the smallest turn it allows
+  (curve speed, `TurnFit`) should be more conservative. Measure from replays (grip against
+  speed above 500 km/h, slope entries while turning).
 
 ---
 

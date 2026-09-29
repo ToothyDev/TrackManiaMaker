@@ -1,10 +1,10 @@
-# Handoff — after session 30 (8.18 verdict, wallride replay notes)
+# Handoff — after session 30 (8.24: banked turbos laid like real maps)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 122 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 123 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, a few minutes here: the fullspeed seed tests generate 30 s tracks).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.24,
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open:
 9.5, 9.9–9.16 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
 `data/catalog/Stadium.coverage.json`: 27; every circuit border piece is in now, the `PlatformWall*` pieces are 9.13).
@@ -20,10 +20,24 @@ User, session 27: the task order is "a mess", fine for now; sorted out after thi
   physics drives a 90° wallride as a flat 90° curve (1.6 s, ≥ 249 km/h), the car does a U-turn
   up the wall with counter-turns on the ground (~4 s, down to ~160–175 km/h, out at ~180–200).
   Not part of this PR.
+- **8.24 done** (decision 123, generator 0.30.0). Data repo attached again, extracted with `py7zr`;
+  throw-away probe (Core reference: `MapReader`, `ReplayReader`) dumped blocks and samples to TSV,
+  Python joined banked turbo cells (`CircuitTurboLeft/Right`; uphill = facing turned +1 step for
+  Left, −1 for Right) into patches and matched replay passes. Only 78 patches (34 on 2+-row
+  banks), few passes. Rule: by the bank's slope straights (2: half one row / half all rows; 3+:
+  mostly one row); along the row 1–6 cells. Spec `"along"`/`"across"` on a banked turbo; the
+  generator shortens one that the line leaves before its end.
+- Fullspeed test seeds now **28** and **6** (tests took 12 min before; 28 is 17 s, 6 is 35 s).
+- **demo.Challenge.Gbx** = `testdata/specs/bank-turbo-shapes-test.spec.json` (hand-made, 17.3 s):
+  a left banked hairpin with 3 banked turbos along the row, then a right one with a turbo on both
+  rows. To test in-game: do the turbos sit where you drive, and do they look like real maps?
 
 ### Next steps (session 31)
 
-1. 8.24 banked turbos, then 9.x (9.16 near the end; 9.13/9.14 last, the PR's final check).
+1. In-game verdict on the banked turbo demo (user): both turbo strips sit too high, the user
+   drives lower on the bank; noted under the plan's "Later" with drift above ~500 km/h
+   (a more conservative smallest turn). Both after this PR.
+2. 9.x (9.16 near the end; 9.13/9.14 last, the PR's final check).
 
 ## Session 29
 

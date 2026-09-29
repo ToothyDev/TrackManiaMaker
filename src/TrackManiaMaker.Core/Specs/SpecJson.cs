@@ -95,6 +95,8 @@ public static class SpecJson
                             w.WriteString("floor", floor);
                         if (step.Across is { } across)
                             w.WriteNumber("across", across);
+                        if (step.Along is { } along)
+                            w.WriteNumber("along", along);
                         if (step.Slope is { } slope)
                             w.WriteString("slope", slope.ToString().ToLowerInvariant());
                         if (step.Checkpoint is { } checkpoint)
@@ -262,7 +264,9 @@ public static class SpecJson
     /// <c>{"straight": 14, "slope": "down", "side": "right", "rows": 2}</c>; a turn may add a
     /// <c>bank</c> of so many rows, e.g. <c>{"left": 9, "bank": 3}</c>, and a banked turn a
     /// banked turbo (<c>floor</c>) or <c>checkpoint</c> on the bank, e.g.
-    /// <c>{"left": 9, "bank": 3, "checkpoint": "platform-checkpoint-left"}</c> (task 8.15), or a turn
+    /// <c>{"left": 9, "bank": 3, "checkpoint": "platform-checkpoint-left"}</c> (task 8.15), a banked
+    /// turbo so many cells <c>along</c> its row and rows <c>across</c> the bank, e.g.
+    /// <c>{"left": 9, "bank": 4, "floor": "circuit-turbo-right", "along": 3, "across": 2}</c> (task 8.24), or a turn
     /// sloped over so many rows, e.g. <c>{"right": 30, "slope": "down", "rows": 2}</c> (task 8.16).
     /// </summary>
     private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
@@ -277,7 +281,7 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "across", "slope", "checkpoint", "bank", "side", "rows"];
+            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows"];
             var f = Fields(item, stepPath, [.. names, .. extras]);
             var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
             if (turns.Count != 1)
@@ -297,9 +301,16 @@ public static class SpecJson
             int? across = null;
             if (f.TryGetValue("across", out var acrossElement))
             {
-                if (floor is null || turn != AreaTurn.Straight)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/across", "across goes with a straight step's floor: how many cells across it is.");
+                if (floor is null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/across", "across goes with a straight step's floor or a banked turbo: how many cells (rows on a bank) across it is.");
                 across = Int(acrossElement, stepPath + "/across");
+            }
+            int? along = null;
+            if (f.TryGetValue("along", out var alongElement))
+            {
+                if (floor is null || bank is null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/along", "along goes with a banked turbo (a banked turn's floor): how many cells along its row it is.");
+                along = Int(alongElement, stepPath + "/along");
             }
             AreaSlopeWay? slope = null;
             if (f.TryGetValue("slope", out var slopeElement))
@@ -335,7 +346,7 @@ public static class SpecJson
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/side", "side goes with a slope (\"up\" or \"down\"): the slope laid sideways.");
             if ((side is not null || (turn != AreaTurn.Straight && slope is not null)) != rows.HasValue)
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/rows", "rows goes with a slope laid sideways (side) or a sloped turn, and they need them.");
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across));
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along));
         }
         return steps;
     }

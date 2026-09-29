@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.29.0";
+    public const string Version = "0.30.0";
 
     public const int MinSeconds = 1;
 
@@ -87,6 +87,14 @@ public static class RandomGenerator
     /// </summary>
     private static readonly (int Single, int Two, int Full)[] StripShapes = [(0, 0, 1), (0, 0, 1), (50, 0, 31), (54, 10, 8), (21, 12, 2)];
     private static readonly int[] SingleStripRows = [129, 52, 47, 32, 14], TwoStripRows = [67, 9, 11, 8, 5], FullStripRows = [119, 25, 19, 9, 9];
+
+    /// <summary>
+    /// How a banked turbo is shaped (task 8.24, decision 123), as the user's maps lay them: by the
+    /// bank's slope straights (2, 3 or more), the weights of one row and of all rows across; then,
+    /// by that shape, the weights of 1–6 cells along the row (1–5 for all rows).
+    /// </summary>
+    private static readonly (int One, int All)[] BankTurboShapes = [(1, 0), (1, 0), (11, 10), (10, 2)];
+    private static readonly int[] OneRowBankAlong = [37, 11, 10, 2, 1, 2], AllRowsBankAlong = [6, 2, 1, 2, 1];
 
     /// <summary>Rows of a sloped turn (task 8.16): 2–4 levels (the user's fast descents: mostly 2 rows).</summary>
     private const int MinSlopedTurnRows = 2, MaxSlopedTurnRows = 3;
@@ -438,7 +446,8 @@ public static class RandomGenerator
                     var bank = PickBank(area);
                     var rows = bank ? Math.Min(Areas.AreaLayouts.MaxSideRows, (width - 1) / 2 + random.Next(MinBankRows, MaxBankRows)) : (int?)null;
                     var (turbo, gate) = bank ? PickOnBank(area, turn) : (null, null);
-                    steps.Add(new AreaStep(turn, Math.Max(size, width + 1), Floor: turbo, Checkpoint: gate, Bank: rows));
+                    var (across, along) = turbo is null ? (null, null) : BankTurboShape(rows!.Value);
+                    steps.Add(new AreaStep(turn, Math.Max(size, width + 1), Floor: turbo, Checkpoint: gate, Bank: rows, Across: across, Along: along));
                     AddStraight(steps, random.Next(3));
                     if (bank || random.Next(4) == 0)
                     {
@@ -514,11 +523,19 @@ public static class RandomGenerator
                 var (min, max) = Areas.AreaLayouts.ShiftRange(width, steps);
                 foreach (var shift in new[] { 0, min, max }.Distinct())
                 {
-                    var key = LayoutKey(area, width, steps, shift);
-                    if (!laidOut.TryGetValue(key, out var layout))
-                        laidOut[key] = layout = Areas.AreaLayouts.Lay(area, width, steps, shift).Layout;
-                    if (layout is not null)
-                        layouts.Add(layout);
+                    // A banked turbo too long for the line's stay in its row gets shorter (decision 123).
+                    for (var tried = steps; ;)
+                    {
+                        var key = LayoutKey(area, width, tried, shift);
+                        if (!laidOut.TryGetValue(key, out var layout))
+                            laidOut[key] = layout = Areas.AreaLayouts.Lay(area, width, tried, shift).Layout;
+                        if (layout is not null)
+                            layouts.Add(layout);
+                        if (layout is not null || tried.FindIndex(s => s.Along > 1) is not (>= 0 and var i))
+                            break;
+                        tried = [.. tried];
+                        tried[i] = tried[i] with { Along = tried[i].Along - 1 == 1 ? null : tried[i].Along - 1 };
+                    }
                 }
             }
             return layouts;
@@ -619,6 +636,24 @@ public static class RandomGenerator
                 pick -= weight;
             }
             return (null, null);
+        }
+
+        /// <summary>
+        /// A banked turbo's cells (decision 123) on a bank of <paramref name="rows"/> rows (a slope
+        /// start and rows − 1 slope straights): rows across (all or one) and cells along, as weighed
+        /// in <see cref="BankTurboShapes"/>; null = 1.
+        /// </summary>
+        private (int? Across, int? Along) BankTurboShape(int rows)
+        {
+            var straights = rows - 1;
+            var (one, all) = BankTurboShapes[Math.Min(straights, BankTurboShapes.Length - 1)];
+            var allRows = random.Next(one + all) >= one;
+            var weights = allRows ? AllRowsBankAlong : OneRowBankAlong;
+            var pick = random.Next(weights.Sum());
+            var along = 1;
+            for (; pick >= weights[along - 1]; along++)
+                pick -= weights[along - 1];
+            return (allRows && straights > 1 ? straights : null, along > 1 ? along : null);
         }
 
         /// <summary>A slope laid sideways (decision 110): 2–4 levels, to either side, a lane change the car can take.</summary>

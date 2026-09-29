@@ -528,7 +528,9 @@ public class AreaTests
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"floor":"circuit-turbo","checkpoint":"platform-checkpoint"}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"checkpoint":true}]}""", "spec.wrong-type")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"across":1}]}""", "spec.invalid-value")]
-    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"left":9,"bank":3,"floor":"circuit-turbo-left","across":1}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"left":9,"bank":3,"checkpoint":"platform-checkpoint-left","across":1}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"floor":"circuit-turbo","along":2}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"left":9,"bank":3,"checkpoint":"platform-checkpoint-left","along":2}]}""", "spec.invalid-value")]
     public void Spec_RejectsBadAreaPieces(string piece, string checkId)
     {
         var json = """{"formatVersion":1,"environment":"Stadium","pieces":[""" + piece + "]}";

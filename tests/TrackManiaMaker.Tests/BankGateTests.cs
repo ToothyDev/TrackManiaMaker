@@ -100,6 +100,59 @@ public class BankGateTests
         Assert.NotEqual(AreaTurn.Straight, turn);
     }
 
+    /// <summary>
+    /// A banked turbo along its row (task 8.24, decision 123): 3 cells, the one after the apex and
+    /// one on each side, all in the line's row (z = 9) at the straight's y; every cell the line
+    /// enters starts the turbo again, in driving order (West = +x).
+    /// </summary>
+    [Fact]
+    public void Turbo_AlongTheRow_CoversCellsAroundTheApex()
+    {
+        var single = Assert.Single(Lay(3, Hairpin(turbo: "circuit-turbo-left")).Variant.Blocks, b => b.Block.Id == "circuit-turbo-left");
+        var layout = Lay(3, Along(Hairpin(turbo: "circuit-turbo-left"), 3));
+
+        var turbos = layout.Variant.Blocks.Where(b => b.Block.Id == "circuit-turbo-left").OrderBy(b => b.X).ToList();
+        Assert.Equal([single.X - 1, single.X, single.X + 1], turbos.Select(b => b.X));
+        Assert.All(turbos, b => Assert.Equal((9, 1, Direction.West), (b.Z, b.Y, b.Direction)));
+        var effects = layout.Variant.LineEffects!;
+        Assert.Equal(3, effects.Count);
+        Assert.Equal(turbos.Select(b => (b.X, b.Z)), effects.Select(e => layout.Variant.Line![e.Point]).Select(p => ((int)Math.Floor(p.X), (int)Math.Floor(p.Z))));
+    }
+
+    /// <summary>All rows across (decision 123): the bank's two slope straights at the apex (z = 9 and 10, 2 levels apart); only the line's own row is driven.</summary>
+    [Fact]
+    public void Turbo_AcrossTheRows_CoversEverySlopeStraight()
+    {
+        var layout = Lay(3, Hairpin(turbo: "circuit-turbo-left") is var h ? [h[0], h[1] with { Across = 2 }, h[2], h[3]] : null!);
+
+        var turbos = layout.Variant.Blocks.Where(b => b.Block.Id == "circuit-turbo-left").OrderBy(b => b.Z).ToList();
+        Assert.Equal([(9, 1), (10, 3)], turbos.Select(b => (b.Z, b.Y)));
+        Assert.Equal(turbos[0].X, turbos[1].X);
+        Assert.Single(layout.Variant.LineEffects!);
+    }
+
+    [Theory]
+    [InlineData(3, null, "1 to 2 rows across")]
+    [InlineData(null, 7, "1 to 6 cells along")]
+    [InlineData(null, 6, "line leaves the bank's row")]
+    public void Turbo_BeyondTheBank_IsRefused(int? across, int? along, string error)
+    {
+        var h = Hairpin(turbo: "circuit-turbo-left");
+        Assert.Contains(error, AreaLayouts.Lay(Platform, 3, [h[0], h[1] with { Across = across, Along = along }, h[2], h[3]]).Error);
+    }
+
+    [Fact]
+    public void Spec_RoundTripsABankedTurboAlongAndAcross()
+    {
+        var h = Hairpin(turbo: "circuit-turbo-left");
+        AreaStep[] path = [h[0], h[1] with { Across = 2, Along = 4 }, h[2], h[3]];
+        var spec = new TrackSpec { Environment = "Stadium", Pieces = [new SpecPiece { Area = "platform-area", X = 3, Y = 2, Z = 4, Direction = Direction.East, Width = 3, Path = path }] };
+
+        Assert.Equal(path, SpecJson.Read(SpecJson.WriteString(spec)).Pieces[0].Path);
+    }
+
+    private static AreaStep[] Along(AreaStep[] h, int cells) => [h[0], h[1] with { Along = cells }, h[2], h[3]];
+
     /// <summary>With 2 rows on a 3-wide band the line's row at the apex is the slope start: no banked block fits there.</summary>
     [Fact]
     public void OnlyASlopeStraightRow_CarriesIt() =>
@@ -164,5 +217,27 @@ public class BankGateDemoTests
         var area = spec.Pieces[2];
         var bare = spec with { Pieces = [.. spec.Pieces.Select(p => p == area ? p with { Path = [.. area.Path!.Select(s => s with { Floor = null })] } : p)] };
         Assert.True(TrackValidator.Validate(bare, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table).Profile!.Seconds > result.Profile!.Seconds + 0.1);
+    }
+}
+
+/// <summary>The 8.24 demo (hand-made, from the 8.15 one): a banked turbo 3 cells along its row, then one across both slope straights.</summary>
+public class BankTurboShapesDemoTests
+{
+    [Fact]
+    public void Demo_IsValid_AndBuildsBothShapes()
+    {
+        var spec = ReadSpec("bank-turbo-shapes-test.spec.json");
+
+        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        var blocks = Core.Building.TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);
+
+        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        var along = blocks.Where(b => b.Name == "StadiumCircuitTurboLeft").ToList();
+        Assert.Equal(3, along.Count);
+        Assert.Single(along.Select(b => (b.Y, b.Z)).Distinct());
+        var across = blocks.Where(b => b.Name == "StadiumCircuitTurboRight").ToList();
+        Assert.Equal(2, across.Count);
+        Assert.Equal(2, across.Max(b => b.Y) - across.Min(b => b.Y));
+        BuiltBlocks.AssertNoOverlap(blocks, Stadium);
     }
 }
