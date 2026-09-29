@@ -75,7 +75,9 @@ for the roadmap.
   ahead of the previous one with a gap between (further on, higher or lower), and the car
   flies over it, e.g. off a ramp; the physics checks that the car reaches the road
   beyond the gap with speed to spare, lands on it cleanly (not too steeply) and doesn't
-  fly into another piece on the way.
+  fly into another piece on the way. A **ring checkpoint** hung in the air may sit on a
+  jump's flight (between the takeoff and the landing piece); the car must fly through its
+  opening, even a little slower than the model's speed.
 - ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the
   car flies and how far, and the estimated time. Numbers come from a physics table
   ([docs/physics-format.md](docs/physics-format.md), `data/physics/Stadium.json`),
@@ -160,11 +162,14 @@ for the roadmap.
   type get ramps as often as real maps use them, but no other gaps. A jump must land
   cleanly and fly into nothing, the walls around platform areas included; where a jump
   lands on (or takes off from) a platform area, the wall is opened just where the car flies through.
+  About one jump in ten flies through a ring checkpoint, as in the user's replays; the ring
+  sits where the flight passes through its opening. Rings need a jump that flies high enough:
+  one can't stand on the ground level.
 
 **Not yet** (planned, see the roadmap):
 
 - ❌ Tracks that cross themselves (X crossings)
-- ❌ Ring checkpoints and bumps
+- ❌ Bumps (street and platform bumps: measured, modelling planned)
 - ❌ Decorations (signs, pillars)
 
 ## Requirements

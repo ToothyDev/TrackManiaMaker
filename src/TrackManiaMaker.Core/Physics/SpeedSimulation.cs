@@ -36,6 +36,9 @@ public sealed record PieceSpeed(
 /// <see cref="Blocked"/>: over a gap, the first grid cell the car would fly into that another piece
 /// fills, and <see cref="BlockedPiece"/> that piece (−1 = unknown); or, anywhere on a jump's flight,
 /// a cell an area's border wall can stand in (<see cref="BlockedByWall"/>, <see cref="BlockedPiece"/> = the area).
+/// <see cref="RingMissed"/>: the first ring (task 9.17) the car doesn't fly through the opening of, at its
+/// speed or at the <c>jumpSpeed</c> share of it; <see cref="RingOffset"/> = how far (m) it passes above
+/// the opening's top (positive) or below its bottom (negative), the worse of the two speeds.
 /// </summary>
 public sealed record Flight(
     int TakeoffPiece,
@@ -58,12 +61,15 @@ public sealed record Flight(
     double LandingAngle = 0,
     GridCell? Blocked = null,
     int BlockedPiece = -1,
-    bool BlockedByWall = false);
+    bool BlockedByWall = false,
+    int? RingMissed = null,
+    double RingOffset = 0);
 
 /// <summary>
 /// A place where the simulated run breaks a physics rule. <see cref="Kind"/>: <c>landing</c>,
 /// <c>landing-speed</c>, <c>gate-overflight</c>, <c>area-takeoff</c>, <c>curve-speed</c>, <c>min-speed</c>, <c>stuck</c>,
-/// or for jumps over gaps (task 9.5) <c>jump-short</c>, <c>jump-landing</c> or <c>jump-blocked</c>.
+/// or for jumps over gaps (task 9.5) <c>jump-short</c>, <c>jump-landing</c>, <c>jump-blocked</c> or
+/// (on the ring's piece, task 9.17) <c>jump-ring</c>.
 /// </summary>
 public sealed record PhysicsProblem(string Kind, int PieceIndex, double ActualKmh, double LimitKmh, Flight? Flight = null);
 
@@ -110,7 +116,9 @@ public sealed record SpeedProfile(
 ///   it for what lies beyond. It must reach the road after the gap even at the <c>jumpSpeed</c>
 ///   share of its speed (<c>jump-short</c>), meet the road it lands on no steeper than
 ///   <c>landingAngle</c> (<c>jump-landing</c>) and fly through no cell another piece fills
-///   (<c>jump-blocked</c>); the rules for flights above judge the rest.</item>
+///   (<c>jump-blocked</c>); the rules for flights above judge the rest. A ring checkpoint on the
+///   flight (task 9.17) has no road: the car flies through it, and must pass through its opening
+///   at its speed and at the <c>jumpSpeed</c> share of it (<c>jump-ring</c>).</item>
 /// </list>
 /// </summary>
 public static class SpeedSimulation
@@ -342,6 +350,8 @@ public static class SpeedSimulation
                             problems.Add(new PhysicsProblem("jump-landing", f.TakeoffPiece, f.SpeedKmh, 0, f));
                         if (f.Blocked is not null)
                             problems.Add(new PhysicsProblem("jump-blocked", f.TakeoffPiece, f.SpeedKmh, 0, f));
+                        if (f.RingMissed is { } ring)
+                            problems.Add(new PhysicsProblem("jump-ring", ring, f.SpeedKmh, 0, f));
                         var grade = launch?.Grade ?? p.Grade;
                         time += f.Metres / Math.Max(1e-6, speed / Math.Sqrt(1 + grade * grade));
                         i0 = flight.Value.LandingPoint;
@@ -625,6 +635,27 @@ public static class SpeedSimulation
                 (gate, gateHeight) = (piece, lowest);
         }
 
+        // Rings flown through (task 9.17, decision 132): at every point of the ring the car is inside its
+        // opening, at its speed and at the jumpSpeed share of it (a jump mustn't only work at one speed).
+        int? ringMissed = null;
+        var ringOffset = 0.0;
+        foreach (var (piece, first, last, below, above) in line.Rings)
+        {
+            if (first <= from || first > end || ringMissed is not null)
+                continue;
+            foreach (var share in new[] { 1.0, physics.Margins.JumpSpeed.Value })
+            {
+                for (var j = first; j <= Math.Min(last, end); j++)
+                {
+                    var tj = (pts[j].S - start.S) / (vh * share);
+                    var rel = start.Height + vz * share * tj - g * tj * tj / 2 - pts[j].Height;
+                    var off = rel > above ? rel - above : rel < -below ? rel + below : 0;
+                    if (Math.Abs(off) > Math.Abs(ringOffset) + 1e-9)
+                        (ringMissed, ringOffset) = (piece, off);
+                }
+            }
+        }
+
         // How steeply the car meets the road it lands on after a gap (task 9.5): its path's angle
         // below the horizontal, less the road's.
         var angle = landing >= 0 && overGap
@@ -634,7 +665,7 @@ public static class SpeedSimulation
         var kmh = PhysicsTable.KmhPerMs;
         var flight = new Flight(launch?.Piece ?? start.Piece, speed * kmh, pts[end].S - start.S, highest,
             landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, gate, gateHeight, speedHit, hitKmh, hitLimit,
-            jump, overGap, shortPiece, neededSpeed * kmh, angle, blocked, blockedPiece, blockedByWall);
+            jump, overGap, shortPiece, neededSpeed * kmh, angle, blocked, blockedPiece, blockedByWall, ringMissed, ringOffset);
         return (flight, end);
     }
 

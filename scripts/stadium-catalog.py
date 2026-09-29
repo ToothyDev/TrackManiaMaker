@@ -58,6 +58,12 @@ LIP_ROAD, LIP_ROAD_LOW = 'ramp-lip-road', 'ramp-lip-road-low'
 LIP_PLATFORM_BIG, LIP_PLATFORM_SMALL, LIP_PLATFORM_SMALL_1X1 = 'ramp-lip-platform-big', 'ramp-lip-platform-small-1x05', 'ramp-lip-platform-small-1x1'
 MIN_LIP_CROSSINGS = 12           # a lip needs this many measured cars leaving through it
 
+# Our own connector type for a ring checkpoint hung in the air (task 9.17, decision 132): its two road
+# ends are the ring's opening, on the cell the car flies through (the third of its four, 16 m above its
+# floor: the user's replays pass it 7.6-22.5 m up, median 15.8). Only a ring has it, so nothing drives
+# onto a ring: a jump flies through it (BlockCatalog.IntoAir). The opening's size is the physics table's.
+HOOP = 'ring-hoop'
+
 # Clip types that join each other instead of themselves (survey: 1413 Left-Right joints, no Left-Left).
 PAIRS = [['StadiumRoadTiltClipLeft', 'StadiumRoadTiltClipRight'],
          ['StadiumRoadDirtHillTiltClipLeft', 'StadiumRoadDirtHillTiltClipRight'],
@@ -155,6 +161,9 @@ BLOCKS = [
     ('StadiumBump1Tilt', 0, 'road-bump-tilt', 'Banked road with a bump (not modelled yet).', {'weight': 0}),
     ('StadiumRamp', 0, 'road-ramp', 'Jump ramp: road end at its foot (North), the car leaves over its lip (South) into the air (task 9.5).',
      {'lip': ['0,0,0 South ' + LIP_ROAD], 'passes': True}),
+    ('StadiumCheckpointRingV', 0, 'checkpoint-ring', 'Ring checkpoint standing in the air, 4 high; a jump flies through its opening (the third cell) from South to North or back (task 9.17).',
+     {'hoop': ['0,2,0 South', '0,2,0 North'], 'weight': 0,
+      'note': "the user's replays: 218 passes in the air (7.6-22.5 m above the ring's floor, p5-p95), 154 on a road 2 levels up; the car crosses it along its direction (decision 132)"}),
     ('StadiumRampLow', 0, 'road-ramp-low', 'Low jump ramp: road end at its foot (North), the car leaves over its lip (South) into the air (task 9.5).',
      {'lip': ['0,0,0 South ' + LIP_ROAD_LOW], 'passes': True}),
     # --- banked (tilted) road -------------------------------------------------------------------
@@ -534,6 +543,11 @@ def main():
             if key[:3] not in cells or e is None or e['out'] < MIN_LIP_CROSSINGS:
                 sys.exit(f'{bid}: lip {text} is not backed by the survey ({e})')
             ends.append((key, ctype, e, 'up'))
+        for text in opts.get('hoop', []):
+            key = parse_end(text)
+            if key[:3] not in cells:
+                sys.exit(f'{bid}: hoop {text} is not on a cell of {game}')
+            ends.append((key, HOOP, None, 'flat'))
         lips = {parse_end(t) for t in opts.get('lip', [])}
         ends.sort(key=lambda k: (SIDES.index(k[0][3]) != 2, k[0]))  # the South end first, as the old entries do
         if 'bank' in opts:
@@ -545,7 +559,7 @@ def main():
         for key, ctype, e, given in ends:
             if ctype not in types:
                 types.append(ctype)
-            incline = given if ctype in (BANK_LEFT, BANK_RIGHT) or key in lips else incline_of(e, ctype) or given
+            incline = given if ctype in (BANK_LEFT, BANK_RIGHT, HOOP) or key in lips else incline_of(e, ctype) or given
             if incline is None:
                 incline = 'flat'
                 unconfirmed.add('connectors')
@@ -573,7 +587,7 @@ def main():
             entry['placement'] = 'ground'
         elif not info['groundUnits']:
             entry['placement'] = 'air'
-        if role == 'checkpoint':
+        if role == 'checkpoint' and 'hoop' not in opts:
             ins = [c[0] for c in counts]
             if 'entry' in opts:
                 entry['intendedEntry'] = opts['entry']

@@ -2120,3 +2120,101 @@ Stadium) and asked for every drivable block in the generator.
       piece: two size-20, 5-row descents (inner pieces; the unit test
       `Down_FiveRows_CurvedPiecesBetweenThreeStraights` is its right-hand turn), then four 5-row
       descents of size 15 and 14 (outer pieces; `Down_FiveRows_CurvedOuterPieces`).
+
+## Session 38 — task 9.17: ring checkpoints; bumps measured (2026-09-29)
+
+132. **The vertical ring checkpoint is a piece on a jump's flight: jumped to and jumped from, its
+    opening checked by the physics; the generator puts one on 10 % of its jumps. The tube-road ring
+    goes to the prefabs; the bumps get their own task** (task 9.17; user, session 38: the horizontal
+    ring "too complicated to put into the generator, maybe part of prefabs"; the vertical one "can
+    be used for jumps, along the calculated jump path"; the plan below approved as proposed).
+    - **Measured** (data repo, maps + replays' maps, 358 Stadium maps; throw-away C# dump, Python):
+      `StadiumCheckpointRingV` placed 634 times in 139 maps; the replays pass 370 of them, 218 times in
+      the air and 154 on a road. The ring is 4 cells tall; the car crosses it along its direction
+      (North/South ring: along z, 367 of 372 passes) through its third cell: in the air 5.6–24.7 m above
+      the ring's floor (p2–p98), p5 7.6, p10 9.2, median 15.8, p90 20.7, p95 22.5; on a road 2 levels
+      above the ring's y, 16–17 m up. Rings sit near the top of the flight (median 1.1 m below the
+      apex), a median 59 m after the takeoff and 106 m before the landing. Of 251 flights over gaps
+      (as decision 124 counts them), 24 went through a ring (9.6 %); most ring flights (149 + 20) are
+      off quarter pipes and loops over platform, which the generator can't make yet (prefabs, 10.1).
+    - **Catalog** (`checkpoint-ring`, weight 0): its road ends are the opening, South and North on
+      the third cell, of our own type `ring-hoop`. A checkpoint whose road ends are all of a type
+      only such checkpoints have is a ring (`BlockCatalog.IsRing`, derived, no schema field), and
+      that type leads into the air (`IntoAir`), so a ring is only jumped to and jumped from, never
+      driven onto. No spec field either: a ring piece lies between the takeoff and the landing, each
+      straight ahead of the one before (decision 124's rule).
+    - **Physics**: `ring-hoop` surface height 0 (the opening's road ends at 16 m above the ring's
+      floor, the median pass); block `ringBelow` 6.8 / `ringAbove` 4.7 (the car's centre 9.2–20.7 m
+      above the floor: the passes' p10–p90, so the model's own error — no air drag, decision 124's
+      +12–16 % — has room inside the real opening). The ring's line points are gap points, so the
+      car flies from the takeoff through the ring to the landing in one flight (one takeoff, the
+      landing rules as before). The flight must be inside the opening at every point of the ring at
+      the takeoff speed and at `jumpSpeed` (90 %) of it: `physics.jump-ring`, on the ring's piece,
+      with how far above (+) or below (−) the opening it passes. Right after a ring there are no gap
+      points where there is no gap (a ring against the landing road: the zero-length gap point sat on
+      the landing's cell edge and read as flying into it).
+    - **Ground level**: the ring is air-only (no ground units), and decision 47 keeps air-only blocks
+      off the ground level (y 1); real maps have 31 rings at y 1, which the rule doesn't allow. Kept:
+      a jump from the ground flies too low for a ring anyway (the opening starts 9 m above the ring's
+      floor, 2 levels up). So only jumps from 2+ levels up can get a ring.
+    - **Generator 0.34.0**: track types' `rings` = the percentage of jumps that try a ring first
+      (Stadium: 10 for all three types, from the 24/251). When jumps are tried and the roll hits,
+      rings straight ahead of the takeoff (0–10 cells, 3 levels lower to 4 higher) whose opening the
+      quick estimate passes at both speeds come first (at most 4 simulated), then the ordinary jumps;
+      after a ring only jumps follow, estimated from the takeoff before the ring. Rolls and ring
+      shuffles use their own random stream (seed + a constant), and a ring attempt that leads to no
+      track is undone completely (the search's budgets and its random numbers go back to where they
+      were), so a track without a ring is exactly the one 0.33.0 made. The first version let failed
+      ring attempts use up the search budget: fullspeed seed 2 (a test seed) then found no track.
+    - **How rare**: jumps themselves are rare in generated tracks (decision 124), and tech and dirt
+      tracks drive on the ground, where no ring fits; so rings mostly come on fullspeed's raised
+      jumps. With every jump trying a ring (`rings` 100) and tech's gap chance raised to 40 per 1000
+      cells, 3 levels up: 4 of 40 seeds jumped, 1 of the 4 jumps through a ring (the others found
+      no ring the flight passes and the landing after it). The unit test uses that setting (tech
+      seed 18). At the real setting (10 %) fullspeed seeds 0–17 give 8 tracks, none with a ring:
+      in practice a ring is a rare sight in generated tracks. Demo `ring-test` = `jump-test` with a ring on each jump (x 12 y 3 z 1 facing
+      West, x 22 y 4 z 12 facing North): valid, same flights as before.
+    - **Tube-road ring** (`StadiumCheckpointRingHRoad`): pending with the tubes (10.4), prefabs only.
+    - **Bumps** (measured for task 9.21; the user, session 38, asked for all findings to be kept).
+      - **Real maps** (358 maps, maps + replays' maps): street bumps `Bump1` 17 placements,
+        `Bump1Slope` 21, `Bump1Tilt` 5 (25 maps), 16 passes in 13 of the 321 replays; `Bump1` sits one
+        level below the road it joins (its road ends are on its upper cell, as catalogued); `Bump1Slope`
+        is followed by flat road one level up 4 times and by `RoadMainSlopeUTop` 4 times; `Bump1Tilt`
+        sits between `HoleTilt` and `TiltCornerUp` pieces. Airtime after a street bump in the replays
+        0–1.5 s (`Bump1` at 510 km/h: 1.5 s, up to 24 m; at 231–433 km/h 0–0.7 s). Platform
+        `CircuitBumpUp` 273 and `CircuitBumpUp2` 93 placements in 58 maps, set into the platform floor
+        (side neighbours: `CircuitBase` 313 of ~900; `BumpUp` at the floor's level, `BumpUp2` at the
+        floor's level or, in about half the placements, 1–2 levels above it); only 17 passes in 11
+        replays, mostly one map ("The Great Space Coaster", hops of 1–2.6 m at ~290 km/h, crossed at
+        angles); crossed straight on at 435–711 km/h `BumpUp2` showed no rise at the driven line.
+      - **The user's bump test** (`testdata/specs/bump-test.spec.json`: the road part; the platform
+        bumps were swapped into the platform area's floor by hand: at x 21, y 3: `CircuitBumpUp`
+        facing South at z 17 and North at z 14, `East` at x 22 z 17; `CircuitBumpUp2` South at z 10 and
+        North at z 6; two raised `BumpUp2` copies at x 20 y 4, which the user found wrongly placed:
+        flush is right). The user drove it slowly (replay `Bump test`, 64 s, a session upload; not in
+        the data repo). The car's centre rides 1.34–1.36 m above the road or platform surface. Car
+        height against the flat road, by metres along the block in driving direction:
+        - `Bump1` (both ways, 17–63 km/h): 4 m −0.38, 8 −1.16, 13 −1.71, 18 −1.79, 23 −1.30,
+          27 −0.57, 33 0.00: one smooth dip **1.83 m** deep (lowest 15.53 vs 17.36), deepest mid-cell,
+          the same both ways.
+        - `Bump1Tilt` (37–63 km/h, banked road): 5 −0.54, 10 −1.29, 15 −1.59, 20 −1.46, 24 −0.85,
+          29 −0.03: the same dip, ~1.6–1.8 m (the car also drifts across the bank).
+        - `Bump1Slope` (52–73 km/h, climbing one level): 0 +0.18, 5 +0.66, 10 +1.02, 15 +1.89,
+          19 +3.16, 24 +4.99, 29 +7.18: a slope start whose first ~10 m stay nearly flat. User:
+          "assume it's also the same as the other street bumps, just sloped appropriately".
+        - `CircuitBumpUp` (both ways, 29–106 km/h): 3 +0.26, 7 +0.91, 12 +1.65–1.71, 16–17
+          +1.96–2.02, 20–22 +1.58–1.72, 24–27 +0.60–1.02, 30–33 +0.01–0.12: a round hump **~2.0 m**
+          high across the whole cell, the same both ways. At 70–100 km/h on the way down the car
+          already left it (a hop).
+        - `CircuitBumpUp2` (35–159 km/h, 2 cells along the driving direction): flat for the first
+          ~15 m, then 21–22 +0.38–0.42, 25–28 +1.00–1.17, 30–34 +1.35–1.37, 39 +0.79–0.84, 43–45
+          +0.13–0.32, flat from ~48 m: a hump **~1.37 m** high and ~30 m long, centred on the edge
+          between its two cells. At ~100–160 km/h the car hopped off it.
+        - User: the street bumps are "the exact same apart from their tilt / banking … the same dip
+          across the entire street level"; the platform bumps are "like smoothed semispheres",
+          "weird round bumps", maybe trickier to model.
+      - **Plan (9.21)**: each bump as a height profile along its block in the physics table (depth
+        or height and length), so the existing crest flights judge the hops (a 2 m cosine hump over
+        32 m throws the car from ~90 km/h, as the replay hopped at 100); street bumps as road pieces,
+        platform bumps as area floor strips; as often as real maps use them (user: "keep their
+        occurrences similar to how they occur in real maps"). User: rings first, then bumps.

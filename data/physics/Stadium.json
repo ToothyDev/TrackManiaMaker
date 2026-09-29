@@ -432,9 +432,31 @@
         "ref": "data/raw/stadium-survey.json",
         "note": "as platform-bank-left"
       }
+    },
+    "ring-hoop": {
+      "height": {
+        "value": 0,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "a ring's opening: its road ends sit on the floor of its third cell, 16 m above the ring's own floor; the user's replays pass rings in the air at a median of 15.8 m above it (218 passes), and cars driving on a road through a ring are 16-17 m above it (decision 132)"
+      }
     }
   },
   "blocks": {
+    "checkpoint-ring": {
+      "ringBelow": {
+        "value": 6.8,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's centre must pass at most this far below the ring's road ends (16 m above its floor): 90 % of the user's 218 passes in the air were 9.2 m or more above its floor (p10); the lowest 5 % below 7.6 (decision 132)"
+      },
+      "ringAbove": {
+        "value": 4.7,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "and at most this far above them: 90 % of the passes were 20.7 m or less above the ring's floor (p90); the highest 5 % above 22.5 (decision 132)"
+      }
+    },
     "circuit-turbo": {
       "turbo": {
         "value": 1,

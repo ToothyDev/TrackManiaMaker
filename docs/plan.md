@@ -6,7 +6,7 @@ and updates this file if something was learned. If the task changes what the too
 do or how it is used, it also updates `README.md` (task 0.4).
 
 **Next up (user, session 35): the rest of the 8.x/9.x PR in this order — 9.13 (done, session 36), 9.16, 9.17,
-then 9.14 as the very last task. Loops (10.3) and tubes (10.4) moved to the prefab rework;
+9.21 (bumps, split off 9.17 in session 38), then 9.14 as the very last task. Loops (10.3) and tubes (10.4) moved to the prefab rework;
 X crossings and landing angles to Later.**
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
@@ -815,11 +815,31 @@ physics data. Decisions 83–91.
   too, at a 1-cell step beside a walled one (not in 1-cell staircases, where real maps use the
   diagonal pairs ~20× as often). User's in-game checks of two showroom maps: "every occurrence
   used them as intended"; outer pieces "correct like this".*
-- [ ] **9.17 Ring checkpoints and bumps** (split off 9.5 in session 31: not jumps).
+- [x] **9.17 Ring checkpoints and bumps** (split off 9.5 in session 31: not jumps).
   `StadiumCheckpointRingV` (a checkpoint ring in the air, 680 placements, driven through in 89
   replays), `StadiumCheckpointRingHRoad` (tube road), `StadiumCircuitBumpUp`/`BumpUp2` (platform
   bumps) are still pending in `Stadium.coverage.json`; the road bumps are catalogued with weight 0.
   Needs: how a ring is passed (in the air, after a jump?) and how bumps throw the car (replays).
+  *Session 38 (decision 132): the vertical ring (`checkpoint-ring`) is a piece on a jump's flight,
+  jumped to and from; the physics checks the flight passes its opening (`physics.jump-ring`);
+  track types' `rings` = 10 % of jumps try one (generator 0.34.0). Only jumps from 2+ levels up can
+  get one (no air-only block on the ground). Tube-road ring → 10.4 (user: prefabs only). Bumps
+  measured with the user's bump-test replay → 9.21 (user: rings first, then bumps). In-game test of
+  `ring-test` (jump-test with a ring on each jump), user: "jump checkpoints work as expected".*
+- [ ] **9.21 Bumps** (from 9.17, user, session 38: "keep their occurrences similar to how they occur
+  in real maps"). Measured (decision 132): street bumps (`road-bump`, `-slope`, `-tilt`, catalogued,
+  weight 0) are one smooth dip ~1.83 m deep across the cell, the same both ways; the user: "the
+  exact same apart from their tilt / banking", the slope one "the same, just sloped". Platform
+  `CircuitBumpUp` a round hump ~2.0 m high across its cell, `CircuitBumpUp2` ~1.37 m high, ~32 m
+  long, centred between its 2 cells, both flush with the floor (still pending in the coverage list;
+  the user: "may be trickier to model due to them being weird round bumps"). Plan: a height profile
+  per block along its line (physics table), so the existing crest flights judge the hops (a 2 m hump
+  throws the car from ~90 km/h, the replay hopped at 100); street bumps as road pieces, platform
+  bumps as area floor strips; weights from real maps' use. Data: decision 132 keeps the height
+  profiles from the user's `Bump test` replay (session 38; the replay itself was a session upload,
+  not in the data repo) and the real-map numbers; the test map's road part is
+  `testdata/specs/bump-test.spec.json` (the platform bumps were swapped into its area by hand, see
+  decision 132).
 - [x] **9.19 Replay of `jump-test` vs the model** (user, session 32: "better to catch jump
   calculation errors now"). The user's run: 28.94 s (model 30.46 s). Jumps, the model run at the
   replay's own takeoff speed:

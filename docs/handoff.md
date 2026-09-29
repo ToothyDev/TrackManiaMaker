@@ -1,16 +1,44 @@
-# Handoff — after session 37 (9.16 done: all 8 curved slope step pieces)
+# Handoff — after session 38 (9.17 done: ring checkpoints; bumps measured → 9.21)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 131 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 132 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, several minutes here: the fullspeed seed tests generate 30 s tracks, ~1–2.5 min each).
 
 **Scope of this PR (user, session 19, trimmed in session 35): 8.x and 9.x.** Open, in this
-order: **9.17, then 9.14 as the very last task** (9.16 done, session 37). Moved out (session 35): loops
+order: **9.21 (bumps), then 9.14 as the very last task** (9.17 done, session 38). Moved out (session 35): loops
 (→ 10.3) and tubes (→ 10.4) to the prefab rework, X crossings and landing angles to Later. User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
-`data/catalog/Stadium.coverage.json`: 12 — tubes 10.4, `PlatformToRoad` 10.1, ring checkpoints and
-bumps 9.17). The thin platform set is knowingly excluded (decision 130).
+`data/catalog/Stadium.coverage.json`: 11 — tubes and the tube-road ring 10.4, `PlatformToRoad` 10.1,
+platform bumps 9.21). The thin platform set is knowingly excluded (decision 130).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 38
+
+- Start: shallow clone again; `git fetch --unshallow origin` + fast-forward. Data repo attached
+  (`add_repo`, clone, `py7zr` extraction as in session 27; the dump probe now also writes each
+  block's world cells, from `BlockShapes.Place`, and sanitises map names with tabs/newlines).
+- **9.17 done** (decision 132): `checkpoint-ring` (StadiumCheckpointRingV) is a checkpoint piece
+  on a jump's flight, jumped to and from (`ring-hoop` road ends lead into the air, derived);
+  physics `ringBelow`/`ringAbove` (the opening, from the replays' passes), `physics.jump-ring`;
+  track types' `rings` (10 %), generator 0.34.0 (own random stream for rings). Tests in
+  `RingTests.cs`; demo spec `testdata/specs/ring-test.spec.json` (jump-test + a ring on each jump).
+- **Demo sent** (`demo.Challenge.Gbx` = `ring-test`); user: "jump checkpoints work as expected".
+- Generator: a failed ring attempt first used up the search budget (fullspeed seed 2, a test seed,
+  found no track); now it is undone completely (budgets and random state restored,
+  `SeededRandom.State`/`Restore`), so tracks without a ring stay as with 0.33.0.
+- **Bumps**: the user wanted a test map first. Built one without validation (road bumps from the
+  spec, platform bumps swapped into the platform floor, billboards above each; scratch, not kept).
+  The user's slow replay (`Bump test`, sent as a session upload, not in the data repo) gave the
+  height profiles now in decision 132 (all bump findings are there; the map's road part is
+  `testdata/specs/bump-test.spec.json`); user: street bumps are all the same dip (tilted / sloped), platform bumps
+  round humps; the raised `BumpUp2` copies were wrong (flush is right). → task 9.21, next.
+- Rings are rare in generated tracks: jumps are rare (decision 124) and ground-level jumps can't get
+  one (decision 47). Fullspeed seeds 0–17 at 0.34.0 (rings 10 %): 8 find a 30 s track (2, 4, 5, 6, 8, 9, 11, 17), none with a ring.
+
+### Next steps (session 39)
+
+1. **9.21** bumps (plan entry has the measurements and the modelling idea), then **9.14** last
+   (ask the user how deferred pending blocks — tubes, `PlatformToRoad`, the tube-road ring — count there).
 
 ## Session 37
 

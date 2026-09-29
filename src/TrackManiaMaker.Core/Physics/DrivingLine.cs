@@ -109,6 +109,14 @@ public sealed class DrivingLine
     public IReadOnlyList<(int Piece, int First, int Entry)> Jumps { get; private init; } = [];
 
     /// <summary>
+    /// The rings the car flies through (task 9.17, decision 132), in driving order: the piece and its
+    /// first and last point, and how far (m) below and above its road ends the car may pass (its opening,
+    /// from the physics table). A ring has no road: its points are gap points, part of the jump from the
+    /// piece before it to the piece after it.
+    /// </summary>
+    public IReadOnlyList<(int Piece, int First, int Last, double Below, double Above)> Rings { get; private init; } = [];
+
+    /// <summary>
     /// Builds the line for a track whose pieces all join (the geometry checks passed):
     /// <paramref name="links"/>[i] = (exit of piece i, entry of piece i + 1).
     /// </summary>
@@ -165,8 +173,10 @@ public sealed class DrivingLine
         var leavesHigher = new List<bool>();
         var shifts = new List<bool>();
         var jumps = new List<(int Piece, int First, int Entry)>();
+        var rings = new List<(int Piece, int First, int Last, double Below, double Above)>();
         for (var i = 0; i < blocks.Count; i++)
         {
+            var ring = physics.Blocks.TryGetValue(blocks[i].Id, out var ringPhysics) && ringPhysics is { RingBelow: not null, RingAbove: not null };
             var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
             var segment = area
                 ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], rows?[i], physics)
@@ -189,10 +199,12 @@ public sealed class DrivingLine
                 foreach (var (from, to, _) in pieceGates)
                     gatePoints.Add((i, centre.Count + Math.Clamp((int)Math.Ceiling(gatePoly.Along(from) / segment.Length * n - 1e-9), 0, n - 1),
                         centre.Count + Math.Clamp((int)Math.Floor(gatePoly.Along(to) / segment.Length * n + 1e-9), 0, n - (last ? 0 : 1))));
+            else if (ring)
+                rings.Add((i, centre.Count, centre.Count + n - (last ? 0 : 1), ringPhysics!.RingBelow!.Value, ringPhysics.RingAbove!.Value));
             else if (kinds[i] == PieceKind.Gate)
                 gatePoints.Add((i, centre.Count, centre.Count + n - (last ? 0 : 1)));
             for (var k = 0; k < n + (last ? 1 : 0); k++)
-                centre.Add(segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k) });
+                centre.Add(segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k), Gap = ring });
 
             if (!last && ends[i].Exit is { } exit && ends[i + 1].Entry is { } entry && IsGap(exit, entry, physics))
             {
@@ -200,7 +212,8 @@ public sealed class DrivingLine
                 var (bx, bz) = Point(entry, physics.CellWidth);
                 var (h0, h1) = (Height(exit, physics), Height(entry, physics));
                 var length = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
-                var m = Math.Max(1, (int)Math.Ceiling(length / Step - 1e-9));
+                // (right after a ring the car is in the air already: no gap point where there is no gap)
+                var m = ring && length <= 1e-9 ? 0 : Math.Max(1, (int)Math.Ceiling(length / Step - 1e-9));
                 var slope = length > 1e-9 ? (h1 - h0) / length : 0;
                 jumps.Add((i, centre.Count, centre.Count + m));
                 for (var k = 0; k < m; k++)
@@ -208,7 +221,7 @@ public sealed class DrivingLine
                         k == 0 ? Grade(exit, physics) : slope, 0, Gap: true));
             }
         }
-        return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints, areas, leavesHigher, shifts) { Jumps = jumps };
+        return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints, areas, leavesHigher, shifts) { Jumps = jumps, Rings = rings };
     }
 
     /// <summary>

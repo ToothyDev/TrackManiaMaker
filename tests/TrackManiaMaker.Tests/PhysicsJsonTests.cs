@@ -71,6 +71,18 @@ public class PhysicsJsonTests
     }
 
     [Fact]
+    public void RingOpening_NeedsBothBounds()
+    {
+        // (task 9.17) a ring's opening: ringBelow and ringAbove come together.
+        var e = Broken(j => j["blocks"]!["checkpoint-ring"]!.AsObject().Remove("ringAbove"));
+
+        Assert.Equal("physics.missing-field", e.CheckId);
+        var ring = PhysicsJson.Read(StadiumJson).Blocks["checkpoint-ring"];
+        Assert.Equal(6.8, ring.RingBelow!.Value);
+        Assert.Equal(4.7, ring.RingAbove!.Value);
+    }
+
+    [Fact]
     public void BlockNotInTheCatalog_IsAnError()
     {
         var json = JsonNode.Parse(StadiumJson)!.AsObject();

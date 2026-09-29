@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.33.0";
+    public const string Version = "0.34.0";
 
     public const int MinSeconds = 1;
 
@@ -109,6 +109,12 @@ public static class RandomGenerator
     /// </summary>
     private const int MaxGapCells = 10, MaxDropLevels = 3, MaxClimbLevels = 1;
 
+    /// <summary>How many levels above the takeoff a ring's opening may be (task 9.17): a steep ramp throws the car up ~3 levels.</summary>
+    private const int MaxRingClimbLevels = 4;
+
+    /// <summary>Offset of the ring checkpoints' random stream from the seed (task 9.17).</summary>
+    private const long RingStream = 0x5249_4E47_0000L;
+
     /// <summary>
     /// How many jumps one step simulates at most before it moves on (task 9.5): each costs a
     /// simulation, and without a cap a step that tries jumps used up the search's budget
@@ -157,10 +163,12 @@ public static class RandomGenerator
             throw new GenerationException($"The {catalog.Environment} catalog needs a start and a finish block.");
 
         var random = new SeededRandom(seed);
+        // Ring checkpoints draw from their own stream (task 9.17): where no ring is tried, a track stays as before.
+        var rings = new SeededRandom(seed + RingStream);
         var laidOut = new Dictionary<string, AreaLayout?>(StringComparer.Ordinal);
         for (var attempt = 0; attempt < StartAttempts; attempt++)
         {
-            var walk = new Walk(catalog, physics, random, middle, finishParts, seconds, type, laidOut);
+            var walk = new Walk(catalog, physics, random, rings, middle, finishParts, seconds, type, laidOut);
             if (walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
             {
                 var spec = new TrackSpec
@@ -221,7 +229,7 @@ public static class RandomGenerator
     /// <summary>One depth-first search for a track from one start spot.</summary>
     /// <param name="laidOut">Area layouts already made in this run, by <c>LayoutKey</c> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
-    private sealed class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
+    private sealed class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
         Dictionary<string, AreaLayout?> laidOut)
     {
         private readonly List<Candidate> path = [];
@@ -260,10 +268,18 @@ public static class RandomGenerator
                 && random.Next(1_000_000) < type.Gaps / 1000 * metres[^1] / physics.CellWidth * 1_000_000;
             bool Viable(Candidate c) =>
                 Fits(c) && (!flying[^1] || Straight(c)) && Approached(c) && Departed(c) && TransitionsLeft(c);
-            var jumps = lip || gap ? JumpOptions(last, parts).Where(Viable).Take(MaxJumpTries) : [];
+            // Now and then a jump flies through a ring checkpoint first, as often as the type's real maps
+            // (task 9.17, decision 132); the landing follows as the next step (a ring leads into the air).
+            var ring = (lip || gap) && !isLast && type?.Rings > 0 && !catalog.IsRing(last.Block) && rings.Next(100) < type.Rings;
+            var jumps = lip || gap
+                ? (ring ? RingOptions(last).Where(Viable).Take(MaxJumpTries) : []).Concat(JumpOptions(last, parts).Where(Viable).Take(MaxJumpTries))
+                : [];
             var options = lip ? jumps : gap ? jumps.Concat(Options(last, parts)) : Options(last, parts);
             foreach (var candidate in options)
             {
+                // A ring that leads nowhere leaves no trace (task 9.17): the search goes on with the
+                // budgets and random numbers it had before, as if no ring had been tried.
+                var undo = catalog.IsRing(candidate.Block) ? (budget, simulations, random.State) : default((int, int, (ulong, ulong, ulong, ulong))?);
                 if (--budget < 0)
                     return false;
                 if (!candidate.Jump && !Viable(candidate))
@@ -276,22 +292,33 @@ public static class RandomGenerator
                 if (Physics() is null || (isLast && (longEnough || intoFinish) && times[^1] < seconds))
                 {
                     Pop();
+                    Undo(undo);
                     continue;
                 }
                 if (isLast || Extend())
                     return true;
                 Pop();
+                Undo(undo);
             }
             return false;
         }
 
+        private void Undo((int Budget, int Simulations, (ulong, ulong, ulong, ulong) Random)? undo)
+        {
+            if (undo is { } u)
+            {
+                (budget, simulations) = (u.Budget, u.Simulations);
+                random.Restore(u.Random);
+            }
+        }
+
         /// <summary>
-        /// Plain road straight ahead: no curve, gate or prefab (a straight area without a checkpoint is fine). While the car is still in the
+        /// Plain road straight ahead: no curve, gate or prefab (a straight area without a checkpoint is fine; a ring is flown through). While the car is still in the
         /// air at the end of the track so far, only such pieces can follow; anything else would
         /// be flown over (a physics error), so it isn't even simulated.
         /// </summary>
-        private static bool Straight(Candidate c) =>
-            (c.Variant is null || c.Piece.Path?.All(s => s.Turn == AreaTurn.Straight && s.Checkpoint is null) == true) && c.Block.Role == BlockRole.Normal
+        private bool Straight(Candidate c) =>
+            (c.Variant is null || c.Piece.Path?.All(s => s.Turn == AreaTurn.Straight && s.Checkpoint is null) == true) && (c.Block.Role == BlockRole.Normal || catalog.IsRing(c.Block))
             && TrackPath.Exits(c.Placed, c.Entry).All(e => e.Side == Placement.Opposite(c.Entry!.Side));
 
         /// <summary>A prefab with an approach rule is reached the way it needs (the validator's <c>track.approach</c>).</summary>
@@ -365,12 +392,13 @@ public static class RandomGenerator
         {
             var order = parts.ToList();
             WeightedShuffle(order);
-            var speed = exitKmh[^1] / PhysicsTable.KmhPerMs;
             double g = physics.Gravity, width = physics.CellWidth;
             var margin = physics.Margins.JumpSpeed.Value;
             var steepest = physics.Margins.LandingAngle.Value + JumpEstimateSlack;
-            var launch = physics.Blocks.TryGetValue(last.Block.Id, out var lp) && lp.Launch is { } l ? l.Value : 0;
             var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
+            // After a ring (task 9.17) the car is still on the flight from the piece before it.
+            var from = Takeoff(last);
+            var speed = from.Kmh / PhysicsTable.KmhPerMs;
             foreach (var part in order)
             {
                 var options = new List<Candidate>();
@@ -381,10 +409,12 @@ public static class RandomGenerator
                 foreach (var (block, variant, layout) in shapes)
                 foreach (var exit in exits)
                 {
-                    var air = catalog.IntoAir(exit.Type);
-                    var h0 = DrivingLine.EndHeight(exit, physics);
                     // (a launching block throws the car up when left through its upper road end, decision 105)
-                    var g0 = DrivingLine.EndGrade(exit, physics) + (last.Entry is { } entered && h0 > DrivingLine.EndHeight(entered, physics) + 1e-6 ? launch : 0);
+                    var (takeoff, h0, g0, before) = from.Exit is { } origin
+                        ? (origin, from.H0, from.G0, Cells(origin, exit) * width)
+                        : (exit, TakeoffEnd(last, exit).H0, TakeoffEnd(last, exit).G0, 0.0);
+                    // (off a plain road end the landing is the same kind of road; off a lip, or a ring after one, any)
+                    var air = catalog.IntoAir(takeoff.Type);
                     foreach (var direction in block.Directions)
                     {
                         var atOrigin = Placement.Place(block, 0, 0, 0, direction);
@@ -392,7 +422,7 @@ public static class RandomGenerator
                         {
                             if (!entry.CanEnter || entry.Side != Placement.Opposite(exit.Side)
                                 || (block.IntendedEntry is { } intended && entry.Index != intended)
-                                || (!air && !catalog.Fits(exit.Type, entry.Type)))
+                                || (!air && !catalog.Fits(takeoff.Type, entry.Type)))
                                 continue;
                             // Straight on (or the finish) wherever it lies: checked once, before placing it anywhere.
                             var shape = new Candidate(block, variant, new SpecPiece { Area = layout?.Area.Id, Path = layout?.Path, X = 0, Y = 0, Z = 0, Direction = direction }, atOrigin, entry);
@@ -402,7 +432,7 @@ public static class RandomGenerator
                             for (var k = 0; k <= MaxGapCells; k++, target = Placement.Neighbour(target, exit.Side))
                             for (var dy = -MaxDropLevels; dy <= MaxClimbLevels; dy++)
                             {
-                                if ((k == 0 && dy == 0 && !air) || !Reaches(k, entry with { Cell = target with { Y = target.Y + dy } }))
+                                if ((k == 0 && dy == 0 && !catalog.IntoAir(exit.Type)) || !Reaches(k, entry with { Cell = target with { Y = target.Y + dy } }))
                                     continue;
                                 var piece = new SpecPiece
                                 {
@@ -428,7 +458,7 @@ public static class RandomGenerator
                     // down on the entry's road about as steeply as a clean landing allows.
                     bool Reaches(int cells, WorldConnector entry)
                     {
-                        var d = cells * width;
+                        var d = before + cells * width;
                         var h1 = DrivingLine.EndHeight(entry, physics);
                         if (speed * margin < SpeedSimulation.JumpSpeed(h0, g0, d, h1, g) - 1e-9)
                             return false;
@@ -446,6 +476,91 @@ public static class RandomGenerator
                 foreach (var option in options)
                     yield return option;
             }
+        }
+
+        /// <summary>
+        /// Where a jump from <paramref name="last"/> really takes off (task 9.17): after a ring the car is
+        /// still flying from the piece before it, so that piece's exit, its height and grade (launch
+        /// included) and the speed there; otherwise no exit and the speed at <paramref name="last"/>'s exit.
+        /// </summary>
+        private (WorldConnector? Exit, double Kmh, double H0, double G0) Takeoff(Candidate last)
+        {
+            if (!catalog.IsRing(last.Block) || path.Count < 2)
+                return (null, exitKmh[^1], 0, 0);
+            var origin = path[^2];
+            var exit = TrackPath.Exits(origin.Placed, origin.Entry).First(e => Leads(e, last));
+            var (h0, g0) = TakeoffEnd(origin, exit);
+            return (exit, exitKmh[^2], h0, g0);
+        }
+
+        /// <summary>The height and grade the car leaves <paramref name="piece"/> at through <paramref name="exit"/> (with a launch, decision 105).</summary>
+        private (double H0, double G0) TakeoffEnd(Candidate piece, WorldConnector exit)
+        {
+            var h0 = DrivingLine.EndHeight(exit, physics);
+            var launch = physics.Blocks.TryGetValue(piece.Block.Id, out var lp) && lp.Launch is { } l ? l.Value : 0;
+            return (h0, DrivingLine.EndGrade(exit, physics) + (piece.Entry is { } entered && h0 > DrivingLine.EndHeight(entered, physics) + 1e-6 ? launch : 0));
+        }
+
+        /// <summary>Cells straight on from the cell after road end <paramref name="a"/> to the cell after <paramref name="b"/>.</summary>
+        private static int Cells(WorldConnector a, WorldConnector b) =>
+            Math.Abs(a.Target.X - b.Target.X) + Math.Abs(a.Target.Z - b.Target.Z);
+
+        /// <summary>
+        /// Ring checkpoints (task 9.17, decision 132) straight ahead of a road end of <paramref name="last"/>
+        /// that a jump from there flies through, in random order: up to <see cref="MaxGapCells"/> cells on and
+        /// at any level where a quick estimate of the flight (at the car's speed and at the jumpSpeed share
+        /// of it) passes through the ring's opening; the simulation then judges it.
+        /// </summary>
+        private IEnumerable<Candidate> RingOptions(Candidate last)
+        {
+            var options = new List<Candidate>();
+            var speed = exitKmh[^1] / PhysicsTable.KmhPerMs;
+            double g = physics.Gravity, width = physics.CellWidth;
+            foreach (var block in catalog.Blocks.Where(catalog.IsRing))
+            {
+                if (!physics.Blocks.TryGetValue(block.Id, out var bp) || bp is not { RingBelow: { } below, RingAbove: { } above })
+                    continue;
+                foreach (var exit in TrackPath.Exits(last.Placed, last.Entry))
+                {
+                    var (h0, g0) = TakeoffEnd(last, exit);
+                    foreach (var direction in block.Directions)
+                    {
+                        var atOrigin = Placement.Place(block, 0, 0, 0, direction);
+                        foreach (var entry in atOrigin.Connectors.Where(c => c.CanEnter && c.Side == Placement.Opposite(exit.Side)))
+                        {
+                            var target = exit.Target;
+                            for (var k = 0; k <= MaxGapCells; k++, target = Placement.Neighbour(target, exit.Side))
+                            for (var dy = -MaxDropLevels; dy <= MaxRingClimbLevels; dy++)
+                            {
+                                // (right against a plain road end on its level the car wouldn't be flying yet)
+                                if (k == 0 && dy == 0 && !catalog.IntoAir(exit.Type))
+                                    continue;
+                                var opening = DrivingLine.EndHeight(entry with { Cell = target with { Y = target.Y + dy } }, physics);
+                                bool Through(double share, double d)
+                                {
+                                    var vh = speed * share / Math.Sqrt(1 + g0 * g0);
+                                    var rel = h0 + g0 * d - g * d * d / (2 * vh * vh) - opening;
+                                    return rel >= -below.Value && rel <= above.Value;
+                                }
+                                if (!new[] { 1.0, physics.Margins.JumpSpeed.Value }.All(share => Through(share, k * width) && Through(share, (k + 1) * width)))
+                                    continue;
+                                var piece = new SpecPiece
+                                {
+                                    Block = block.Id,
+                                    X = target.X - entry.Cell.X,
+                                    Y = target.Y + dy - entry.Cell.Y,
+                                    Z = target.Z - entry.Cell.Z,
+                                    Direction = direction,
+                                };
+                                var placed = Placement.Place(block, piece);
+                                options.Add(new Candidate(block, null, piece, placed, placed.Connectors[entry.Index], Jump: true));
+                            }
+                        }
+                    }
+                }
+            }
+            rings.Shuffle(options);
+            return options;
         }
 
         /// <summary>

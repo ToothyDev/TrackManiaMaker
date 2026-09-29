@@ -46,17 +46,33 @@ public sealed record BlockCatalog
     /// <summary>
     /// Whether a road end of this type leads into the air (a ramp's lip, task 9.5): an ordinary block
     /// (not a start) can be left through it, but no block can be entered through a road end it fits.
-    /// Only a jump can follow such a road end.
+    /// Only a jump can follow such a road end. So does the opening of a ring hung in the air (task 9.17,
+    /// <see cref="IsRing"/>): the car flies through it, never drives onto it.
     /// </summary>
     public bool IntoAir(string type)
     {
         airTypes ??= [.. ConnectorTypes.Where(t =>
-            Blocks.Any(b => b.Role == BlockRole.Normal && b.Connectors.Any(c => c.Type == t && c.Flow == ConnectorFlow.Out))
-            && !Blocks.Any(b => b.Connectors.Any(c => c.Flow != ConnectorFlow.Out && Fits(c.Type, t))))];
+            (Blocks.Any(b => b.Role == BlockRole.Normal && b.Connectors.Any(c => c.Type == t && c.Flow == ConnectorFlow.Out))
+                && !Blocks.Any(b => b.Connectors.Any(c => c.Flow != ConnectorFlow.Out && Fits(c.Type, t))))
+            || RingTypes.Contains(t))];
         return airTypes.Contains(type);
     }
 
+    /// <summary>
+    /// Whether a block is a ring the car flies through (task 9.17, decision 132): a checkpoint whose road
+    /// ends are all of a type only such checkpoints have. Nothing drives onto it; a jump flies through it
+    /// from the piece before it to the piece after it.
+    /// </summary>
+    public bool IsRing(CatalogBlock block) =>
+        block.Role == BlockRole.Checkpoint && block.Connectors.Count > 0 && block.Connectors.All(c => RingTypes.Contains(c.Type));
+
+    private HashSet<string> RingTypes => ringTypes ??= [.. ConnectorTypes.Where(t =>
+        Blocks.Any(b => b.Connectors.Any(c => c.Type == t))
+        && Blocks.All(b => b.Connectors.All(c => !Fits(c.Type, t))
+            || (b.Role == BlockRole.Checkpoint && b.Connectors.All(c => Fits(c.Type, t)))))];
+
     private HashSet<string>? airTypes;
+    private HashSet<string>? ringTypes;
 }
 
 /// <summary>

@@ -67,6 +67,11 @@ public static class SpeedProfileJson
                     w.WriteNumber("gateMissedPiece", gate);
                     Number(w, "gateHeightMetres", f.GateHeight);
                 }
+                if (f.RingMissed is { } ring)
+                {
+                    w.WriteNumber("ringMissedPiece", ring);
+                    Number(w, "ringOffsetMetres", f.RingOffset);
+                }
                 w.WriteEndObject();
             }
             w.WriteEndArray();

@@ -28,6 +28,8 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// <item><c>physics.jump-landing</c> — after a gap the car meets the road steeper than
 ///   <c>landingAngle</c>: a rough landing;</item>
 /// <item><c>physics.jump-blocked</c> — over a gap the car flies into a cell another piece fills, or anywhere on a jump's flight into an area's border wall.</item>
+/// <item><c>physics.jump-ring</c> — a jump doesn't fly through the opening of a ring checkpoint (task 9.17), at its
+///   takeoff speed or at the <c>jumpSpeed</c> share of it (on the ring's piece).</item>
 /// </list>
 /// Runs only with a physics table and only on tracks whose geometry is sound (every piece
 /// known and joined, start first, finish last); otherwise the geometry errors come first.
@@ -155,6 +157,18 @@ public static class PhysicsCheck
                     "Keep the air over a gap free.",
                     p.PieceIndex, path,
                     Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["blockedPiece"] = f.BlockedPiece, ["borderWall"] = f.BlockedByWall, ["cell"] = new JsonObject { ["x"] = cell.X, ["y"] = cell.Y, ["z"] = cell.Z } });
+            }
+            case "jump-ring":
+            {
+                var f = p.Flight!;
+                var where = f.RingOffset > 0 ? $"{R(f.RingOffset)} m above its opening" : $"{R(-f.RingOffset)} m below its opening";
+                var fix = f.RingOffset > 0 ? "Put the ring higher" : "Put the ring lower";
+                return new ValidationIssue("physics.jump-ring",
+                    $"Piece {p.PieceIndex} ('{id}'): the car jumps at piece {f.TakeoffPiece} at {R(f.SpeedKmh)} km/h and passes this ring {where} " +
+                    $"(it must still get through {R(100 * (1 - physics.Margins.JumpSpeed.Value))} % slower). {fix}, or move it nearer the takeoff.",
+                    p.PieceIndex, path,
+                    Actual: new() { ["takeoffPiece"] = f.TakeoffPiece, ["takeoffKmh"] = R(f.SpeedKmh), ["offsetMetres"] = R(f.RingOffset) },
+                    Delta: new() { ["metres"] = R(f.RingOffset) });
             }
             case "min-speed":
                 return new ValidationIssue("physics.min-speed",

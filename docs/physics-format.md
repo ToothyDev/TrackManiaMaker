@@ -1,6 +1,6 @@
 # Physics table format
 
-**Status: done (task 7.1; the user left the format to us). `braking` and `cornerGrip` became speed curves after calibration (decision 78). Phase 9 added `surfaces` (where the road really is per connector type, decision 88), `turbo` and block `freeWheel` (decision 89), and made a block's `maxSpeed` always replace the grip formula there (decision 90). Block `launch` came with decision 105. Jumps over gaps (lip `surfaces`, margins `landingAngle` and `jumpSpeed`) came with task 9.5, decision 124.**
+**Status: done (task 7.1; the user left the format to us). `braking` and `cornerGrip` became speed curves after calibration (decision 78). Phase 9 added `surfaces` (where the road really is per connector type, decision 88), `turbo` and block `freeWheel` (decision 89), and made a block's `maxSpeed` always replace the grip formula there (decision 90). Block `launch` came with decision 105. Jumps over gaps (lip `surfaces`, margins `landingAngle` and `jumpSpeed`) came with task 9.5, decision 124; block `ringBelow`/`ringAbove` (ring checkpoints) with task 9.17, decision 132.**
 
 The **physics table** holds every number the physics checks use: how fast the car
 accelerates, brakes and falls, how much grip it has in curves, and a few safety
@@ -64,7 +64,9 @@ In short (details in decisions 74–76):
    of its takeoff speed (`physics.jump-short`, which says the takeoff speed it would need), must not meet
    that road steeper than `landingAngle` (`physics.jump-landing`) and must not fly into a
    cell another piece fills or, anywhere on its flight, into an area's border wall
-   (`physics.jump-blocked`, decision 125), all reported on the takeoff piece,
+   (`physics.jump-blocked`, decision 125), all reported on the takeoff piece; a ring on a
+   jump (task 9.17) must be flown through its opening at the takeoff speed and at `jumpSpeed`
+   of it (`physics.jump-ring`, reported on the ring piece, decision 132);
    and the landing rules (curves, landing speed, gates) judge it like any flight; the car
    must not arrive at a curve too fast to take it
    (`physics.curve-speed`), must reach a block's minimum speed (`physics.min-speed`:
@@ -139,6 +141,7 @@ low speeds are measured and high speeds are guessed.
 | `turbo` | factor | This block is a turbo: how strong, `1` = a normal turbo (the table's `turbo`, below), higher = stronger (the roulette measures about `1.1`). Needs the table to have `turbo`. |
 | `freeWheel` | m/s² | This block turns the engine off: on flat road the car just coasts, losing speed at this rate, until the next checkpoint. Turbos still work while coasting. |
 | `launch` | rise per metre | Leaving this block through its upper road end (the one whose surface is higher than where the car came in) the car takes off at this grade, e.g. `platform-to-road`: the road sits a step above the platform (decision 105). Left the other way, nothing happens. |
+| `ringBelow`, `ringAbove` | m | Both or neither. This block is a **ring** the car flies through (task 9.17, decision 132): the car's centre must pass at most `ringBelow` below and at most `ringAbove` above the height of the ring's road ends (its opening). Its line has no road: a jump flies from the piece before it through it to the piece after it. `checkpoint-ring`: 6.8 and 4.7, i.e. 9.2–20.7 m above the ring's own floor, 80 % of the user's 218 passes in the air. |
 
 A block id that isn't in the catalog is an error.
 
@@ -162,6 +165,10 @@ floor of the lip's cell and `slopeGrade` is the grade the car takes off at, both
 | `ramp-lip-platform-big` | 8.97 | 0.091 |
 | `ramp-lip-platform-small-1x05` | 7.15 | 0.033 |
 | `ramp-lip-platform-small-1x1` | 7.26 | 0.018 |
+
+The ring checkpoint's opening, `ring-hoop` (task 9.17), has `height` 0: its road ends sit on
+the floor of the ring's third cell, 16 m above the ring's own floor, where the user's replays
+pass it (median 15.8 m, decision 132).
 
 `turbo` (needed only if a block has one):
 

@@ -85,6 +85,11 @@ Rules:
   [physics-format.md](physics-format.md#how-the-physics-model-works)). Jumps only exist
   when the validator has a physics table (the CLI always has one); without one a gap is a
   `geometry.connector` error.
+- **Ring checkpoints** (task 9.17, decision 132): a ring hung in the air (`checkpoint-ring`) is a
+  checkpoint piece between a jump's takeoff and its landing. Its road ends lead into the air, so
+  it is jumped to (straight ahead of the takeoff, as above) and jumped from (the landing straight
+  ahead of it). The car flies through it in one flight from the takeoff to the landing; the
+  physics checks that it passes through the ring's opening (`physics.jump-ring`).
 
 ## Areas
 
@@ -252,7 +257,9 @@ margin, or at all; the message says the takeoff speed it would need),
 `physics.jump-landing` (it meets the road after the gap too steeply) or
 `physics.jump-blocked` (it flies into a cell another piece fills, or into an area's border
 wall; where the car jumps into or out of an area, the end-row cell it crosses and its two
-neighbours get no border pieces, decision 125).
+neighbours get no border pieces, decision 125). A ring checkpoint the flight misses is
+`physics.jump-ring`, on the ring's piece (task 9.17, decision 132): the message says how far
+above or below its opening the car passes.
 
 ## Not covered (on purpose)
 

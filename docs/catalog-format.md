@@ -4,7 +4,7 @@
 Implemented in task 3.5. Extended in Phase 9 for the full block set: connector types that
 fit each other (`connectorPairs`, decision 84), block `weight` (decision 85), and blocks
 without a game clip (`platform-surface`, decision 87). Task 9.5 added the ramps' lips,
-road ends that lead into the air (decision 124).
+road ends that lead into the air (decision 124); task 9.17 the ring checkpoint's opening (decision 132).
 
 The **block catalog** is a JSON file per environment that lists the game blocks the
 tool may use and everything the code needs to know about them: the game's block name,
@@ -111,7 +111,12 @@ ramp flying — `ramp-lip-road` (`road-ramp`, StadiumRamp), `ramp-lip-road-low`
 (`circuit-ramp-big`), `ramp-lip-platform-small-1x05` and `ramp-lip-platform-small-1x1`.
 A lip has `flow` `out` and `incline` `up`. A connector type **leads into the air** when an
 ordinary (not start) block can be left through it but no block can be entered through a
-type it fits; this is worked out from the catalog, not a field. Surface grip for physics is a separate matter for the physics table (task 7.1),
+type it fits; this is worked out from the catalog, not a field. One more is ours (task 9.17,
+decision 132): `ring-hoop`, the opening of the ring checkpoint hung in the air
+(`checkpoint-ring`, StadiumCheckpointRingV), two road ends (South and North, `flow` `both`) on
+the ring's third cell, where the car flies through. A checkpoint whose road ends are all of a
+type that only such checkpoints have is a **ring**; its type leads into the air too (worked
+out, not a field), so a ring is only reached, and only left, by a jump. Surface grip for physics is a separate matter for the physics table (task 7.1),
 and so is where the road surface really sits for a type whose clip doesn't sit level
 with the cell floor (the physics table's `surfaces`, decision 88).
 

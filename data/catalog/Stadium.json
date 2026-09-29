@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "environment": "Stadium",
   "grid": {"sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1},
-  "connectorTypes": ["StadiumRoadDirtClip", "StadiumRoadDirtHighClip", "StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight", "StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "platform-bank-left", "platform-bank-right", "platform-surface", "ramp-lip-platform-big", "ramp-lip-platform-small-1x05", "ramp-lip-platform-small-1x1", "ramp-lip-road", "ramp-lip-road-low"],
+  "connectorTypes": ["StadiumRoadDirtClip", "StadiumRoadDirtHighClip", "StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight", "StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "platform-bank-left", "platform-bank-right", "platform-surface", "ramp-lip-platform-big", "ramp-lip-platform-small-1x05", "ramp-lip-platform-small-1x1", "ramp-lip-road", "ramp-lip-road-low", "ring-hoop"],
   "connectorPairs": [["StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight"], ["StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight"], ["platform-bank-left", "platform-bank-right"]],
   "blocks": [
     {
@@ -1714,6 +1714,28 @@
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
+      "id": "checkpoint-ring",
+      "gameName": "StadiumCheckpointRingV",
+      "role": "checkpoint",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 2, "z": 0, "side": "South", "type": "ring-hoop", "flow": "both"},
+        {"x": 0, "y": 2, "z": 0, "side": "North", "type": "ring-hoop", "flow": "both"}
+      ],
+      "weight": 0,
+      "description": "Ring checkpoint standing in the air, 4 high; a jump flies through its opening (the third cell) from South to North or back (task 9.17).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "the user's replays: 218 passes in the air (7.6-22.5 m above the ring's floor, p5-p95), 154 on a road 2 levels up; the car crosses it along its direction (decision 132)"}
       ]
     },
     {

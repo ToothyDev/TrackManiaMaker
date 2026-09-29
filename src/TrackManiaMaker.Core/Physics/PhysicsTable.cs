@@ -52,14 +52,18 @@ public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpe
 /// the engine is off until the next checkpoint and the car slows down by this much on flat
 /// road, m/s²; turbos still work, decision 89), and a launch (<see cref="Launch"/>: leaving the
 /// block through its upper road end the car takes off at this grade, rise per metre, e.g. the
-/// step up from platform to road, decision 105).
+/// step up from platform to road, decision 105). A ring the car flies through (task 9.17, decision 132)
+/// has its opening: the car must pass at most <see cref="RingBelow"/> metres below and at most
+/// <see cref="RingAbove"/> metres above the height of the ring's road ends.
 /// </summary>
 public sealed record BlockPhysics(
     PhysicsValue? MinEntrySpeed = null,
     PhysicsValue? MaxSpeed = null,
     PhysicsValue? Turbo = null,
     PhysicsValue? FreeWheel = null,
-    PhysicsValue? Launch = null);
+    PhysicsValue? Launch = null,
+    PhysicsValue? RingBelow = null,
+    PhysicsValue? RingAbove = null);
 
 /// <summary>
 /// What a turbo does (decision 89): while boosted the car accelerates at

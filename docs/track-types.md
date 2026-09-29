@@ -34,6 +34,11 @@ code changes.
      kind of road. The physics keeps only jumps the car makes cleanly.
      Ramps themselves come by their weight like any block; a track without a type gets
      ramps by their catalog weight but no plain-road gaps.
+   - `rings` (task 9.17, decision 132): the percentage of jumps that fly through a **ring
+     checkpoint** (default 0 = none). Each time the generator tries jumps, it first tries a
+     ring with this chance: a ring straight ahead of the takeoff, up to 10 cells on, at a level
+     where the flight passes through its opening; the landing follows as the next piece. The
+     Stadium types use 10 (24 of the user's 251 replayed jumps over gaps went through a ring).
    - A weight for a catalog **area** (`platform-area`) makes the generator lay wide areas
      (decision 94): each time, a few random layouts — a width by the area's real-map
      weights, straight on or a quarter turn about as wide as the car's speed needs — and
