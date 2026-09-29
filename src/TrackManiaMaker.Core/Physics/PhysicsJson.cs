@@ -28,7 +28,7 @@ public static class PhysicsJson
     private static readonly string[] ValueFields = ["value", "source", "ref", "note"];
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
-    private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance"];
+    private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed"];
     private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
@@ -88,7 +88,9 @@ public static class PhysicsJson
         var margins = new PhysicsMargins(
             Value(marginFields, "curveSpeed", "/margins", v => v is > 0 and <= 1, "between 0 (exclusive) and 1"),
             Value(marginFields, "minSpeed", "/margins", v => v >= 1, "1 or more"),
-            Value(marginFields, "landingClearance", "/margins", v => v >= 0, "0 or more"));
+            Value(marginFields, "landingClearance", "/margins", v => v >= 0, "0 or more"),
+            Value(marginFields, "landingAngle", "/margins", v => v is > 0 and < 90, "between 0 and 90 (degrees, exclusive)"),
+            Value(marginFields, "jumpSpeed", "/margins", v => v is > 0 and <= 1, "between 0 (exclusive) and 1"));
 
         var blocks = new SortedDictionary<string, BlockPhysics>(StringComparer.Ordinal);
         if (f.TryGetValue("blocks", out var blocksElement))

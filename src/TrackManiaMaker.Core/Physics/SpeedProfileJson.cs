@@ -48,10 +48,14 @@ public static class SpeedProfileJson
                 Number(w, "takeoffKmh", f.SpeedKmh);
                 Number(w, "metres", f.Metres);
                 Number(w, "heightMetres", f.Height);
+                if (f.Jump)
+                    w.WriteBoolean("jump", true);
                 if (f.LandingPiece is { } landing)
                 {
                     w.WriteNumber("landingPiece", landing);
                     Number(w, "landingKmh", f.LandingKmh);
+                    if (f.Gap)
+                        Number(w, "landingDegrees", f.LandingAngle);
                 }
                 if (f.CurveHit is { } curve)
                 {

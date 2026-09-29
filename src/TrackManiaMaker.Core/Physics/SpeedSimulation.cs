@@ -1,4 +1,5 @@
 using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
 
 namespace TrackManiaMaker.Core.Physics;
 
@@ -26,6 +27,15 @@ public sealed record PieceSpeed(
 /// steer in the air) or landed on faster than its limit, or too soon after landing to brake
 /// down to its limit in time; <see cref="SpeedHitLimitKmh"/> = that limit, or in the last case
 /// the fastest the car could have landed at and still braked in time.
+/// Jumps over gaps (task 9.5): <see cref="Jump"/> = it takes off at a gap (the piece's exit leads
+/// into the air); <see cref="Gap"/> = it crosses a gap (a jump, or a crest flight carried over one).
+/// <see cref="ShortPiece"/>: the piece after a gap that the car doesn't reach with margin — at
+/// <see cref="JumpSpeed"/> of its takeoff speed it would fall short of that piece's road (or it does
+/// even at full speed); <see cref="NeededKmh"/> = the takeoff speed that would do (infinite = none).
+/// <see cref="LandingAngle"/>: after a gap, how steeply (degrees) the car meets the road it lands on.
+/// <see cref="Blocked"/>: over a gap, the first grid cell the car would fly into that another piece
+/// fills, and <see cref="BlockedPiece"/> that piece (−1 = unknown); or, anywhere on a jump's flight,
+/// a cell an area's border wall can stand in (<see cref="BlockedByWall"/>, <see cref="BlockedPiece"/> = the area).
 /// </summary>
 public sealed record Flight(
     int TakeoffPiece,
@@ -40,11 +50,20 @@ public sealed record Flight(
     double GateHeight = 0,
     int? SpeedHit = null,
     double SpeedHitKmh = 0,
-    double SpeedHitLimitKmh = 0);
+    double SpeedHitLimitKmh = 0,
+    bool Jump = false,
+    bool Gap = false,
+    int? ShortPiece = null,
+    double NeededKmh = 0,
+    double LandingAngle = 0,
+    GridCell? Blocked = null,
+    int BlockedPiece = -1,
+    bool BlockedByWall = false);
 
 /// <summary>
 /// A place where the simulated run breaks a physics rule. <see cref="Kind"/>: <c>landing</c>,
-/// <c>landing-speed</c>, <c>gate-overflight</c>, <c>area-takeoff</c>, <c>curve-speed</c>, <c>min-speed</c> or <c>stuck</c>.
+/// <c>landing-speed</c>, <c>gate-overflight</c>, <c>area-takeoff</c>, <c>curve-speed</c>, <c>min-speed</c>, <c>stuck</c>,
+/// or for jumps over gaps (task 9.5) <c>jump-short</c>, <c>jump-landing</c> or <c>jump-blocked</c>.
 /// </summary>
 public sealed record PhysicsProblem(string Kind, int PieceIndex, double ActualKmh, double LimitKmh, Flight? Flight = null);
 
@@ -82,6 +101,12 @@ public sealed record SpeedProfile(
 ///   than the gate, and so does any flight taking off inside a platform area (decision 105: the
 ///   car must stay on the floor there); so does arriving at a curve too fast (after a flight), a block entered
 ///   slower than its minimum speed, or a climb the car can't make.</item>
+/// <item>where a piece's exit leads into a gap (task 9.5, decision 124), the car takes off there at
+///   the exit's grade and flies, at full throttle as over a launch: the driver doesn't brake before
+///   it for what lies beyond. It must reach the road after the gap even at the <c>jumpSpeed</c>
+///   share of its speed (<c>jump-short</c>), meet the road it lands on no steeper than
+///   <c>landingAngle</c> (<c>jump-landing</c>) and fly through no cell another piece fills
+///   (<c>jump-blocked</c>); the rules for flights above judge the rest.</item>
 /// </list>
 /// </summary>
 public static class SpeedSimulation
@@ -96,12 +121,18 @@ public static class SpeedSimulation
     /// passes the known speed when it simulates only the last pieces of a track.</param>
     /// <param name="entryBlocks">Per piece, the block whose <c>minEntrySpeed</c> applies: for a
     /// prefab, the block its entry road end is on (e.g. the first loop half); null = the piece's own.</param>
+    /// <param name="solid">The grid cells the track's pieces fill, and which piece fills each: a jump
+    /// over a gap must not fly into one (task 9.5). Null = not checked.</param>
+    /// <param name="walls">The grid cells areas' border walls can stand in, and whose they are
+    /// (<see cref="Areas.AreaBorders.WallCells"/>): a jump must not fly into one anywhere on its flight. Null = not checked.</param>
     public static SpeedProfile Run(
         DrivingLine line,
         IReadOnlyList<CatalogBlock> blocks,
         PhysicsTable physics,
         double startKmh = 0,
-        IReadOnlyList<string>? entryBlocks = null)
+        IReadOnlyList<string>? entryBlocks = null,
+        IReadOnlyDictionary<GridCell, int>? solid = null,
+        IReadOnlyDictionary<GridCell, int>? walls = null)
     {
         var pts = line.Points;
         var n = pts.Count;
@@ -159,6 +190,9 @@ public static class SpeedSimulation
         // The launches (decision 105): the driver doesn't brake before or in a launching block for
         // what lies beyond it (task 8.14; the bend of the next piece reaches back into it, but the
         // car is in the air there), unless the car turns out too slow to fly there.
+        // A piece that ends at a jump (a ramp's lip, task 9.5): the car takes off at its exit, so its
+        // modelled rise (a smooth curve up to the lip, which bends over at the end) starts no crest flight.
+        var jumpsFrom = line.Jumps.Select(j => j.Piece).ToHashSet();
         var barriers = new SortedSet<int>();
         for (var piece = 0; piece + 1 < blocks.Count; piece++)
             if (Launches(line, blocks, physics, piece))
@@ -174,7 +208,8 @@ public static class SpeedSimulation
             back[n - 1] = limit[n - 1];
             for (var i = n - 2; i >= 0; i--)
             {
-                if (barriers.Contains(pts[i].Piece))
+                // Over a gap the car is in the air, and it takes off at full throttle (task 9.5).
+                if (barriers.Contains(pts[i].Piece) || pts[i].Gap)
                 {
                     back[i] = vMax;
                     continue;
@@ -258,10 +293,15 @@ public static class SpeedSimulation
                 // A launch (decision 105): leaving a block through its upper road end at its launch grade;
                 // inside such a block the measured launch replaces the crest of the modelled rise.
                 var launch = LaunchAt(line, blocks, physics, i0);
-                if (launch is not null || (i0 > 0 && !Launches(line, blocks, physics, p.Piece)
+                // A gap (task 9.5): the car takes off at the piece's exit, at the exit's grade (and
+                // the block's launch, if it has one).
+                var jump = p.Gap && (i0 == 0 || !pts[i0 - 1].Gap);
+                if (jump)
+                    launch = (p.Grade + (Launches(line, blocks, physics, p.Piece) ? physics.Blocks[blocks[p.Piece].Id].Launch!.Value : 0), p.Piece);
+                if (launch is not null || (i0 > 0 && !p.Gap && !jumpsFrom.Contains(p.Piece) && !Launches(line, blocks, physics, p.Piece)
                     && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade)))
                 {
-                    var flight = Fly(line, physics, i0, speed, airborne, v, limit, back, launch);
+                    var flight = Fly(line, physics, i0, speed, airborne, v, limit, back, launch, jump, solid, walls);
                     if (flight is null && launch is { Piece: var launcher } && barriers.Contains(launcher))
                         grounded.Add(launcher);
                     if (flight is not null)
@@ -284,8 +324,14 @@ public static class SpeedSimulation
                         }
                         if (f.GateMissed is not null)
                             problems.Add(new PhysicsProblem("gate-overflight", f.TakeoffPiece, f.SpeedKmh, 0, f));
-                        if (line.Areas[f.TakeoffPiece])
+                        if (line.Areas[f.TakeoffPiece] && !f.Jump)
                             problems.Add(new PhysicsProblem("area-takeoff", f.TakeoffPiece, f.SpeedKmh, 0, f));
+                        if (f.ShortPiece is not null)
+                            problems.Add(new PhysicsProblem("jump-short", f.TakeoffPiece, f.SpeedKmh, f.NeededKmh, f));
+                        else if (f.Gap && f.LandingPiece is not null && f.LandingAngle > physics.Margins.LandingAngle.Value + 1e-9)
+                            problems.Add(new PhysicsProblem("jump-landing", f.TakeoffPiece, f.SpeedKmh, 0, f));
+                        if (f.Blocked is not null)
+                            problems.Add(new PhysicsProblem("jump-blocked", f.TakeoffPiece, f.SpeedKmh, 0, f));
                         var grade = launch?.Grade ?? p.Grade;
                         time += f.Metres / Math.Max(1e-6, speed / Math.Sqrt(1 + grade * grade));
                         i0 = flight.Value.LandingPoint;
@@ -409,21 +455,61 @@ public static class SpeedSimulation
     }
 
     private static (Flight Flight, int LandingPoint)? Fly(DrivingLine line, PhysicsTable physics, int from, double speed, bool[] airborne, double[] v,
-        double[] limit, double[] back, (double Grade, int Piece)? launch = null)
+        double[] limit, double[] back, (double Grade, int Piece)? launch = null, bool jump = false, IReadOnlyDictionary<GridCell, int>? solid = null,
+        IReadOnlyDictionary<GridCell, int>? walls = null)
     {
         var pts = line.Points;
         var start = pts[from];
         var startGrade = launch?.Grade ?? start.Grade;
         var cos = 1 / Math.Sqrt(1 + startGrade * startGrade);
-        var vh = speed * cos;
+        // (a car standing at a gap still falls into it: the smallest speed keeps the sums finite)
+        var vh = Math.Max(speed * cos, 1e-3);
         var vz = speed * startGrade * cos;
         double g = physics.Gravity;
         var highest = 0.0;
         var landing = -1;
+        var overGap = jump;
+        int? shortPiece = null;
+        var neededSpeed = 0.0;
+        GridCell? blocked = null;
+        var blockedPiece = -1;
+        var blockedByWall = false;
+        double cellWidth = physics.CellWidth, cellHeight = physics.CellHeight;
+        GridCell CellAt(int j, double z) =>
+            new((int)Math.Floor(pts[j].X / cellWidth), (int)Math.Floor(z / cellHeight), (int)Math.Floor(pts[j].Z / cellWidth));
         for (var j = from + 1; j < pts.Count; j++)
         {
             var t = (pts[j].S - start.S) / vh;
             var z = start.Height + vz * t - g * t * t / 2;
+            // A jump flies into no border wall, over the gap or the pieces on either side of it (task 9.5).
+            if (jump && walls is not null && blocked is null && walls.TryGetValue(CellAt(j, z), out var area))
+                (blocked, blockedPiece, blockedByWall) = (CellAt(j, z), area, true);
+            if (pts[j].Gap)
+            {
+                // No road to land on (task 9.5); nothing else may be in the way.
+                overGap = true;
+                highest = Math.Max(highest, z - pts[j].Height);
+                if (solid is not null && blocked is null && pts[j - 1].Gap)
+                {
+                    var cell = CellAt(j, z);
+                    if (solid.TryGetValue(cell, out var other) && other != pts[j].Piece)
+                        (blocked, blockedPiece) = (cell, other);
+                }
+                continue;
+            }
+            if (pts[j - 1].Gap && shortPiece is null)
+            {
+                // The road after a gap: reached even at the jumpSpeed share of the takeoff speed?
+                var min = JumpSpeed(start.Height, startGrade, pts[j].S - start.S, pts[j].Height, g);
+                if (speed * physics.Margins.JumpSpeed.Value < min - 1e-9)
+                    (shortPiece, neededSpeed) = (pts[j].Piece, min / physics.Margins.JumpSpeed.Value);
+                if (z < pts[j].Height)
+                {
+                    // Short: it hits the front of the road beyond the gap (or falls past it); the run goes on from there.
+                    landing = j;
+                    break;
+                }
+            }
             if (z <= pts[j].Height)
             {
                 landing = j;
@@ -431,7 +517,7 @@ public static class SpeedSimulation
             }
             highest = Math.Max(highest, z - pts[j].Height);
         }
-        if (highest <= physics.BumpHeight)
+        if (highest <= physics.BumpHeight && !overGap)
             return null;
 
         var end = landing < 0 ? pts.Count - 1 : landing;
@@ -522,9 +608,32 @@ public static class SpeedSimulation
                 (gate, gateHeight) = (piece, lowest);
         }
 
+        // How steeply the car meets the road it lands on after a gap (task 9.5): its path's angle
+        // below the horizontal, less the road's.
+        var angle = landing >= 0 && overGap
+            ? (Math.Atan2(-vzEnd, vh) + Math.Atan(pts[landing].Grade)) * 180 / Math.PI
+            : 0;
+
         var kmh = PhysicsTable.KmhPerMs;
         var flight = new Flight(launch?.Piece ?? start.Piece, speed * kmh, pts[end].S - start.S, highest,
-            landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, gate, gateHeight, speedHit, hitKmh, hitLimit);
+            landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, gate, gateHeight, speedHit, hitKmh, hitLimit,
+            jump, overGap, shortPiece, neededSpeed * kmh, angle, blocked, blockedPiece, blockedByWall);
         return (flight, end);
+    }
+
+    /// <summary>
+    /// The slowest speed (m/s) at which a car taking off at <paramref name="h0"/> (m) with grade
+    /// <paramref name="grade"/> is still at or above <paramref name="h1"/> after <paramref name="d"/>
+    /// metres (horizontally) of free flight; infinite when no speed will do.
+    /// </summary>
+    public static double JumpSpeed(double h0, double grade, double d, double h1, double gravity)
+    {
+        var rise = h0 + grade * d - h1;
+        if (d <= 1e-9)
+            return rise >= -1e-9 ? 0 : double.PositiveInfinity;
+        if (rise <= 0)
+            return double.PositiveInfinity;
+        var vh = Math.Sqrt(gravity * d * d / (2 * rise));
+        return vh * Math.Sqrt(1 + grade * grade);
     }
 }

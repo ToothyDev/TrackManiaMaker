@@ -2,6 +2,7 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Core.Validation;
 
 namespace TrackManiaMaker.Core.Areas;
 
@@ -57,9 +58,12 @@ public static class AreaBorders
     /// area's blocks). <paramref name="areas"/>: each area piece's index, layout and spec piece; <paramref name="occupied"/>: every cell any piece covers. A cell of an
     /// area's ring always gets its piece (it is the area's own); a cell at an area's end only when
     /// it and the levels above it are free and inside the map. Cells where no piece fits become
-    /// floor when free (a notch the seam between two areas makes).
+    /// floor when free (a notch the seam between two areas makes). Where the car jumps into or out
+    /// of an area (<paramref name="path"/>'s jump links, task 9.5), the end-row cell straight ahead
+    /// of that road end stays open: nothing joins there, but a wall would stand in the car's flight.
     /// </summary>
-    public static IReadOnlyList<ExpandedBlock> Place(IReadOnlyList<(int Index, AreaLayout Layout, SpecPiece Piece)> areas, ISet<GridCell> occupied, CatalogGrid grid)
+    public static IReadOnlyList<ExpandedBlock> Place(IReadOnlyList<(int Index, AreaLayout Layout, SpecPiece Piece)> areas, ISet<GridCell> occupied, CatalogGrid grid,
+        TrackPath? path = null)
     {
         // Floor per level (world y), of all areas: a seam is judged from both sides.
         var floor = new Dictionary<int, HashSet<(int, int)>>();
@@ -79,7 +83,7 @@ public static class AreaBorders
                     }
                 if (layout.Area.Border is null)
                     continue;
-                foreach (var c in (own ? layout.Ring : layout.Ends).Select(toWorld))
+                foreach (var c in (own ? layout.Ring : ClosableEnds(layout, index, path)).Select(toWorld))
                     if (seen.Add((c.X, c.Y, c.Z)))
                         candidates.Add((index, layout.Area, c.Y, (c.X, c.Z), own));
             }
@@ -87,8 +91,7 @@ public static class AreaBorders
             floor.TryAdd(c.Y, []);
 
         bool Free((int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own) c) =>
-            c.Own || (c.Cell.X >= 0 && c.Cell.X < grid.SizeX && c.Cell.Z >= 0 && c.Cell.Z < grid.SizeZ && c.Y + c.Area.Clearance < grid.SizeY
-                && Enumerable.Range(0, c.Area.Clearance + 1).All(dy => !occupied.Contains(new GridCell(c.Cell.X, c.Y + dy, c.Cell.Z))));
+            c.Own || EndFree(new GridCell(c.Cell.X, c.Y, c.Cell.Z), c.Area, occupied.Contains, grid);
         var usable = candidates.Where(Free).ToList();
 
         // Notches first (they change which pieces fit around them), until none are left.
@@ -170,6 +173,59 @@ public static class AreaBorders
             blocks.Add(new ExpandedBlock(c.Index, null, block, c.Cell.X, c.Y, c.Cell.Z, choice.Direction));
         }
         return blocks;
+    }
+
+    /// <summary>The end-row cells of area piece <paramref name="index"/> that get border pieces where free: all but the one the car jumps through.</summary>
+    private static IEnumerable<GridCell> ClosableEnds(AreaLayout layout, int index, TrackPath? path)
+    {
+        var (entryJump, exitJump) = Jumped(index, path);
+        return Ends(layout, entryJump, exitJump);
+    }
+
+    /// <summary>
+    /// An area's end-row cells, in its own frame, without the opening where the car jumps in or out
+    /// (<paramref name="entryJump"/>, <paramref name="exitJump"/>): the cell straight ahead of that
+    /// road end, which a jump always flies through (jumps go straight, <see cref="TrackPath.JumpsTo"/>),
+    /// and its two neighbours in the row; the rest of the row stays walled (user, session 32).
+    /// </summary>
+    private static IEnumerable<GridCell> Ends(AreaLayout layout, bool entryJump, bool exitJump)
+    {
+        var entryGap = Placement.Neighbour(layout.Shape.Connectors[0].Cell, layout.Shape.Connectors[0].Side);
+        var exitGap = Placement.Neighbour(layout.Shape.Connectors[1].Cell, layout.Shape.Connectors[1].Side);
+        static bool Near(GridCell c, GridCell gap) => Math.Abs(c.X - gap.X) + Math.Abs(c.Z - gap.Z) <= 1;
+        return layout.EntryEnd.Where(c => !entryJump || !Near(c, entryGap)).Concat(layout.ExitEnd.Where(c => !exitJump || !Near(c, exitGap)));
+    }
+
+    /// <summary>Whether the car jumps into piece <paramref name="index"/> and out of it (task 9.5).</summary>
+    public static (bool Entry, bool Exit) Jumped(int index, TrackPath? path) =>
+        path is null ? (false, false)
+            : (index > 0 && index - 1 < path.Links.Count && path.Links[index - 1]?.Jump == true,
+               index < path.Links.Count && path.Links[index]?.Jump == true);
+
+    /// <summary>
+    /// Whether an end-row cell (at the floor's level) gets its border piece: inside the map, and no
+    /// piece fills it or the levels above it up through the area's clearance.
+    /// </summary>
+    public static bool EndFree(GridCell c, CatalogArea area, Func<GridCell, bool> occupied, CatalogGrid grid) =>
+        c.X >= 0 && c.X < grid.SizeX && c.Z >= 0 && c.Z < grid.SizeZ && c.Y + area.Clearance < grid.SizeY
+        && Enumerable.Range(0, area.Clearance + 1).All(dy => !occupied(c with { Y = c.Y + dy }));
+
+    /// <summary>
+    /// The cells an area's border walls stand in, in the world (task 9.5), as <see cref="Place"/>
+    /// puts them: its ring, and the cells of the end rows the car doesn't jump through
+    /// (<paramref name="entryJump"/>, <paramref name="exitJump"/>) that are free
+    /// (<see cref="EndFree"/>, with <paramref name="occupied"/>); each from the floor's level up
+    /// through the area's clearance, as tall as the border pieces (decision 95).
+    /// </summary>
+    public static IEnumerable<GridCell> WallCells(AreaLayout layout, SpecPiece piece, bool entryJump, bool exitJump, Func<GridCell, bool> occupied, CatalogGrid grid)
+    {
+        if (layout.Area.Border is null)
+            yield break;
+        var toWorld = Placement.Transform(layout.Shape.Cells, piece.X, piece.Y, piece.Z, piece.Direction);
+        var ends = Ends(layout, entryJump, exitJump).Select(toWorld).Where(c => EndFree(c, layout.Area, occupied, grid));
+        foreach (var c in layout.Ring.Select(toWorld).Concat(ends))
+            for (var dy = 0; dy <= layout.Area.Clearance; dy++)
+                yield return c with { Y = c.Y + dy };
     }
 
     /// <summary>A cell of a piece's own frame (facing North) turned to face <paramref name="d"/>, around (0, 0).</summary>

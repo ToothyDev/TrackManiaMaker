@@ -104,11 +104,11 @@ public class RandomGeneratorTests
 
     /// <summary>
     /// Wallrides are still placed where the car is fast enough for them and the track is
-    /// valid (seed 2 has one since banked corners' top speeds reach onto the road before them, task 7.9). Loops need ~306 km/h and
+    /// valid (seed 6 has one, generator 0.31.0). Loops need ~306 km/h and
     /// hardly ever fit (decision 91).
     /// </summary>
     [Theory]
-    [InlineData(2, "wallride")]
+    [InlineData(6, "wallride")]
     public void PrefabsWithAMinimumSpeed_AreStillPlaced(int seed, string prefab)
     {
         var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);

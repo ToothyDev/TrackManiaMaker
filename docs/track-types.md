@@ -24,6 +24,16 @@ code changes.
      finish right away (task 8.14: full-speed maps leave the platform by launching into the
      finish); the generator makes it once the run is nearly long enough.
    - `startHeight`: levels above the ground the start is placed at (default 0).
+   - `gaps` (task 9.5, decision 124): how many **jumps over a gap** off a plain road end
+     (not a ramp) the type has per 1000 cells driven, as real maps of that style do
+     (default 0 = none). After each piece the generator rolls with a chance of
+     `gaps` / 1000 × the cells that piece covers; when it hits, it tries jumps first
+     (the next piece or a straight area straight ahead, up to 10 cells further on, 3
+     levels lower to 1 higher, on the same kind of road it left: platform to platform,
+     road to road; at most 4 per step). After a ramp's lip it only tries jumps, onto any
+     kind of road. The physics keeps only jumps the car makes cleanly.
+     Ramps themselves come by their weight like any block; a track without a type gets
+     ramps by their catalog weight but no plain-road gaps.
    - A weight for a catalog **area** (`platform-area`) makes the generator lay wide areas
      (decision 94): each time, a few random layouts — a width by the area's real-map
      weights, straight on or a quarter turn about as wide as the car's speed needs — and
@@ -50,7 +60,8 @@ dead-end branches are solved (task 9.10); the free-wheel block too.
 Road only (user: tech maps are road, or nearly): 1 × 1 corners (12) and GT2 curves (10)
 first, then straights (6), checkpoints (4), GT3 curves (2), small diagonals, the banked
 road family (corners, GT2/GT3 curves, transitions, 1–3 each), slopes, holes, stretch,
-one turbo (1). **maxSpeed 250 km/h** — the simulated run of "TrackMaster's 014" (a real
+one turbo (1), the two road ramps `road-ramp` and `road-ramp-low` (1 each). **gaps 2.3**
+(task 9.5: measured in the user's tech replays). **maxSpeed 250 km/h** — the simulated run of "TrackMaster's 014" (a real
 tech map) peaks at 249 km/h. Tracks generate in 1–2 s.
 
 ### fullspeed — "big blocks, big maps, very high speed, many stunts, large radii"
@@ -60,8 +71,10 @@ the platform floor `circuit-base` is the most driven block, 13.5 % of the time),
 very few road ↔ platform transitions — often only after the start and before the
 finish. So: platform areas (30, see below; until task 8.5 single platform cells), platform slopes, turbos and checkpoints, the platform
 onramp `platform-to-road` (8), big road curves (GT4/GT5), long diagonals, road turbos,
-banked straights and wide banked curves, loops and wallrides (3 each); no 1 × 1 corners
-or GT2 curves. **minSpeed 180 km/h**, and **maxTransitions 4** on `platform-surface` with
+banked straights and wide banked curves, loops and wallrides (3 each), all five ramps
+(`road-ramp`, `road-ramp-low`, `circuit-ramp-big`, `circuit-ramp-small-1x05`,
+`circuit-ramp-small-1x1`, 1 each); no 1 × 1 corners or GT2 curves. **gaps 1.8** (task 9.5:
+measured in the user's full-speed replays). **minSpeed 180 km/h**, and **maxTransitions 4** on `platform-surface` with
 `lastIntoFinish` (onto the platform and off it at most twice each; the last time off it,
 `platform-to-road` launches straight into the finish, decision 108). Tracks generate in
 3–50 s; about half the seeds find one (12 of seeds 0–23, decision 108), the others give up
@@ -101,7 +114,8 @@ All dirt, high-dirt and hillside-dirt blocks, weighted by real use; plain road o
 connect (the start and finish are road). **minShare 50 %** of the driven distance on
 pieces with a dirt road end (dirt-to-road transitions count: "dirt in some way"). The
 transitions to road have low weights so the track doesn't hop between dirt and road
-(first try: up to 16 transitions in one track, now 4–6). Tracks generate in 2–12 s.
+(first try: up to 16 transitions in one track, now 4–6). **gaps 0.3** (task 9.5: measured
+in the user's dirt replays; no ramps). Tracks generate in 2–12 s.
 
 ## In-game test (task 8.1)
 
@@ -149,6 +163,7 @@ and connector types not in the catalog are errors.
 | `types.<id>.minSpeed` | Optional, km/h. |
 | `types.<id>.minShare` | Optional: `connectorTypes` (catalog connector types), `percent` (above 0, at most 100). |
 | `types.<id>.maxTransitions` | Optional: `connectorTypes`, `count` (0 or more), `lastIntoFinish` (optional, true/false; default false). |
+| `types.<id>.gaps` | Optional: jumps over a gap off a plain road end per 1000 cells driven, a number from 0 to 1000 (default 0; task 9.5, decision 124). |
 
 ## Questions for the user
 

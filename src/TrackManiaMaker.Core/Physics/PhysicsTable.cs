@@ -37,8 +37,13 @@ public sealed record PhysicsCurve(IReadOnlyList<CurvePoint> Points)
 
 public sealed record CurvePoint(double SpeedKmh, double Value, string Source, string? Ref = null, string? Note = null);
 
-/// <summary>Safety margins (decision 9): how much of a limit the checks allow.</summary>
-public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpeed, PhysicsValue LandingClearance);
+/// <summary>
+/// Safety margins (decision 9): how much of a limit the checks allow. <see cref="LandingAngle"/>
+/// (degrees): the steepest a jump over a gap may meet the landing road at; <see cref="JumpSpeed"/>
+/// (factor): a jump over a gap must still reach the landing road at this share of its takeoff
+/// speed (task 9.5, decision 124).
+/// </summary>
+public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpeed, PhysicsValue LandingClearance, PhysicsValue LandingAngle, PhysicsValue JumpSpeed);
 
 /// <summary>
 /// Physics facts about one catalog block beyond its shape: a minimum entry speed (loops), a

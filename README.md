@@ -66,7 +66,11 @@ for the roadmap.
   straight on at speed), arrive at a curve too fast after a flight (a
   banked curve uses its own measured top speed, not a formula, also on the road just
   before it where the car already swings into it), enter a loop or
-  wallride too slowly, or fail to climb.
+  wallride too slowly, or fail to climb. **Jumps over gaps:** a piece may lie straight
+  ahead of the previous one with a gap between (further on, higher or lower), and the car
+  flies over it, e.g. off a ramp; the physics checks that the car reaches the road
+  beyond the gap with speed to spare, lands on it cleanly (not too steeply) and doesn't
+  fly into another piece on the way.
 - ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the
   car flies and how far, and the estimated time. Numbers come from a physics table
   ([docs/physics-format.md](docs/physics-format.md), `data/physics/Stadium.json`),
@@ -142,11 +146,18 @@ for the roadmap.
   turn close to the slope's top edge, as fast real runs do; the car lifts once it crosses that
   edge faster than about 105 km/h sideways); generated tracks lay one where an area turns and
   has a slope, the tightest the car takes without flying.
+- ✅ **Ramps and jumps**: road ramps and platform ramps (5 kinds) throw the car into the
+  air, and a track can jump over a gap onto road further on. Both are rare, as in real
+  maps: tech and fullspeed use ramps now and then, and every type jumps over a gap about as
+  often as the user's own replays of that style do (dirt almost never). Tracks without a
+  type get ramps as often as real maps use them, but no other gaps. A jump must land
+  cleanly and fly into nothing, the walls around platform areas included; where a jump
+  lands on (or takes off from) a platform area, the wall is opened just where the car flies through.
 
 **Not yet** (planned, see the roadmap):
 
-- ❌ Jumps over gaps, and tracks that cross themselves (X crossings)
-- ❌ Ramps and jumps (the ramp blocks are in the catalog but never picked yet)
+- ❌ Tracks that cross themselves (X crossings)
+- ❌ Ring checkpoints and bumps
 - ❌ Decorations (signs, pillars)
 
 ## Requirements

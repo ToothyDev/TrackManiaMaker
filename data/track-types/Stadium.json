@@ -13,6 +13,7 @@
         ],
         "percent": 50
       },
+      "gaps": 0.3,
       "weights": {
         "dirt-checkpoint": 3,
         "dirt-corner": 6,
@@ -79,8 +80,12 @@
         "lastIntoFinish": true
       },
       "startHeight": 2,
+      "gaps": 1.8,
       "weights": {
         "circuit-border-slope-straight-top": 8,
+        "circuit-ramp-big": 1,
+        "circuit-ramp-small-1x05": 1,
+        "circuit-ramp-small-1x1": 1,
         "circuit-slope-end": 3,
         "circuit-slope-start": 3,
         "circuit-slope-straight": 5,
@@ -99,6 +104,8 @@
         "road-curve-gt5": 4,
         "road-diag-4x3": 2,
         "road-diag-4x3-mirror": 2,
+        "road-ramp": 1,
+        "road-ramp-low": 1,
         "road-slope-base": 1,
         "road-slope-base2": 1,
         "road-slope-crest": 1,
@@ -119,6 +126,7 @@
     "tech": {
       "description": "Many tricky turns, braking, ideal-line demands: small and medium road curves (flat and banked), lower speeds; road only, no dirt.",
       "maxSpeed": 250,
+      "gaps": 2.3,
       "weights": {
         "road-checkpoint": 4,
         "road-checkpoint-down": 1,
@@ -136,6 +144,8 @@
         "road-diag-3x2-mirror": 1,
         "road-hole": 1,
         "road-hole-pillar": 1,
+        "road-ramp": 1,
+        "road-ramp-low": 1,
         "road-slope-base": 1,
         "road-slope-base2": 1,
         "road-slope-crest": 1,

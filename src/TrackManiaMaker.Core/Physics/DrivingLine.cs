@@ -11,8 +11,13 @@ namespace TrackManiaMaker.Core.Physics;
 /// driving direction), its vertical curvature (1/m; negative = crest), and the radius (m) the
 /// car turns on there (0 = straight). <see cref="Effect"/>: the block whose effect (a turbo)
 /// starts here although the piece doesn't change, e.g. a turbo strip in an area (decision 97).
+/// <see cref="Gap"/>: there is no road here, the car jumps over it (task 9.5); the point belongs to
+/// the piece it jumps from, its height and grade run straight from that piece's exit to the next
+/// piece's entry, and at the first point of a gap the grade is the one the car takes off at.
+/// <see cref="X"/>, <see cref="Z"/>: where the point is (m, on the racing line).
 /// </summary>
-public readonly record struct LinePoint(int Piece, double S, double Height, double Grade, double Curvature, double TurnRadius, string? Effect = null);
+public readonly record struct LinePoint(int Piece, double S, double Height, double Grade, double Curvature, double TurnRadius, string? Effect = null,
+    bool Gap = false, double X = 0, double Z = 0);
 
 /// <summary>What a piece means for driving: a curve, a gate (checkpoint, finish) or plain road.</summary>
 public enum PieceKind
@@ -97,6 +102,13 @@ public sealed class DrivingLine
     public IReadOnlyList<bool> Shifts { get; }
 
     /// <summary>
+    /// The jumps (task 9.5), in driving order: the piece the car jumps from, the first point of the
+    /// gap (the piece's exit, where the car takes off) and the first point after it (the next
+    /// piece's entry).
+    /// </summary>
+    public IReadOnlyList<(int Piece, int First, int Entry)> Jumps { get; private init; } = [];
+
+    /// <summary>
     /// Builds the line for a track whose pieces all join (the geometry checks passed):
     /// <paramref name="links"/>[i] = (exit of piece i, entry of piece i + 1).
     /// </summary>
@@ -121,7 +133,9 @@ public sealed class DrivingLine
     /// <summary>
     /// Builds the line through the given road ends of each piece: no entry = the start (the
     /// line begins at the spawn point), no exit = the finish (it ends at the finish line).
-    /// A last piece with an exit ends the line at that exit (an unfinished track).
+    /// A last piece with an exit ends the line at that exit (an unfinished track). Where a piece's
+    /// exit doesn't meet the next piece's entry (not in the same place, or not at the same height:
+    /// a ramp's lip), the car jumps (task 9.5): gap points run straight from the one to the other.
     /// <paramref name="lines"/>: per piece, an area's own line in cells (null = from its road ends);
     /// <paramref name="effects"/>: per piece, blocks along that line whose effect the car gets
     /// (index of the line point where it starts, block id); <paramref name="knots"/>: per piece,
@@ -150,6 +164,7 @@ public sealed class DrivingLine
         var areas = new List<bool>();
         var leavesHigher = new List<bool>();
         var shifts = new List<bool>();
+        var jumps = new List<(int Piece, int First, int Entry)>();
         for (var i = 0; i < blocks.Count; i++)
         {
             var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
@@ -178,8 +193,22 @@ public sealed class DrivingLine
                 gatePoints.Add((i, centre.Count, centre.Count + n - (last ? 0 : 1)));
             for (var k = 0; k < n + (last ? 1 : 0); k++)
                 centre.Add(segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k) });
+
+            if (!last && ends[i].Exit is { } exit && ends[i + 1].Entry is { } entry && IsGap(exit, entry, physics))
+            {
+                var (ax, az) = Point(exit, physics.CellWidth);
+                var (bx, bz) = Point(entry, physics.CellWidth);
+                var (h0, h1) = (Height(exit, physics), Height(entry, physics));
+                var length = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+                var m = Math.Max(1, (int)Math.Ceiling(length / Step - 1e-9));
+                var slope = length > 1e-9 ? (h1 - h0) / length : 0;
+                jumps.Add((i, centre.Count, centre.Count + m));
+                for (var k = 0; k < m; k++)
+                    centre.Add(new CentrePoint(i, ax + (bx - ax) * k / m, az + (bz - az) * k / m, h0 + (h1 - h0) * k / m,
+                        k == 0 ? Grade(exit, physics) : slope, 0, Gap: true));
+            }
         }
-        return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints, areas, leavesHigher, shifts);
+        return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints, areas, leavesHigher, shifts) { Jumps = jumps };
     }
 
     /// <summary>
@@ -190,8 +219,15 @@ public sealed class DrivingLine
     internal static (double H, double Dh, double Ddh) RowProfile(double h0, double h1, double g0, double g1, double l, double t) =>
         SegmentShape.Hermite(h0, h1, g0, g1, l, t);
 
+    /// <summary>
+    /// Whether the car jumps from <paramref name="exit"/> to <paramref name="entry"/> (task 9.5): they
+    /// aren't the two sides of one joint, or the road surface isn't at the same height there (a ramp's lip).
+    /// </summary>
+    private static bool IsGap(WorldConnector exit, WorldConnector entry, PhysicsTable physics) =>
+        entry.Cell != exit.Target || entry.Side != Placement.Opposite(exit.Side) || Math.Abs(Height(exit, physics) - Height(entry, physics)) > 0.01;
+
     /// <summary>A point of the road's centre line: position (m) and height profile.</summary>
-    private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature, string? Effect = null);
+    private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature, string? Effect = null, bool Gap = false);
 
     /// <summary>Smooths the centre line into the racing line and measures distances and turn radii along it.</summary>
     private static List<LinePoint> Race(List<CentrePoint> centre, PhysicsTable physics)
@@ -258,7 +294,7 @@ public sealed class DrivingLine
             var (a, b) = (Math.Max(0, i - RadiusSpan), Math.Min(n - 1, i + RadiusSpan));
             var radius = Circumradius(x[a], z[a], x[i], z[i], x[b], z[b]);
             var c = centre[i];
-            points.Add(new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect));
+            points.Add(new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect, c.Gap, x[i], z[i]));
         }
         return points;
     }
@@ -511,6 +547,11 @@ public sealed class DrivingLine
     }
 
     /// <summary>Height (m) of the road surface at a road end: its cell's floor plus its surface's height (decision 88).</summary>
+    public static double EndHeight(WorldConnector c, PhysicsTable physics) => Height(c, physics);
+
+    /// <summary>Grade (rise per metre) driving out through a road end (a ramp's lip: the grade the car takes off at).</summary>
+    public static double EndGrade(WorldConnector c, PhysicsTable physics) => Grade(c, physics);
+
     private static double Height(WorldConnector c, PhysicsTable physics) => c.Cell.Y * physics.CellHeight + physics.SurfaceHeight(c.Type);
 
     /// <summary>Grade (rise per metre) driving out through a road end: its surface's slope grade, signed by its incline.</summary>

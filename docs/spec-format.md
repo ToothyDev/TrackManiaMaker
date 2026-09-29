@@ -13,8 +13,8 @@ generator (random now, AI agent later) → track spec (JSON) → validator → b
 
 Each piece is saved **with its coordinates and rotation**, the same way the game stores
 a block. That keeps the spec explicit: elevated or floating pieces are just a higher
-`y`, and a gap can be expressed by where the next piece is. The validator checks that
-consecutive pieces really connect (task 4.3). The spec does **not** hold road
+`y`, and a gap is expressed by where the next piece is (a jump, task 9.5, see
+[Pieces](#pieces)). The validator checks that consecutive pieces really connect (task 4.3). The spec does **not** hold road
 variants/sub-variants: the builder picks those from the neighbours, like the editor does
 (decisions 33, 35).
 
@@ -71,6 +71,20 @@ Rules:
 - **Left or right** is not a field or parameter. It follows from the piece's rotation
   and from which end touches the previous piece, as in the game. A mirrored shape that is
   its own game block is simply a different block id.
+- **Jumps over gaps** (task 9.5, decision 124) have no field either: a gap is simply
+  where the next piece is. A piece that doesn't touch the previous piece's exit but lies
+  **straight ahead** of it — on the same line in the driving direction, 0–32 cells
+  beyond the cell right after the exit, on any level, its entry facing back at the exit —
+  is *jumped to*: the car flies from the exit to it. "0 cells" (the very next cell) only
+  counts as a jump when the level differs, or when the exit is a ramp's lip (a road end
+  that leads into the air, [catalog-format.md](catalog-format.md#how-two-pieces-connect)).
+  A piece off to the side is not a jump (the car can't steer in the air): that stays a
+  `geometry.connector` error. The joint checks for road type and slope
+  (`geometry.connector-type`, `geometry.incline`) don't apply across a jump; the physics
+  judges it instead (does the car get there, does it land cleanly;
+  [physics-format.md](physics-format.md#how-the-physics-model-works)). Jumps only exist
+  when the validator has a physics table (the CLI always has one); without one a gap is a
+  `geometry.connector` error.
 
 ## Areas
 
@@ -231,6 +245,14 @@ decision 53):
   "warnings": []
 }
 ```
+
+A jump over a gap that fails is reported on the piece the car takes off from (task 9.5,
+decision 124): `physics.jump-short` (the car doesn't reach the road after the gap with
+margin, or at all; the message says the takeoff speed it would need),
+`physics.jump-landing` (it meets the road after the gap too steeply) or
+`physics.jump-blocked` (it flies into a cell another piece fills, or into an area's border
+wall; where the car jumps into or out of an area, the end-row cell it crosses and its two
+neighbours get no border pieces, decision 125).
 
 ## Not covered (on purpose)
 

@@ -1,14 +1,94 @@
-# Handoff — after session 30 (8.24: banked turbos laid like real maps)
+# Handoff — after session 32 (9.5: jumps see the area border walls)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 123 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, a few minutes here: the fullspeed seed tests generate 30 s tracks).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 125 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, several minutes here: the fullspeed seed tests generate 30 s tracks, ~1–2.5 min each).
 
 **Scope of this PR (user, session 19): all of 8.x and 9.x.** Open:
-9.5, 9.9–9.16 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
+9.9–9.18 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
-`data/catalog/Stadium.coverage.json`: 27; every circuit border piece is in now, the `PlatformWall*` pieces are 9.13).
+`data/catalog/Stadium.coverage.json`: 24; every circuit border piece is in now, the `PlatformWall*` pieces are 9.13).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 32
+
+- Start: local branch was behind a force-updated remote on a shallow clone (`git merge` refused:
+  "unrelated histories"); no local commits, clean tree → `git reset --hard origin/<branch>`.
+- User asked why the area walls are only added when the map is written. Answer (decision 125):
+  where walls *can* stand is fixed by the spec (the side ring is part of the area's shape, the
+  generator keeps pieces out of it); only which border piece goes where is picked by the builder,
+  and the end rows are closed only where free. All of it is a pure function of the spec, so
+  generator, validator and builder now share the rule (`AreaBorders.WallCells`/`EndFree`/`Jumped`).
+- **9.5 fixed** (decision 125). Cause of the in-game wall hit: the builder closed the row in front
+  of the landing area's entry (decision 96, nothing joins there), and `jump-blocked` only saw the
+  pieces' cells. Now: where a car jumps into/out of an area, the end-row cell it crosses and its
+  two neighbours stay open (builder; user: not the whole row, and jumps are always straight), and a jump's whole
+  flight must miss every border-wall cell (validator + generator; `borderWall: true` in the issue).
+  `AreaLayout.Ends` split into `EntryEnd`/`ExitEnd`. Tests: `JumpTests.JumpTestSpec_LandingAreaEntry_StaysOpen`,
+  `JumpTestSpec_WalledLandingEntry_IsBlocked`. Fullspeed seed 2 still gives `jump-test` exactly
+  (generator stays 0.31.0); a first version that also counted end cells filled by pieces as walls
+  broke that (6 seed-2 tests) — don't reintroduce it.
+- **demo.Challenge.Gbx** = `jump-test` rebuilt (after the user's re-test: three cells open in the
+  landing area's front row, the rest walled).
+
+- User re-tested: jump 2 works. They asked to open less wall: first the whole row came out
+  (~150 m), then only the crossed cell; settled on the crossed cell + its two row neighbours
+  (jumps are always straight). Their replay (`Random_fullspeed_2_Superracer911002894.Replay.Gbx`,
+  28.94 s) compared with the model → new **9.19** (model flights 12–16 % long: no air drag;
+  also GT5 curve and banked-area speeds off). Tools used: `analyze-replay -o` for the samples,
+  a throw-away probe calling `TrackPhysics.Simulate(blocks, ends, physics, startKmh, variants)`
+  on pieces 5–8 and 11–14 at the replay's takeoff speeds. User: air resistance yes, but not in
+  this PR → plan "Later" (Air resistance in flights); the final demo (3 cells open) "looks good".
+  Piece 9 (GT5 curve) was flat out through to jump 2 (racing line) → Later ("GT5 road curve too
+  slow"); piece 14's low speed was the user's driving — no conclusions from it.
+
+### Next steps (session 33)
+
+1. 9.x in plan order (9.9 turbo before a tight turn next; 9.16 near the end; 9.13/9.14 last).
+
+## Session 31
+
+- Start: `git pull` refused (shallow clone): `git fetch --unshallow` + fast-forward.
+- User: do 9.5, but no jump prefabs yet: the generator should allow disconnected jumps, with
+  the ramp blocks (road ramp, platform ramps with shallower angles) and without them; land
+  "somewhat cleanly, not 'lands at all, good enough'"; data from the replays OK, keeping the
+  user's limitations in mind; gaps are rare, keep them as often as real maps, per track type.
+  Subagents allowed (one updated the format docs).
+- **9.5 done** (decision 124, generator 0.31.0). Data repo attached, extracted with `py7zr`; a
+  throw-away probe (Core reference: `ReplayReader`, `MapReader`) dumped samples and blocks to TSV,
+  Python found flights (free fall ≥ 3 samples), gaps (a column with no block under the car), ramp
+  takeoff grades, landing angles vs. speed kept, gaps per 1000 cells by run style.
+  - Spec: no new field; a piece straight ahead of an exit but not touching it is jumped to
+    (only with a physics table). Catalog: ramp lips (`ramp-lip-*`, flow out, into the air);
+    3 platform ramps added. Physics: gap points, forced takeoff at the exit, `jump-short`
+    (90 % speed margin), `jump-landing` (10°, the user's clean-landing p90), `jump-blocked`.
+  - Generator: track type `gaps` (fullspeed 1.8, tech 2.3, dirt 0.3 per 1000 cells), ramps
+    weight 1 in fullspeed/tech; at most 4 jumps simulated per step; landings on the same road
+    kind (areas too) unless off a lip. Fullspeed: 11 of seeds 0–17 find a track (10–160 s);
+    the first version found 3 of 16 (see decision 124). Test seeds: fullspeed 11 and 2,
+    wallrides 60–79 (25 s) and 6 (60 s).
+  - Ring checkpoints and bumps moved to new **9.17**; **9.18** asks whether crest flights
+    should get the 10° landing rule too.
+- **demo.Challenge.Gbx** = `testdata/specs/jump-test.spec.json` (fullspeed seed 2, 30.5 s): a
+  big platform ramp at 444 km/h over a platform-to-road onto the road (125 m, 6°), later a low
+  road ramp at 421 km/h onto a platform area (179 m, 6°). To test in-game: do both ramps
+  throw the car where the model says (does it clear the gap, land on the road/platform after
+  it, and land cleanly)? Is the landing after the big platform ramp OK (it flies over the
+  platform-to-road block)?
+
+- **In-game verdict (user)**: "looks good so far, surprisingly smooth". Jump 1 (big platform
+  ramp → road) works flawlessly. **Jump 2 (low road ramp → platform area) flies straight into
+  the area's border wall**; with the wall deleted it works nicely. So 9.5 stays open.
+
+### Next steps (session 32)
+
+1. **9.5: check the flight path properly.** `jump-blocked` (SpeedSimulation.Fly, `solid` from
+   the pieces' cells) misses the area border walls, which only the builder adds
+   (`AreaBorders.Place`, decision 95), and checks only the cell at the car's bottom. Include
+   the border ring (the validator and the generator both need it; the generator already
+   tracks slope walls), the car's height, and the landing piece's own walls/edges; then
+   rebuild `jump-test` (or regenerate) and have the user re-test.
+2. 9.x in plan order (9.9 turbo before a tight turn next; 9.16 near the end; 9.13/9.14 last).
 
 ## Session 30
 

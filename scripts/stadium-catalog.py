@@ -40,6 +40,13 @@ BANK_LEFT, BANK_RIGHT = 'platform-bank-left', 'platform-bank-right'
 BANK_RISE = 2
 RIGHT_OF = {'North': 'East', 'East': 'South', 'South': 'West', 'West': 'North'}
 
+# Our own connector types for a ramp's lip (task 9.5): the road end the car leaves a jump ramp by,
+# into the air. Nothing is entered through a lip (flow "out"), so only a jump can follow it; where the
+# lip is and how steep it throws the car is the physics table's (its `surfaces`), per ramp.
+LIP_ROAD, LIP_ROAD_LOW = 'ramp-lip-road', 'ramp-lip-road-low'
+LIP_PLATFORM_BIG, LIP_PLATFORM_SMALL, LIP_PLATFORM_SMALL_1X1 = 'ramp-lip-platform-big', 'ramp-lip-platform-small-1x05', 'ramp-lip-platform-small-1x1'
+MIN_LIP_CROSSINGS = 12           # a lip needs this many measured cars leaving through it
+
 # Clip types that join each other instead of themselves (survey: 1413 Left-Right joints, no Left-Left).
 PAIRS = [['StadiumRoadTiltClipLeft', 'StadiumRoadTiltClipRight'],
          ['StadiumRoadDirtHillTiltClipLeft', 'StadiumRoadDirtHillTiltClipRight'],
@@ -132,8 +139,10 @@ BLOCKS = [
     ('StadiumBump1', 0, 'road-bump', 'Straight road with a bump (how it throws the car is not modelled yet).', {'weight': 0}),
     ('StadiumBump1Slope', 0, 'road-bump-slope', 'Straight slope with a bump (not modelled yet).', {'weight': 0}),
     ('StadiumBump1Tilt', 0, 'road-bump-tilt', 'Banked road with a bump (not modelled yet).', {'weight': 0}),
-    ('StadiumRamp', 0, 'road-ramp', 'Jump ramp: road end at its foot, the car leaves over its lip (jumps are not modelled yet).', {'weight': 0}),
-    ('StadiumRampLow', 0, 'road-ramp-low', 'Low jump ramp (jumps are not modelled yet).', {'weight': 0}),
+    ('StadiumRamp', 0, 'road-ramp', 'Jump ramp: road end at its foot (North), the car leaves over its lip (South) into the air (task 9.5).',
+     {'lip': ['0,0,0 South ' + LIP_ROAD], 'passes': True}),
+    ('StadiumRampLow', 0, 'road-ramp-low', 'Low jump ramp: road end at its foot (North), the car leaves over its lip (South) into the air (task 9.5).',
+     {'lip': ['0,0,0 South ' + LIP_ROAD_LOW], 'passes': True}),
     # --- banked (tilted) road -------------------------------------------------------------------
     ('StadiumRoadTiltStraight', 0, 'tilt-straight', 'Banked straight road.', {}),
     ('StadiumRoadTiltCorner', 0, 'tilt-corner', 'Banked tight corner, one cell.', {}),
@@ -211,6 +220,12 @@ BLOCKS = [
     # --- platform: flat surfaces without clips (road ends measured in replays) -----------------
     ('StadiumCircuitBase', 0, 'circuit-base', 'Platform cell: drivable in every direction.',
      {'surface': ['0,0,0 North', '0,0,0 East', '0,0,0 South', '0,0,0 West']}),
+    ('StadiumCircuitRampBig', 0, 'circuit-ramp-big', 'Big platform ramp: entered on the platform (North), the car leaves over its lip (South) into the air (task 9.5).',
+     {'surface': ['0,0,0 North'], 'lip': ['0,0,0 South ' + LIP_PLATFORM_BIG], 'passes': True}),
+    ('StadiumCircuitRampSmall1x05', 0, 'circuit-ramp-small-1x05', 'Small platform ramp (the game\'s 1x05): entered on the platform (North), the car leaves over its lip (South) into the air (task 9.5).',
+     {'surface': ['0,0,0 North'], 'lip': ['0,0,0 South ' + LIP_PLATFORM_SMALL], 'passes': True}),
+    ('StadiumCircuitRampSmall1x1', 0, 'circuit-ramp-small-1x1', 'Small platform ramp (the game\'s 1x1: its lip throws flatter than the 1x05): entered on the platform (North), the car leaves over its lip (South) into the air (task 9.5).',
+     {'surface': ['0,0,0 North'], 'lip': ['0,0,0 South ' + LIP_PLATFORM_SMALL_1X1], 'passes': True}),
     ('StadiumCircuitTurbo', 0, 'circuit-turbo', 'Turbo pad on the platform, driven one way only.',
      {'surface': ['0,0,0 South', '0,0,0 North'], 'directional': True}),
     ('StadiumCircuitTurboUp', 0, 'circuit-turbo-up', 'Turbo on a platform slope, driven uphill (2 levels).',
@@ -475,6 +490,14 @@ def main():
             if e['in'] + e['out'] - e['airborne'] < needed or not e['heightsOk']:
                 sys.exit(f'{bid}: bank end {text} is not backed by the survey ({e})')
             ends.append((key, ctype, e, 'flat'))
+        for text in opts.get('lip', []):
+            key, ctype = parse_end(text), text.split(' ')[2]
+            # (a platform ramp's lip is measured in the cell above, where the car leaves it)
+            e = measured.get(game, {}).get(key) or measured.get(game, {}).get((key[0], key[1] + 1, key[2], key[3]))
+            if key[:3] not in cells or e is None or e['out'] < MIN_LIP_CROSSINGS:
+                sys.exit(f'{bid}: lip {text} is not backed by the survey ({e})')
+            ends.append((key, ctype, e, 'up'))
+        lips = {parse_end(t) for t in opts.get('lip', [])}
         ends.sort(key=lambda k: (SIDES.index(k[0][3]) != 2, k[0]))  # the South end first, as the old entries do
         if 'bank' in opts:
             check_bank_neighbours(game, bid, ends, usage, report)
@@ -485,12 +508,12 @@ def main():
         for key, ctype, e, given in ends:
             if ctype not in types:
                 types.append(ctype)
-            incline = given if ctype in (BANK_LEFT, BANK_RIGHT) else incline_of(e, ctype) or given
+            incline = given if ctype in (BANK_LEFT, BANK_RIGHT) or key in lips else incline_of(e, ctype) or given
             if incline is None:
                 incline = 'flat'
                 unconfirmed.add('connectors')
                 notes.append(f'no slope data for {key[3]} end')
-            c = {'x': key[0], 'y': key[1], 'z': key[2], 'side': key[3], 'type': ctype, 'flow': 'both'}
+            c = {'x': key[0], 'y': key[1], 'z': key[2], 'side': key[3], 'type': ctype, 'flow': 'out' if key in lips else 'both'}
             if incline != 'flat':
                 c['incline'] = incline
             connectors.append(c)

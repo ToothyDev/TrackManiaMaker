@@ -718,11 +718,27 @@ physics data. Decisions 83–91.
 - [x] **9.4b Real-map check.** 13 of 321 replays import fully, 10 validate (see
   handoff.md). Fixed: diagonals counted as curves (hazards) in the physics. Open: the
   model is too slow through zig-zags of banked 1 × 1 corners (C10), the safe side.
-- [ ] **9.5 Ramps / jumps** (needs gaps in specs, Phase 6's "cells kept empty").
+- [x] **9.5 Ramps / jumps** (needs gaps in specs, Phase 6's "cells kept empty").
   User (session 10): there must be **disconnected jumps** — over nothing, with no track
   connection between takeoff and landing — that work.
   Proposal in handoff.md: jumps as prefabs copied from real maps (ramp + landing), since
   replays show which ramp/landing pairs work at which speed.
+  *Done (decision 124, generator 0.31.0; user, session 31: no jump prefabs yet, the generator
+  just allows jumps, with the ramp blocks, and without them; clean landings; as rare as real
+  maps, per track type). A piece straight ahead of an exit but not touching it is jumped to;
+  ramps (2 road, 3 platform) have a lip into the air. The physics wants the road after the gap
+  reached at 90 % of the takeoff speed, a landing of 10° at most (the user's clean landings, p90)
+  and free air (`physics.jump-short`, `jump-landing`, `jump-blocked`). Track types: `gaps` per
+  1000 cells (fullspeed 1.8, tech 2.3, dirt 0.3), ramps weight 1. Jump prefabs from real maps:
+  later (10.2). In-game check (user, session 31, `jump-test`): "surprisingly smooth"; the first
+  jump (big platform ramp onto the road) works flawlessly; the second (low road ramp onto a
+  platform area) flew straight into the area's border wall. Fixed in session 32 (decision 125):
+  that wall was the row the builder closes in front of an area's entry when nothing joins
+  there; where a car jumps into or out of an area, the cell it crosses in that row and its two
+  neighbours now stay open (the rest stays walled), and `physics.jump-blocked`
+  sees every area border wall anywhere on a jump's flight (generator too). `jump-test` is
+  unchanged as a spec (seed 2 still gives it); rebuilt as demo.Challenge.Gbx for a re-test.
+  Car height not added (walls fill whole cells; see decision 125).*
 - [x] **9.6 👤 In-game test** of generated tracks with the new families (demo.Challenge.Gbx).
   `testdata/specs/phase9-test.spec.json` = generate seed 66, 60 s ("Random 66", 76 pieces;
   the built map is kept as `testdata/maps/phase9-test.Challenge.Gbx`, a negative example
@@ -800,6 +816,37 @@ physics data. Decisions 83–91.
   and Out ones beside the diagonal/square pieces), after 8.21 (tighter sloped turns) has changed
   the row shapes; find layouts (or a layout change) that give them a place, lay them, and have
   the user check one in-game.
+- [ ] **9.17 Ring checkpoints and bumps** (split off 9.5 in session 31: not jumps).
+  `StadiumCheckpointRingV` (a checkpoint ring in the air, 680 placements, driven through in 89
+  replays), `StadiumCheckpointRingHRoad` (tube road), `StadiumCircuitBumpUp`/`BumpUp2` (platform
+  bumps) are still pending in `Stadium.coverage.json`; the road bumps are catalogued with weight 0.
+  Needs: how a ring is passed (in the air, after a jump?) and how bumps throw the car (replays).
+- [ ] **9.18 Landing angle for every flight?** (from 9.5) Only jumps over gaps are held to the
+  10° landing (decision 124); crest flights and launches keep their rules, since in-game-tested
+  demos land steeper. Ask the user whether rough crest landings should fail too.
+- [x] **9.19 Replay of `jump-test` vs the model** (user, session 32: "better to catch jump
+  calculation errors now"). The user's run: 28.94 s (model 30.46 s). Jumps, the model run at the
+  replay's own takeoff speed:
+  - Low road ramp at 514 km/h: replay 276 m from the lip, 2.02 s, peak 8.3 m above the landing
+    platform, lands at 8.2°, 514 → 475 km/h in the air. Model: 308 m (+12 %), ~2.2 s, peak
+    9.7 m, 8.8°, 514 → 501 km/h.
+  - Big platform ramp at 409 km/h: both leave the ramp about a third of the way up it
+    (x ≈ 10.8); replay ~93 m, 0.83 s; model 108 m (+16 %), ~0.95 s, lands 6.3°.
+  - Why: no air drag in flights (decision 76: "the longest flight"); the replay loses ~6 m/s²
+    horizontally at 500 km/h (~3.3 at 410), i.e. about v² × 0.0003/m. Gravity in these flights
+    ~25 m/s² from the positions (table: 24). Together that explains most of jump 2; jump 1
+    keeps ~9 % unexplained (takeoff/landing heights?).
+  - Safe as is: `jump-short` wants the gap cleared at 90 % of the takeoff speed (~81 % of the
+    distance), which covers a 12–16 % overshoot; landings come out slightly steeper than real
+    (stricter). Longer flights are the careful side for landings before curves, not for walls
+    or for how far the car really gets.
+  - Not jumps, but seen: the GT5 curve (piece 9) — model brakes to its 391 km/h limit, the user
+    went 441 → 492 km/h through it; the banked area (piece 14) — model reaches 644 km/h
+    (limit 645), the user 475 → 493 km/h.
+  *User, session 32: air resistance "should 100 % be a thing, but not in this PR" → under Later
+  ("Air resistance in flights"). Gravity is modelled already (24 m/s², decision 71); the ~25 seen
+  here gets re-measured with it. User on the other two: piece 9 (GT5 curve) was flat out → Later
+  ("GT5 road curve too slow"); piece 14 was their own driving, not a model error.*
 - [x] **9.7 Docs:** README (survey, import --replay, new blocks), catalog-format.md
   (connectorPairs, weight, survey source, platform-surface), physics-format.md (surfaces,
   turbo, freeWheel, maxSpeed), prefab-format.md (weight).
@@ -892,6 +939,21 @@ physics data. Decisions 83–91.
   the turbos takes a much wider curve than that speed needs. The area's line rides up to the
   bank's row at the hairpin's end (decision 111), a real line cuts lower. Let the line (and so
   the turbos) sit lower on the bank, e.g. from replays of banked hairpins at speed.
+- Air resistance in flights (user, session 32, from 9.19; not in the 8.x/9.x PR): the model flies
+  without drag (decision 76, "the longest flight"), so jumps come out 12–16 % long against the
+  user's replay of `jump-test` (low ramp at 514 km/h: 308 m vs 276 m; the car loses ~6 m/s²
+  horizontally at 500 km/h, ~3.3 at 410, about v² × 0.0003/m). Measure drag (and gravity in
+  flight, ~25 m/s² there vs the table's 24) over the replays' flights, add them to the physics
+  table and the flight model, then re-check `jump-short`'s 90 % margin (it covers the overshoot
+  today) and the landing angles.
+- GT5 road curve too slow in the model (user, session 32, replay of `jump-test`; not in the
+  8.x/9.x PR): piece 9 (`road-curve-gt5`, right after jump 1's turbo) — the model brakes to its
+  391 km/h limit, the user went 441 → 492 km/h through it at full throttle all the way to jump 2:
+  "a little sketchy but absolutely doable as a human driver by taking a racing line". The curve
+  limit comes from the centre line; a racing line (cutting the curve) allows more. Check the GT
+  curves' limits against replays taken flat out (racing line, not the lane centre). The banked
+  area's gap in the same replay (model 644 km/h, user 493) is the user's driving, not the model:
+  draw no conclusions from it.
 - Drift (user, session 30; not in the 8.x/9.x PR): above ~500 km/h, or in some situations below
   it (e.g. entering a slope while turning fast), the car starts to drift, which limits how hard
   it can turn. The physics has no drift yet; above ~500 km/h the smallest turn it allows

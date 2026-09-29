@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Prefabs;
@@ -24,14 +25,16 @@ public static class TrackPhysics
             blocks.Add(block);
         }
         var placed = blocks.Select((b, i) => (PlacedBlock?)Placement.Place(b, spec.Pieces[i])).ToList();
-        return Simulate(blocks, placed, TrackPath.Follow(placed), physics);
+        return Simulate(blocks, placed, TrackPath.Follow(placed, catalog.IntoAir, jumps: true), physics);
     }
 
     /// <summary>
     /// Same, for pieces already placed and followed (the validator has them);
-    /// <paramref name="variants"/> = the prefab variant of each piece (null = a catalog block).
+    /// <paramref name="variants"/> = the prefab variant of each piece (null = a catalog block);
+    /// <paramref name="walls"/> = where the areas' border walls can stand (<see cref="Walls"/>; null = not checked).
     /// </summary>
-    public static SpeedProfile? Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<PlacedBlock?> placed, TrackPath path, PhysicsTable physics, IReadOnlyList<PrefabVariant?>? variants = null)
+    public static SpeedProfile? Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<PlacedBlock?> placed, TrackPath path, PhysicsTable physics, IReadOnlyList<PrefabVariant?>? variants = null,
+        IReadOnlyDictionary<GridCell, int>? walls = null)
     {
         if (blocks.Count < 2 || placed.Any(p => p is null) || path.Links.Any(l => l is null))
             return null;
@@ -40,7 +43,33 @@ public static class TrackPhysics
         for (var i = 1; i < blocks.Count; i++)
             entries[i] = links[i - 1].Entry;
         return SpeedSimulation.Run(DrivingLine.Build(blocks, links, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants)), blocks, physics,
-            entryBlocks: EntryBlocks(blocks, variants, entries));
+            entryBlocks: EntryBlocks(blocks, variants, entries), solid: Solid(placed!),
+            walls: walls);
+    }
+
+    /// <summary>
+    /// The cells the areas' border walls stand in, and whose they are (task 9.5): each area piece
+    /// with its layout, spec piece and whether the car jumps into and out of it (those end rows
+    /// stay open, <see cref="AreaBorders.Place"/>); <paramref name="occupied"/> = the cells pieces fill.
+    /// </summary>
+    public static Dictionary<GridCell, int> Walls(IEnumerable<(AreaLayout Layout, SpecPiece Piece, int Index, (bool Entry, bool Exit) Jumped)> areas,
+        Func<GridCell, bool> occupied, CatalogGrid grid)
+    {
+        var walls = new Dictionary<GridCell, int>();
+        foreach (var (layout, piece, index, jumped) in areas)
+            foreach (var cell in AreaBorders.WallCells(layout, piece, jumped.Entry, jumped.Exit, occupied, grid))
+                walls.TryAdd(cell, index);
+        return walls;
+    }
+
+    /// <summary>Which piece fills each grid cell (the first, where pieces overlap): jumps must not fly into them (task 9.5).</summary>
+    public static Dictionary<GridCell, int> Solid(IReadOnlyList<PlacedBlock?> placed)
+    {
+        var solid = new Dictionary<GridCell, int>();
+        for (var i = 0; i < placed.Count; i++)
+            foreach (var cell in placed[i]?.Cells ?? [])
+                solid.TryAdd(cell, i);
+        return solid;
     }
 
     /// <summary>
@@ -48,9 +77,11 @@ public static class TrackPhysics
     /// the start, exit null = the finish). Used by the generator on unfinished tracks: the
     /// run then ends at the last piece's exit, and flights beyond it aren't judged yet.
     /// </summary>
-    public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0, IReadOnlyList<PrefabVariant?>? variants = null) =>
+    /// <param name="solid">Which piece fills each grid cell (<see cref="Solid"/>); null = jumps aren't checked for pieces in their way.</param>
+    public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0, IReadOnlyList<PrefabVariant?>? variants = null,
+        IReadOnlyDictionary<GridCell, int>? solid = null, IReadOnlyDictionary<GridCell, int>? walls = null) =>
         SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants)), blocks, physics, startKmh,
-            EntryBlocks(blocks, variants, [.. ends.Select(e => e.Entry)]));
+            EntryBlocks(blocks, variants, [.. ends.Select(e => e.Entry)]), solid, walls);
 
     /// <summary>Per piece, an area's own driving line (decision 94), or null.</summary>
     private static IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? Lines(IReadOnlyList<PrefabVariant?>? variants) =>

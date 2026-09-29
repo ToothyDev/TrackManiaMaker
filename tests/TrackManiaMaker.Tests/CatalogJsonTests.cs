@@ -211,7 +211,10 @@ public class CatalogJsonTests
                 var ends = measured[block.GameName].Where(e => !e.TryGetProperty("clip", out _) && e.GetProperty("side").GetString() == c.Side.ToString()
                     && e.GetProperty("x").GetInt32() == c.Cell.X && e.GetProperty("z").GetInt32() == c.Cell.Z).ToList();
                 static int Crossings(JsonElement e) => e.GetProperty("in").GetInt32() + e.GetProperty("out").GetInt32() - e.GetProperty("airborne").GetInt32();
-                var backed = c.Type.StartsWith("platform-bank-")
+                // A ramp's lip (task 9.5): cars leave through it, at the cell's side or one level up.
+                var backed = catalog.IntoAir(c.Type)
+                    ? ends.Any(e => e.GetProperty("y").GetInt32() - c.Cell.Y is 0 or 1 && e.GetProperty("out").GetInt32() >= 12)
+                    : c.Type.StartsWith("platform-bank-")
                     ? ends.Sum(Crossings) >= needed
                     : needed == 0 || ends.Any(e => (e.GetProperty("y").GetInt32() == c.Cell.Y || (e.GetProperty("y").GetInt32() == c.Cell.Y + 1 && e.GetProperty("height").GetDouble() < 0))
                         && Crossings(e) >= needed);

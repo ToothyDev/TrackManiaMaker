@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Physics;
 
@@ -21,7 +22,12 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// <item><c>physics.curve-speed</c> — the car arrives at a curve faster than it can be taken,
 ///   because it couldn't brake in time (e.g. in the air);</item>
 /// <item><c>physics.min-speed</c> — a block with a minimum speed (loops) is entered too slowly;</item>
-/// <item><c>physics.stuck</c> — the car can't climb a piece.</item>
+/// <item><c>physics.stuck</c> — the car can't climb a piece;</item>
+/// <item><c>physics.jump-short</c> — a jump over a gap (task 9.5) doesn't reach the road beyond it
+///   with margin (at the <c>jumpSpeed</c> share of its takeoff speed), or not at all;</item>
+/// <item><c>physics.jump-landing</c> — after a gap the car meets the road steeper than
+///   <c>landingAngle</c>: a rough landing;</item>
+/// <item><c>physics.jump-blocked</c> — over a gap the car flies into a cell another piece fills, or anywhere on a jump's flight into an area's border wall.</item>
 /// </list>
 /// Runs only with a physics table and only on tracks whose geometry is sound (every piece
 /// known and joined, start first, finish last); otherwise the geometry errors come first.
@@ -36,7 +42,10 @@ public static class PhysicsCheck
         if (blocks.Count < 2 || blocks[0]?.Role != BlockRole.Start || blocks[^1]?.Role != BlockRole.Finish)
             return;
 
-        var profile = TrackPhysics.Simulate([.. blocks.Select(b => b!)], context.Placed, context.Path, physics, context.Variants);
+        var profile = TrackPhysics.Simulate([.. blocks.Select(b => b!)], context.Placed, context.Path, physics, context.Variants,
+            TrackPhysics.Walls(context.Layouts.Select((l, i) => (l, i)).Where(a => a.l is not null)
+                .Select(a => (a.l!, context.Spec.Pieces[a.i], a.i, AreaBorders.Jumped(a.i, context.Path))),
+                context.Placed.SelectMany(p => p?.Cells ?? []).ToHashSet().Contains, context.Catalog.Grid));
         if (profile is null)
             return;
         context.Profile = profile;
@@ -110,6 +119,43 @@ public static class PhysicsCheck
                     Expected: new() { ["maxKmh"] = R(p.LimitKmh) },
                     Actual: new() { ["kmh"] = R(p.ActualKmh) },
                     Delta: new() { ["kmh"] = R(p.ActualKmh - p.LimitKmh) });
+            case "jump-short":
+            {
+                var f = p.Flight!;
+                var need = double.IsPositiveInfinity(p.LimitKmh)
+                    ? "no takeoff speed would get it there: lower the road after the gap, or shorten the gap"
+                    : $"it would need {R(p.LimitKmh)} km/h at takeoff (the jump must still work {R(100 * (1 - physics.Margins.JumpSpeed.Value))} % slower)";
+                return new ValidationIssue("physics.jump-short",
+                    $"Piece {p.PieceIndex} ('{id}'): the car jumps here at {R(f.SpeedKmh)} km/h and doesn't safely reach the road of piece {f.ShortPiece} beyond the gap: {need}. " +
+                    "If the pieces were meant to join, piece " + (p.PieceIndex + 1) + " must start right where this one ends.",
+                    p.PieceIndex, path,
+                    Expected: new() { ["minTakeoffKmh"] = double.IsPositiveInfinity(p.LimitKmh) ? null : R(p.LimitKmh) },
+                    Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["landingPiece"] = f.ShortPiece },
+                    Delta: double.IsPositiveInfinity(p.LimitKmh) ? null : new() { ["kmh"] = R(p.LimitKmh - f.SpeedKmh) });
+            }
+            case "jump-landing":
+            {
+                var f = p.Flight!;
+                var max = physics.Margins.LandingAngle.Value;
+                return new ValidationIssue("physics.jump-landing",
+                    $"Piece {p.PieceIndex} ('{id}'): the car jumps here at {R(f.SpeedKmh)} km/h and meets the road of piece {f.LandingPiece} at {R(f.LandingAngle)}°, " +
+                    $"steeper than a clean landing ({R(max)}° at most). Land on road that falls away (a slope down), drop less, or take off flatter.",
+                    p.PieceIndex, path,
+                    Expected: new() { ["maxLandingDegrees"] = R(max) },
+                    Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["landingPiece"] = f.LandingPiece, ["landingDegrees"] = R(f.LandingAngle) },
+                    Delta: new() { ["degrees"] = R(f.LandingAngle - max) });
+            }
+            case "jump-blocked":
+            {
+                var f = p.Flight!;
+                var cell = f.Blocked!.Value;
+                return new ValidationIssue("physics.jump-blocked",
+                    $"Piece {p.PieceIndex} ('{id}'): the car jumps here at {R(f.SpeedKmh)} km/h and flies into cell ({cell.X}, {cell.Y}, {cell.Z}), " +
+                    (f.BlockedByWall ? $"where the border wall of area piece {f.BlockedPiece} stands. " : $"which piece {f.BlockedPiece} fills. ") +
+                    "Keep the air over a gap free.",
+                    p.PieceIndex, path,
+                    Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["blockedPiece"] = f.BlockedPiece, ["borderWall"] = f.BlockedByWall, ["cell"] = new JsonObject { ["x"] = cell.X, ["y"] = cell.Y, ["z"] = cell.Z } });
+            }
             case "min-speed":
                 return new ValidationIssue("physics.min-speed",
                     $"Piece {p.PieceIndex} ('{id}'): the car gets here at only {R(p.ActualKmh)} km/h; it needs {R(p.LimitKmh)} km/h. Add a run-up before it.",

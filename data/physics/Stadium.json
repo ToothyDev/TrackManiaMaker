@@ -257,6 +257,17 @@
       "value": 8,
       "source": "estimate",
       "note": "road needed between a landing and the next curve"
+    },
+    "landingAngle": {
+      "value": 10,
+      "source": "measured",
+      "ref": "docs/decisions.md",
+      "note": "decision 124: 90 % of the user's clean landings (2996, speed kept) meet the road at 10.6 degrees or less, over gaps 9.9; rough ones reach 24-33"
+    },
+    "jumpSpeed": {
+      "value": 0.9,
+      "source": "estimate",
+      "note": "a jump over a gap must still reach the landing road with 90 % of the takeoff speed, so it doesn't only work at exactly one speed"
     }
   },
   "surfaces": {
@@ -334,6 +345,76 @@
         "source": "measured",
         "ref": "data/raw/stadium-survey.json",
         "note": "platform slopes are steep: median of 791 crossings of sloped platform road ends"
+      }
+    },
+    "ramp-lip-road": {
+      "height": {
+        "value": 7.48,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the road ramp's lip above the cell floor, where cars leave it (median of 52 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.447,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's climb per metre as it leaves the lip, median of 49 flights off it in the user's replays (decision 124)"
+      }
+    },
+    "ramp-lip-road-low": {
+      "height": {
+        "value": 3.73,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the low ramp's lip above the cell floor (median of 46 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.226,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's climb per metre as it leaves the lip, median of 59 flights off it in the user's replays (decision 124)"
+      }
+    },
+    "ramp-lip-platform-big": {
+      "height": {
+        "value": 8.97,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the big platform ramp's lip above the floor of the ramp's cell, 2.3 m above the platform (median of 86 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.091,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's climb per metre as it leaves the lip, median of 58 flights off it in the user's replays (decision 124)"
+      }
+    },
+    "ramp-lip-platform-small-1x05": {
+      "height": {
+        "value": 7.15,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the small platform ramp's lip, 0.5 m above the platform (median of 76 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.033,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's climb per metre as it leaves the lip, median of 43 flights off it in the user's replays (decision 124)"
+      }
+    },
+    "ramp-lip-platform-small-1x1": {
+      "height": {
+        "value": 7.26,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the small 1x1 platform ramp's lip, 0.6 m above the platform (median of 93 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.018,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's climb per metre as it leaves the lip, median of 29 flights off it in the user's replays (decision 124)"
       }
     },
     "platform-bank-left": {

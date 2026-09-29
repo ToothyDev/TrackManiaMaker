@@ -67,9 +67,9 @@ public static class TrackBuilder
             (shapes[i], variants[i]) = (variant.Shape, variant);
         }
 
-        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))]);
+        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))], catalog.IntoAir, jumps: true);
         var occupied = shapes.SelectMany((s, i) => Placement.Place(s, spec.Pieces[i]).Cells).ToHashSet();
-        var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path).Concat(AreaBorders.Place(areas, occupied, catalog.Grid)).ToList();
+        var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path).Concat(AreaBorders.Place(areas, occupied, catalog.Grid, path)).ToList();
         var blocks = expanded.Select(b => b.Block).ToArray();
         return [.. expanded.Select((b, i) => new MapBlock(
             b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString(),

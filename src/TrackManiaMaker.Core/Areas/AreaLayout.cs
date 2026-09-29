@@ -14,11 +14,15 @@ namespace TrackManiaMaker.Core.Areas;
 /// <see cref="Ends"/>, each cell at its level (y): the cells that count as flat floor for the
 /// border pieces (a slope's start and end rows at the level of their flat side), the border
 /// ring beside the flat floor's sides (part of the shape) and the cells beyond its two ends
-/// that get border pieces when free (<see cref="AreaBorders"/>).
+/// that get border pieces when free (<see cref="AreaBorders"/>): the row behind the entry
+/// (<see cref="EntryEnd"/>) and the row beyond the exit (<see cref="ExitEnd"/>).
 /// </summary>
 public sealed record AreaLayout(CatalogArea Area, int Width, int Shift, IReadOnlyList<AreaStep> Path, CatalogBlock Shape, PrefabVariant Variant,
-    IReadOnlyList<GridCell> Floor, IReadOnlyList<GridCell> Ring, IReadOnlyList<GridCell> Ends)
+    IReadOnlyList<GridCell> Floor, IReadOnlyList<GridCell> Ring, IReadOnlyList<GridCell> EntryEnd, IReadOnlyList<GridCell> ExitEnd)
 {
+    /// <summary>Both end rows.</summary>
+    public IEnumerable<GridCell> Ends => EntryEnd.Concat(ExitEnd);
+
     /// <summary>Whether the line turns at all (then it counts as a curve for the physics).</summary>
     public bool Turns => Path.Any(s => s.Turn != AreaTurn.Straight);
 }
@@ -819,7 +823,7 @@ public static class AreaLayouts
         // Flat floor for the border pieces: the flat cells and the slopes' flat rows.
         foreach (var (c, y) in levels)
             flatLevel[c] = y;
-        var (ring, ends, error) = area.Border is not null ? Ring(levels, flatLevel, slopes, slopeRing, empty, ringLevels, left, right, exitCell, level, hx, hz) : ([], [], null);
+        var (ring, entryEnd, exitEnd, error) = area.Border is not null ? Ring(levels, flatLevel, slopes, slopeRing, empty, ringLevels, left, right, exitCell, level, hx, hz) : ([], [], [], null);
         if (error is not null)
             return (null, error);
 
@@ -877,7 +881,7 @@ public static class AreaLayouts
             LineGates = gatePoints.Count == 0 ? null : [.. gatePoints.OrderBy(g => g.From).Select(g => (KeptAt(g.From), KeptAt(g.To), g.Block))],
         };
         return (new AreaLayout(area, width, shift, path, shape, variant,
-            [.. flatLevel.OrderBy(f => f.Key.Z).ThenBy(f => f.Key.X).Select(f => new GridCell(f.Key.X, f.Value, f.Key.Z))], ring, ends), null);
+            [.. flatLevel.OrderBy(f => f.Key.Z).ThenBy(f => f.Key.X).Select(f => new GridCell(f.Key.X, f.Value, f.Key.Z))], ring, entryEnd, exitEnd), null);
     }
 
     /// <summary>
@@ -923,16 +927,16 @@ public static class AreaLayouts
     /// one-cell notch) becomes flat floor itself: <paramref name="levels"/> gets it. A cell in
     /// <paramref name="ringLevels"/> stands at the level given there (a sloped turn's top row end).
     /// </summary>
-    private static (List<GridCell> Ring, List<GridCell> Ends, string? Error) Ring(Dictionary<(int X, int Z), int> levels, Dictionary<(int X, int Z), int> flatLevel,
+    private static (List<GridCell> Ring, List<GridCell> EntryEnd, List<GridCell> ExitEnd, string? Error) Ring(Dictionary<(int X, int Z), int> levels, Dictionary<(int X, int Z), int> flatLevel,
         Dictionary<(int X, int Z), PrefabBlock> slopes, Dictionary<(int X, int Z), (PrefabBlock, int)> slopeRing, HashSet<(int X, int Z)> empty,
         Dictionary<(int X, int Z), int> ringLevels, int left, int right, (int X, int Z) exitCell, int exitLevel, int hx, int hz)
     {
         var ends = new List<GridCell>();
         for (var k = -right - 1; k <= left + 1; k++)
-        {
             ends.Add(new GridCell(k, 0, -1));
+        var entryRow = ends.ToHashSet();
+        for (var k = -right - 1; k <= left + 1; k++)
             ends.Add(new GridCell(exitCell.X + hx + k * hz, exitLevel, exitCell.Z + hz - k * hx));
-        }
         var open = ends.Select(c => (c.X, c.Z)).ToHashSet();
         bool IsFloor((int X, int Z) c) => levels.ContainsKey(c) || slopes.ContainsKey(c);
         // Plain loops, not LINQ: this runs for every layout the generator draws (task 11.1).
@@ -963,18 +967,20 @@ public static class AreaLayouts
                         if (flatLevel.TryGetValue((c.X + dx, c.Z + dz), out var y) && !touching.Contains(y))
                             touching.Add(y);
                     if (touching.Count != 1)
-                        return ([], [], touching.Count == 0
+                        return ([], [], [], touching.Count == 0
                             ? $"The border cell ({c.X}, {c.Z}) touches only the middle of a slope."
                             : $"The border cell ({c.X}, {c.Z}) touches floor at different levels ({string.Join(", ", touching)}).");
                     cells.Add(new GridCell(c.X, touching[0], c.Z));
                 }
-                return (cells, [.. ends.DistinctBy(c => (c.X, c.Z)).Where(c => !IsFloor((c.X, c.Z)))], null);
+                // (a cell in both rows, e.g. of a hairpin, counts for the entry)
+                var distinct = ends.DistinctBy(c => (c.X, c.Z)).Where(c => !IsFloor((c.X, c.Z))).ToList();
+                return (cells, [.. distinct.Where(entryRow.Contains)], [.. distinct.Where(c => !entryRow.Contains(c))], null);
             }
             foreach (var n in notches)
             {
                 var beside = Enum.GetValues<Direction>().Select(d => AreaBorders.Beside(n, d)).Where(IsFloor).ToList();
                 if (beside.Any(slopes.ContainsKey) || beside.Select(b => levels[b]).Distinct().Count() != 1)
-                    return ([], [], $"The band leaves a one-cell notch at ({n.X}, {n.Z}) beside a slope or between two levels.");
+                    return ([], [], [], $"The band leaves a one-cell notch at ({n.X}, {n.Z}) beside a slope or between two levels.");
                 levels[n] = flatLevel[n] = levels[beside[0]];
             }
         }

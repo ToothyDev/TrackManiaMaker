@@ -30,16 +30,21 @@ public static class ConnectorCheck
                 continue;
             }
 
+            if (link.Jump)
+            {
+                // A jump (task 9.5): the physics judges whether the car gets there and lands well.
+                if (context.Blocks[next] is { IntendedEntry: { } jumpIntended } jumpBlock && link.Entry.Index != jumpIntended)
+                    context.Warnings.Add(Backwards(next, jumpBlock, jumpIntended, link.Entry.Index, path));
+                continue;
+            }
+
             if (!context.Catalog.Fits(link.Exit.Type, link.Entry.Type))
                 context.Errors.Add(new ValidationIssue("geometry.connector-type",
                     $"Piece {next} meets piece {i}, but their road ends don't fit: '{link.Exit.Type}' vs '{link.Entry.Type}'.",
                     next, path, Expected: new() { ["type"] = link.Exit.Type }, Actual: new() { ["type"] = link.Entry.Type }));
 
             if (context.Blocks[next] is { IntendedEntry: { } intended } block && link.Entry.Index != intended)
-                context.Warnings.Add(new ValidationIssue("track.orientation",
-                    $"Piece {next} ('{block.Id}') is driven through the wrong way round: it works, but looks backwards. Turn it around (rotate by 180°).",
-                    next, path + "/direction",
-                    Expected: new() { ["entryConnector"] = intended }, Actual: new() { ["entryConnector"] = link.Entry.Index }));
+                context.Warnings.Add(Backwards(next, block, intended, link.Entry.Index, path));
 
             // Both seen in driving direction: the exit's incline as is, the entry's reversed.
             var drivingIn = Placement.Reverse(link.Entry.Incline);
@@ -49,6 +54,12 @@ public static class ConnectorCheck
                     next, path, Expected: new() { ["incline"] = Name(link.Exit.Incline) }, Actual: new() { ["incline"] = Name(drivingIn) }));
         }
     }
+
+    private static ValidationIssue Backwards(int next, CatalogBlock block, int intended, int entry, string path) =>
+        new("track.orientation",
+            $"Piece {next} ('{block.Id}') is driven through the wrong way round: it works, but looks backwards. Turn it around (rotate by 180°).",
+            next, path + "/direction",
+            Expected: new() { ["entryConnector"] = intended }, Actual: new() { ["entryConnector"] = entry });
 
     private static ValidationIssue Disconnected(int i, PlacedBlock from, WorldConnector? entered, PlacedBlock to, string path)
     {

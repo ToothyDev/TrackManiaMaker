@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "environment": "Stadium",
   "grid": {"sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1},
-  "connectorTypes": ["StadiumRoadDirtClip", "StadiumRoadDirtHighClip", "StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight", "StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "platform-bank-left", "platform-bank-right", "platform-surface"],
+  "connectorTypes": ["StadiumRoadDirtClip", "StadiumRoadDirtHighClip", "StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight", "StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "platform-bank-left", "platform-bank-right", "platform-surface", "ramp-lip-platform-big", "ramp-lip-platform-small-1x05", "ramp-lip-platform-small-1x1", "ramp-lip-road", "ramp-lip-road-low"],
   "connectorPairs": [["StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight"], ["StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight"], ["platform-bank-left", "platform-bank-right"]],
   "blocks": [
     {
@@ -1706,10 +1706,11 @@
         {"x": 0, "y": 0, "z": 0}
       ],
       "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "ramp-lip-road", "flow": "out", "incline": "up"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "weight": 0,
-      "description": "Jump ramp: road end at its foot, the car leaves over its lip (jumps are not modelled yet).",
+      "weight": 7,
+      "description": "Jump ramp: road end at its foot (North), the car leaves over its lip (South) into the air (task 9.5).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
@@ -1723,10 +1724,11 @@
         {"x": 0, "y": 0, "z": 0}
       ],
       "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "ramp-lip-road-low", "flow": "out", "incline": "up"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "weight": 0,
-      "description": "Low jump ramp (jumps are not modelled yet).",
+      "weight": 7,
+      "description": "Low jump ramp: road end at its foot (North), the car leaves over its lip (South) into the air (task 9.5).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
@@ -3319,6 +3321,63 @@
       ],
       "weight": 92,
       "description": "Platform cell: drivable in every direction.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-ramp-big",
+      "gameName": "StadiumCircuitRampBig",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "ramp-lip-platform-big", "flow": "out", "incline": "up"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 11,
+      "description": "Big platform ramp: entered on the platform (North), the car leaves over its lip (South) into the air (task 9.5).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-ramp-small-1x05",
+      "gameName": "StadiumCircuitRampSmall1x05",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "ramp-lip-platform-small-1x05", "flow": "out", "incline": "up"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 9,
+      "description": "Small platform ramp (the game's 1x05): entered on the platform (North), the car leaves over its lip (South) into the air (task 9.5).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-ramp-small-1x1",
+      "gameName": "StadiumCircuitRampSmall1x1",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "ramp-lip-platform-small-1x1", "flow": "out", "incline": "up"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 11,
+      "description": "Small platform ramp (the game's 1x1: its lip throws flatter than the 1x05): entered on the platform (North), the car leaves over its lip (South) into the air (task 9.5).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}

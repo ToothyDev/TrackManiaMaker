@@ -42,6 +42,21 @@ public sealed record BlockCatalog
                 return (a == x && b == y) || (a == y && b == x);
         return a == b;
     }
+
+    /// <summary>
+    /// Whether a road end of this type leads into the air (a ramp's lip, task 9.5): an ordinary block
+    /// (not a start) can be left through it, but no block can be entered through a road end it fits.
+    /// Only a jump can follow such a road end.
+    /// </summary>
+    public bool IntoAir(string type)
+    {
+        airTypes ??= [.. ConnectorTypes.Where(t =>
+            Blocks.Any(b => b.Role == BlockRole.Normal && b.Connectors.Any(c => c.Type == t && c.Flow == ConnectorFlow.Out))
+            && !Blocks.Any(b => b.Connectors.Any(c => c.Flow != ConnectorFlow.Out && Fits(c.Type, t))))];
+        return airTypes.Contains(type);
+    }
+
+    private HashSet<string>? airTypes;
 }
 
 /// <summary>

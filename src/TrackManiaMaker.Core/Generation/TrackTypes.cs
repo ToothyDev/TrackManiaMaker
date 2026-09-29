@@ -22,8 +22,10 @@ public sealed class TrackTypeFormatException(string checkId, string path, string
 /// </summary>
 /// <see cref="StartHeight"/>: levels above the ground the start is placed at (e.g. fullspeed
 /// starts high and drops onto the platform, decision 94).
+/// <see cref="Gaps"/>: how many jumps over a gap off a plain road end (not a ramp) real maps of the
+/// type have per 1000 cells driven (task 9.5, decision 124); 0 = the generator lays none.
 public sealed record TrackType(string Id, string Description, IReadOnlyDictionary<string, int> Weights, double? MaxSpeedKmh, double? MinSpeedKmh,
-    SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null, int StartHeight = 0)
+    SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null, int StartHeight = 0, double Gaps = 0)
 {
     public int Weight(string partId) => Weights.TryGetValue(partId, out var w) ? w : 0;
 }
@@ -70,7 +72,7 @@ public static class TrackTypeJson
     public const int MaxWeight = 1000;
 
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "types"];
-    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "weights"];
+    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "gaps", "weights"];
     private static readonly string[] ShareFields = ["connectorTypes", "percent", "parts"];
     private static readonly string[] TransitionFields = ["connectorTypes", "count", "lastIntoFinish"];
 
@@ -166,7 +168,7 @@ public static class TrackTypeJson
             types[id] = new TrackType(id, Text(Required(tf, "description", path), path + "/description"), weights, maxSpeed, minSpeed,
                 tf.TryGetValue("minShare", out var share) ? Share(share, path + "/minShare") : null,
                 tf.TryGetValue("maxTransitions", out var transitions) ? Transitions(transitions, path + "/maxTransitions") : null,
-                StartHeight(tf, path));
+                StartHeight(tf, path), Gaps(tf, path));
         }
         if (types.Count == 0)
             throw new TrackTypeFormatException("track-type.invalid-value", "/types", "There are no track types.");
@@ -225,6 +227,14 @@ public static class TrackTypeJson
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
             throw new TrackTypeFormatException("track-type.invalid-value", path + "/connectorTypes", "A connector type is listed twice.");
         return types;
+    }
+
+    private static double Gaps(Dictionary<string, JsonElement> f, string path)
+    {
+        if (!f.TryGetValue("gaps", out var element))
+            return 0;
+        var gaps = Number(element, path + "/gaps");
+        return gaps is >= 0 and <= 1000 ? gaps : throw new TrackTypeFormatException("track-type.invalid-value", path + "/gaps", $"gaps must be between 0 and 1000 (per 1000 cells), not {gaps}.");
     }
 
     private static double? Speed(Dictionary<string, JsonElement> f, string name, string path)

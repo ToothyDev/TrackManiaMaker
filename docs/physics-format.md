@@ -1,6 +1,6 @@
 # Physics table format
 
-**Status: done (task 7.1; the user left the format to us). `braking` and `cornerGrip` became speed curves after calibration (decision 78). Phase 9 added `surfaces` (where the road really is per connector type, decision 88), `turbo` and block `freeWheel` (decision 89), and made a block's `maxSpeed` always replace the grip formula there (decision 90). Block `launch` came with decision 105.**
+**Status: done (task 7.1; the user left the format to us). `braking` and `cornerGrip` became speed curves after calibration (decision 78). Phase 9 added `surfaces` (where the road really is per connector type, decision 88), `turbo` and block `freeWheel` (decision 89), and made a block's `maxSpeed` always replace the grip formula there (decision 90). Block `launch` came with decision 105. Jumps over gaps (lip `surfaces`, margins `landingAngle` and `jumpSpeed`) came with task 9.5, decision 124.**
 
 The **physics table** holds every number the physics checks use: how fast the car
 accelerates, brakes and falls, how much grip it has in curves, and a few safety
@@ -46,18 +46,36 @@ In short (details in decisions 74–76):
    the car on it, the car **flies**, and a block with a **launch** throws it up at
    its launch grade when it is left through its upper road end (platform to road,
    decision 105). In the air it can't brake or steer.
+   **Jumps over gaps** (task 9.5, decision 124): where the next piece lies straight ahead
+   of an exit instead of touching it ([spec-format.md](spec-format.md#pieces)), the
+   driving line has "gap" points with no road between the exit and that piece's entry.
+   The car always takes off at the exit, at the exit's grade (a ramp lip's grade from
+   `surfaces`, plus a block's `launch` if it has one), at full throttle: the driver
+   doesn't brake before a gap for what lies beyond (as with launches, decision 108).
+   A piece that ends at a gap starts no crest flight of its own (the model's rise up to
+   a ramp's lip would otherwise throw the car before the lip).
 4. **Rules** (the checks): a flight must not pass over a curve or land right before one
    (`physics.landing`), must not pass a checkpoint or the finish higher than the gate
    (`physics.gate-overflight`), must not take off inside a platform area
-   (`physics.area-takeoff`, decision 105); the car must not arrive at a curve too fast to take it
+   (`physics.area-takeoff`, decision 105; a jump taking off at an area's exit is not
+   one); a jump over a gap must reach the road after the gap even with only `jumpSpeed`
+   of its takeoff speed (`physics.jump-short`, which says the takeoff speed it would need), must not meet
+   that road steeper than `landingAngle` (`physics.jump-landing`) and must not fly into a
+   cell another piece fills or, anywhere on its flight, into an area's border wall
+   (`physics.jump-blocked`, decision 125), all reported on the takeoff piece,
+   and the landing rules (curves, landing speed, gates) judge it like any flight; the car
+   must not arrive at a curve too fast to take it
    (`physics.curve-speed`), must reach a block's minimum speed (`physics.min-speed`:
    loops, wallrides) and must make every climb (`physics.stuck`).
 5. **Driving time.** The run's time is the track's estimated driving time (the
    generator's length, task 7.6).
 
 On a plain road track a driver can always brake enough, so problems only come from
-flights (and later from loops and jumps that need speed). That is by design: it is
+flights (and from loops and jumps that need speed). That is by design: it is
 what makes a track undrivable in practice.
+
+`simulate` marks a jump's flight with `"jump": true` and, when it lands after a gap,
+gives the angle it meets the road at (`"landingDegrees"`).
 
 ## File
 
@@ -107,6 +125,8 @@ low speeds are measured and high speeds are guessed.
 | `curveSpeed` | factor (0–1] | Curves are taken at this share of their grip limit, or of a block's `maxSpeed` (0.9 = 90 %). |
 | `minSpeed` | factor ≥ 1 | A block's minimum speed must be beaten by this factor. |
 | `landingClearance` | m | Road needed between a landing and the next curve. |
+| `landingAngle` | degrees | The steepest angle a jump over a gap may meet the road after it at (task 9.5). Stadium: 10, measured. |
+| `jumpSpeed` | factor (0–1] | A jump over a gap must still reach the road after it at this share of its takeoff speed (0.9 = 90 %), so it doesn't only work at exactly one speed (task 9.5). Stadium: estimate. |
 
 `blocks` maps a catalog block id to:
 
@@ -129,6 +149,17 @@ look like a small climb or drop where there isn't one):
 |---|---|---|
 | `height` | m | Where the road surface is, above the floor of the road end's cell. A type not listed here has height `0` (level with the floor, like plain road). |
 | `slopeGrade` | m per m | Optional. The grade at a *sloped* road end of this type, if it isn't the table's plain `slopeGrade` (e.g. platform slopes are steeper). |
+
+At a ramp's **lip** (task 9.5, decision 124) `height` is how high the lip sits above the
+floor of the lip's cell and `slopeGrade` is the grade the car takes off at, both measured:
+
+| Lip type | `height` (m) | `slopeGrade` |
+|---|---|---|
+| `ramp-lip-road` | 7.48 | 0.447 |
+| `ramp-lip-road-low` | 3.73 | 0.226 |
+| `ramp-lip-platform-big` | 8.97 | 0.091 |
+| `ramp-lip-platform-small-1x05` | 7.15 | 0.033 |
+| `ramp-lip-platform-small-1x1` | 7.26 | 0.018 |
 
 `turbo` (needed only if a block has one):
 
@@ -170,7 +201,9 @@ always comes straight from `seconds`.
   "margins": {
     "curveSpeed": { "value": 0.9, "source": "estimate" },
     "minSpeed": { "value": 1.1, "source": "estimate" },
-    "landingClearance": { "value": 8, "source": "estimate" }
+    "landingClearance": { "value": 8, "source": "estimate" },
+    "landingAngle": { "value": 10, "source": "measured", "ref": "decision 124" },
+    "jumpSpeed": { "value": 0.9, "source": "estimate" }
   },
   "blocks": {
     "road-loop-left-half": { "minEntrySpeed": { "value": 200, "source": "measured", "ref": "..." } },
@@ -198,8 +231,9 @@ always comes straight from `seconds`.
 
 - **Dirt's own acceleration and grip**: too few clean dirt replays to measure yet, so
   dirt blocks use the road numbers for now (open question 15).
-- **Jumps over gaps**: the ramp blocks are in the catalog, but with weight 0 (the
-  generator doesn't use them, decision 85) because specs can't have gaps yet (task 9.5);
-  the flight model is the base for them.
+- **Ring checkpoints and bumps** (task 9.17): not in the catalog yet, so tracks don't
+  fly through rings or over bumps.
+- **Steering in the air** over a gap: the model assumes the car can't, so a jump only
+  lands straight ahead of its takeoff (task 9.5).
 - **Braking in the air** (the game allows it) and **drifting**: ignored; the simulated
   driver is careful, not a speedrunner.
