@@ -801,7 +801,7 @@ physics data. Decisions 83–91.
   `PlatformToRoad` only in prefabs (→ 10.1). Generator 0.32.0 (joint fix).
   Then (decision 130, user): the whole thin platform set is knowingly left out of generation (it
   drives like the thick set; checkpoints and `platform-to-road` kept); `PlatformRoad` excluded.*
-- [ ] **9.16 Make the curved slope step pieces work** (user, session 26: "those blocks clearly
+- [x] **9.16 Make the curved slope step pieces work** (user, session 26: "those blocks clearly
   can be used somewhere"; do near the end of the PR, before 9.14's final check).
   `CircuitBorderSlopeGTCurve2In/Out` (`Left/Right` × `Top/Bottom`, 8 pieces) are in the catalog
   (decision 117) but never laid: the only step they fitted was over the slope start, where the
@@ -810,6 +810,11 @@ physics data. Decisions 83–91.
   and Out ones beside the diagonal/square pieces), after 8.21 (tighter sloped turns) has changed
   the row shapes; find layouts (or a layout change) that give them a place, lay them, and have
   the user check one in-game.
+  *Session 37 (decision 131): the inner pieces (Top and Bottom) are laid between three straights;
+  the flush row is stretched to make room (user's choice). Turns of 5+ rows only. The outer pieces
+  too, at a 1-cell step beside a walled one (not in 1-cell staircases, where real maps use the
+  diagonal pairs ~20× as often). User's in-game checks of two showroom maps: "every occurrence
+  used them as intended"; outer pieces "correct like this".*
 - [ ] **9.17 Ring checkpoints and bumps** (split off 9.5 in session 31: not jumps).
   `StadiumCheckpointRingV` (a checkpoint ring in the air, 680 placements, driven through in 89
   replays), `StadiumCheckpointRingHRoad` (tube road), `StadiumCircuitBumpUp`/`BumpUp2` (platform

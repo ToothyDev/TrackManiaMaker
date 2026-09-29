@@ -1,6 +1,7 @@
 using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
@@ -122,6 +123,72 @@ public class SlopedTurnTests
         ], pieces);
     }
 
+    /// <summary>
+    /// Five rows (slope end, three straights, slope start), size 20 (task 9.16, decision 131; the
+    /// in-game checked demo, the right-hand turn). Where the turn starts, the middle straight is
+    /// 2+ cells shorter than the straight above it: the straight below runs back flush with it and
+    /// one curved inner Bottom piece rounds both steps, at the lower straight's y. Where the turn
+    /// ends, the middle straight is 2+ cells shorter than the straight below it: the straight above
+    /// runs on flush with it and a curved inner Top piece rounds both, at the middle straight's y.
+    /// Neither is laid beside the slope end or start (the user's maps: always three straights).
+    /// </summary>
+    [Fact]
+    public void Down_FiveRows_CurvedPiecesBetweenThreeStraights()
+    {
+        var layout = Lay(1, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Right, 20, Slope: AreaSlopeWay.Down, Rows: 5), new AreaStep(AreaTurn.Straight, 1));
+
+        var straights = Blocks(layout, "circuit-slope-straight").GroupBy(b => b.X).OrderByDescending(g => g.Key).Select(g => (g.Key, g.Min(b => b.Z), g.Max(b => b.Z), g.First().Y)).ToList();
+        var curves = layout.Variant.Blocks.Where(b => b.Block.Id.Contains("curve", StringComparison.Ordinal)).Select(b => (b.X, b.Z, b.Y, b.Block.Id["circuit-border-slope-".Length..])).Order().ToList();
+        Assert.Equal(3, straights.Count);
+        var (upper, middle, lower) = (straights[0], straights[1], straights[2]);
+        Assert.True(middle.Item2 - upper.Item2 >= 2 && lower.Item2 == middle.Item2, $"{upper} {middle} {lower}");
+        Assert.True(lower.Item3 - middle.Item3 >= 2 && upper.Item3 == middle.Item3, $"{upper} {middle} {lower}");
+        Assert.Equal(
+        [
+            (lower.Key, middle.Item2 - 2, lower.Item4, "curve-in-left-bottom"), (middle.Key, middle.Item3 + 1, middle.Item4, "curve-in-right-top"),
+        ], curves);
+    }
+
+    /// <summary>
+    /// The curved outer pieces (task 9.16, decision 131; the user's in-game check): a 1-cell step
+    /// between two straights next to a walled step (2+ cells) gets one curved piece in place of the
+    /// diagonal pair and the wall's corner — Top where the turn ends (size 15), Bottom where it
+    /// starts (size 14), both turn ways. It covers three cells no other block stands in.
+    /// </summary>
+    [Theory]
+    [InlineData(AreaTurn.Left, 15, "curve-out-left-top")]
+    [InlineData(AreaTurn.Right, 15, "curve-out-right-top")]
+    [InlineData(AreaTurn.Left, 14, "curve-out-right-bottom")]
+    [InlineData(AreaTurn.Right, 14, "curve-out-left-bottom")]
+    public void Down_FiveRows_CurvedOuterPieces(AreaTurn turn, int size, string piece)
+    {
+        var layout = Lay(1, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(turn, size, Slope: AreaSlopeWay.Down, Rows: 5), new AreaStep(AreaTurn.Straight, 1));
+
+        var curve = Assert.Single(layout.Variant.Blocks, b => b.Block.Id == "circuit-border-slope-" + piece);
+        var cells = Placement.Transform(curve.Block.Cells, curve.X, 0, curve.Z, curve.Direction) is var toWorld
+            ? curve.Block.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet() : [];
+        Assert.Equal(3, cells.Count);
+        var others = layout.Variant.Blocks.Where(b => b != curve)
+            .SelectMany(b => Placement.Transform(b.Block.Cells, b.X, 0, b.Z, b.Direction) is var tf ? b.Block.Cells.Select(c => tf(c)).Select(c => (c.X, c.Z)) : []);
+        Assert.DoesNotContain(others, cells.Contains);
+    }
+
+    /// <summary>
+    /// Four rows (slope end, two straights, slope start): the only steps a curved piece could close
+    /// lie beside the slope end or start, where the user's maps never put one; the square and
+    /// diagonal pieces close them (task 9.16, decision 131).
+    /// </summary>
+    [Fact]
+    public void Down_FourRows_NoCurvedPieceBesideTheSlopeEndOrStart()
+    {
+        foreach (var size in new[] { 10, 14, 20 })
+            foreach (var turn in new[] { AreaTurn.Left, AreaTurn.Right })
+            {
+                var layout = Lay(1, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(turn, size, Slope: AreaSlopeWay.Down, Rows: 4), new AreaStep(AreaTurn.Straight, 1));
+                Assert.DoesNotContain(layout.Variant.Blocks, b => b.Block.Id.Contains("curve", StringComparison.Ordinal));
+            }
+    }
+
     private static (int, int) Span(AreaLayout layout, string id) => (Blocks(layout, id).Min(b => b.Z), Blocks(layout, id).Max(b => b.Z));
 
     /// <summary>
@@ -214,8 +281,9 @@ public class SlopedTurnTests
     /// <summary>
     /// The stepped demo (task 8.19, hand-made): the same turn going down 5 rows (6 levels). The rows
     /// follow the curve, so their steps are closed with the step pieces: square corners, bottom and
-    /// top walls, diagonal pairs; the slope start as far back as the straight above it, in its side
-    /// border (task 8.22; the user's fixed map, decision 119). Valid, no warnings, the car stays on the floor.
+    /// top walls, the curved inner piece between the three straights and a curved outer piece at the
+    /// 1-cell step beside a walled one (task 9.16, decision 131); the slope start as far back as the straight above it, in its side border
+    /// (task 8.22; the user's fixed map, decision 119). Valid, no warnings, the car stays on the floor.
     /// </summary>
     [Fact]
     public void SteppedDemo_IsValid_AndUsesTheStepPieces()
@@ -232,10 +300,9 @@ public class SlopedTurnTests
         var ids = layout.Variant.Blocks.Select(b => b.Block.Id).ToHashSet();
         Assert.Superset(ids.Where(id => id.Contains("slope") && (id.Contains("-in-") || id.Contains("-out-") || id.EndsWith("-bottom") || id.EndsWith("-top"))).ToHashSet(),
             new HashSet<string> { "circuit-border-slope-corner-in-left-bottom", "circuit-border-slope-corner-out-left-bottom", "circuit-border-slope-straight-bottom",
-                "circuit-border-slope-corner-in-right-top", "circuit-border-slope-corner-out-right-top", "circuit-border-slope-diag-in-right-top", "circuit-border-slope-diag-out-right-top",
-                "circuit-border-slope-straight-top" });
+                "circuit-border-slope-corner-in-right-top", "circuit-border-slope-corner-out-right-top", "circuit-border-slope-straight-top",
+                "circuit-border-slope-curve-in-left-bottom", "circuit-border-slope-curve-out-right-top" });
         Assert.Contains("circuit-border-slope-start-left", ids);
-        Assert.DoesNotContain(ids, id => id.Contains("curve", StringComparison.Ordinal));
     }
 
     /// <summary>

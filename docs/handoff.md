@@ -1,16 +1,44 @@
-# Handoff — after session 36 (9.13 done, thin platform set excluded)
+# Handoff — after session 37 (9.16 done: all 8 curved slope step pieces)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 130 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 131 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, several minutes here: the fullspeed seed tests generate 30 s tracks, ~1–2.5 min each).
 
 **Scope of this PR (user, session 19, trimmed in session 35): 8.x and 9.x.** Open, in this
-order: **9.16, 9.17, then 9.14 as the very last task.** Moved out (session 35): loops
+order: **9.17, then 9.14 as the very last task** (9.16 done, session 37). Moved out (session 35): loops
 (→ 10.3) and tubes (→ 10.4) to the prefab rework, X crossings and landing angles to Later. User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
 `data/catalog/Stadium.coverage.json`: 12 — tubes 10.4, `PlatformToRoad` 10.1, ring checkpoints and
 bumps 9.17). The thin platform set is knowingly excluded (decision 130).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 37
+
+- Start: the local branch looked diverged from the remote (shallow clone again);
+  `git fetch --unshallow origin` + `git merge --ff-only origin/claude/gallant-cerf-x1cfcl` fixed it.
+- **9.16 done** (decision 131). The inner curved slope step pieces (Top and Bottom, left and right)
+  are laid between three slope straights; the flush straight is stretched back (turn start) or on
+  (turn end) to make room. Then the outer pieces too (the user: "outer pieces no" had been a
+  wording mix-up): at a 1-cell step next to a walled step, in place of the diagonal pair and the
+  wall's corner; not in 1-cell staircases (real maps: diagonal pairs ~20× as often). Second
+  showroom map (four 5-row descents, sizes 15/14) checked in-game: correct. Generator 0.33.0.
+- Measured with a throw-away probe over the data repo (maps + replays' maps, 359 deduplicated):
+  each curved piece's neighbourhood in its own frame. Lesson: the first try put the Top piece at the
+  flush row's y (2 too high) and next to slope starts; comparing the built map's neighbourhoods with
+  the real ones (same probe on `demo.Challenge.Gbx`) caught both before the user saw it. Do that for
+  any new wall piece.
+- **Demo sent and checked in-game** (`demo.Challenge.Gbx`, not kept): two size-20, 5-row descents
+  (left and right turn) with a floating `platform-wall-pub-h2` billboard 3 levels above each curved
+  piece, built without validation (`TrackBuilder.ToBlocks` + `MapWriter.Write`). User: "every
+  occurrence used them as intended". Markers above new pieces made checking easy — the user asked
+  for that ("messing around with these wall pieces has been a huge pain").
+- Layout scan tool (scratch): lay 16,800 sloped-turn paths (sizes 3–30, 2–6 rows, widths 1–4, all
+  shifts, up/down, left/right) and count the pieces laid; 14,700 lay before and after.
+
+### Next steps (session 38)
+
+1. **9.17** ring checkpoints and bumps, then **9.14** last (ask the user how deferred pending
+   blocks — tubes, `PlatformToRoad` — count there).
 
 ## Session 36
 

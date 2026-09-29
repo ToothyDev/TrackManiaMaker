@@ -178,11 +178,13 @@ public sealed record SlopeSteps(CatalogBlock Bottom, IReadOnlyDictionary<(SlopeS
 /// <summary>
 /// The curved step pieces (task 8.20, decision 117), each covering three cells of a 2 × 2 square,
 /// facing uphill like the slope; Left/Right and Top/Bottom as for <see cref="SlopeSteps"/>. An inner
-/// Bottom piece rounds the step where a slope straight row is two or more cells shorter than the
-/// row above it and ends flush with the row below: it covers the row's end cell, the next cell of
-/// the upper row's bottom wall and the lower row's end cell, 2 levels below the row. The others
-/// (inner Top, outer) are in the user's maps less often than the square and diagonal pieces in
-/// their places, and are not laid.
+/// piece rounds the step where a slope straight row is two or more cells shorter than the straight
+/// beside it and ends flush with the straight on its other side (task 9.16, decision 131): it covers
+/// the row's end cell, the next cell of the longer row's wall and the flush row's end cell, at the
+/// lower of the shorter and flush rows' y (Bottom: the longer row above, Top: below). An outer piece
+/// rounds a 1-cell step between two straights next to a walled step (2+ cells) on the shorter row's
+/// other side, in place of the diagonal pair and the wall's corner (Top at the shorter row's y,
+/// Bottom 1 below it).
 /// </summary>
 public sealed record SlopeCurves(IReadOnlyDictionary<(bool Inner, bool Left, bool Top), CatalogBlock> Pieces)
 {

@@ -517,6 +517,30 @@ public static class AreaLayouts
             var floorEnds = !levels.ContainsKey(t.Cell(back - 1, t.W0 - 1));
             if (floorEnds)
                 lo[0] = back;
+            // Where the turn starts, a slope straight row 2+ cells shorter than the straight above it gets
+            // the curved inner Bottom piece (decision 117), which needs the straight below it flush
+            // (decision 119: never over a slope start). That row reaches back so far when the cells are
+            // free (task 9.16, decision 131: the user's maps use the curved piece there 77 times against
+            // 32 for the square pieces; without this no layout has the step).
+            var straight = area.Slope.Straight;
+            var curves = steps is null ? null : area.Slope.Border.Curves;
+            if (curves is not null)
+                for (var u = 0; u + 2 < t.Rows - 1; u++)
+                    if (lo[u + 1] - lo[u] >= 2 && t.Row[u].Block == straight && t.Row[u + 1].Block == straight && t.Row[u + 2].Block == straight && lo[u + 2] > lo[u + 1]
+                        && Enumerable.Range(lo[u + 1], lo[u + 2] - lo[u + 1]).All(a => Free(t.Cell(a, t.W0 + u + 2))))
+                        lo[u + 2] = lo[u + 1];
+            // The same where the turn ends (the curved inner Top piece, the user's maps: 13 times against
+            // 21 square pieces): the straight above a straight 2+ cells shorter than the straight below
+            // it runs on as far, and the top row with it (it is never shorter than the row below it).
+            if (curves is not null)
+                for (var u = t.Rows - 2; u >= 2; u--)
+                {
+                    var runOn = u == 2 ? new[] { 0, 1 } : [u - 1];
+                    if (hi[u + 1] - hi[u] >= 2 && t.Row[u - 1].Block == straight && t.Row[u].Block == straight && t.Row[u + 1].Block == straight && hi[u - 1] < hi[u]
+                        && runOn.All(r => Enumerable.Range(hi[r] + 1, Math.Max(0, hi[u] - hi[r])).All(a => Free(t.Cell(a, t.W0 + r)))))
+                        foreach (var r in runOn)
+                            hi[r] = Math.Max(hi[r], hi[u]);
+                }
             // Where the turn starts, the bottom row (a slope start) reaches as far back as the row above
             // it and ends in its own side border, the floor below it running as far (task 8.22). Shorter,
             // the start's side faces the upper row's bottom wall with nothing closing it (the user's
@@ -548,10 +572,27 @@ public static class AreaLayouts
             // shorter row's end cell, the longer row's open edge over (or under) the gap, and the
             // cell beside the longer row's end cell. Where the turn starts the upper rows are longer
             // (Bottom pieces), where it ends the lower ones (Top pieces).
-            // The curved step pieces (decision 117) are not laid: the only steps they fit are over the
-            // slope start, where they clash with its rise (the user's in-game test, task 8.22, decision 119).
+            // The curved inner pieces (decisions 117, 131) close two steps at once, where a straight row is
+            // 2+ cells shorter than the longer row and flush with the straight row on its other side: where
+            // the turn starts (Bottom, the rows below u) and where it ends (Top, the rows above u + 1).
+            // All three rows are straights, as in the user's maps (never a slope start or end row beside it;
+            // decision 119: over a slope start it clashes with the start's rise).
+            var curvedStart = Enumerable.Range(0, t.Rows).Select(u => curves is not null && u + 2 < t.Rows && lo[u + 1] - lo[u] >= 2
+                && lo[u + 2] == lo[u + 1] && t.Row[u].Block == straight && t.Row[u + 1].Block == straight && t.Row[u + 2].Block == straight).ToArray();
+            var curvedEnd = Enumerable.Range(0, t.Rows).Select(u => curves is not null && u >= 1 && u + 1 < t.Rows && hi[u + 1] - hi[u] >= 2
+                && hi[u - 1] == hi[u] && t.Row[u - 1].Block == straight && t.Row[u].Block == straight && t.Row[u + 1].Block == straight).ToArray();
+            // The curved outer pieces: a 1-cell step between two straights next to a walled step (2+ cells)
+            // on the shorter row's other side; one piece in place of the diagonal pair and the wall's corner.
+            var outEnd = Enumerable.Range(0, t.Rows).Select(u => curves is not null && u >= 1 && u + 1 < t.Rows && hi[u + 1] - hi[u] == 1
+                && hi[u] - hi[u - 1] >= 2 && t.Row[u].Block == straight && t.Row[u + 1].Block == straight).ToArray();
+            var outStart = Enumerable.Range(0, t.Rows).Select(u => curves is not null && u + 2 < t.Rows && lo[u + 1] - lo[u] == 1
+                && lo[u + 2] - lo[u + 1] >= 2 && t.Row[u].Block == straight && t.Row[u + 1].Block == straight).ToArray();
             string? Step(int u, bool far)
             {
+                // The flush row's end cell is the curved piece's.
+                if (!far && u > 0 && curvedStart[u - 1] || far && u + 1 < t.Rows && curvedEnd[u + 1])
+                    return null;
+
                 var (dx, dz) = far ? (t.Ax, t.Az) : (-t.Ax, -t.Az);
                 var sign = far ? 1 : -1;
                 var (longer, shorter) = far ? (u + 1, u) : (u, u + 1);
@@ -561,12 +602,48 @@ public static class AreaLayouts
                 var left = (uz, -ux) == (dx, dz);
                 var (sb, sbl, sbr, sy, _) = t.Row[shorter];
                 var (lb, _, _, ly, _) = t.Row[longer];
-                var straight = area.Slope.Straight;
                 // Bottom pieces: 1 below the longer row above; Top pieces: on the longer row's high side.
                 var wallY = far ? ly + lb.Connectors.Single(k => k.Side == Direction.North).Cell.Y : ly - 1;
                 var inner = t.Cell(End(shorter) + sign, t.W0 + shorter);
                 SlopeStepKind? innerKind = steps is not null && d >= 1 && sb == straight ? d == 1 ? SlopeStepKind.DiagIn : SlopeStepKind.CornerIn : null;
-                if (innerKind is { } kind)
+                var curved = far ? curvedEnd[u] : curvedStart[u];
+                if (far ? outEnd[u] : outStart[u])
+                {
+                    var piece = curves!.Piece(false, left, far);
+                    var cells = new[] { inner, t.Cell(End(longer) + sign, t.W0 + shorter), t.Cell(End(shorter) + sign, t.W0 + (far ? u - 1 : u + 2)) };
+                    var (cx, cz) = (cells.Min(c => c.X), cells.Min(c => c.Z));
+                    var curve = new PrefabBlock(piece, cx, far ? sy : sy - 1, cz, uphill);
+                    if (Placement.Transform(piece.Cells, cx, 0, cz, uphill) is var toWorld && !piece.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cells))
+                        return $"The curved step piece '{piece.Id}' doesn't fit the step at ({inner.X}, {inner.Z}).";
+                    foreach (var cell in cells)
+                    {
+                        if (Taken(cell) is { } taken)
+                            return taken;
+                        slopeRing[cell] = (curve, Math.Max(sy + sb.Cells.Max(k => k.Y) + area.Clearance, curve.Y + piece.Cells.Max(k => k.Y)));
+                        borders.Add(cell);
+                    }
+                    return null;
+                }
+                if (curved)
+                {
+                    // The shorter row's end cell, the next cell of the longer row's wall and the flush row's
+                    // end cell, at the lower row's y (the user's maps: 53 of 53 Bottom, 9 of 9 Top).
+                    var piece = curves!.Piece(true, left, far);
+                    var flush = far ? u - 1 : u + 2;
+                    var cells = new[] { inner, t.Cell(End(shorter) + sign * 2, t.W0 + shorter), t.Cell(End(shorter) + sign, t.W0 + flush) };
+                    var (cx, cz) = (cells.Min(c => c.X), cells.Min(c => c.Z));
+                    var curve = new PrefabBlock(piece, cx, Math.Min(sy, t.Row[flush].Y), cz, uphill);
+                    if (Placement.Transform(piece.Cells, cx, 0, cz, uphill) is var toWorld && !piece.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cells))
+                        return $"The curved step piece '{piece.Id}' doesn't fit the step at ({inner.X}, {inner.Z}).";
+                    foreach (var cell in cells)
+                    {
+                        if (Taken(cell) is { } taken)
+                            return taken;
+                        slopeRing[cell] = (curve, Math.Max(Math.Max(sy, t.Row[flush].Y) + sb.Cells.Max(k => k.Y) + area.Clearance, curve.Y + piece.Cells.Max(k => k.Y)));
+                        borders.Add(cell);
+                    }
+                }
+                else if (innerKind is { } kind)
                 {
                     var piece = steps!.Piece(kind, left, far);
                     if (Taken(inner) is { } taken)
@@ -585,7 +662,7 @@ public static class AreaLayouts
                     return null;
                 // The longer row's open edge always gets its wall, whatever the row (the user's walled maps: under a slope end row too).
                 var walls = steps is not null;
-                for (var k = 2; k <= d; k++)
+                for (var k = curved ? 3 : 2; k <= d; k++)
                 {
                     var cell = t.Cell(End(shorter) + sign * k, t.W0 + shorter);
                     if (Taken(cell) is { } taken)
@@ -600,6 +677,8 @@ public static class AreaLayouts
                         empty.Add(cell);
                 }
                 var outer = t.Cell(End(longer) + sign, t.W0 + shorter);
+                if (far ? u + 1 < t.Rows && outEnd[u + 1] : u > 0 && outStart[u - 1])
+                    return null; // the curved outer piece of the next step covers it
                 if (Taken(outer) is { } outerTaken)
                     return outerTaken;
                 // The outer piece closes a wall along the longer row, or pairs with a diagonal inner piece.
@@ -856,7 +935,7 @@ public static class AreaLayouts
             : gates.TryGetValue(c, out var gate) ? new PrefabBlock(gate.Block, c.X, levels[c], c.Z, gate.Direction)
             : strips.TryGetValue(c, out var strip) ? new PrefabBlock(strip.Block, c.X, levels[c], c.Z, strip.Direction)
             : new PrefabBlock(area.Floor, c.X, levels[c], c.Z, Direction.North));
-        var borders = slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).Select(r => r.Value.Border).Distinct();
+        var borders = slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).Select(r => r.Value.Border).Distinct(); // a curved step piece stands in three cells
 
         // The line keeps every LineEvery-th point, the last one, the slopes' row boundaries and the checkpoints' cell sides.
         var marks = knots.Select(k => k.Point).Concat(gatePoints.SelectMany(g => new[] { g.From, g.To })).ToHashSet();

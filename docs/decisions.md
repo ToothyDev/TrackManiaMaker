@@ -2074,3 +2074,49 @@ Stadium) and asked for every drivable block in the generator.
       road and platform the generator uses).
     - Proposed task 9.20 (thin platform areas) dropped. Don't re-add the thin set without a reason the
       driver would notice.
+
+
+## Session 37 — task 9.16: the curved slope step pieces (2026-09-29)
+
+131. **Curved slope step pieces: inner ones between three straights (the flush row stretched to make
+    room), outer ones at a 1-cell step beside a walled one** (task 9.16; the user, session 26: "those blocks clearly can be used somewhere"; session 37
+    chose which pieces and approved the layout change; in-game check of a showroom map: "every
+    occurrence used them as intended").
+    - **Measured again** (the user's 359 Stadium maps, maps + replays' maps, deduplicated; throw-away
+      C# probe: every `CircuitBorderSlopeGTCurve2…` placement's neighbourhood in its own frame). The
+      three rows around an inner piece are always straights (circuit `SlopeStraight` or the thin
+      `PlatformSlope2Straight`): Bottom 77 placements, the longer row above a straight, never a slope
+      end; Top 13, the longer row below a straight, never a slope start. Heights: Bottom at the flush
+      (lower) straight's y, Top at the shorter straight's y (the flush row above it 2 higher).
+    - **Why no layout had them**: at the turn's start the rows step evenly as the band crosses them,
+      so a straight 2+ shorter than the straight above is never flush with the straight below (0 of
+      14,700 layouts; the row below is 1–3 cells shorter); at its end the only fitting steps (372
+      layouts) had the slope start as the longer row.
+    - **Layout change** (user's choice, session 37): where the turn starts, a straight 2+ cells
+      shorter than the straight above it gets the straight below it stretched back flush, if those
+      cells are free; where the turn ends, mirrored: the straight above a straight 2+ cells shorter
+      than the straight below runs on flush with it (with the top row, which is never shorter than the
+      row below it), if free. Then one curved piece replaces the square inner corner, the first wall
+      cell and the flush row's side border; the wall runs on from the third cell.
+    - **Result** (16,800 sloped-turn layouts, sizes 3–30, 2–6 rows, widths 1–4, all shifts, both
+      ways): still 14,700 laid (none lost); Bottom pieces in 2,340 each side, Top in 288 (sizes 20+).
+      Only turns of 5+ rows can have them (three straights).
+    - **Outer pieces** (the user, after the inner pieces were committed: leaving them out was a
+      wording mix-up; in-game check of a second showroom map: correct). Measured: `Out…Top` (41) sits
+      at a 1-cell step between two straights (the longer row below), the cell above the shorter row's
+      end a top wall's corner: the wall along the step above runs 2+ cells (13 of 21 `OutLeftTop`,
+      StraightTop beside it) or that step is 1 cell with a square inner corner (7, a staircase);
+      `Out…Bottom` (10) the same mirrored. Laid for the walled case only: one piece covers the
+      diagonal pair's two cells and the wall's corner cell (the same three cells, so footprints and
+      generated specs don't change); Top at the shorter row's y, Bottom 1 below it (as measured).
+      Result: 540 layouts each side with a Top piece, 120 with a Bottom piece (rarer: the stretched
+      flush rows usually take its spot). **Not laid: the staircase** — a run of 1-cell steps closed with
+      square inner corners and outer curves. Our layouts have such runs very often (6,168 1-cell steps
+      below another 1-cell step), and the user's maps close them with the diagonal pairs about 20 times
+      as often (~154 against 7), so laying curves there would change the look of most sloped turns
+      against what real maps do.
+    - **Generator 0.33.0** (footprints of 5+-row sloped turns differ); the test seeds are unchanged.
+    - Demos: showroom maps built without validation, not kept, a floating billboard above each curved
+      piece: two size-20, 5-row descents (inner pieces; the unit test
+      `Down_FiveRows_CurvedPiecesBetweenThreeStraights` is its right-hand turn), then four 5-row
+      descents of size 15 and 14 (outer pieces; `Down_FiveRows_CurvedOuterPieces`).

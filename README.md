@@ -146,7 +146,9 @@ for the roadmap.
   (`{"right": 16, "slope": "down", "rows": 3}` = 4 levels down, at about 450 km/h). Each row only reaches as
   far as the car's band crosses it, so the rows step along the curve, and the steps are
   closed with the slope's diagonal and square corner pieces and bottom/top walls, as in real
-  maps; the top row runs back beside the platform before the turn, so the floor ends where the
+  maps; where a slope straight is 2+ cells shorter than the straight beside it, the next straight
+  ends flush with it and one curved wall piece rounds both steps, and a 1-cell step beside a
+  walled one gets a curved outer piece (turns of 5+ rows); the top row runs back beside the platform before the turn, so the floor ends where the
   row ends, in its own sloping wall. The faster the car, the wider the turn has to be (the physics assumes the driver starts the
   turn close to the slope's top edge, as fast real runs do; the car lifts once it crosses that
   edge faster than about 105 km/h sideways); generated tracks lay one where an area turns and
