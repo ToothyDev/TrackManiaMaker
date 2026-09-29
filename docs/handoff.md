@@ -1,14 +1,31 @@
-# Handoff — after session 33 (9.9: braking doesn't cancel a turbo)
+# Handoff — after session 34 (9.10: no junctions generated)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 126 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 127 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, several minutes here: the fullspeed seed tests generate 30 s tracks, ~1–2.5 min each).
 
 **Scope of this PR (user, session 19): all of 8.x and 9.x.** Open:
-9.10–9.18 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
+9.11–9.18 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
 `data/catalog/Stadium.coverage.json`: 24; every circuit border piece is in now, the `PlatformWall*` pieces are 9.13).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 34
+
+- Start: shallow clone again (`git pull` refused); `git fetch --unshallow` + fast-forward.
+- **9.10 done** (decision 127). User: stop generating junctions until they are supported
+  (they have their own plan for it; don't add a plan task). Weight 0 for every T and Y
+  junction and every crossing taken straight (road, dirt, high dirt, one-level dirt/high-dirt
+  cross; the latter two also removed from the dirt type). Bridges (`dirt-high-bridge-*`) stay.
+  Also set in `scripts/stadium-catalog.py` (not in KEEP, so a rerun would reset them; a rerun
+  now gives the catalog unchanged).
+- Untyped seeds changed: `Generator_PlacesPrefabs` seed 7 now lays a jump and failed, because the
+  test validated without physics (then the validator doesn't follow jumps); it now passes the
+  physics table, like the generator. All 499 tests pass.
+
+### Next steps (session 35)
+
+1. 9.x in plan order: 9.11 (loops, ask the user), 9.12 …; 9.16 near the end; 9.13/9.14 last.
 
 ## Session 33
 

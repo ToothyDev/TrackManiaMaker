@@ -609,7 +609,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "weight": 16,
+      "weight": 0,
       "description": "T junction (smart road, variant 4): road ends North, East and South.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -630,7 +630,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "weight": 6,
+      "weight": 0,
       "description": "Crossing (smart road, variant 5): road ends on all 4 sides.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -1232,7 +1232,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "weight": 7,
+      "weight": 0,
       "description": "Y junction of two GT curves, driven through its East branch.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -1255,7 +1255,7 @@
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 2, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "weight": 7,
+      "weight": 0,
       "description": "Y junction of two GT curves, driven through its West branch.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -1278,7 +1278,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "weight": 7,
+      "weight": 0,
       "description": "Y junction of two diagonals, driven through one branch.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -1301,7 +1301,7 @@
         {"x": 2, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "weight": 7,
+      "weight": 0,
       "description": "Y junction of two diagonals, driven through the other branch.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -1331,7 +1331,7 @@
         {"x": 0, "y": 2, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"},
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"}
       ],
-      "weight": 2,
+      "weight": 0,
       "description": "Sloped Y junction of two diagonals, one branch.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -1361,7 +1361,7 @@
         {"x": 2, "y": 2, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"}
       ],
-      "weight": 2,
+      "weight": 0,
       "description": "Sloped Y junction of two diagonals, the other branch.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -1392,7 +1392,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 1, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
       ],
-      "weight": 2,
+      "weight": 0,
       "description": "Sloped Y junction of two diagonals, one branch.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -1423,7 +1423,7 @@
         {"x": 2, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 1, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
       ],
-      "weight": 2,
+      "weight": 0,
       "description": "Sloped Y junction of two diagonals, the other branch.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -2400,7 +2400,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
-      "weight": 2,
+      "weight": 0,
       "description": "Dirt road, T junction (variant 4).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -2423,7 +2423,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
-      "weight": 1,
+      "weight": 0,
       "description": "Dirt road, crossing (variant 5).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -2901,7 +2901,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtHighClip", "flow": "both"}
       ],
-      "weight": 1,
+      "weight": 0,
       "description": "High dirt road crossing dirt road at one level, driven along the high road.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -2921,7 +2921,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
-      "weight": 1,
+      "weight": 0,
       "description": "High dirt road crossing dirt road at one level, driven along the dirt road.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -3161,7 +3161,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
       ],
-      "weight": 2,
+      "weight": 0,
       "description": "High dirt road, T junction (variant 4).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -3183,7 +3183,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtHighClip", "flow": "both"}
       ],
-      "weight": 1,
+      "weight": 0,
       "description": "High dirt road, crossing (variant 5).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},

@@ -33,7 +33,8 @@ for the roadmap.
   blocks now: plain road (straights, curves of several radii, junctions, crossings,
   diagonals, turbos and checkpoints, including on slopes and banked road), banked
   road, dirt, high dirt and platform (flat, sloped and banked, with turbos and
-  checkpoints on all three).
+  checkpoints on all three). Junctions and crossings are in the catalog but never
+  generated for now: driven straight through, their open branches confuse the driver.
 - ✅ **Prefabs** (internally): elements made of several blocks that must sit exactly
   right, like a loop's two halves ([docs/prefab-format.md](docs/prefab-format.md),
   `data/prefabs/Stadium.json`). A track description can use them as pieces; they are

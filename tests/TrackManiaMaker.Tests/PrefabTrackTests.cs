@@ -137,7 +137,8 @@ public class PrefabTrackTests
         var prefabPieces = specs.SelectMany(s => s.Pieces).Where(p => p.Prefab is not null).ToList();
         Assert.Contains(prefabPieces, p => p.Params is null || p.Params["length"] == 1);
         Assert.Contains(prefabPieces, p => p.Params is not null && p.Params["length"] == 2);
-        Assert.All(specs, s => Assert.True(TrackValidator.Validate(s, PrefabJsonTests.Stadium, bend).Valid));
+        // With the physics the generator used: without it the validator doesn't follow jumps (task 9.5).
+        Assert.All(specs, s => Assert.True(TrackValidator.Validate(s, PrefabJsonTests.Stadium, bend, PhysicsTestData.Table).Valid));
     }
 }
 

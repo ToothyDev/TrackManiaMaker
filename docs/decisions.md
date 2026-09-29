@@ -2004,3 +2004,17 @@ Stadium) and asked for every drivable block in the generator.
       steps decides as before. User (session 33): the wallride model is invalid for now; the test
       that seed 6 still places a wallride was removed, to come back with the prefab rework (10.1).
       Flag passed per piece from `TrackPhysics` (a prefab variant without its own line; areas have one).
+
+## Session 34 — task 9.10 (2026-09-29)
+
+127. **T and Y junctions are never generated (catalog weight 0) until the generator can use more
+    than one of their branches** (task 9.10) — laid as a plain road piece, a junction leaves a
+    branch leading nowhere, and the driver can't tell which way the track goes (`min-speed-test`:
+    Y at piece 7, T at 41, 45, 53). User (session 34): stop generating them, either kind, until
+    real junction support exists. Set to 0: `road-junction-t`, `dirt-junction-t`,
+    `dirt-high-junction-t` and all eight `road-y-*` entries. The blocks stay in the catalog
+    (hand-written specs and the builder can still use them). User, same session: crossings taken
+    straight confuse just as much → also 0: `road-crossing`, `dirt-crossing`,
+    `dirt-high-crossing`, and the one-level `dirt-high-cross-high`/`-low` (also removed from the
+    dirt type's weights, which listed them). Real crossings (the track crossing itself) are 9.12.
+    The bridges (`dirt-high-bridge-*`: one road over the other, no way to turn off) stay.

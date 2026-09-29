@@ -773,11 +773,11 @@ physics data. Decisions 83–91.
   (its limit is a flat-curve guess; → 10.1). `min-speed-test` now fails at pieces 5/6
   (193 km/h into a corner good for 115) and 58 (roulette → corner). Generated tracks are
   unchanged for the test seeds (fullspeed seed 2 still gives `jump-test`).*
-- [ ] **9.10 Junctions with a dead-end branch.** A T or Y junction used as a plain road
+- [x] **9.10 Junctions with a dead-end branch.** A T or Y junction used as a plain road
   piece leaves one branch leading nowhere; the user doesn't know which way to go
   (`min-speed-test`: Y at piece 7, T at 41, 45, 53; 9.6 already had one, then accepted).
-  Ask the user how to fix: stop generating junctions (weight 0) until the generator can
-  use both branches, or something else.
+  User (session 34): stop generating junctions (T, Y and crossings taken straight) until
+  they are supported → weight 0 (decision 127).
 - [ ] **9.11 Loops are never generated any more.** They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
