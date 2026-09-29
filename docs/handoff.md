@@ -1,14 +1,29 @@
-# Handoff — after session 34 (9.10: no junctions generated)
+# Handoff — after session 35 (PR scope trimmed, plan reordered)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 127 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 128 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, several minutes here: the fullspeed seed tests generate 30 s tracks, ~1–2.5 min each).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open:
-9.11–9.18 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
+**Scope of this PR (user, session 19, trimmed in session 35): 8.x and 9.x.** Open, in this
+order: **9.13, 9.16, 9.17, then 9.14 as the very last task.** Moved out (session 35): loops
+(→ 10.3) and tubes (→ 10.4) to the prefab rework, X crossings and landing angles to Later. User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
 `data/catalog/Stadium.coverage.json`: 24; every circuit border piece is in now, the `PlatformWall*` pieces are 9.13).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 35
+
+- Start: shallow clone behind the remote again; `git fetch --unshallow` + fast-forward.
+- Loop sweep (for 9.11): seeds 1–20 at 60 s, untyped and tech — no loop in any of the 40
+  (one wallride, untyped seed 20). Tech can't have one (250 km/h cap, no loop weight).
+- User re-scoped the PR (decision 128): 9.11 → 10.3, 9.15 → 10.4 (prefab rework), 9.12 and
+  9.18 → Later, 9.14 moved to the end. Tube blocks in `Stadium.coverage.json` now say task 10.4.
+  Docs only; no code changed.
+
+### Next steps (session 36)
+
+1. **9.13** tilted and sloped platform pieces (the biggest remaining one), then 9.16, 9.17,
+   and 9.14 last (ask the user how deferred pending blocks — the tubes — count there).
 
 ## Session 34
 
@@ -26,6 +41,7 @@ User, session 27: the task order is "a mess", fine for now; sorted out after thi
 ### Next steps (session 35)
 
 1. 9.x in plan order: 9.11 (loops, ask the user), 9.12 …; 9.16 near the end; 9.13/9.14 last.
+   (Superseded in session 35, see above.)
 
 ## Session 33
 

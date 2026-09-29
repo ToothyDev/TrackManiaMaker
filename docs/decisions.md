@@ -2018,3 +2018,14 @@ Stadium) and asked for every drivable block in the generator.
     `dirt-high-crossing`, and the one-level `dirt-high-cross-high`/`-low` (also removed from the
     dirt type's weights, which listed them). Real crossings (the track crossing itself) are 9.12.
     The bridges (`dirt-high-bridge-*`: one road over the other, no way to turn off) stay.
+
+## Session 35 — PR scope trimmed (2026-09-29)
+
+128. **The rest of the 8.x/9.x PR is 9.13, 9.16, 9.17, then 9.14 last; everything else moved out**
+    (user, session 35). A fresh sweep (seeds 1–20, 60 s, untyped and tech) still gave no loop
+    (one wallride, untyped seed 20; tech is capped at 250 km/h and has no loop weight). Loops
+    (was 9.11) → 10.3 and Stadium tubes (was 9.15) → 10.4, both with the prefab rework (Phase 10);
+    X crossings (was 9.12) and the landing angle for every flight (was 9.18) → Later. Old numbers
+    in earlier decisions and handoff notes keep their meaning via the "was" notes in the plan.
+    The tube blocks' `task` in `Stadium.coverage.json` is now `10.4`; they stay pending past this
+    PR, so 9.14's "pending is empty" needs a rule for deferred blocks (ask the user at 9.14).

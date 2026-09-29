@@ -5,9 +5,9 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
-**Next up (user, session 17): ~~11.1 generation speed~~, ~~11.2~~ (both done, session 18), ~~8.14
-(launch landing)~~, ~~8.9 banked areas~~ (session 20, with 7.9), then the first unchecked task again
-(user's in-game verdict on the banked demo first).**
+**Next up (user, session 35): the rest of the 8.x/9.x PR in this order — 9.13, 9.16, 9.17,
+then 9.14 as the very last task. Loops (10.3) and tubes (10.4) moved to the prefab rework;
+X crossings and landing angles to Later.**
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -692,7 +692,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   "looks good", done.*
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
   applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
-  generated (9.11).*
+  generated (10.3).*
 
 ## Phase 9 — More blocks (session 9; handoff notes in [handoff.md](handoff.md))
 
@@ -778,14 +778,6 @@ physics data. Decisions 83–91.
   (`min-speed-test`: Y at piece 7, T at 41, 45, 53; 9.6 already had one, then accepted).
   User (session 34): stop generating junctions (T, Y and crossings taken straight) until
   they are supported → weight 0 (decision 127).
-- [ ] **9.11 Loops are never generated any more.** They need ~306 km/h (278 bare minimum,
-  user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
-  let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
-  loop-friendly track type. Ask the user.
-- [ ] **9.12 X crossings** (user, session 10): the track may cross itself — the same
-  crossing block driven twice, or one piece passing over/under another at a crossing.
-  Today every cell belongs to one piece (the overlap check) and junction/crossing blocks
-  are out of all track types (9.10). Needs a spec/validator rule for a piece visited twice.
 - [ ] **9.13 Tilted and sloped platform pieces** (user, session 11: must-have for this
   PR). About a third of full-speed driving time is on platform blocks the catalog lacks:
   platform turbos up/down/left/right, banked and sloped platform checkpoints,
@@ -800,20 +792,8 @@ physics data. Decisions 83–91.
   test 👤 done: tilt and checkpoints right; the test map lacked slope start/end pieces
   between flat and slope ("bumpy, a no go"; fixed, re-test: "drives well"). Rough joints
   are now an error (decision 100). Left: quarter pipes / walls (→ 10.1), sloped borders (→ 8.8), the thin set's
-  `PlatformSlope2Straight`/`BiSlope2End`/`PlatformToRoad`, `PlatformRoad` (→ 9.15),
+  `PlatformSlope2Straight`/`BiSlope2End`/`PlatformToRoad`, `PlatformRoad` (→ 10.4),
   `CircuitHole`, slope corners, `CircuitLoopStart`/`PlatformLoopEnd`.*
-- [ ] **9.14 Every block in the user's maps is covered** (user, session 11: final check of
-  this PR). Every Stadium block in the survey (the user's maps) is either in the catalog
-  or listed as excluded with a reason (decoration, water, not drivable, …); a test fails
-  on any block that is neither. *Session 11: the check exists
-  (`data/catalog/Stadium.coverage.json`, test `EveryBlockInTheUsersMaps_IsCatalogued_…`,
-  decision 98): 146 blocks catalogued, 73 excluded (decoration 49, support 12, terrain 11,
-  multilap 1), **74 pending** (9.13: 60, 9.5: 7, 9.15: 7). Session 12: 157 catalogued,
-  63 pending (9.13: 49). Done when pending is empty (then
-  the test should forbid pending entries).*
-- [ ] **9.15 Stadium tubes** (from 9.14): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`,
-  `TubeRoadLightSystem/SoundSystem`, `StadiumTube` — drivable (cars cross them in 8–25
-  replays); `StadiumPlatformRoad` joins them (its clip is `StadiumTubeRoadClip`).
 - [ ] **9.16 Make the curved slope step pieces work** (user, session 26: "those blocks clearly
   can be used somewhere"; do near the end of the PR, before 9.14's final check).
   `CircuitBorderSlopeGTCurve2In/Out` (`Left/Right` × `Top/Bottom`, 8 pieces) are in the catalog
@@ -828,9 +808,6 @@ physics data. Decisions 83–91.
   replays), `StadiumCheckpointRingHRoad` (tube road), `StadiumCircuitBumpUp`/`BumpUp2` (platform
   bumps) are still pending in `Stadium.coverage.json`; the road bumps are catalogued with weight 0.
   Needs: how a ring is passed (in the air, after a jump?) and how bumps throw the car (replays).
-- [ ] **9.18 Landing angle for every flight?** (from 9.5) Only jumps over gaps are held to the
-  10° landing (decision 124); crest flights and launches keep their rules, since in-game-tested
-  demos land steeper. Ask the user whether rough crest landings should fail too.
 - [x] **9.19 Replay of `jump-test` vs the model** (user, session 32: "better to catch jump
   calculation errors now"). The user's run: 28.94 s (model 30.46 s). Jumps, the model run at the
   replay's own takeoff speed:
@@ -857,6 +834,18 @@ physics data. Decisions 83–91.
 - [x] **9.7 Docs:** README (survey, import --replay, new blocks), catalog-format.md
   (connectorPairs, weight, survey source, platform-surface), physics-format.md (surfaces,
   turbo, freeWheel, maxSpeed), prefab-format.md (weight).
+- [ ] **9.14 Every block in the user's maps is covered** (user, session 11: final check of
+  this PR). Every Stadium block in the survey (the user's maps) is either in the catalog
+  or listed as excluded with a reason (decoration, water, not drivable, …); a test fails
+  on any block that is neither. *Session 11: the check exists
+  (`data/catalog/Stadium.coverage.json`, test `EveryBlockInTheUsersMaps_IsCatalogued_…`,
+  decision 98): 146 blocks catalogued, 73 excluded (decoration 49, support 12, terrain 11,
+  multilap 1), **74 pending** (9.13: 60, 9.5: 7, 9.15: 7). Session 12: 157 catalogued,
+  63 pending (9.13: 49). Done when pending is empty (then
+  the test should forbid pending entries).*
+  *Session 35 (user): the last task of this PR. The tubes (now 10.4) stay pending past this PR,
+  so "pending is empty" can't hold at the end; decide then how the test treats blocks moved to
+  a later task (ask the user).*
 - Later (new phase, user: mostly for the AI mode): decorations — signs, pillars
   (platform border walls: 8.6); the generator can't place them smartly yet.
 
@@ -909,6 +898,15 @@ physics data. Decisions 83–91.
   maps (`Challenges.7z`, `Autosaves.7z` in the private repository ToothyDev/TrackManiaMakerData) to populate
   the prefab library properly; replays give their entry speed. Widens decision 63
   ("prefabs from hand-built maps") — the user asked for it.
+- [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
+  user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
+  let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
+  loop-friendly track type. Ask the user.
+  *Session 35: still none in 40 seeds at 60 s (20 untyped, 20 tech; tech is capped at 250 km/h
+  and has no loop weight, so it never can). User: out of the 8.x/9.x PR, with the prefab rework.*
+- [ ] **10.4 Stadium tubes** (was 9.15, from 9.14; user, session 35: part of the prefab
+  rework): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`, `TubeRoadLightSystem/SoundSystem`, `StadiumTube` —
+  drivable (cars cross them in 8–25 replays); `StadiumPlatformRoad` joins them (its clip is `StadiumTubeRoadClip`).
 
 ## Phase 11 — Generation speed (user, session 10: "it really really eats time")
 
@@ -971,6 +969,13 @@ physics data. Decisions 83–91.
   it can turn. The physics has no drift yet; above ~500 km/h the smallest turn it allows
   (curve speed, `TurnFit`) should be more conservative. Measure from replays (grip against
   speed above 500 km/h, slope entries while turning).
+- X crossings (was 9.12; user, session 10; session 35: "way later", not in the 8.x/9.x PR):
+  the track may cross itself — the same crossing block driven twice, or one piece passing over/under another at a crossing.
+  Today every cell belongs to one piece (the overlap check) and junction/crossing blocks
+  are out of all track types (9.10). Needs a spec/validator rule for a piece visited twice.
+- Landing angle for every flight? (was 9.18, from 9.5; user, session 35: not in the 8.x/9.x
+  PR) Only jumps over gaps are held to the 10° landing (decision 124); crest flights and launches keep their rules, since in-game-tested
+  demos land steeper. Ask the user whether rough crest landings should fail too.
 
 ---
 

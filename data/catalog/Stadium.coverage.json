@@ -95,12 +95,12 @@
     {"gameName": "StadiumPlatformWall1", "task": "9.13", "note": "placed 3855 times in 222 maps, driven through in 105 of the user's replays"},
     {"gameName": "StadiumPlatformWallBorder", "task": "9.13", "note": "placed 50582 times in 266 maps, driven through in 160 of the user's replays"},
     {"gameName": "StadiumPlatformWallPub2", "task": "9.13", "note": "placed 8801 times in 287 maps, driven through in 159 of the user's replays"},
-    {"gameName": "StadiumTube", "task": "9.15", "note": "placed 7863 times in 235 maps, driven through in 9 of the user's replays"},
-    {"gameName": "StadiumTubeRoad", "task": "9.15", "note": "placed 3954 times in 207 maps, driven through in 25 of the user's replays"},
-    {"gameName": "StadiumTubeRoadCross", "task": "9.15", "note": "placed 2665 times in 153 maps, driven through in 8 of the user's replays"},
-    {"gameName": "StadiumTubeRoadDown", "task": "9.15", "note": "placed 6582 times in 214 maps, driven through in 22 of the user's replays"},
-    {"gameName": "StadiumTubeRoadLightSystem", "task": "9.15", "note": "placed 5542 times in 163 maps, driven through in 7 of the user's replays"},
-    {"gameName": "StadiumTubeRoadSoundSystem", "task": "9.15", "note": "placed 530 times in 63 maps, driven through in 2 of the user's replays"},
-    {"gameName": "StadiumTubeRoadUp", "task": "9.15", "note": "placed 5451 times in 178 maps, driven through in 9 of the user's replays"}
+    {"gameName": "StadiumTube", "task": "10.4", "note": "placed 7863 times in 235 maps, driven through in 9 of the user's replays"},
+    {"gameName": "StadiumTubeRoad", "task": "10.4", "note": "placed 3954 times in 207 maps, driven through in 25 of the user's replays"},
+    {"gameName": "StadiumTubeRoadCross", "task": "10.4", "note": "placed 2665 times in 153 maps, driven through in 8 of the user's replays"},
+    {"gameName": "StadiumTubeRoadDown", "task": "10.4", "note": "placed 6582 times in 214 maps, driven through in 22 of the user's replays"},
+    {"gameName": "StadiumTubeRoadLightSystem", "task": "10.4", "note": "placed 5542 times in 163 maps, driven through in 7 of the user's replays"},
+    {"gameName": "StadiumTubeRoadSoundSystem", "task": "10.4", "note": "placed 530 times in 63 maps, driven through in 2 of the user's replays"},
+    {"gameName": "StadiumTubeRoadUp", "task": "10.4", "note": "placed 5451 times in 178 maps, driven through in 9 of the user's replays"}
   ]
 }
