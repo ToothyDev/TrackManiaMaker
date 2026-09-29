@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.31.0";
+    public const string Version = "0.32.0";
 
     public const int MinSeconds = 1;
 
@@ -535,7 +535,11 @@ public static class RandomGenerator
                             };
                             var placed = Placement.Place(block, piece);
                             var placedEntry = placed.Connectors[entry.Index];
-                            if (catalog.Fits(exit.Type, placedEntry.Type) && Placement.Reverse(placedEntry.Incline) == exit.Incline)
+                            // Only the joint the validator follows: pieces touching through several road ends
+                            // (wide platform curves) would otherwise be simulated along another line (decision 129).
+                            if (catalog.Fits(exit.Type, placedEntry.Type) && Placement.Reverse(placedEntry.Incline) == exit.Incline
+                                && TrackPath.Joint(last.Placed, last.Entry, placed, catalog.IntoAir) is { Jump: false } joint
+                                && joint.Exit.Index == exit.Index && joint.Entry.Index == placedEntry.Index)
                                 options.Add(new Candidate(block, layout is null ? variant : Areas.AreaLayouts.Place(layout, piece), piece, placed, placedEntry, Layout: layout));
                         }
                     }

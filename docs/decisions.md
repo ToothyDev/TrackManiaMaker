@@ -2029,3 +2029,48 @@ Stadium) and asked for every drivable block in the generator.
     in earlier decisions and handoff notes keep their meaning via the "was" notes in the plan.
     The tube blocks' `task` in `Stadium.coverage.json` is now `10.4`; they stay pending past this
     PR, so 9.14's "pending is empty" needs a rule for deferred blocks (ask the user at 9.14).
+
+## Session 36 — task 9.13: the rest of the platform blocks (2026-09-29)
+
+129. **The last platform pieces: thin slopes as track pieces, walls and quarter pipes as prefab-only
+    blocks; the hole and the road-to-quarter-pipe piece stay out** (task 9.13).
+    - **Thin platform slopes** `platform-slope-straight` (`PlatformSlope2Straight`, 2 levels) and
+      `platform-slope-end` (`PlatformBiSlope2End`, 1 level): the circuit set's slope straight and end
+      one level lower. Their low end lies 1.31 m below the block's own lowest floor, i.e. at the
+      platform height of the cell beneath (survey: −1.31 m, 108 crossings; −0.56 m, 20), which the game
+      gives no unit. **Format change**: a connector may be on the cell right beneath one of the
+      block's cells (`catalog-format.md`); the cell itself is not claimed (the game doesn't either).
+      The script normalises measured ends there only for these two blocks (`BELOW`). Weights from the
+      survey (21, 10) like every other block; `thin-slope-test` climbs and descends 6 levels with them.
+    - **Stunt pieces and walls** (`circuit-quarter-pipe` = `CircuitLoopStart`, `platform-loop-end`,
+      `platform-wall-h1`, `-pub-h2`, `-border`, `platform-wall-curve3-h1/h2/h4`): no road ends
+      (decision 65, like `platform-quarter-pipe` and the other walls); cars ride on them, which the
+      physics can't model (10.1). Weight 0 (user, after the demo: "should not be randomly generated,
+      they will all be part of the later prefabs work"); without road ends they never could be anyway.
+      `PlatformWallBorder` is catalogued as a wall, still not the ring around areas (decision 95).
+    - **Not added** (user, session 36, after a check map): `StadiumCircuitHole` (a platform piece with a
+      square hole in the middle: "destructive if placed randomly") is excluded with the new reason
+      `user`; `StadiumPlatformToRoad` (road to the foot of a quarter pipe) is pending for 10.1: "best
+      used in prefabs only". `StadiumPlatformRoad` → 10.4 (tubes), as the plan already said.
+    - **Generator bug found by the new seeds** (seed 76, 25 s untyped: "Generator bug: produced a
+      track the validator rejects"): two pieces can touch through several pairs of road ends (the wide
+      platform border curves). The generator placed piece 41 through one pair, the validator follows
+      the first exit that touches (`TrackPath.Follow`), another pair, so it simulated a different line
+      and found a curve too fast. The generator now only keeps a placement whose joint is the one the
+      validator follows (`TrackPath.Joint`). **Generator 0.32.0.**
+
+130. **The thin platform set is knowingly left out of generation** (user, session 36, after the survey
+    of thick vs thin in the 358 Stadium maps, handoff session 36). The thin pieces
+    (`StadiumPlatformRoad`, `PlatformTurbo` flat/up/down/left/right, `PlatformBiSlope2Start`,
+    `PlatformSlope2Straight`, `PlatformBiSlope2End`) drive exactly like the thick (circuit) set, which
+    the areas, banks, slopes and walls already use; the survey found no rule for when real maps use
+    them beyond "one set per platform" and "thick only on the ground" — a style choice. User: "it really
+    doesn't matter to the driver what block type it is … I don't see anything new we can achieve".
+    - Catalogued thin pieces get weight 0 (script list `THIN`); they stay in the catalog for
+      hand-written specs (`thin-slope-test`). `StadiumPlatformRoad` is not added: excluded in
+      `Stadium.coverage.json` with reason `user` (was pending for 10.4 with the tubes).
+    - **Kept**: the platform checkpoints (`PlatformCheckpoint*`, the only platform checkpoints there
+      are, used on thick areas too) and `platform-to-road` (`PlatformToRoadMain`, the ramp between
+      road and platform the generator uses).
+    - Proposed task 9.20 (thin platform areas) dropped. Don't re-add the thin set without a reason the
+      driver would notice.

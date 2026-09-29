@@ -61,6 +61,14 @@ public sealed class TrackPath
     public static IEnumerable<WorldConnector> Exits(PlacedBlock piece, WorldConnector? entered) =>
         piece.Connectors.Where(c => c.CanExit && c.Index != entered?.Index);
 
+    /// <summary>
+    /// The joint <see cref="Follow"/> (with jumps) takes from <paramref name="from"/>, entered through
+    /// <paramref name="entered"/>, into <paramref name="to"/>: its first exit that touches a road end of
+    /// <paramref name="to"/>, even where the two touch through several (decision 129), or null.
+    /// </summary>
+    public static Link? Joint(PlacedBlock from, WorldConnector? entered, PlacedBlock to, Func<string, bool>? intoAir) =>
+        Find(from, entered, to, intoAir, jumps: true);
+
     private static Link? Find(PlacedBlock from, WorldConnector? entered, PlacedBlock to, Func<string, bool>? intoAir, bool jumps)
     {
         foreach (var exit in Exits(from, entered))

@@ -32,6 +32,17 @@ PLATFORM_HEIGHT = 6.68           # measured: surface above the floor of the bloc
 PLATFORM_TOLERANCE = 0.8
 MIN_SURFACE_CROSSINGS = 12       # a platform road end needs this many measured crossings on the ground
 
+# Thin platform slopes whose low end lies in the top of the cell beneath the block (task 9.13, decision
+# 129): the survey measured it 1.31 m below the block's lowest floor, i.e. at the platform height of
+# the cell below, which the game gives no unit. Their surface ends may be on that cell.
+BELOW = ['StadiumPlatformSlope2Straight', 'StadiumPlatformBiSlope2End']
+
+# The thin platform set's own pieces are never generated (user, session 36, decision 130): they drive
+# exactly like the thick (circuit) set, which already works, so they add nothing. Kept in the catalog
+# (weight 0) for hand-written specs. Its checkpoints stay: the platform has no other checkpoint.
+THIN = ['StadiumPlatformTurbo', 'StadiumPlatformTurboUp', 'StadiumPlatformTurboDown', 'StadiumPlatformTurboLeft',
+        'StadiumPlatformTurboRight', 'StadiumPlatformBiSlope2Start', 'StadiumPlatformSlope2Straight', 'StadiumPlatformBiSlope2End']
+
 # Our own connector types for the side ends of a banked platform (a platform slope driven across,
 # task 9.13, decision 99): the surface rises BANK_RISE levels across the cell. Looking out of the
 # block through the end, the high side is on the left or on the right; a left end always meets a
@@ -87,6 +98,9 @@ SLOPE_CURVE_IN = "placement: in the user's maps (decision 117) at a step between
 SLOPE_CURVE_OUT = "placement: in the user's maps (decision 117) at the top or bottom row's end where the next row is one cell longer, facing uphill; decoration, no road ends"
 BANK_CORNER = ('placement: in the user\'s maps, beside the top wall\'s end of banks whose top row ends in the slope straight\'s side border, '
                'at the wall\'s y and facing the same way, 17 of 24 times (decision 114); decoration, no road ends')
+STUNT = 'no road ends (decision 65): in the replays cars ride on it rather than through it, which the physics does not model yet (task 10.1)'
+WALL = ('no road ends (decision 65): stands on a platform (the survey measures the cars beside it at the platform height of the '
+        'cell below); cars ride on it only in wallrides (task 10.1)')
 SMART = {2: 'North East', 3: 'North South', 4: 'North East South', 5: 'North East South West'}
 BLOCKS = [
     # --- plain road ---------------------------------------------------------------------------
@@ -276,6 +290,10 @@ BLOCKS = [
      {'surface': ['0,0,0 South', '0,1,0 North']}),
     ('StadiumPlatformBiSlope2Start', 0, 'platform-slope-start', 'Platform slope start (thin platform set): flat to climbing.',
      {'surface': ['0,0,0 South', '0,1,0 North']}),
+    ('StadiumPlatformSlope2Straight', 0, 'platform-slope-straight', 'Platform slope (thin platform set): climbs 2 levels in one cell, from the platform height of the cell beneath it (decision 129).',
+     {'surface': ['0,-1,0 South', '0,1,0 North']}),
+    ('StadiumPlatformBiSlope2End', 0, 'platform-slope-end', 'Platform slope end (thin platform set): climbing to flat, one level, from the platform height of the cell beneath it (decision 129).',
+     {'surface': ['0,-1,0 South', '0,0,0 North']}),
     ('StadiumCircuitBorderStraight', 0, 'circuit-border-straight', 'Platform cell with a border wall on one side.',
      {'surface': ['0,0,0 North', '0,0,0 East', '0,0,0 West']}),
     ('StadiumCircuitBorderCornerIn', 0, 'circuit-border-corner-in', 'Platform cell with border walls on two sides (inner corner).',
@@ -396,6 +414,24 @@ BLOCKS = [
      {'weight': 0, 'note': SLOPE_CURVE_OUT, 'noteRef': 'docs/decisions.md'}),
     ('StadiumPlatformToRoadMain', 0, 'platform-to-road', 'Platform to road: the road end is one level above the platform cell.',
      {'surface': ['0,0,0 South']}),
+    # --- stunt pieces and walls without road ends (task 9.13, decisions 65, 129): cars ride on them, which
+    #     the physics doesn't model yet (wallrides, task 10.1); catalogued for the prefabs only (user: never
+    #     generated), weight 0
+    ('StadiumCircuitLoopStart', 0, 'circuit-quarter-pipe', 'Platform quarter pipe (the circuit set), 5 high, no road ends; cars drive into it from its North side at the platform height '
+     'and ride along it. For prefabs only (task 10.1).', {'weight': 0, 'note': STUNT}),
+    ('StadiumPlatformLoopEnd', 0, 'platform-loop-end', 'Platform stunt piece (the game\'s PlatformLoopEnd), 4 high, no road ends; cars ride across its East and West sides '
+     'on every level. For prefabs only (task 10.1).', {'weight': 0, 'note': STUNT}),
+    ('StadiumPlatformWall1', 0, 'platform-wall-h1', 'Straight platform wall, 1 high, no road ends. For prefabs only (task 10.1).', {'weight': 0, 'note': WALL}),
+    ('StadiumPlatformWallPub2', 0, 'platform-wall-pub-h2', 'Straight platform wall, 2 high (the game\'s WallPub2 version), no road ends. For prefabs only (task 10.1).',
+     {'weight': 0, 'note': WALL}),
+    ('StadiumPlatformGTCurve3Wall1', 0, 'platform-wall-curve3-h1', 'Curved platform wall (3 x 3 cells, 5 of them), 1 high, no road ends. For prefabs only (task 10.1).',
+     {'weight': 0, 'note': WALL}),
+    ('StadiumPlatformGTCurve3Wall2', 0, 'platform-wall-curve3-h2', 'Curved platform wall (3 x 3 cells, 5 of them), 2 high, no road ends. For prefabs only (task 10.1).',
+     {'weight': 0, 'note': WALL}),
+    ('StadiumPlatformGTCurve3Wall4', 0, 'platform-wall-curve3-h4', 'Curved platform wall (3 x 3 cells, 5 of them), 4 high, no road ends. For prefabs only (task 10.1).',
+     {'weight': 0, 'note': WALL}),
+    ('StadiumPlatformWallBorder', 0, 'platform-wall-border', 'Platform wall piece one cell across, 1 high, no road ends; not the wall that rings platform areas '
+     '(the user, decision 95). For prefabs only.', {'weight': 0, 'note': WALL}),
 ]
 
 
@@ -425,14 +461,15 @@ def main():
         sys.exit(f'KEEP ids not in the catalog: {missing}')
 
     # Measured road ends: (block, x, y, z, side) -> survey end. Surface ends are normalised to the
-    # cell whose floor lies below the platform surface.
+    # cell whose floor lies below the platform surface; for the thin platform slopes that is the
+    # cell beneath the block (decision 129).
     measured = {}
     for b in survey['blocks']:
         cells = {(u['x'], u['y'], u['z']) for u in units_of(dump.get(b['name']))}
         for e in b['ends']:
             key = (e['x'], e['y'], e['z'], e['side'])
             h = e.get('height')
-            if 'clip' not in e and h is not None and h < -0.5 and (e['x'], e['y'] - 1, e['z']) in cells:
+            if 'clip' not in e and h is not None and h < -0.5 and ((e['x'], e['y'] - 1, e['z']) in cells or b['name'] in BELOW):
                 key = (e['x'], e['y'] - 1, e['z'], e['side'])
                 e = dict(e, height=h + 8, y=e['y'] - 1)
             if key not in measured.get(b['name'], {}) or e['in'] + e['out'] > measured[b['name']][key]['in'] + measured[b['name']][key]['out']:
@@ -473,7 +510,7 @@ def main():
         needed = 0 if user else MIN_SURFACE_CROSSINGS
         for text in opts.get('surface', []):
             key, given = parse_end(text), incline_given(text, user, bid)
-            if key[:3] not in cells:
+            if key[:3] not in cells and not (game in BELOW and (key[0], key[1] + 1, key[2]) in cells):
                 sys.exit(f'{bid}: surface end {text} is not on a cell of {game}')
             e = measured.get(game, {}).get(key)
             n = 0 if e is None else e['in'] + e['out'] - e['airborne']
@@ -546,8 +583,8 @@ def main():
                 entry['intendedEntry'] = ins.index(max(ins))
         entry['cells'] = [{'x': x, 'y': y, 'z': z} for (x, y, z) in cells]
         entry['connectors'] = connectors
-        if 'weight' in opts:
-            entry['weight'] = opts['weight']
+        if 'weight' in opts or game in THIN:
+            entry['weight'] = 0 if game in THIN else opts['weight']
         elif opts.get('passes'):
             entry['weight'] = weight_of_passes(usage.get(game), {k[3] for k, *_ in ends})
         else:

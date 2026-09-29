@@ -5,7 +5,7 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
-**Next up (user, session 35): the rest of the 8.x/9.x PR in this order — 9.13, 9.16, 9.17,
+**Next up (user, session 35): the rest of the 8.x/9.x PR in this order — 9.13 (done, session 36), 9.16, 9.17,
 then 9.14 as the very last task. Loops (10.3) and tubes (10.4) moved to the prefab rework;
 X crossings and landing angles to Later.**
 
@@ -778,7 +778,7 @@ physics data. Decisions 83–91.
   (`min-speed-test`: Y at piece 7, T at 41, 45, 53; 9.6 already had one, then accepted).
   User (session 34): stop generating junctions (T, Y and crossings taken straight) until
   they are supported → weight 0 (decision 127).
-- [ ] **9.13 Tilted and sloped platform pieces** (user, session 11: must-have for this
+- [x] **9.13 Tilted and sloped platform pieces** (user, session 11: must-have for this
   PR). About a third of full-speed driving time is on platform blocks the catalog lacks:
   platform turbos up/down/left/right, banked and sloped platform checkpoints,
   `PlatformSlope2Straight`, `PlatformBiSlope2End`, `CircuitLoopStart`, `PlatformLoopEnd`,
@@ -794,6 +794,13 @@ physics data. Decisions 83–91.
   are now an error (decision 100). Left: quarter pipes / walls (→ 10.1), sloped borders (→ 8.8), the thin set's
   `PlatformSlope2Straight`/`BiSlope2End`/`PlatformToRoad`, `PlatformRoad` (→ 10.4),
   `CircuitHole`, slope corners, `CircuitLoopStart`/`PlatformLoopEnd`.*
+  *Session 36, **done (decision 129)**: thin slopes `platform-slope-straight`/`-end` (a road end may
+  now sit on the cell beneath the block); quarter pipes and walls (`CircuitLoopStart`,
+  `PlatformLoopEnd`, `PlatformWall1`, `WallPub2`, `WallBorder`, `GTCurve3Wall1/2/4`) catalogued without
+  road ends for the prefabs (10.1), weight 0 (user: never generated). User: `CircuitHole` never (excluded),
+  `PlatformToRoad` only in prefabs (→ 10.1). Generator 0.32.0 (joint fix).
+  Then (decision 130, user): the whole thin platform set is knowingly left out of generation (it
+  drives like the thick set; checkpoints and `platform-to-road` kept); `PlatformRoad` excluded.*
 - [ ] **9.16 Make the curved slope step pieces work** (user, session 26: "those blocks clearly
   can be used somewhere"; do near the end of the PR, before 9.14's final check).
   `CircuitBorderSlopeGTCurve2In/Out` (`Left/Right` × `Top/Bottom`, 8 pieces) are in the catalog
@@ -906,7 +913,7 @@ physics data. Decisions 83–91.
   and has no loop weight, so it never can). User: out of the 8.x/9.x PR, with the prefab rework.*
 - [ ] **10.4 Stadium tubes** (was 9.15, from 9.14; user, session 35: part of the prefab
   rework): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`, `TubeRoadLightSystem/SoundSystem`, `StadiumTube` —
-  drivable (cars cross them in 8–25 replays); `StadiumPlatformRoad` joins them (its clip is `StadiumTubeRoadClip`).
+  drivable (cars cross them in 8–25 replays). (`StadiumPlatformRoad`, which joins them, is excluded: decision 130.)
 
 ## Phase 11 — Generation speed (user, session 10: "it really really eats time")
 

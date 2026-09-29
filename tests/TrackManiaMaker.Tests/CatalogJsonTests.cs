@@ -102,7 +102,7 @@ public class CatalogJsonTests
         List<string> Names(string list) => [.. coverage.RootElement.GetProperty(list).EnumerateArray().Select(e => e.GetProperty("gameName").GetString()!)];
         var excluded = Names("excluded");
         var pending = Names("pending");
-        string[] reasons = ["decoration", "support", "terrain", "multilap"];
+        string[] reasons = ["decoration", "support", "terrain", "multilap", "user"];
 
         Assert.All(coverage.RootElement.GetProperty("excluded").EnumerateArray(), e =>
         {
@@ -254,6 +254,15 @@ public class CatalogJsonTests
     }
 
     [Fact]
+    public void Connector_MayBeOnTheCellBeneathTheBlock()
+    {
+        // A surface starting in the top of the cell below the block (the thin platform slopes, decision 129).
+        var json = Minimal.Replace("\"x\": 0, \"y\": 0, \"z\": 0, \"side\": \"North\"", "\"x\": 0, \"y\": -1, \"z\": 0, \"side\": \"North\"");
+
+        Assert.Equal(new GridCell(0, -1, 0), CatalogJson.Read(json).Blocks.Single().Connectors[1].Cell);
+    }
+
+    [Fact]
     public void SurveySourceType_IsAllowed()
     {
         var json = Minimal.Replace("\"type\": \"user\"", "\"type\": \"survey\"");
@@ -307,6 +316,7 @@ public class CatalogJsonTests
     [InlineData("\"side\": \"South\"", "\"side\": \"south\"", "catalog.invalid-value", "/blocks/0/connectors/0/side")]
     [InlineData("\"side\": \"South\", \"type\": \"road\"", "\"side\": \"South\", \"type\": \"dirt\"", "catalog.invalid-value", "/blocks/0/connectors/0/type")]
     [InlineData("\"x\": 0, \"y\": 0, \"z\": 0, \"side\": \"North\"", "\"x\": 0, \"y\": 1, \"z\": 0, \"side\": \"North\"", "catalog.invalid-value", "/blocks/0/connectors/1")]
+    [InlineData("\"x\": 0, \"y\": 0, \"z\": 0, \"side\": \"North\"", "\"x\": 0, \"y\": -2, \"z\": 0, \"side\": \"North\"", "catalog.invalid-value", "/blocks/0/connectors/1")]
     [InlineData("\"flow\": \"both\" },", "\"flow\": \"sideways\" },", "catalog.invalid-value", "/blocks/0/connectors/0/flow")]
     [InlineData("\"flow\": \"both\" },", "\"flow\": \"both\", \"incline\": \"steep\" },", "catalog.invalid-value", "/blocks/0/connectors/0/incline")]
     [InlineData("\"cells\": [{ \"x\": 0, \"y\": 0, \"z\": 0 }]", "\"cells\": []", "catalog.invalid-value", "/blocks/0/cells")]

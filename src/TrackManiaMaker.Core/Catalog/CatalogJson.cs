@@ -483,9 +483,10 @@ public static partial class CatalogJson
         {
             var c = new Reader(Fields(connectorElement, connectorPath, ConnectorFields, id), connectorPath, id);
             var cell = new GridCell(c.RequiredInt("x"), c.RequiredInt("y"), c.RequiredInt("z"));
-            if (!cells.Contains(cell))
+            // Or the cell right beneath one: a surface starting in the top of the cell below the block (decision 129).
+            if (!cells.Contains(cell) && !cells.Contains(cell with { Y = cell.Y + 1 }))
                 throw new CatalogFormatException("catalog.invalid-value", connectorPath,
-                    $"Connector is on cell ({cell.X}, {cell.Y}, {cell.Z}), which the block doesn't cover.", id);
+                    $"Connector is on cell ({cell.X}, {cell.Y}, {cell.Z}), which the block doesn't cover (nor the cell above it).", id);
             var type = c.RequiredText("type");
             if (!connectorTypes.Contains(type))
                 throw new CatalogFormatException("catalog.invalid-value", connectorPath + "/type",

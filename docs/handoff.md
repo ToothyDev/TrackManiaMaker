@@ -1,15 +1,51 @@
-# Handoff — after session 35 (PR scope trimmed, plan reordered)
+# Handoff — after session 36 (9.13 done, thin platform set excluded)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 128 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 130 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, several minutes here: the fullspeed seed tests generate 30 s tracks, ~1–2.5 min each).
 
 **Scope of this PR (user, session 19, trimmed in session 35): 8.x and 9.x.** Open, in this
-order: **9.13, 9.16, 9.17, then 9.14 as the very last task.** Moved out (session 35): loops
+order: **9.16, 9.17, then 9.14 as the very last task.** Moved out (session 35): loops
 (→ 10.3) and tubes (→ 10.4) to the prefab rework, X crossings and landing angles to Later. User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
-`data/catalog/Stadium.coverage.json`: 24; every circuit border piece is in now, the `PlatformWall*` pieces are 9.13).
+`data/catalog/Stadium.coverage.json`: 12 — tubes 10.4, `PlatformToRoad` 10.1, ring checkpoints and
+bumps 9.17). The thin platform set is knowingly excluded (decision 130).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 36
+
+- Start: shallow clone again; `git fetch --unshallow` + fast-forward.
+- **9.13 done** (decision 129). Thin slopes `platform-slope-straight`/`-end` (catalog format: a road
+  end may sit on the cell beneath the block); quarter pipes and walls catalogued without road ends
+  (prefabs only, weight 0: the user wants them never generated). User, after a check map: `CircuitHole` never generated
+  (excluded, reason `user`), `PlatformToRoad` only in prefabs (pending 10.1).
+- Generator bug found (seed 76 untyped): two pieces touching through several road ends (wide
+  platform border curves) were simulated along another joint by the validator → the generator
+  now keeps only the validator's joint. Generator 0.32.0.
+- **Demo sent** (`demo.Challenge.Gbx`, spec in the scratchpad, not kept): `thin-slope-test` plus a
+  showroom platform with every new wall/quarter-pipe piece, built without validation (the
+  showroom pieces aren't part of the drive). User: the showroom pieces are all for the prefab work
+  (weight 0), the thin set is excluded (decision 130) — no in-game check left.
+- Tools: scratch console projects referencing `TrackManiaMaker.Core` — build a spec without
+  validation (`TrackBuilder.ToBlocks` + `MapWriter.Write`), generate seeds and catch generator bugs.
+
+- **Thick vs thin platform** (user's question after the demo; scratch analysis of the 358 Stadium maps
+  in `ToothyDev/TrackManiaMakerData`, maps + replays' maps, deduplicated): 194 maps mix both sets, 64
+  thick only, 27 thin only, 73 no platform. Connected flat regions (same level): 15 740 thick, 2 607
+  thin, 389 mixed (but large: 11 945 cells). Turbos always match the region (thick regions: 2 566 thick turbos, 0 thin; thin: 614 thin, 0 thick). Thick is
+  stacked (35 % of flat thick cells have thick right below; 11.5 % of the top ones stand on the
+  ground), thin almost never (air only). Same spread of widths (floor neighbours 0–4) and heights for
+  both; next to tubes 14 % (thin) vs 7 % (thick); fullspeed maps a little more thin (median 12 % vs
+  5 %). Thick slopes sit beside thick floor (start: 1 636 vs 85), thin slopes beside both. `PlatformRoad`
+  is a smart block: variant 0 alone, 1 one neighbour, 2 corner, 3 straight, 4 T, 5 all four (neighbours
+  = PlatformRoad or tube road), but ~⅓ of placements don't match their neighbours.
+  Conclusion: no functional rule beyond "one set per area, thick only on the ground" — a style choice.
+  User: exclude the thin set from generation (decision 130); no task 9.20.
+
+### Next steps (session 37)
+
+1. **9.16** curved slope step pieces, then 9.17, then 9.14 last (ask the user how deferred pending
+   blocks — tubes, `PlatformToRoad` — count there).
 
 ## Session 35
 

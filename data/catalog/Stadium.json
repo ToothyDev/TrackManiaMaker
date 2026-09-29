@@ -3458,7 +3458,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "in", "incline": "down"},
         {"x": 0, "y": 2, "z": 0, "side": "North", "type": "platform-surface", "flow": "out", "incline": "up"}
       ],
-      "weight": 5,
+      "weight": 0,
       "description": "Turbo on a platform slope (the thin platform set), driven uphill (2 levels).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -3479,7 +3479,7 @@
         {"x": 0, "y": 2, "z": 0, "side": "South", "type": "platform-surface", "flow": "in", "incline": "up"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "out", "incline": "down"}
       ],
-      "weight": 4,
+      "weight": 0,
       "description": "Turbo on a platform slope (the thin platform set), driven downhill (2 levels).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -3499,7 +3499,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "in"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "out"}
       ],
-      "weight": 17,
+      "weight": 0,
       "description": "Turbo pad on the platform (the thin platform set), one way only.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -3739,7 +3739,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-bank-left", "flow": "in"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-bank-right", "flow": "out"}
       ],
-      "weight": 3,
+      "weight": 0,
       "description": "Turbo on banked platform (the thin platform set; rising to the right).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -3761,7 +3761,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-bank-right", "flow": "in"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-bank-left", "flow": "out"}
       ],
-      "weight": 3,
+      "weight": 0,
       "description": "Turbo on banked platform (the thin platform set; rising to the left).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
@@ -3890,8 +3890,47 @@
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "platform-surface", "flow": "both"},
         {"x": 0, "y": 1, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "up"}
       ],
-      "weight": 14,
+      "weight": 0,
       "description": "Platform slope start (thin platform set): flat to climbing.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "platform-slope-straight",
+      "gameName": "StadiumPlatformSlope2Straight",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": -1, "z": 0, "side": "South", "type": "platform-surface", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "up"}
+      ],
+      "weight": 0,
+      "description": "Platform slope (thin platform set): climbs 2 levels in one cell, from the platform height of the cell beneath it (decision 129).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "platform-slope-end",
+      "gameName": "StadiumPlatformBiSlope2End",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": -1, "z": 0, "side": "South", "type": "platform-surface", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"}
+      ],
+      "weight": 0,
+      "description": "Platform slope end (thin platform set): climbing to flat, one level, from the platform height of the cell beneath it (decision 129).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
@@ -4817,6 +4856,173 @@
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
+      ]
+    },
+    {
+      "id": "circuit-quarter-pipe",
+      "gameName": "StadiumCircuitLoopStart",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0},
+        {"x": 0, "y": 4, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Platform quarter pipe (the circuit set), 5 high, no road ends; cars drive into it from its North side at the platform height and ride along it. For prefabs only (task 10.1).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no road ends (decision 65): in the replays cars ride on it rather than through it, which the physics does not model yet (task 10.1)"}
+      ]
+    },
+    {
+      "id": "platform-loop-end",
+      "gameName": "StadiumPlatformLoopEnd",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Platform stunt piece (the game's PlatformLoopEnd), 4 high, no road ends; cars ride across its East and West sides on every level. For prefabs only (task 10.1).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no road ends (decision 65): in the replays cars ride on it rather than through it, which the physics does not model yet (task 10.1)"}
+      ]
+    },
+    {
+      "id": "platform-wall-h1",
+      "gameName": "StadiumPlatformWall1",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Straight platform wall, 1 high, no road ends. For prefabs only (task 10.1).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no road ends (decision 65): stands on a platform (the survey measures the cars beside it at the platform height of the cell below); cars ride on it only in wallrides (task 10.1)"}
+      ]
+    },
+    {
+      "id": "platform-wall-pub-h2",
+      "gameName": "StadiumPlatformWallPub2",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Straight platform wall, 2 high (the game's WallPub2 version), no road ends. For prefabs only (task 10.1).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no road ends (decision 65): stands on a platform (the survey measures the cars beside it at the platform height of the cell below); cars ride on it only in wallrides (task 10.1)"}
+      ]
+    },
+    {
+      "id": "platform-wall-curve3-h1",
+      "gameName": "StadiumPlatformGTCurve3Wall1",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved platform wall (3 x 3 cells, 5 of them), 1 high, no road ends. For prefabs only (task 10.1).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no road ends (decision 65): stands on a platform (the survey measures the cars beside it at the platform height of the cell below); cars ride on it only in wallrides (task 10.1)"}
+      ]
+    },
+    {
+      "id": "platform-wall-curve3-h2",
+      "gameName": "StadiumPlatformGTCurve3Wall2",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 1, "z": 2}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved platform wall (3 x 3 cells, 5 of them), 2 high, no road ends. For prefabs only (task 10.1).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no road ends (decision 65): stands on a platform (the survey measures the cars beside it at the platform height of the cell below); cars ride on it only in wallrides (task 10.1)"}
+      ]
+    },
+    {
+      "id": "platform-wall-curve3-h4",
+      "gameName": "StadiumPlatformGTCurve3Wall4",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0},
+        {"x": 0, "y": 2, "z": 0},
+        {"x": 0, "y": 3, "z": 0},
+        {"x": 1, "y": 0, "z": 0},
+        {"x": 1, "y": 1, "z": 0},
+        {"x": 1, "y": 2, "z": 0},
+        {"x": 1, "y": 3, "z": 0},
+        {"x": 2, "y": 0, "z": 0},
+        {"x": 2, "y": 0, "z": 1},
+        {"x": 2, "y": 0, "z": 2},
+        {"x": 2, "y": 1, "z": 0},
+        {"x": 2, "y": 1, "z": 1},
+        {"x": 2, "y": 1, "z": 2},
+        {"x": 2, "y": 2, "z": 0},
+        {"x": 2, "y": 2, "z": 1},
+        {"x": 2, "y": 2, "z": 2},
+        {"x": 2, "y": 3, "z": 0},
+        {"x": 2, "y": 3, "z": 1},
+        {"x": 2, "y": 3, "z": 2}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Curved platform wall (3 x 3 cells, 5 of them), 4 high, no road ends. For prefabs only (task 10.1).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no road ends (decision 65): stands on a platform (the survey measures the cars beside it at the platform height of the cell below); cars ride on it only in wallrides (task 10.1)"}
+      ]
+    },
+    {
+      "id": "platform-wall-border",
+      "gameName": "StadiumPlatformWallBorder",
+      "role": "normal",
+      "placement": "air",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [],
+      "weight": 0,
+      "description": "Platform wall piece one cell across, 1 high, no road ends; not the wall that rings platform areas (the user, decision 95). For prefabs only.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no road ends (decision 65): stands on a platform (the survey measures the cars beside it at the platform height of the cell below); cars ride on it only in wallrides (task 10.1)"}
       ]
     }
   ],

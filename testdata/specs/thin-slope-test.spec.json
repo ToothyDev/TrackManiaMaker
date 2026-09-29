@@ -1,0 +1,126 @@
+{
+  "formatVersion": 1,
+  "name": "TMMaker thin platform slope test",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 6,
+      "y": 3,
+      "z": 18,
+      "direction": "South"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 6,
+      "y": 2,
+      "z": 17,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-base",
+      "x": 6,
+      "y": 2,
+      "z": 16,
+      "direction": "North"
+    },
+    {
+      "block": "platform-slope-start",
+      "x": 6,
+      "y": 2,
+      "z": 15,
+      "direction": "South"
+    },
+    {
+      "block": "platform-slope-straight",
+      "x": 6,
+      "y": 4,
+      "z": 14,
+      "direction": "South"
+    },
+    {
+      "block": "platform-slope-straight",
+      "x": 6,
+      "y": 6,
+      "z": 13,
+      "direction": "South"
+    },
+    {
+      "block": "platform-slope-end",
+      "x": 6,
+      "y": 8,
+      "z": 12,
+      "direction": "South"
+    },
+    {
+      "block": "circuit-base",
+      "x": 6,
+      "y": 8,
+      "z": 11,
+      "direction": "North"
+    },
+    {
+      "block": "platform-checkpoint",
+      "x": 6,
+      "y": 8,
+      "z": 10,
+      "direction": "South"
+    },
+    {
+      "block": "circuit-base",
+      "x": 6,
+      "y": 8,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "block": "platform-slope-end",
+      "x": 6,
+      "y": 8,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "block": "platform-slope-straight",
+      "x": 6,
+      "y": 6,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "platform-slope-straight",
+      "x": 6,
+      "y": 4,
+      "z": 6,
+      "direction": "North"
+    },
+    {
+      "block": "platform-slope-start",
+      "x": 6,
+      "y": 2,
+      "z": 5,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-base",
+      "x": 6,
+      "y": 2,
+      "z": 4,
+      "direction": "North"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 6,
+      "y": 2,
+      "z": 3,
+      "direction": "South"
+    },
+    {
+      "block": "road-finish",
+      "x": 6,
+      "y": 3,
+      "z": 2,
+      "direction": "South"
+    }
+  ]
+}

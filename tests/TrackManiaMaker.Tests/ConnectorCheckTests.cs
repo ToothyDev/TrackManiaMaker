@@ -199,4 +199,19 @@ public class ConnectorCheckTests
         Assert.All(result.Profile!.Flights, f => Assert.NotNull(f.LandingPiece));
         Assert.Empty(result.Warnings);
     }
+
+    /// <summary>
+    /// The in-game test map for the thin platform slopes (task 9.13, decision 129): up and down
+    /// start → 2 straights → end, whose low ends lie on the cell beneath the block. Valid with
+    /// physics (every hop lands on the track) and no rough joints.
+    /// </summary>
+    [Fact]
+    public void ThinSlopeTest_IsValid()
+    {
+        var result = TrackValidator.Validate(ReadSpec("thin-slope-test.spec.json"), Stadium, physics: PhysicsTestData.Table);
+
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.All(result.Profile!.Flights, f => Assert.NotNull(f.LandingPiece));
+        Assert.Empty(result.Warnings);
+    }
 }

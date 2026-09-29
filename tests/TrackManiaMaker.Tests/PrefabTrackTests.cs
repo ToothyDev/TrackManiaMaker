@@ -262,7 +262,7 @@ public class WallridePrefabTests
     [Fact]
     public void Generator_UsesWallrides_AndNeverStuntBlocksAlone()
     {
-        // Seeds 60-79 (generator 0.31.0): 65, 72, 75 and 78 have a wallride.
+        // Seeds 60-79 (generator 0.32.0): 62 and 77 have a wallride.
         var pieces = Enumerable.Range(60, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 25, Prefabs).Pieces).ToList();
 
         Assert.Contains(pieces, p => p.Prefab == "wallride");

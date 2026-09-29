@@ -85,7 +85,7 @@ no-overlap check (task 4.5) uses them.
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `x`, `y`, `z` | yes | integers | The local cell the connector is on (must be one of `cells`). |
+| `x`, `y`, `z` | yes | integers | The local cell the connector is on: one of `cells`, or the cell right beneath one of them, for a road surface that starts in the top of the cell below the block (decision 129: the thin platform slopes `platform-slope-straight`/`-end`, whose low end is 1.3 m below their own lowest cell; the game gives them no unit there). |
 | `side` | yes | `"North"`, `"East"`, `"South"`, `"West"` | The side of that cell the road passes through, in local terms (North = +Z, East = −X, decisions 33, 38). |
 | `type` | yes | string | One of the catalog's `connectorTypes`, e.g. `"road"`. Two connectors fit if their types are equal, or if `connectorPairs` names them as a pair (decision 84). |
 | `flow` | yes | `"in"`, `"out"`, `"both"` | Which way the car may pass: a start only lets the car **out**, a finish only **in**, ordinary road either way. |
@@ -213,7 +213,7 @@ is invented (decision 14). `sources` entries:
 
 Reading is strict, like the spec (decision 41): unknown or duplicate fields, missing
 required fields, wrong types, `null`, decimals, duplicate ids, an id with other
-characters, a connector on a cell the block doesn't cover, a type not in
+characters, a connector on a cell the block doesn't cover (nor the cell above it), a type not in
 `connectorTypes`, a connector pair naming an unknown type, the same type twice, or a
 type already in another pair, a negative `weight`, an `intendedEntry` that isn't a
 connector index, an empty `cells`/`sources` list and an `environment` that
