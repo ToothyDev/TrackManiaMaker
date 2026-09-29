@@ -62,7 +62,8 @@ public sealed record SpecPiece
 /// cells straight on; <see cref="AreaTurn.Left"/>/<see cref="AreaTurn.Right"/> = a quarter turn
 /// the size of a GT curve of <see cref="Cells"/> × <see cref="Cells"/> (radius Cells − ½ cells).
 /// A straight step may name a <see cref="Floor"/>: a strip of that catalog block across the
-/// whole width instead of the area's own floor, e.g. a turbo (task 8.6, decision 97), or a
+/// whole width instead of the area's own floor, e.g. a turbo (task 8.6, decision 97), or only
+/// <see cref="Across"/> cells of it, the line's own and those next to it (task 8.18, decision 122), or a
 /// <see cref="Slope"/>: its rows climb or fall across the whole width, from flat to flat
 /// (slope start, slope straights, slope end; task 8.8, decision 101), or a
 /// <see cref="Checkpoint"/>: that catalog block replaces the floor on the one cell of the step's
@@ -76,7 +77,7 @@ public sealed record SpecPiece
 /// band that the line crosses sideways to a band as wide on their far side, higher or lower.
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
-    int? Bank = null, AreaSide? Side = null, int? Rows = null);
+    int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null);
 
 /// <summary>Which side of the driving line a sideways slope lies on.</summary>
 public enum AreaSide

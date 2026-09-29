@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.28.0";
+    public const string Version = "0.29.0";
 
     public const int MinSeconds = 1;
 
@@ -78,6 +78,15 @@ public static class RandomGenerator
     /// sideways slope may get.
     /// </summary>
     private const int MinBankRows = 2, MaxBankRows = 4, MinSidewaysRows = 2, MaxSidewaysRows = 3, SidewaysWidening = 5;
+
+    /// <summary>
+    /// How a flat turbo strip is shaped (task 8.18, decision 122), as the user's fast maps lay
+    /// them where the line keeps to its lane (it does on every straight step): by the band's
+    /// width, the weights of a single cell (on the line), two cells (the line's and one beside
+    /// it) and the whole width; then, by that shape, the weights of 1–5 rows along the line.
+    /// </summary>
+    private static readonly (int Single, int Two, int Full)[] StripShapes = [(0, 0, 1), (0, 0, 1), (50, 0, 31), (54, 10, 8), (21, 12, 2)];
+    private static readonly int[] SingleStripRows = [129, 52, 47, 32, 14], TwoStripRows = [67, 9, 11, 8, 5], FullStripRows = [119, 25, 19, 9, 9];
 
     /// <summary>Rows of a sloped turn (task 8.16): 2–4 levels (the user's fast descents: mostly 2 rows).</summary>
     private const int MinSlopedTurnRows = 2, MaxSlopedTurnRows = 3;
@@ -444,15 +453,16 @@ public static class RandomGenerator
                     if (kind == 0 || fit is null)
                     {
                         var cells = steps[0].Cells;
-                        var before = random.Next(cells);
+                        var stripStep = StripStep(strip, width, cells);
+                        var before = random.Next(cells - stripStep.Cells + 1);
                         steps.Clear();
                         AddStraight(steps, before);
-                        steps.Add(new AreaStep(AreaTurn.Straight, 1, strip));
-                        AddStraight(steps, cells - 1 - before);
+                        steps.Add(stripStep);
+                        AddStraight(steps, cells - stripStep.Cells - before);
                     }
                     else
                     {
-                        steps.Add(new AreaStep(AreaTurn.Straight, 1, strip));
+                        steps.Add(StripStep(strip, width, SingleStripRows.Length));
                         AddStraight(steps, random.Next(2));
                     }
                 }
@@ -512,6 +522,24 @@ public static class RandomGenerator
                 }
             }
             return layouts;
+        }
+
+        /// <summary>
+        /// A straight step of <paramref name="strip"/> in a band <paramref name="width"/> cells wide:
+        /// a single cell, two cells or the whole width, 1 to <paramref name="maxRows"/> rows, as
+        /// weighed in <see cref="StripShapes"/> (decision 122).
+        /// </summary>
+        private AreaStep StripStep(string strip, int width, int maxRows)
+        {
+            var (single, two, full) = StripShapes[Math.Min(width, StripShapes.Length - 1)];
+            var pick = random.Next(single + two + full);
+            var (across, rowWeights) = pick < single ? (1, SingleStripRows) : pick < single + two ? (2, TwoStripRows) : (width, FullStripRows);
+            var weights = rowWeights.Take(Math.Min(maxRows, rowWeights.Length)).ToArray();
+            var row = random.Next(weights.Sum());
+            var rows = 1;
+            for (; row >= weights[rows - 1]; rows++)
+                row -= weights[rows - 1];
+            return new AreaStep(AreaTurn.Straight, rows, strip, Across: across < width ? across : null);
         }
 
         /// <summary>

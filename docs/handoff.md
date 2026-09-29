@@ -1,14 +1,58 @@
-# Handoff — after session 28 (8.21: tighter sloped turns, measured in replays)
+# Handoff — after session 30 (8.18 verdict, wallride replay notes)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 121 in
-[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, ~1 minute here).
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 122 in
+[decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, a few minutes here: the fullspeed seed tests generate 30 s tracks).
 
-**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.18,
+**Scope of this PR (user, session 19): all of 8.x and 9.x.** Open: 8.24,
 9.5, 9.9–9.16 (9.13/9.14 are the "must-have"/"final check" ones). User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
 `data/catalog/Stadium.coverage.json`: 27; every circuit border piece is in now, the `PlatformWall*` pieces are 9.13).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 30
+
+- Start: local branch diverged again (an old Phase 9 copy); reset to
+  `origin/claude/gallant-cerf-x1cfcl`, old state in local `backup-local-before-sync` (not pushed).
+- **8.18 in-game verdict (user)**: "good for what was worked on".
+- The user sent the map and a replay (40.28 s). Wallride analysis (`analyze-replay` samples
+  against the spec's pieces 7 and 12; map blocks identical to ours) noted under **10.1**: the
+  physics drives a 90° wallride as a flat 90° curve (1.6 s, ≥ 249 km/h), the car does a U-turn
+  up the wall with counter-turns on the ground (~4 s, down to ~160–175 km/h, out at ~180–200).
+  Not part of this PR.
+
+### Next steps (session 31)
+
+1. 8.24 banked turbos, then 9.x (9.16 near the end; 9.13/9.14 last, the PR's final check).
+
+## Session 29
+
+- Start: the local branch had diverged from the remote (the remote was rewritten and already held
+  all local work, up to session 28); reset to `origin/claude/gallant-cerf-x1cfcl`, the old local
+  state kept in the local branch `backup-local-before-sync` (not pushed).
+- **8.18 done for flat areas** (decision 122, generator 0.29.0). User: find a *rule* for where each
+  turbo shape goes, not just percentages. Data repo attached, extracted with `py7zr`; throw-away
+  probe (Core reference: `MapReader`, `ReplayReader`) dumped blocks and replay samples to TSV
+  (sanitise map names: some contain newlines/tabs); Python joined turbo cells into patches and read
+  each pass's heading, lateral position, sweep and turns. Rules: the pattern follows the line's
+  sweep across the surface (keeps its lane → single; cuts across → wide); a 2-wide surface driven
+  on its seam gets a full strip; a single cell sits on the line (outside of the next turn 2:1).
+  Speed, turn sharpness, per-map style and room along the straight don't decide it (style only
+  weakly). Our line keeps its lane on straights → the generator uses the in-lane weights by width.
+- Spec: `"across": n` on a straight step's `floor` (default: whole width). Physics: each strip row
+  restarts the turbo. Banks → new task **8.24**.
+- Fullspeed test seeds now **15** (quick, turbos of every flat shape), 20 (banked hairpin +
+  checkpoint in an area), 25 (sloped turn). Seed search (30 s, 0–25): 0, 5, 12, 13, 15, 16, 17,
+  20, 25 find a track.
+- **demo.Challenge.Gbx** = `testdata/specs/turbo-shapes-test.spec.json` (generated: fullspeed seed
+  15, 30 s, valid): a full-width strip (3-wide area after the first turn), single cells on the
+  line in 2-wide areas (one 2 rows deep, right after the left 9 turn) and in the 8-wide area.
+  To test in-game: do the single cells lie where you drive, and does the mix look like real maps?
+
+### Next steps (session 30)
+
+1. User's in-game verdict on the turbo shapes demo.
+2. 8.24 banked turbos, then 9.x (9.16 near the end; 9.13/9.14 last, the PR's final check).
 
 ## Session 28
 

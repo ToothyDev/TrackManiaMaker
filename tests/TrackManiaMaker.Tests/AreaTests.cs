@@ -214,6 +214,40 @@ public class AreaTests
         Assert.Equal(turbos[0].X, (int)Math.Floor(layout.Variant.Line![effect.Point].X));
     }
 
+    /// <summary>Decision 122: a strip one cell across lies on the line, in every row of its step, the turbo starting again in each.</summary>
+    [Fact]
+    public void Strip_OneCellAcross_LiesOnTheLine()
+    {
+        var layout = Lay(3, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Straight, 3, "circuit-turbo", Across: 1), new AreaStep(AreaTurn.Straight, 1));
+        var turbos = layout.Variant.Blocks.Where(b => b.Block.Id == "circuit-turbo").OrderBy(b => b.Z).ToList();
+
+        Assert.Equal([1, 2, 3], turbos.Select(b => b.Z));
+        var effects = layout.Variant.LineEffects!;
+        Assert.Equal(3, effects.Count);
+        for (var k = 0; k < 3; k++)
+        {
+            var point = layout.Variant.Line![effects[k].Point];
+            Assert.Equal((turbos[k].X, turbos[k].Z), ((int)Math.Floor(point.X), (int)Math.Round(point.Z)));
+        }
+        Assert.Equal(layout.Floor.Count, layout.Variant.Blocks.Count);
+    }
+
+    /// <summary>Two cells across: the line's own and one beside it, on the side with more of the band.</summary>
+    [Fact]
+    public void Strip_TwoCellsAcross_IncludeTheLine()
+    {
+        var layout = Lay(4, 0, new AreaStep(AreaTurn.Straight, 1, "circuit-turbo", Across: 2), new AreaStep(AreaTurn.Straight, 1));
+        var turbos = layout.Variant.Blocks.Where(b => b.Block.Id == "circuit-turbo").Select(b => b.X).Order().ToList();
+
+        Assert.Equal(2, turbos.Count);
+        Assert.Equal(1, turbos[1] - turbos[0]);
+        Assert.Contains((int)Math.Floor(layout.Variant.Line![0].X), turbos);
+    }
+
+    [Fact]
+    public void Strip_WiderThanTheBand_IsRefused() =>
+        Assert.Contains("1 to 2 cells across", AreaLayouts.Lay(Platform, 2, [new AreaStep(AreaTurn.Straight, 1, "circuit-turbo", Across: 3)]).Error);
+
     [Fact]
     public void Strip_MustBeAStripBlockOfTheArea() =>
         Assert.Contains("not a strip block", AreaLayouts.Lay(Platform, 3, [new AreaStep(AreaTurn.Straight, 1, "circuit-base")]).Error);
@@ -462,13 +496,14 @@ public class AreaTests
         var spec = new TrackSpec
         {
             Environment = "Stadium",
-            Pieces = [new SpecPiece { Area = "platform-area", X = 3, Y = 2, Z = 4, Direction = Direction.East, Width = 3, Shift = -1, Path = [new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5), new AreaStep(AreaTurn.Straight, 1, "circuit-turbo"), new AreaStep(AreaTurn.Straight, 3, Slope: AreaSlopeWay.Down), new AreaStep(AreaTurn.Straight, 1, Checkpoint: "platform-checkpoint")] }],
+            Pieces = [new SpecPiece { Area = "platform-area", X = 3, Y = 2, Z = 4, Direction = Direction.East, Width = 3, Shift = -1, Path = [new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5), new AreaStep(AreaTurn.Straight, 1, "circuit-turbo"), new AreaStep(AreaTurn.Straight, 3, Slope: AreaSlopeWay.Down), new AreaStep(AreaTurn.Straight, 1, Checkpoint: "platform-checkpoint"), new AreaStep(AreaTurn.Straight, 2, "circuit-turbo", Across: 1)] }],
         };
         var json = SpecJson.WriteString(spec);
         Assert.Contains("\"checkpoint\": \"platform-checkpoint\"", json);
         Assert.Contains("\"slope\": \"down\"", json);
         Assert.Contains("\"right\": 5", json);
         Assert.Contains("\"floor\": \"circuit-turbo\"", json);
+        Assert.Contains("\"across\": 1", json);
         var read = SpecJson.Read(json).Pieces[0];
         Assert.Equal(("platform-area", 3, -1), (read.Area, read.Width, read.Shift));
         Assert.Equal(spec.Pieces[0].Path, read.Path);
@@ -492,6 +527,8 @@ public class AreaTests
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"left":3,"checkpoint":"platform-checkpoint"}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"floor":"circuit-turbo","checkpoint":"platform-checkpoint"}]}""", "spec.invalid-value")]
     [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"checkpoint":true}]}""", "spec.wrong-type")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"straight":1,"across":1}]}""", "spec.invalid-value")]
+    [InlineData("""{"area":"platform-area","x":0,"y":1,"z":0,"direction":"North","width":3,"path":[{"left":9,"bank":3,"floor":"circuit-turbo-left","across":1}]}""", "spec.invalid-value")]
     public void Spec_RejectsBadAreaPieces(string piece, string checkId)
     {
         var json = """{"formatVersion":1,"environment":"Stadium","pieces":[""" + piece + "]}";

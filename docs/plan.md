@@ -573,7 +573,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   22); the generator sizes turns exactly as the validator judges them (it proposed refused ones).
   In-game check (user, session 28): "looks really good"; the long top row beside the run-up is
   noted under "Later".*
-- [ ] **8.18 Turbos laid like real maps** (user, session 21: "real full speed maps kind of have
+- [x] **8.18 Turbos laid like real maps** (user, session 21: "real full speed maps kind of have
   a mix of both"; measured in decision 112). Decision 97 always lays a flat turbo as a one-row
   strip across the whole area; real fast maps (surfaces ≥ 2 wide): one cell across 49 %, full
   width 32 %, partial 19 %; along the driving direction 1 row 55 %, 2–5 rows most of the rest.
@@ -582,6 +582,18 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   sometimes. Let the spec and generator lay all three (single cell on the line, partial, full
   width) and 1–5 rows deep, weighted as measured. A single cell must sit on the line (drivers
   miss real single turbos in 41 % of passes; ours are placed where the model drives).
+  *Done for flat areas (decision 122, generator 0.29.0; banks → 8.24). User, session 29: find a
+  rule, not just percentages. Found: the pattern follows how far the line sweeps across the
+  surface over the turbo (keeps its lane → mostly single; cuts across → wide), a 2-wide surface
+  driven on its seam gets a full strip, and a single cell sits on the line (outside of the next
+  turn 2:1). Our line keeps its lane on straights, so the generator uses the in-lane weights by
+  width; rows 1–5 by pattern. Spec: `"across": n` on a floor step; each row restarts the turbo. In-game verdict
+  (user, session 30): "good for what was worked on".*
+- [ ] **8.24 Banked turbos laid like real maps** (from 8.18, decision 112): on banks a single
+  cell is most common (8.15 lays that), a row of 2–6 cells along the bank row about as common,
+  all rows across sometimes. Let a banked turn's `floor` cover more cells along its row / all
+  rows; weigh as measured (30 patches). Check first whether the line's sweep across the rows
+  explains it, as on the flat (decision 122).
 - [x] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
   `sloped-area-test`): at the transition into the first downward slope (piece 4: the 2-wide
   area's exit into the 3-wide slope's top row) a wall section is missing, so the car could
@@ -811,6 +823,21 @@ physics data. Decisions 83–91.
   wallrides need a top entry speed (measure from replays) or layouts built for the speed.
   The last platform stint (6 areas up to 614 km/h into the finish) felt "a bit dragged out
   with not much happening": speed drains and turnarounds on the platform would help there too.*
+  *Replay of the 8.18 demo (user, session 30: fullspeed seed 15, both wallrides `angle` 90,
+  `turn` left; the user's saved map has exactly the blocks we built; "tried my absolute best").
+  Main issue: **the simulation drives a 90° wallride as a flat 90° curve, the car drives a
+  U-turn up a wall.** Physics: ~120 m in 1.6 s, capped at 249 km/h, exit 268 km/h. Replay:
+  - Line: a counter-turn of ~45° on the ground towards the quarter pipe, a ~180° turn up on the
+    wall, then ~45–75° back on the ground to the exit road (full steering lock nearly all the way).
+    That is ~270–315° of turning, not 90°: 3.8–4.4 s and roughly twice the distance.
+  - Height: the car climbs 5 levels (~37–40 m, almost to the top of the wall) and comes down
+    steeply (−30 to −34 m/s vertical at the foot of the quarter pipe); the landing throws that
+    away. Lowest speed 157 / 175 km/h (physics 249), out at ~190 / ~180 km/h (physics 268).
+  - Entry: the physics expected 340 / 308 km/h; the user came in at 312 / 247, and lifted for
+    1.5 s before wallride 1 to be able to make it (the missing top entry speed, above).
+  So a dynamic wallride needs its own line (the counter-turns, the U-turn on the wall, climb and
+  drop as height) and its speed loss measured from replays, not the curve model (decision 79),
+  plus a top entry speed. Longer quarter-pipe run-ups and exits would shorten the counter-turns.*
 
 - [ ] **10.2 Prefabs from the user's maps** (user, session 10): grab suitable
   multi-block arrangements (wallrides, loops, stunt sections, jumps) from the user's

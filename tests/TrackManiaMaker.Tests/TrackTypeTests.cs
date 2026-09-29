@@ -24,8 +24,8 @@ public class TrackTypeTests
         Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
             RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
 
-    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.28.0, decision 121: 4, with a banked hairpin).</summary>
-    private static readonly int[] FullspeedSeeds = [4];
+    /// <summary>Seeds the fullspeed tests use: quick seeds that give a 30 s track (generator 0.29.0, decision 122: 15, with single, 2-row and full-width turbos).</summary>
+    private static readonly int[] FullspeedSeeds = [15];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
     private static SpeedProfile Profile(TrackSpec spec) => TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Profile!;
@@ -162,7 +162,7 @@ public class TrackTypeTests
 
     [Fact]
     public void Type_ChangesTheTrack() =>
-        Assert.NotEqual(SpecJson.WriteString(Generate("tech", 4)), SpecJson.WriteString(Generate("fullspeed", 4)));
+        Assert.NotEqual(SpecJson.WriteString(Generate("tech", 15)), SpecJson.WriteString(Generate("fullspeed", 15)));
 
     /// <summary>Fullspeed slopes span whole areas (decision 101): a sloped area step, never a one-cell slope piece.</summary>
     [Fact]
@@ -178,30 +178,43 @@ public class TrackTypeTests
     [Fact]
     public void Fullspeed_PlatformCheckpointsOnlyInsideAreas()
     {
-        // Seed 16 (generator 0.28.0, about 5 s) has a checkpoint inside an area.
-        var spec = Generate("fullspeed", 16);
+        // Seed 20 (generator 0.29.0, 30 s) has a checkpoint inside an area.
+        var spec = Generate("fullspeed", 20);
         Assert.Equal(1, spec.Pieces.Sum(p => p.Path?.Count(s => s.Checkpoint is not null) ?? 0));
         foreach (var seed in FullspeedSeeds)
             Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Block == "platform-checkpoint");
         Assert.True(TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Valid);
     }
 
-    /// <summary>Fullspeed banks some area hairpins (decision 110): seed 4 has one, and the track is valid.</summary>
+    /// <summary>Fullspeed lays flat turbos as real maps do (decision 122): single cells on the line and full-width strips, some rows deep.</summary>
+    [Fact]
+    public void Fullspeed_LaysSingleAndFullWidthTurbos()
+    {
+        var strips = FullspeedSeeds.SelectMany(seed => Generate("fullspeed", seed).Pieces)
+            .SelectMany(p => p.Path ?? []).Where(s => s.Turn == AreaTurn.Straight && s.Floor is not null).ToList();
+
+        Assert.Contains(strips, s => s.Across == 1);
+        Assert.Contains(strips, s => s.Across is null);
+        Assert.Contains(strips, s => s.Cells > 1);
+        Assert.All(strips, s => Assert.InRange(s.Cells, 1, 5));
+    }
+
+    /// <summary>Fullspeed banks some area hairpins (decision 110): seed 20 has one, and the track is valid.</summary>
     [Fact]
     public void Fullspeed_BanksSomeHairpins()
     {
-        var spec = Generate("fullspeed", 4);
+        var spec = Generate("fullspeed", 20);
 
         var banked = Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.Bank is not null) == true);
         var turn = banked.Path!.First(s => s.Bank is not null);
         Assert.Equal(2, banked.Path!.Count(s => s.Turn == turn.Turn));
     }
 
-    /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113): seed 19 (about 35 s, generator 0.28.0: climbing, size 6) has one, and the track is valid.</summary>
+    /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113): seed 25 (generator 0.29.0) has one, and the track is valid.</summary>
     [Fact]
     public void Fullspeed_SlopesSomeTurns()
     {
-        var spec = Generate("fullspeed", 19);
+        var spec = Generate("fullspeed", 25);
 
         var sloped = Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.Slope is not null && s.Turn != AreaTurn.Straight) == true);
         var turn = sloped.Path!.First(s => s.Slope is not null);

@@ -1754,3 +1754,48 @@ Stadium) and asked for every drivable block in the generator.
       the slope's start): already so — the band follows the curve and its border steps along it
       (decision 120's diagonal and GT curve pieces); tighter turns shrink it further.
 
+
+## Session 29 — task 8.18 (2026-09-28)
+
+122. **Flat turbos: a single cell on the line, two cells or the whole width, 1–5 rows, weighed by
+    how real maps lay them where the line keeps to its lane** (task 8.18; decision 112 measured the
+    three patterns; user, session 29: "see if there's any rule to their occurrence … chosen by fit,
+    not just randomly").
+    - **Measured** (the user's 358 Stadium maps and 321 replays, throw-away C# dump + Python as in
+      decision 112; 578 flat patches on surfaces ≥ 2 wide in fast maps). For each patch: the band
+      width through it, where it sits across it, the replay passes' speed, heading, lateral position
+      and turns before/after, and the room along the surface.
+    - **Rules found** (what decides the pattern):
+      1. **How far the line sweeps across the surface over the patch.** Sweeping < ½ cell (the
+         line keeps its lane): 2 wide 55 % single / 44 % full; 3+ wide 70 % single, 20 % partial,
+         9 % full. Sweeping ≥ 2 cells: 2 wide 83 % full; 3+ wide 44 % full. Heading angle over
+         single cells 4–6°, partial 11–15°, full 11–29°. Full strips are laid where the line cuts
+         across the surface; a single cell where the line runs along a lane.
+      2. **A 2-wide surface whose line runs on the seam between its cells: full width** (75 %; a
+         single cell could not lie under the car).
+      3. **A single cell sits on the line**, which runs wide there: on the outside of the next turn
+         2 to 1 (85 vs 43 passes). Passes over 1-row single cells hit them 96 of 118 times.
+      4. **Not rules** (checked, no effect): speed, how sharp the turns before/after are, which side
+         of the next turn the car is on (for the pattern), the room along the surface (for the
+         rows, only weakly: long straights get 1 row somewhat more often). **Per-map style**: maps
+         repeat a pattern more than chance (364 vs ≤ 341 of 508 when shuffled), but of 87 maps with
+         3+ patches only 9 use single cells only and 4 full strips only; too weak to model.
+    - **What the generator uses**: our line keeps to its lane on every straight step (lane changes
+      happen only on sideways slopes, which carry no strip) and runs through a cell's middle, never
+      on a seam, so rules 1 and 2 give the in-lane weights, by band width: 2 wide single 50 / full
+      31; 3 wide single 54 / two 10 / full 8; 4+ wide single 21 / two 12 / full 2 (partial patches
+      are 2 cells across in 19 of 23). Rows along, by pattern (1, 2, 3, 4, 5; 6+ left out): single
+      129, 52, 47, 32, 14; two 67, 9, 11, 8, 5; full 119, 25, 19, 9, 9. Rule 3 holds by
+      construction: a single cell is always the line's own. Constants in `RandomGenerator`
+      (`StripShapes`, `*StripRows`), like the other measured layout numbers (generator 0.29.0).
+    - **Spec**: a straight step's `floor` may add `"across": n` (1 to the band's width; default the
+      whole width): the line's cell and n − 1 next to it, spread evenly, an odd one on the side with
+      more of the band (the left if equal). A strip of several rows is several rows of the block.
+    - **Physics**: every row of a strip the line enters starts the turbo again (was: once for the
+      step), as a turbo piece after another turbo piece does.
+    - **Seeds** (generator 0.29.0, fullspeed 30 s, seeds 0–25): 0, 5, 12, 13, 15, 16, 17, 20, 25 find
+      a track. Tests use 15 (quick; single, 2-row single and full-width turbos), 20 (a banked
+      hairpin and a checkpoint inside an area), 25 (a sloped turn).
+    - **Demo** `turbo-shapes-test` = fullspeed seed 15.
+    - **Banks** (decision 112's single cell / 2–6 along / all rows) are left to task 8.24: a
+      separate code path (decision 111) and only 30 real patches.

@@ -93,6 +93,8 @@ public static class SpecJson
                         w.WriteNumber(step.Turn.ToString().ToLowerInvariant(), step.Cells);
                         if (step.Floor is { } floor)
                             w.WriteString("floor", floor);
+                        if (step.Across is { } across)
+                            w.WriteNumber("across", across);
                         if (step.Slope is { } slope)
                             w.WriteString("slope", slope.ToString().ToLowerInvariant());
                         if (step.Checkpoint is { } checkpoint)
@@ -253,7 +255,8 @@ public static class SpecJson
     /// <summary>
     /// An area's path: a non-empty array of steps, each one of <c>straight</c>/<c>left</c>/<c>right</c>
     /// with its size, e.g. <c>{"straight": 2}</c>, <c>{"left": 6}</c>; a straight step may add a
-    /// <c>floor</c> block, e.g. <c>{"straight": 1, "floor": "circuit-turbo"}</c>, or a <c>slope</c>,
+    /// <c>floor</c> block, e.g. <c>{"straight": 1, "floor": "circuit-turbo"}</c>, only so many cells
+    /// <c>across</c>, e.g. <c>{"straight": 2, "floor": "circuit-turbo", "across": 1}</c> (task 8.18), or a <c>slope</c>,
     /// e.g. <c>{"straight": 3, "slope": "up"}</c>, or a <c>checkpoint</c> block, e.g.
     /// <c>{"straight": 1, "checkpoint": "platform-checkpoint"}</c>, or a slope laid sideways, e.g.
     /// <c>{"straight": 14, "slope": "down", "side": "right", "rows": 2}</c>; a turn may add a
@@ -274,7 +277,7 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "slope", "checkpoint", "bank", "side", "rows"];
+            string[] extras = ["floor", "across", "slope", "checkpoint", "bank", "side", "rows"];
             var f = Fields(item, stepPath, [.. names, .. extras]);
             var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
             if (turns.Count != 1)
@@ -290,6 +293,13 @@ public static class SpecJson
                 floor = floorElement.ValueKind == JsonValueKind.String && floorElement.GetString() is { Length: > 0 } text
                     ? text
                     : throw WrongType(stepPath + "/floor", "a block id (text)", floorElement);
+            }
+            int? across = null;
+            if (f.TryGetValue("across", out var acrossElement))
+            {
+                if (floor is null || turn != AreaTurn.Straight)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/across", "across goes with a straight step's floor: how many cells across it is.");
+                across = Int(acrossElement, stepPath + "/across");
             }
             AreaSlopeWay? slope = null;
             if (f.TryGetValue("slope", out var slopeElement))
@@ -325,7 +335,7 @@ public static class SpecJson
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/side", "side goes with a slope (\"up\" or \"down\"): the slope laid sideways.");
             if ((side is not null || (turn != AreaTurn.Straight && slope is not null)) != rows.HasValue)
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/rows", "rows goes with a slope laid sideways (side) or a sloped turn, and they need them.");
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows));
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across));
         }
         return steps;
     }

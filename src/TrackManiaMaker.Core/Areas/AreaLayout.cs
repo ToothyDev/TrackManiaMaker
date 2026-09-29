@@ -85,6 +85,8 @@ public static class AreaLayouts
             if (step.Bank is null && step.Floor is { } stripId && !area.Strips.Any(b => b.Id == stripId))
                 return (null, $"Path step {i}: '{stripId}' is not a strip block of area '{area.Id}' " +
                     $"(strips: {(area.Strips.Count == 0 ? "none" : string.Join(", ", area.Strips.Select(b => b.Id)))}).");
+            if (step.Across is { } stripAcross && (step.Floor is null || step.Bank is not null || stripAcross < 1 || stripAcross > left + right + 1))
+                return (null, $"Path step {i}: a straight step's floor is 1 to {left + right + 1} cells across (the band's width), not {stripAcross}.");
             if (step.Bank is null && step.Checkpoint is { } checkpointId && !area.Checkpoints.Any(b => b.Id == checkpointId))
                 return (null, $"Path step {i}: '{checkpointId}' is not a checkpoint block of area '{area.Id}' " +
                     $"(checkpoints: {(area.Checkpoints.Count == 0 ? "none" : string.Join(", ", area.Checkpoints.Select(b => b.Id)))}).");
@@ -142,7 +144,8 @@ public static class AreaLayouts
         var points = new List<(double X, double Z, int Hx, int Hz, int Level)>();
         var (px, pz, hx, hz, level) = (0.5, 0.0, 0, 1, 0);
         points.Add((px, pz, hx, hz, level));
-        // Strips (decision 97): their cells (every row of the step, the band's full width) and where the line reaches them.
+        // Strips (decision 97): their cells (every row of the step, the band's full width or the
+        // line's cell and those next to it, decision 122) and where the line reaches each row.
         var strips = new Dictionary<(int X, int Z), (CatalogBlock Block, Direction Direction)>();
         var effects = new List<(int Point, string Block)>();
         // Checkpoints (decision 104): the one cell of a step's first row the line passes, and the line's points through it.
@@ -177,10 +180,14 @@ public static class AreaLayouts
             if (step.Turn == AreaTurn.Straight && step.Floor is { } stripId)
             {
                 var strip = area.Strips.First(b => b.Id == stripId);
+                var (toLeft, toRight) = step.Across is { } cellsAcross ? Spread(cellsAcross - 1, left, right) : (left, right);
                 for (var k = 0; k < step.Cells; k++)
-                    for (var j = -right; j <= left; j++)
+                {
+                    for (var j = -toRight; j <= toLeft; j++)
                         strips[Across(k, j)] = (strip, Side(hx, hz));
-                effects.Add((points.Count - 1, strip.Id));
+                    // Every row the line enters starts the turbo again, like a turbo piece after another.
+                    effects.Add((points.Count - 1 + k * perCellPoints, strip.Id));
+                }
             }
             if (step.Turn == AreaTurn.Straight && step.Checkpoint is { } checkpointId)
             {
@@ -835,6 +842,18 @@ public static class AreaLayouts
         };
         return (new AreaLayout(area, width, shift, path, shape, variant,
             [.. flatLevel.OrderBy(f => f.Key.Z).ThenBy(f => f.Key.X).Select(f => new GridCell(f.Key.X, f.Value, f.Key.Z))], ring, ends), null);
+    }
+
+    /// <summary>
+    /// How many of a strip's <paramref name="extra"/> cells beyond the line's own lie on its left
+    /// and right: as evenly as the band's <paramref name="left"/> and <paramref name="right"/>
+    /// cells allow, an odd one on the side with more (the left if both have as many).
+    /// </summary>
+    private static (int Left, int Right) Spread(int extra, int left, int right)
+    {
+        var toLeft = Math.Min(left, (extra + (left >= right ? 1 : 0)) / 2);
+        var toRight = Math.Min(right, extra - toLeft);
+        return (extra - toRight, toRight);
     }
 
     /// <summary>

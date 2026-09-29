@@ -108,8 +108,11 @@ for the roadmap.
   widths meet; only the cells where the track goes on stay open. Where the wall turns it is
   smooth, as in real maps: diagonal pieces along 45° steps, and the round GT curve pieces
   (2 × 2 to 4 × 4, inner and outer) wherever the floor has their shape (tight turns, and
-  where a much wider area narrows); square corners are left only where nothing smoother fits. Turbos on the platform are strips across the whole area
-  (`{"straight": 1, "floor": "circuit-turbo"}` in the path). Slopes on the platform climb
+  where a much wider area narrows); square corners are left only where nothing smoother fits. Turbos on the platform are laid
+  as in real fast maps: a single cell on the driving line, two cells, or a strip across the
+  whole area, 1–5 rows deep, chosen by the area's width the way real maps do where the line
+  keeps to its lane (`{"straight": 2, "floor": "circuit-turbo", "across": 1}` in the path; without
+  `across` the whole width). Every turbo row the car drives over boosts it again. Slopes on the platform climb
   or fall across the whole area too, with slope start and end rows and sloped border walls
   beside them (`{"straight": 3, "slope": "up"}` in the path); fullspeed tracks no longer
   use single-cell platform slopes. Checkpoints on the platform sit inside the area: the
