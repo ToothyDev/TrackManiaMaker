@@ -2518,7 +2518,7 @@ Stadium) and asked for every drivable block in the generator.
     - **User (session 43):** the U-turn's size "felt okay" (kept as tight as the band allows); plain,
       tech and dirt tracks must get wallrides again in this phase (task 10.5c, with the road-level
       `platform-quarter-pipe` set), this task staying on platform wallrides.
-145. **At a walled turn the lanes stop before the corner square; walled turns need a 2-wide band** (user,
+145. **PROVISIONAL — at a walled turn the lanes stop before the corner square; walled turns need a 2-wide band** (user,
     session 43, generator 0.40.0; "option 2 … I'll have to verify if that's what's truly best later, but
     the way it is now isn't great") — decision 144's floor (the lanes running on to the corner, only the
     crossing's diagonal empty) is the most common real shape, but in-game it still reads as floor to
@@ -2530,3 +2530,8 @@ Stadium) and asked for every drivable block in the generator.
     reaches beside the corner wall), so a walled turn needs a band 2 cells wide (the maps' lanes at
     corners: 1–2 cells), and the generator lays walled layouts 2 wide. The user may still change the
     shape after the next in-game test.
+    - **This is temporary, not settled.** The corner floor is being worked out step by step with the user
+      (user, session 43: "this is a process and not a get-it-right-instantly kinda thing"). It stays up to
+      the user's judgement and further elaboration: don't treat this rule (nor the 2-wide band it forces)
+      as fixed, don't build further features on the assumption that it stays, and ask the user before
+      changing the corner floor again or declaring it final.

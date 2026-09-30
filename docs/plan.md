@@ -996,8 +996,8 @@ physics data. Decisions 83–91.
   3. at least 2 high; fullspeed picks the height as the maps build corners (4 high 62 of 82);
   4. the advert wall is a stunt `sign` (catalog), not a wall: for 10.7.
 
-  Then (session 43, decision 145, generator 0.40.0; user: "option 2, lanes stop early", to be verified
-  in-game): each lane ends at its last pipe and the whole crossing square is empty, no border, the
+  Then (session 43, decision 145, generator 0.40.0; user: "option 2, lanes stop early", **provisional**:
+  a step in an ongoing process, up to the user's judgement and further elaboration): each lane ends at its last pipe and the whole crossing square is empty, no border, the
   floor running into the air (as in many downloaded maps, user); walled turns need a 2-wide band.
   User (session 43): the U-turn's size "felt okay" (unchanged). Fullspeed: 7 of seeds 0–15 find a
   30 s track, 6 with walled turns (as before).
