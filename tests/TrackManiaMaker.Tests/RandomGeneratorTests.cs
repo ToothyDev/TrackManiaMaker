@@ -13,7 +13,16 @@ public class RandomGeneratorTests
 {
     private static PhysicsTable Physics => PhysicsTestData.Table;
 
-    private static TrackSpec Generate(int seed, int seconds) => RandomGenerator.Generate(Stadium, Physics, seed, seconds);
+    private static TrackSpec Fresh(int seed, int seconds) => RandomGenerator.Generate(Stadium, Physics, seed, seconds);
+
+    /// <summary>
+    /// Generated tracks, made once per test run: several tests check the same seeds (0–9 at 30 s)
+    /// and generating is what the tests spend their time on (task 12.1). Tests of determinism use <see cref="Fresh"/>.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int, int), Lazy<TrackSpec>> Generated = new();
+
+    private static TrackSpec Generate(int seed, int seconds) =>
+        Generated.GetOrAdd((seed, seconds), _ => new Lazy<TrackSpec>(() => Fresh(seed, seconds))).Value;
 
     /// <summary>
     /// Every track passes all checks, physics included, and its simulated run takes at least
@@ -40,8 +49,8 @@ public class RandomGeneratorTests
     [Fact]
     public void SameSeed_SameSpec_ByteForByte()
     {
-        var a = SpecJson.Write(Generate(12345, 25));
-        var b = SpecJson.Write(Generate(12345, 25));
+        var a = SpecJson.Write(Fresh(12345, 25));
+        var b = SpecJson.Write(Fresh(12345, 25));
 
         Assert.Equal(a, b);
     }

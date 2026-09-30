@@ -154,7 +154,11 @@ public static class AreaLayouts
         }
 
         // The line: dense points with their heading and the level of the floor they mark, entry to exit.
-        var points = new List<(double X, double Z, int Hx, int Hz, int Level)>();
+        // (sized up front: a wide turn has thousands, and growing the list is most of the cost, task 12.1)
+        var pointCount = 1;
+        foreach (var step in path)
+            pointCount += step.Turn == AreaTurn.Straight || step.Side is not null ? (int)Math.Round(step.Cells / Step) : (int)Math.Ceiling((step.Cells - 0.5) * Math.PI / 2 / Step);
+        var points = new List<(double X, double Z, int Hx, int Hz, int Level)>(pointCount);
         var (px, pz, hx, hz, level) = (0.5, 0.0, 0, 1, 0);
         points.Add((px, pz, hx, hz, level));
         // Strips (decision 97): their cells (every row of the step, the band's full width or the
@@ -172,9 +176,9 @@ public static class AreaLayouts
         var knots = new List<(int Point, int Level, Incline Incline)>();
         // Banks and sideways slopes (decision 110): the road under every line point, the points
         // whose band isn't marked (their step lays its cells itself), the corners left empty.
-        var surfaces = new List<LineRow> { LineRow.Flat(0) };
+        var surfaces = new List<LineRow>(pointCount) { LineRow.Flat(0) };
         var unbanded = new HashSet<int>();
-        var levels = new Dictionary<(int X, int Z), int>();
+        var levels = new Dictionary<(int X, int Z), int>((int)(pointCount * Step + 2) * (left + right + 3));
         var empty = new HashSet<(int X, int Z)>();
         var sideways = false;
         (int X, int Z) Across(int k, int j) => ((int)Math.Floor(px + hx * (k + 0.5) + hz * j), (int)Math.Floor(pz + hz * (k + 0.5) - hx * j));
@@ -460,10 +464,33 @@ public static class AreaLayouts
             if (i % BandEvery != 0)
                 continue;
             var (nx, nz) = Normal(points[i - 1], points[i + 1], dx, dz);
-            for (var k = 0; k <= across; k++)
+            // Every sample across (k = 0 … across) marks the cell it falls in. Along the sweep both
+            // coordinates only grow or only shrink, so the samples in one cell follow each other and
+            // marking it again changes nothing: only the first sample in each cell is marked, the
+            // next cell's found by working out where the sweep crosses a cell side and checking the
+            // samples there (task 12.1: ~10 samples per cell, and this ran for every layout drawn).
+            (int X, int Z) CellAt(int k)
             {
                 var o = from + (to - from) * k / across;
-                MarkOn(slopedOf[i], ((int)Math.Floor(x + nx * o), (int)Math.Floor(z + nz * o)), y);
+                return ((int)Math.Floor(x + nx * o), (int)Math.Floor(z + nz * o));
+            }
+            // The sample index (not rounded) where coordinate p + n·o leaves cell c.
+            double Leaves(double p, double n, int c) =>
+                n > 0 ? ((c + 1 - p) / n - from) * across / (to - from)
+                : n < 0 ? ((c - p) / n - from) * across / (to - from)
+                : double.PositiveInfinity;
+            for (var k = 0; k <= across;)
+            {
+                var cell = CellAt(k);
+                MarkOn(slopedOf[i], cell, y);
+                var guess = Math.Min(Leaves(x, nx, cell.X), Leaves(z, nz, cell.Z));
+                // A little before the crossing, if the samples up to there are still in this cell; else the next sample.
+                var next = guess >= across + 1 ? across + 1 : Math.Max(k + 1, (int)Math.Floor(guess) - 1);
+                if (next > k + 1 && CellAt(next - 1) != cell)
+                    next = k + 1;
+                while (next <= across && CellAt(next) == cell)
+                    next++;
+                k = next;
             }
         }
         if (clash is not null)
@@ -900,6 +927,7 @@ public static class AreaLayouts
             return (null, $"The path runs over the border beside its own slope at ({covered.X}, {covered.Z}).");
 
         // Flat floor for the border pieces: the flat cells and the slopes' flat rows.
+        flatLevel.EnsureCapacity(flatLevel.Count + levels.Count);
         foreach (var (c, y) in levels)
             flatLevel[c] = y;
         var (ring, entryEnd, exitEnd, error) = area.Border is not null ? Ring(levels, flatLevel, slopes, slopeRing, empty, ringLevels, left, right, exitCell, level, hx, hz) : ([], [], [], null);
@@ -908,14 +936,31 @@ public static class AreaLayouts
 
         if (gates.Keys.Where(slopes.ContainsKey).ToList() is [var sloped, ..])
             return (null, $"The path runs a slope over its own checkpoint at ({sloped.X}, {sloped.Z}).");
-        var ordered = levels.Keys.Concat(slopes.Keys).OrderBy(c => c.Z).ThenBy(c => c.X).ToList();
-        IEnumerable<GridCell> Column((int X, int Z) c, int from, int to) => Enumerable.Range(from, to - from + 1).Select(y => new GridCell(c.X, y, c.Z));
-        var shapeCells = ordered.SelectMany(c => slopes.TryGetValue(c, out var b)
-                ? Column(c, b.Y, b.Y + b.Block.Cells.Max(k => k.Y) + area.Clearance)
-                : Column(c, levels[c], levels[c] + Math.Max(area.Clearance, gates.TryGetValue(c, out var gate) ? gate.Block.Cells.Max(k => k.Y) : 0)))
-            .Concat(ring.SelectMany(c => Column((c.X, c.Z), c.Y, c.Y + area.Clearance)))
-            .Concat(slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).SelectMany(r => Column(r.Key, r.Value.Border.Y, r.Value.Top)))
-            .ToList();
+        // Plain loops into lists of the final size, not LINQ: this runs for every layout the generator draws (task 12.1).
+        static int ByRow((int X, int Z) a, (int X, int Z) b) => a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.X.CompareTo(b.X);
+        var ordered = new List<(int X, int Z)>(levels.Count + slopes.Count);
+        ordered.AddRange(levels.Keys);
+        ordered.AddRange(slopes.Keys);
+        ordered.Sort(ByRow);
+        var slopeBorders = new List<KeyValuePair<(int X, int Z), (PrefabBlock Border, int Top)>>(slopeRing);
+        slopeBorders.Sort((a, b) => ByRow(a.Key, b.Key));
+        // Each floor cell's column (its block and the clearance above it), then the border ring's and the slope borders'.
+        var columns = new List<((int X, int Z) Cell, int From, int To)>(ordered.Count + ring.Count + slopeBorders.Count);
+        foreach (var c in ordered)
+            columns.Add(slopes.TryGetValue(c, out var b)
+                ? (c, b.Y, b.Y + b.Block.Cells.Max(k => k.Y) + area.Clearance)
+                : (c, levels[c], levels[c] + Math.Max(area.Clearance, gates.TryGetValue(c, out var gate) ? gate.Block.Cells.Max(k => k.Y) : 0)));
+        foreach (var c in ring)
+            columns.Add(((c.X, c.Z), c.Y, c.Y + area.Clearance));
+        foreach (var r in slopeBorders)
+            columns.Add((r.Key, r.Value.Border.Y, r.Value.Top));
+        var cellCount = 0;
+        foreach (var (_, lo, hi) in columns)
+            cellCount += Math.Max(0, hi - lo + 1);
+        var shapeCells = new List<GridCell>(cellCount);
+        foreach (var (c, lo, hi) in columns)
+            for (var y = lo; y <= hi; y++)
+                shapeCells.Add(new GridCell(c.X, y, c.Z));
         var shape = new CatalogBlock
         {
             Id = area.Id,
@@ -931,11 +976,13 @@ public static class AreaLayouts
             Sources = area.Sources,
             Description = area.Description,
         };
-        var floor = ordered.Select(c => slopes.TryGetValue(c, out var slopeBlock) ? slopeBlock
-            : gates.TryGetValue(c, out var gate) ? new PrefabBlock(gate.Block, c.X, levels[c], c.Z, gate.Direction)
-            : strips.TryGetValue(c, out var strip) ? new PrefabBlock(strip.Block, c.X, levels[c], c.Z, strip.Direction)
-            : new PrefabBlock(area.Floor, c.X, levels[c], c.Z, Direction.North));
-        var borders = slopeRing.OrderBy(r => r.Key.Z).ThenBy(r => r.Key.X).Select(r => r.Value.Border).Distinct(); // a curved step piece stands in three cells
+        var blocks = new List<PrefabBlock>(ordered.Count + slopeBorders.Count);
+        foreach (var c in ordered)
+            blocks.Add(slopes.TryGetValue(c, out var slopeBlock) ? slopeBlock
+                : gates.TryGetValue(c, out var gate) ? new PrefabBlock(gate.Block, c.X, levels[c], c.Z, gate.Direction)
+                : strips.TryGetValue(c, out var strip) ? new PrefabBlock(strip.Block, c.X, levels[c], c.Z, strip.Direction)
+                : new PrefabBlock(area.Floor, c.X, levels[c], c.Z, Direction.North));
+        blocks.AddRange(slopeBorders.Select(r => r.Value.Border).Distinct()); // a curved step piece stands in three cells
 
         // The line keeps every LineEvery-th point, the last one, the slopes' row boundaries and the checkpoints' cell sides.
         var marks = knots.Select(k => k.Point).Concat(gatePoints.SelectMany(g => new[] { g.From, g.To })).ToHashSet();
@@ -950,7 +997,7 @@ public static class AreaLayouts
         var variant = new PrefabVariant
         {
             When = new Dictionary<string, ParamValue>(),
-            Blocks = [.. floor, .. borders],
+            Blocks = blocks,
             ConnectorBlocks = [ordered.IndexOf((0, 0)), ordered.IndexOf(exitCell)],
             Shape = shape,
             Line = [.. kept.Select(i => (points[i].X, points[i].Z))],

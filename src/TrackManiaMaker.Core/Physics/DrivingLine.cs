@@ -165,7 +165,23 @@ public sealed class DrivingLine
         if (blocks.Count < 2 || ends.Count != blocks.Count)
             throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
 
-        var centre = new List<CentrePoint>();
+        // Each piece's road first, so the centre line's list is made at about its final size
+        // (the generator simulates thousands of tracks; growing it cost more than filling it, task 12.1).
+        var segments = new SegmentShape[blocks.Count];
+        var estimate = 1;
+        for (var i = 0; i < blocks.Count; i++)
+        {
+            var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
+            var segment = area
+                ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], rows?[i], physics)
+                : Segment(ends[i].Entry, ends[i].Exit, physics);
+            // A bump (task 9.21, decision 133): its road dips between its road ends.
+            if (!area && ends[i] is { Entry: not null, Exit: not null } && physics.Blocks.TryGetValue(blocks[i].Id, out var bumpPhysics) && bumpPhysics.Dip is { } dip)
+                segment = segment with { Dip = dip };
+            segments[i] = segment;
+            estimate += Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
+        }
+        var centre = new List<CentrePoint>(estimate + estimate / 8);
         var kinds = new List<PieceKind>();
         var firstPoint = new List<int>();
         var gatePoints = new List<(int Piece, int First, int Last)>();
@@ -178,12 +194,7 @@ public sealed class DrivingLine
         {
             var ring = physics.Blocks.TryGetValue(blocks[i].Id, out var ringPhysics) && ringPhysics is { RingBelow: not null, RingAbove: not null };
             var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
-            var segment = area
-                ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], rows?[i], physics)
-                : Segment(ends[i].Entry, ends[i].Exit, physics);
-            // A bump (task 9.21, decision 133): its road dips between its road ends.
-            if (!area && ends[i] is { Entry: not null, Exit: not null } && physics.Blocks.TryGetValue(blocks[i].Id, out var bumpPhysics) && bumpPhysics.Dip is { } dip)
-                segment = segment with { Dip = dip };
+            var segment = segments[i];
             areas.Add(area);
             shifts.Add(segment.Shifts);
             leavesHigher.Add(ends[i] is { Entry: { } inEnd, Exit: { } outEnd } && Height(outEnd, physics) > Height(inEnd, physics) + 1e-6);
