@@ -156,9 +156,11 @@ BLOCKS = [
     ('StadiumHolePillarSlope', 0, 'road-hole-pillar-slope', 'Straight slope with a hole and a pillar.', {}),
     ('StadiumHoleTilt', 0, 'road-hole-tilt', 'Banked road with a hole in it.', {}),
     ('StadiumHolePillarTilt', 0, 'road-hole-pillar-tilt', 'Banked road with a hole and a pillar.', {}),
-    ('StadiumBump1', 0, 'road-bump', 'Straight road with a bump (how it throws the car is not modelled yet).', {'weight': 0}),
-    ('StadiumBump1Slope', 0, 'road-bump-slope', 'Straight slope with a bump (not modelled yet).', {'weight': 0}),
-    ('StadiumBump1Tilt', 0, 'road-bump-tilt', 'Banked road with a bump (not modelled yet).', {'weight': 0}),
+    ('StadiumBump1', 0, 'road-bump', 'Straight road with a bump: a smooth dip across the cell (its dip is in the physics table, decision 133).', {}),
+    ('StadiumBump1Slope', 0, 'road-bump-slope', 'Slope straight with a bump: the same dip, sloped (decision 133).',
+     {'inclines': {'0,0,0 South': 'down'},
+      'user': 'the user (session 39): a slope straight with the flat bump\'s dip, both ends sloped ("mid climb"); the survey\'s flat low end was the dip bending the grade near it (decision 133)'}),
+    ('StadiumBump1Tilt', 0, 'road-bump-tilt', 'Banked road with a bump: the same dip, banked (decision 133).', {}),
     ('StadiumRamp', 0, 'road-ramp', 'Jump ramp: road end at its foot (North), the car leaves over its lip (South) into the air (task 9.5).',
      {'lip': ['0,0,0 South ' + LIP_ROAD], 'passes': True}),
     ('StadiumCheckpointRingV', 0, 'checkpoint-ring', 'Ring checkpoint standing in the air, 4 high; a jump flies through its opening (the third cell) from South to North or back (task 9.17).',
@@ -560,6 +562,8 @@ def main():
             if ctype not in types:
                 types.append(ctype)
             incline = given if ctype in (BANK_LEFT, BANK_RIGHT, HOOP) or key in lips else incline_of(e, ctype) or given
+            # (the user's word over the survey, e.g. a bump's dip bends the grade measured near its end)
+            incline = opts.get('inclines', {}).get(f'{key[0]},{key[1]},{key[2]} {key[3]}', incline)
             if incline is None:
                 incline = 'flat'
                 unconfirmed.add('connectors')

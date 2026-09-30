@@ -1,6 +1,6 @@
 # Physics table format
 
-**Status: done (task 7.1; the user left the format to us). `braking` and `cornerGrip` became speed curves after calibration (decision 78). Phase 9 added `surfaces` (where the road really is per connector type, decision 88), `turbo` and block `freeWheel` (decision 89), and made a block's `maxSpeed` always replace the grip formula there (decision 90). Block `launch` came with decision 105. Jumps over gaps (lip `surfaces`, margins `landingAngle` and `jumpSpeed`) came with task 9.5, decision 124; block `ringBelow`/`ringAbove` (ring checkpoints) with task 9.17, decision 132.**
+**Status: done (task 7.1; the user left the format to us). `braking` and `cornerGrip` became speed curves after calibration (decision 78). Phase 9 added `surfaces` (where the road really is per connector type, decision 88), `turbo` and block `freeWheel` (decision 89), and made a block's `maxSpeed` always replace the grip formula there (decision 90). Block `launch` came with decision 105. Jumps over gaps (lip `surfaces`, margins `landingAngle` and `jumpSpeed`) came with task 9.5, decision 124; block `ringBelow`/`ringAbove` (ring checkpoints) with task 9.17, decision 132; block `dip` (street bumps) with task 9.21, decision 133.**
 
 The **physics table** holds every number the physics checks use: how fast the car
 accelerates, brakes and falls, how much grip it has in curves, and a few safety
@@ -143,6 +143,8 @@ low speeds are measured and high speeds are guessed.
 | `launch` | rise per metre | Leaving this block through its upper road end (the one whose surface is higher than where the car came in) the car takes off at this grade, e.g. `platform-to-road`: the road sits a step above the platform (decision 105). Left the other way, nothing happens. |
 | `ringBelow`, `ringAbove` | m | Both or neither. This block is a **ring** the car flies through (task 9.17, decision 132): the car's centre must pass at most `ringBelow` below and at most `ringAbove` above the height of the ring's road ends (its opening). Its line has no road: a jump flies from the piece before it through it to the piece after it. `checkpoint-ring`: 6.8 and 4.7, i.e. 9.2–20.7 m above the ring's own floor, 80 % of the user's 218 passes in the air. |
 
+| `dip` | m | This block is a **bump** (task 9.21, decision 133): its road dips this deep between its road ends, one smooth dip (a cosine) deepest in the middle, on top of the heights the block would have without it. The car hops out of the dip at speed like off any crest. `road-bump`, `road-bump-slope`, `road-bump-tilt`: 1.83 (the user's bump-test replay). |
+
 A block id that isn't in the catalog is an error.
 
 `surfaces` maps a connector type to where the road surface actually is there (decision
@@ -240,8 +242,8 @@ always comes straight from `seconds`.
 
 - **Dirt's own acceleration and grip**: too few clean dirt replays to measure yet, so
   dirt blocks use the road numbers for now (open question 15).
-- **Ring checkpoints and bumps** (task 9.17): not in the catalog yet, so tracks don't
-  fly through rings or over bumps.
+- **Platform bumps** (`CircuitBumpUp`, `CircuitBumpUp2`): not in the catalog, never
+  generated (user, decision 133).
 - **Steering in the air** over a gap: the model assumes the car can't, so a jump only
   lands straight ahead of its takeoff (task 9.5).
 - **Braking in the air** (the game allows it) and **drifting**: ignored; the simulated

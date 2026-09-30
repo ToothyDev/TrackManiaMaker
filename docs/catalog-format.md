@@ -66,7 +66,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `cells` | yes | array | The grid cells the block covers (below). |
 | `connectors` | yes | array | Where a car can drive in or out (below). May be empty for blocks without road ends (stunt blocks such as quarter pipes and walls, decision 65); those are only used inside prefabs. |
 | `cost` | no | integer | Copper price of the block (decision 36), once known from game data. |
-| `weight` | no | integer ≥ 0 | How often the random generator picks this block, relative to the others (decision 85). Default `1`. `0` = the generator never picks it, e.g. a bump whose behaviour isn't modelled yet. |
+| `weight` | no | integer ≥ 0 | How often the random generator picks this block, relative to the others (decision 85). Default `1`. `0` = the generator never picks it, e.g. a block whose behaviour isn't modelled yet (wavy dirt). |
 | `description` | no | string | A short note for people, e.g. "GT curve, 2 × 2". |
 | `sources` | yes | array | Where the facts come from ([Provenance](#provenance)). At least one. |
 | `unconfirmed` | no | array of strings | Names of fields whose value is inferred and not yet confirmed, e.g. `["cells", "connectors"]`. Informational only: the generator uses these blocks too, since in-game tests are how issues are found (decision 46). |

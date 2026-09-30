@@ -54,7 +54,9 @@ public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpe
 /// block through its upper road end the car takes off at this grade, rise per metre, e.g. the
 /// step up from platform to road, decision 105). A ring the car flies through (task 9.17, decision 132)
 /// has its opening: the car must pass at most <see cref="RingBelow"/> metres below and at most
-/// <see cref="RingAbove"/> metres above the height of the ring's road ends.
+/// <see cref="RingAbove"/> metres above the height of the ring's road ends. A bump (task 9.21,
+/// decision 133) has its <see cref="Dip"/>: the road dips this many metres across the block, one
+/// smooth (cosine) dip from road end to road end, deepest in the middle.
 /// </summary>
 public sealed record BlockPhysics(
     PhysicsValue? MinEntrySpeed = null,
@@ -63,7 +65,8 @@ public sealed record BlockPhysics(
     PhysicsValue? FreeWheel = null,
     PhysicsValue? Launch = null,
     PhysicsValue? RingBelow = null,
-    PhysicsValue? RingAbove = null);
+    PhysicsValue? RingAbove = null,
+    PhysicsValue? Dip = null);
 
 /// <summary>
 /// What a turbo does (decision 89): while boosted the car accelerates at

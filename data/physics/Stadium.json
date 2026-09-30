@@ -443,6 +443,30 @@
     }
   },
   "blocks": {
+    "road-bump": {
+      "dip": {
+        "value": 1.83,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the user's slow bump-test replay: one smooth dip 1.83 m deep across the cell, deepest mid-cell, the same both ways (decisions 132, 133)"
+      }
+    },
+    "road-bump-slope": {
+      "dip": {
+        "value": 1.83,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "a slope straight with the flat bump's dip (the user); the user's slow replay of session 39 matches it within ~0.25 m (decision 133)"
+      }
+    },
+    "road-bump-tilt": {
+      "dip": {
+        "value": 1.83,
+        "source": "user",
+        "ref": "docs/decisions.md",
+        "note": "the user: the same dip as the flat bump, only banked (the replay: ~1.6-1.8 m, the car drifting across the bank, decision 132)"
+      }
+    },
     "checkpoint-ring": {
       "ringBelow": {
         "value": 6.8,

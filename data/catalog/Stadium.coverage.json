@@ -4,6 +4,8 @@
   "description": "Every Stadium block in the user's maps (data/raw/stadium-survey.json) that is not in the catalog: excluded with a reason, or pending (still to be added, by task). Task 9.14.",
   "excluded": [
     {"gameName": "StadiumAirship", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 465 times in 110 maps, driven through in 4 of the user's replays"},
+    {"gameName": "StadiumCircuitBumpUp", "reason": "user", "note": "a round hump in the platform floor, ~2.0 m high across the cell (the user's bump-test replay, session 38); the user (session 39): in real maps mostly decoration or a \"do not drive here\" block, never generated (decision 133); placed 279 times in 52 maps, driven through in 3 of the user's replays"},
+    {"gameName": "StadiumCircuitBumpUp2", "reason": "user", "note": "a hump ~1.4 m high, ~32 m long, centred between its 2 cells (the user's bump-test replay, session 38); the user (session 39): in real maps mostly decoration or a \"do not drive here\" block, never generated (decision 133); placed 96 times in 36 maps, driven through in 4 of the user's replays"},
     {"gameName": "StadiumCircuitHole", "reason": "user", "note": "a platform piece with a square hole in the middle: the user (session 36) doesn't want it, it would be destructive if placed randomly; placed 543 times in 61 maps, driven through in 12 of the user's replays"},
     {"gameName": "StadiumCircuitPillar1", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 2191 times in 145 maps, driven through in 57 of the user's replays"},
     {"gameName": "StadiumCircuitPillar2", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 154 times in 39 maps, driven through in 10 of the user's replays"},
@@ -81,8 +83,6 @@
   ],
   "pending": [
     {"gameName": "StadiumCheckpointRingHRoad", "task": "10.4", "note": "a ring checkpoint on tube road: with the tubes, in prefabs only, never generated on its own (user, session 38); placed 25 times in 10 maps, driven through in 4 of the user's replays"},
-    {"gameName": "StadiumCircuitBumpUp", "task": "9.21", "note": "a round hump in the platform floor, ~2.0 m high across the cell (the user's bump-test replay, session 38); placed 279 times in 52 maps, driven through in 3 of the user's replays"},
-    {"gameName": "StadiumCircuitBumpUp2", "task": "9.21", "note": "a hump ~1.4 m high, ~32 m long, centred between its 2 cells (the user's bump-test replay, session 38); placed 96 times in 36 maps, driven through in 4 of the user's replays"},
     {"gameName": "StadiumPlatformToRoad", "task": "10.1", "note": "road to the foot of a platform quarter pipe (the survey: most cars drive from it into StadiumPlatformLoopStart); the user (session 36): best used in prefabs only. Placed 3626 times in 264 maps, driven through in 193 of the user's replays"},
     {"gameName": "StadiumTube", "task": "10.4", "note": "placed 7863 times in 235 maps, driven through in 9 of the user's replays"},
     {"gameName": "StadiumTubeRoad", "task": "10.4", "note": "placed 3954 times in 207 maps, driven through in 25 of the user's replays"},

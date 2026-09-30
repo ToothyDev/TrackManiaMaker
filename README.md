@@ -165,11 +165,18 @@ for the roadmap.
   About one jump in ten flies through a ring checkpoint, as in the user's replays; the ring
   sits where the flight passes through its opening. Rings need a jump that flies high enough:
   one can't stand on the ground level.
+- ✅ **Street bumps** (flat, sloped and banked): the road dips about 1.8 m across the
+  block (measured in the user's bump-test replays; the sloped one sits in the middle of a
+  climb), so at speed the car hops out of it; the
+  physics judges that hop like any other flight (no curve or checkpoint right after it).
+  Tracks without a type use them now and then (about one bump in four tracks); the track
+  types don't use them yet (even their rarest setting would put one or two in every track).
+  Platform bumps are never generated: in real maps they are mostly decoration or "don't
+  drive here" blocks.
 
 **Not yet** (planned, see the roadmap):
 
 - ❌ Tracks that cross themselves (X crossings)
-- ❌ Bumps (street and platform bumps: measured, modelling planned)
 - ❌ Decorations (signs, pillars)
 
 ## Requirements

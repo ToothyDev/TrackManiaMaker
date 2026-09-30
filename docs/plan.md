@@ -6,7 +6,7 @@ and updates this file if something was learned. If the task changes what the too
 do or how it is used, it also updates `README.md` (task 0.4).
 
 **Next up (user, session 35): the rest of the 8.x/9.x PR in this order — 9.13 (done, session 36), 9.16, 9.17,
-9.21 (bumps, split off 9.17 in session 38), then 9.14 as the very last task. Loops (10.3) and tubes (10.4) moved to the prefab rework;
+9.21 (bumps, done session 39), then 9.14 as the very last task. Loops (10.3) and tubes (10.4) moved to the prefab rework;
 X crossings and landing angles to Later.**
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
@@ -826,7 +826,7 @@ physics data. Decisions 83–91.
   get one (no air-only block on the ground). Tube-road ring → 10.4 (user: prefabs only). Bumps
   measured with the user's bump-test replay → 9.21 (user: rings first, then bumps). In-game test of
   `ring-test` (jump-test with a ring on each jump), user: "jump checkpoints work as expected".*
-- [ ] **9.21 Bumps** (from 9.17, user, session 38: "keep their occurrences similar to how they occur
+- [x] **9.21 Bumps** (from 9.17, user, session 38: "keep their occurrences similar to how they occur
   in real maps"). Measured (decision 132): street bumps (`road-bump`, `-slope`, `-tilt`, catalogued,
   weight 0) are one smooth dip ~1.83 m deep across the cell, the same both ways; the user: "the
   exact same apart from their tilt / banking", the slope one "the same, just sloped". Platform
@@ -840,6 +840,14 @@ physics data. Decisions 83–91.
   not in the data repo) and the real-map numbers; the test map's road part is
   `testdata/specs/bump-test.spec.json` (the platform bumps were swapped into its area by hand, see
   decision 132).
+  *Done, session 39 (decision 133): street bumps dip 1.83 m (physics `dip`, a cosine across the
+  block), the crest flights judge the hop; catalog weights from the survey (2/3/1): untyped tracks
+  only (tech at weight 1 gave ~2 bumps per track, ~40× real maps; the track types need finer
+  weights first); generator 0.35.0. The sloped bump is a slope straight (both ends sloped,
+  user), generator 0.36.0. User: platform bumps are decoration / "do not drive
+  here" blocks in real maps → never generated (excluded, reason `user`). Checked against the
+  user's slow and fast replays of a bump map (session 39): dip shape within ~0.25 m, hops close
+  (decision 133). 👤 Demo map (untyped seed 2 at 0.35.0: bump before a checkpoint) not driven yet.*
 - [x] **9.19 Replay of `jump-test` vs the model** (user, session 32: "better to catch jump
   calculation errors now"). The user's run: 28.94 s (model 30.46 s). Jumps, the model run at the
   replay's own takeoff speed:
@@ -981,6 +989,9 @@ physics data. Decisions 83–91.
   the turbos takes a much wider curve than that speed needs. The area's line rides up to the
   bank's row at the hairpin's end (decision 111), a real line cuts lower. Let the line (and so
   the turbos) sit lower on the bank, e.g. from replays of banked hairpins at speed.
+- Street bumps in the track types (from 9.21, decision 133): the types' smallest weight (1) gave
+  tech ~2 bumps per 30 s track, ~40× real maps, so no type lists them. Needs finer type weights
+  (e.g. every weight of a type scaled up) — part of sorting out the type weights after this PR.
 - Air resistance in flights (user, session 32, from 9.19; not in the 8.x/9.x PR): the model flies
   without drag (decision 76, "the longest flight"), so jumps come out 12–16 % long against the
   user's replay of `jump-test` (low ramp at 514 km/h: 308 m vs 276 m; the car loses ~6 m/s²

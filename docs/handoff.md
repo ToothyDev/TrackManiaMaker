@@ -1,16 +1,44 @@
-# Handoff — after session 38 (9.17 done: ring checkpoints; bumps measured → 9.21)
+# Handoff — after session 39 (9.21 done: street bumps; platform bumps never generated)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 132 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 133 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, several minutes here: the fullspeed seed tests generate 30 s tracks, ~1–2.5 min each).
 
-**Scope of this PR (user, session 19, trimmed in session 35): 8.x and 9.x.** Open, in this
-order: **9.21 (bumps), then 9.14 as the very last task** (9.17 done, session 38). Moved out (session 35): loops
+**Scope of this PR (user, session 19, trimmed in session 35): 8.x and 9.x.** Open: **only 9.14,
+the very last task** (9.21 done, session 39). Moved out (session 35): loops
 (→ 10.3) and tubes (→ 10.4) to the prefab rework, X crossings and landing angles to Later. User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
-`data/catalog/Stadium.coverage.json`: 11 — tubes and the tube-road ring 10.4, `PlatformToRoad` 10.1,
-platform bumps 9.21). The thin platform set is knowingly excluded (decision 130).
+`data/catalog/Stadium.coverage.json`: 9 — tubes and the tube-road ring 10.4, `PlatformToRoad` 10.1).
+The thin platform set is knowingly excluded (decision 130), the platform bumps too (decision 133).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 39
+
+- Start: shallow clone again; `git fetch --unshallow origin` + `git merge --ff-only`.
+- **9.21 done** (decision 133). Physics block field `dip` (m): a cosine dip across the block on top
+  of its normal heights; `road-bump`, `-slope`, `-tilt` 1.83. No new rule: the crest flights judge
+  the hop out of the dip. Catalog weights from the survey via `scripts/stadium-catalog.py` (2/3/1).
+  User: platform bumps are decoration / "do not drive here" in real maps → excluded (reason `user`).
+- Track types don't list the bumps: tech at weight 1 gave ~2 bumps per 30 s track (seeds 0–15),
+  ~40× real maps (→ Later, "Street bumps in the track types"). Untyped seeds 0–15: 4 tracks with one
+  bump. Generator 0.35.0.
+- The user's replays of a new bump map (`TMMakerTest`, slow 22.2 s and fast 9.6 s; session uploads,
+  not in the data repo): the sloped bump is a slope straight, sloped at both ends ("mid climb") —
+  the catalog had its low end flat (the survey's grade near the end is bent by the dip); fixed via
+  the catalog script's new `inclines` option, generator 0.36.0, `bump-test.spec.json`'s climb
+  reworked. Model vs replays otherwise close (decision 133). Tool: a scratch console probe
+  (Core reference) writing the line points (piece, S, X, Z, height, grade, curvature) and flights
+  for a spec; `import --replay` gives the spec, `analyze-replay` the samples; car centre 1.36 m up.
+- The model hops at least as far as the replays (strict side): 190 km/h ~0.6 s, 290 km/h ~0.9 s
+  (replays: 0–0.7 s at 231–433 km/h, 1.5 s at 510); a bump costs the model's car 5–20 km/h.
+- **Demo sent** (`demo.Challenge.Gbx` = untyped seed 2 at 0.35.0 (the spec is kept in no file; regenerate at 0.35.0 = commit 7aed6be), 30 s): a `road-bump` (piece 21) at
+  ~290 km/h, then a checkpoint the model's hop passes 3 m up. 👤 Waiting for the user's in-game
+  check (does the hop match; is the checkpoint taken).
+
+### Next steps (session 40)
+
+1. The user's feedback on the bump demo, if any. Then **9.14** last (ask the user how deferred
+   pending blocks — tubes, `PlatformToRoad`, the tube-road ring — count there).
 
 ## Session 38
 
