@@ -987,6 +987,14 @@ physics data. Decisions 83–91.
   starts right after the start block every time (was 1.6–7.1 s of road first). Dirt, tech
   and untyped unchanged. In-game check 👤 (optional): `testdata/specs/platform-first-test.spec.json`.
 
+- [x] **11.3 Speed pass over everything** (user, session 41). Done (decision 138): the same
+  tracks (byte-identical specs, no version bump). `dotnet test` 3 min 39 s → ~55 s. Generation
+  (Release CLI): fullspeed seed 2 83 s → 30 s, seed 5 178 s → 73 s, seed 11 13.4 s → 7.7 s, a
+  failing seed (0) 260 s → 107 s; untyped 60 s seed 1 8.6 s → 7.2 s; short tech/dirt tracks
+  (~1 s, mostly start-up) unchanged. What's left: in fullspeed, laying out areas (now on all
+  cores) and the physics (~half each); in the other types the physics (~80 %), each simulation
+  running the whole track so far. Further gains would change the tracks (see decision 138).
+
 ## Later (not scheduled yet)
 
 - AI mode: agent-facing docs for the spec + validator errors; MCP server wrapper.

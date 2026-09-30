@@ -208,6 +208,10 @@ public static class SpeedSimulation
         // A piece that ends at a jump (a ramp's lip, task 9.5): the car takes off at its exit, so its
         // modelled rise (a smooth curve up to the lip, which bends over at the end) starts no crest flight.
         var jumpsFrom = line.Jumps.Select(j => j.Piece).ToHashSet();
+        // Per piece, whether it launches the car (looked up once, not at every point, task 11.3).
+        var launches = new bool[blocks.Count];
+        for (var piece = 0; piece < blocks.Count; piece++)
+            launches[piece] = Launches(line, blocks, physics, piece);
         var barriers = new SortedSet<int>();
         for (var piece = 0; piece + 1 < blocks.Count; piece++)
             if (Launches(line, blocks, physics, piece))
@@ -316,7 +320,7 @@ public static class SpeedSimulation
                 var jump = p.Gap && (i0 == 0 || !pts[i0 - 1].Gap);
                 if (jump)
                     launch = (p.Grade + (Launches(line, blocks, physics, p.Piece) ? physics.Blocks[blocks[p.Piece].Id].Launch!.Value : 0), p.Piece);
-                if (launch is not null || (i0 > 0 && !p.Gap && !jumpsFrom.Contains(p.Piece) && !Launches(line, blocks, physics, p.Piece)
+                if (launch is not null || (i0 > 0 && !p.Gap && !jumpsFrom.Contains(p.Piece) && !launches[p.Piece]
                     && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade)))
                 {
                     var flight = Fly(line, physics, i0, speed, airborne, v, limit, back, launch, jump, solid, walls);

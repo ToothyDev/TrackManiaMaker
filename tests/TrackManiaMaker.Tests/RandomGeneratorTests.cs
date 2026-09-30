@@ -17,7 +17,7 @@ public class RandomGeneratorTests
 
     /// <summary>
     /// Generated tracks, made once per test run: several tests check the same seeds (0–9 at 30 s)
-    /// and generating is what the tests spend their time on (task 12.1). Tests of determinism use <see cref="Fresh"/>.
+    /// and generating is what the tests spend their time on (task 11.3). Tests of determinism use <see cref="Fresh"/>.
     /// </summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<(int, int), Lazy<TrackSpec>> Generated = new();
 

@@ -36,7 +36,7 @@ public static class Placement
     /// The same as <see cref="Place(CatalogBlock, int, int, int, Direction)"/>, with the block's
     /// <see cref="TurnedMin"/> for <paramref name="direction"/> known already; its cells aren't
     /// stored but worked out each time they are read. The generator places far more candidates
-    /// than it keeps, and an area's shape has thousands of cells (task 12.1).
+    /// than it keeps, and an area's shape has thousands of cells (task 11.3).
     /// </summary>
     public static PlacedBlock PlaceLazily(CatalogBlock block, int x, int y, int z, Direction direction, (int MinX, int MinZ) turnedMin)
     {

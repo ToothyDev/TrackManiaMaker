@@ -154,7 +154,7 @@ public static class AreaLayouts
         }
 
         // The line: dense points with their heading and the level of the floor they mark, entry to exit.
-        // (sized up front: a wide turn has thousands, and growing the list is most of the cost, task 12.1)
+        // (sized up front: a wide turn has thousands, and growing the list is most of the cost, task 11.3)
         var pointCount = 1;
         foreach (var step in path)
             pointCount += step.Turn == AreaTurn.Straight || step.Side is not null ? (int)Math.Round(step.Cells / Step) : (int)Math.Ceiling((step.Cells - 0.5) * Math.PI / 2 / Step);
@@ -468,7 +468,7 @@ public static class AreaLayouts
             // coordinates only grow or only shrink, so the samples in one cell follow each other and
             // marking it again changes nothing: only the first sample in each cell is marked, the
             // next cell's found by working out where the sweep crosses a cell side and checking the
-            // samples there (task 12.1: ~10 samples per cell, and this ran for every layout drawn).
+            // samples there (task 11.3: ~10 samples per cell, and this ran for every layout drawn).
             (int X, int Z) CellAt(int k)
             {
                 var o = from + (to - from) * k / across;
@@ -936,7 +936,7 @@ public static class AreaLayouts
 
         if (gates.Keys.Where(slopes.ContainsKey).ToList() is [var sloped, ..])
             return (null, $"The path runs a slope over its own checkpoint at ({sloped.X}, {sloped.Z}).");
-        // Plain loops into lists of the final size, not LINQ: this runs for every layout the generator draws (task 12.1).
+        // Plain loops into lists of the final size, not LINQ: this runs for every layout the generator draws (task 11.3).
         static int ByRow((int X, int Z) a, (int X, int Z) b) => a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.X.CompareTo(b.X);
         var ordered = new List<(int X, int Z)>(levels.Count + slopes.Count);
         ordered.AddRange(levels.Keys);

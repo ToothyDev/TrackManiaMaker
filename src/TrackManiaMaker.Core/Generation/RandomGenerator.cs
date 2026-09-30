@@ -721,7 +721,7 @@ public static class RandomGenerator
         private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false)
         {
             var fit = TurnFit(kmh + AreaSpeedHeadroomKmh);
-            var layouts = new List<AreaLayout>();
+            var wanted = new List<(int Width, List<AreaStep> Steps, int Shift)>();
             for (var k = 0; k < AreaLayoutsPerPick; k++)
             {
                 var width = PickWidth(area);
@@ -815,21 +815,50 @@ public static class RandomGenerator
                 // The band centred, or all on one side of the line: along a map edge only one of them fits.
                 var (min, max) = Areas.AreaLayouts.ShiftRange(width, steps);
                 foreach (var shift in new[] { 0, min, max }.Distinct())
+                    wanted.Add((width, steps, shift));
+            }
+            return LayAll(area, wanted);
+        }
+
+        /// <summary>
+        /// Lays out each wanted (width, steps, shift), in order; null ones are left out. A banked turbo
+        /// too long for the line's stay in its row gets shorter (decision 123). Laying out uses no
+        /// random numbers, so those not in <c>laidOut</c> yet are laid out side by side on the
+        /// machine's cores (task 11.3); the results then go into <c>laidOut</c> in order, the first of
+        /// equal ones kept, as if laid out one after the other.
+        /// </summary>
+        private List<AreaLayout> LayAll(CatalogArea area, List<(int Width, List<AreaStep> Steps, int Shift)> wanted)
+        {
+            // Each one's tries, key and layout, the shorter banked turbos after the first.
+            var tries = new List<(string Key, AreaLayout? Layout)>[wanted.Count];
+            List<(string, AreaLayout?)> Tries((int Width, List<AreaStep> Steps, int Shift) w)
+            {
+                var made = new List<(string, AreaLayout?)>();
+                for (var tried = w.Steps; ;)
                 {
-                    // A banked turbo too long for the line's stay in its row gets shorter (decision 123).
-                    for (var tried = steps; ;)
-                    {
-                        var key = LayoutKey(area, width, tried, shift);
-                        if (!laidOut.TryGetValue(key, out var layout))
-                            laidOut[key] = layout = Areas.AreaLayouts.Lay(area, width, tried, shift).Layout;
-                        if (layout is not null)
-                            layouts.Add(layout);
-                        if (layout is not null || tried.FindIndex(s => s.Along > 1) is not (>= 0 and var i))
-                            break;
-                        tried = [.. tried];
-                        tried[i] = tried[i] with { Along = tried[i].Along - 1 == 1 ? null : tried[i].Along - 1 };
-                    }
+                    var key = LayoutKey(area, w.Width, tried, w.Shift);
+                    // (only read here: laidOut is written below, after all are laid out)
+                    if (!laidOut.TryGetValue(key, out var layout))
+                        layout = Areas.AreaLayouts.Lay(area, w.Width, tried, w.Shift).Layout;
+                    made.Add((key, layout));
+                    if (layout is not null || tried.FindIndex(s => s.Along > 1) is not (>= 0 and var i))
+                        return made;
+                    tried = [.. tried];
+                    tried[i] = tried[i] with { Along = tried[i].Along - 1 == 1 ? null : tried[i].Along - 1 };
                 }
+            }
+            var fresh = Enumerable.Range(0, wanted.Count).Where(j => !laidOut.ContainsKey(LayoutKey(area, wanted[j].Width, wanted[j].Steps, wanted[j].Shift))).ToList();
+            if (fresh.Count > 1)
+                Parallel.ForEach(fresh, j => tries[j] = Tries(wanted[j]));
+            var layouts = new List<AreaLayout>();
+            for (var j = 0; j < wanted.Count; j++)
+            {
+                AreaLayout? layout = null;
+                foreach (var (key, made) in tries[j] ?? Tries(wanted[j]))
+                    if (!laidOut.TryGetValue(key, out layout))
+                        laidOut[key] = layout = made;
+                if (layout is not null)
+                    layouts.Add(layout);
             }
             return layouts;
         }
