@@ -456,7 +456,7 @@ BLOCKS = [
     ('StadiumCircuitLoopStart', 0, 'circuit-quarter-pipe', 'Platform quarter pipe (the circuit set), 5 high, no road ends; cars drive into it from its North side at the platform height '
      'and ride along it. For prefabs only (task 10.1).', {'weight': 0, 'note': STUNT}),
     ('StadiumPlatformLoopEnd', 0, 'platform-loop-end', 'Platform stunt piece (the game\'s PlatformLoopEnd), 4 high, no road ends; cars ride across its East and West sides '
-     'on every level. For prefabs only (task 10.1).', {'weight': 0, 'note': STUNT}),
+     'on every level. Stands on a quarter pipe like a wall: its riding face is at the South edge low down and curls forward over the top (the replays, decision 141). For stunts (dynamic prefabs) only (task 10.2).', {'weight': 0, 'note': STUNT}),
     ('StadiumPlatformWall1', 0, 'platform-wall-h1', 'Straight platform wall, 1 high, no road ends. For prefabs only (task 10.1).', {'weight': 0, 'note': WALL}),
     ('StadiumPlatformWallPub2', 0, 'platform-wall-pub-h2', 'Straight platform wall, 2 high (the game\'s WallPub2 version), no road ends. For prefabs only (task 10.1).',
      {'weight': 0, 'note': WALL}),
@@ -836,6 +836,10 @@ AREAS = [
             'bank': {'straight': 'circuit-bank-straight', 'turbos': ['circuit-turbo-left', 'circuit-turbo-right'],
                      'checkpoints': ['platform-checkpoint-left', 'platform-checkpoint-right']},
         },
+        'stunt': {'pipe': 'circuit-quarter-pipe',
+                  'walls': ['platform-wall-h1', 'platform-wall-h2', 'platform-wall-pub-h2', 'platform-wall-h4'],
+                  'top': 'platform-loop-end',
+                  'corners': ['platform-wall-curve3-h1', 'platform-wall-curve3-h2', 'platform-wall-curve3-h4']},
         'widthWeights': {'2': 20, '3': 40, '4': 16, '5': 10, '6': 6, '7': 3, '8': 2},
         'description': 'Open platform floor: circuit-base on every cell, crossed along the piece\'s own line.',
         'sources': [
@@ -851,6 +855,7 @@ AREAS = [
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': "decision 117: the curved step pieces (CircuitBorderSlopeGTCurve2…) in the user's maps; the inner Bottom ones where a row is 2+ cells shorter than the row above and flush with the row below (about 68 times, the square pieces there 32)"},
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 114: the top wall\'s ends closed by CircuitBorderSlopeDiagOutLeft/RightTop beside them (17 of 24 banks ending in a side border)'},
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 111: banked turbos and checkpoints (CircuitTurboLeft/Right, PlatformCheckpointLeft/Right) sit in banks\' slope straight rows, driven along the bank (every banked turbo and checkpoint sits between side-by-side slopes, decision 99)'},
+            {'type': 'survey', 'ref': 'docs/decisions.md', 'note': "decision 141: stunt parts in the user's 358 Stadium maps: CircuitLoopStart has CircuitBase at its own y on its North side (4882 of its quarter pipes; PlatformLoopStart sits beside roads and platform-to-road ramps instead); walls and PlatformLoopEnd stand directly on top of it (+5 levels), turned the same way (Wall4 1159, LoopEnd 2294, Wall1/Wall2/WallPub2 627-663 times); GTCurve3Wall1/2/4 corners at the same height; in 321 replays the car climbs towards the pipe's South edge and rides the walls on their South edge"},
             {'type': 'survey', 'ref': 'data/raw/stadium-survey.json', 'note': 'checkpoints: the cars drove from StadiumPlatformCheckpoint into StadiumCircuitBase and back (its South and North ends, 95 + 85 times the most driven neighbour), almost never across its sides (3 of 591 passes)'},
         ],
     },

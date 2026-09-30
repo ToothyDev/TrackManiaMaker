@@ -108,6 +108,9 @@ public sealed record CatalogArea
 
     /// <summary>The pieces an area's straight step slopes up or down with (task 8.8, decision 101), or null for none.</summary>
     public AreaSlope? Slope { get; init; }
+
+    /// <summary>The parts an area's stunts are built from (task 10.2, decision 141), or null for none.</summary>
+    public AreaStunt? Stunt { get; init; }
     public required IReadOnlyDictionary<int, int> WidthWeights { get; init; }
     public string? Description { get; init; }
     public required IReadOnlyList<CatalogSource> Sources { get; init; }
@@ -148,6 +151,24 @@ public sealed record AreaSlope(CatalogBlock Start, CatalogBlock Straight, Catalo
 /// each replacing a slope straight when turned so that its ends match the straight's (the same tilt).
 /// </summary>
 public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock> Turbos, IReadOnlyList<CatalogBlock> Checkpoints);
+
+/// <summary>
+/// The parts an area's stunts (wallrides, quarter pipes, …) are built from (task 10.2, decision 141),
+/// measured in the user's maps. <see cref="Pipe"/>: the quarter pipe, one column standing on the
+/// floor's level beside it, its North side facing the floor (the car climbs towards its South edge).
+/// <see cref="Walls"/>: straight walls, one column each, stacked directly on top of a pipe and turned
+/// the same way, their riding face on the South edge. <see cref="Top"/> (optional): a piece stacked
+/// like a wall that curls forward over the top. <see cref="Corners"/>: curved walls, each the same
+/// height in every column it covers, in the wall layer. None has road ends.
+/// </summary>
+public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock? Top, IReadOnlyList<CatalogBlock> Corners)
+{
+    /// <summary>How many levels a stunt part stands tall (its cells' levels, from 0).</summary>
+    public static int Height(CatalogBlock block) => block.Cells.Max(c => c.Y) + 1;
+
+    /// <summary>The level above the floor that walls, the top and corners stand at: on top of the pipe.</summary>
+    public int WallLevel => Height(Pipe);
+}
 
 /// <summary>
 /// The border pieces beside a slope (decision 101): the one on the left or right of each slope
