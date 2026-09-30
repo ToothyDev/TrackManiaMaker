@@ -10,8 +10,10 @@ namespace TrackManiaMaker.Tests;
 
 public class ApproachCheckTests
 {
+    // The old fixed wallride prefab (decision 66) was removed from the data (task 10.5, decision 142);
+    // it stays in test data as the prefab these rules were made for, so the rules stay tested.
     private static PrefabLibrary Prefabs { get; } =
-        PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
 
     private static ValidationResult Validate(string specFile) =>
         TrackValidator.Validate(SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", specFile))), Stadium, Prefabs, PhysicsTestData.Table);

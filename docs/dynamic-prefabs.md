@@ -231,7 +231,7 @@ In file order in `docs/plan.md`. Task numbers already in use keep their meaning 
 - **10.2** the catalog `stunt` section (parts, both quarter-pipe sets), its reader and
   checks. No generation yet. (Was "prefabs from your maps": each later task now fills its
   kind from your maps.)
-- **10.5** wall bay (kind 1): the corners from your maps or a reference map, layout,
+- **10.5** ✅ wall bay (kind 1, decision 142: built as a walled turn of an area, a 90° L-corner as in real maps, two of them a U-turn): the corners from your maps or a reference map, layout,
   builder, validator, physics, generator, in-game test (`demo.Challenge.Gbx`). May take
   two sessions (layout + build / physics + generator).
 - **10.6** along a quarter pipe (kind 2).

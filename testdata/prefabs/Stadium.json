@@ -1,0 +1,660 @@
+{
+  "formatVersion": 1,
+  "environment": "Stadium",
+  "prefabs": [
+    {
+      "id": "loop",
+      "description": "Road loop made of two loop halves that touch at the top. Entered from the South, it comes out facing North again, 4 cells to the side (left = +X, right = -X) and 2 cells back.",
+      "weight": 9,
+      "params": [
+        {
+          "name": "side",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "side": "left"
+          },
+          "blocks": [
+            {
+              "block": "road-loop-left-half",
+              "x": 0,
+              "y": 0,
+              "z": 2,
+              "direction": "North"
+            },
+            {
+              "block": "road-loop-left-half",
+              "x": 2,
+              "y": 0,
+              "z": 0,
+              "direction": "South"
+            }
+          ],
+          "connectors": [
+            {
+              "block": 0,
+              "x": 0,
+              "y": 0,
+              "z": 2,
+              "side": "South",
+              "type": "StadiumRoadMainClip",
+              "flow": "in"
+            },
+            {
+              "block": 1,
+              "x": 4,
+              "y": 0,
+              "z": 1,
+              "side": "North",
+              "type": "StadiumRoadMainClip",
+              "flow": "out"
+            }
+          ]
+        },
+        {
+          "when": {
+            "side": "right"
+          },
+          "blocks": [
+            {
+              "block": "road-loop-right-half",
+              "x": 2,
+              "y": 0,
+              "z": 2,
+              "direction": "North"
+            },
+            {
+              "block": "road-loop-right-half",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "direction": "South"
+            }
+          ],
+          "connectors": [
+            {
+              "block": 0,
+              "x": 4,
+              "y": 0,
+              "z": 2,
+              "side": "South",
+              "type": "StadiumRoadMainClip",
+              "flow": "in"
+            },
+            {
+              "block": 1,
+              "x": 0,
+              "y": 0,
+              "z": 1,
+              "side": "North",
+              "type": "StadiumRoadMainClip",
+              "flow": "out"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-loops.Challenge.Gbx",
+          "note": "StadiumLoopLeft at (19,1,17) North + (21,1,15) South; StadiumLoopRight at (21,1,22) North + (19,1,20) South"
+        },
+        {
+          "type": "user",
+          "ref": "loop reference map (task 6.5)",
+          "note": "loop halves touch at the top without a road end; both directions work"
+        }
+      ]
+    },
+    {
+      "id": "wallride",
+      "description": "Platform wallride: off the road onto quarter pipes, up onto a curved wall that turns the car 90 or 180 degrees to the left or right, down the quarter pipes on the other side and back onto road. The four layouts are copied from the user's fixed test map; each is driven one way.",
+      "weight": 17,
+      "approach": { "straightCells": 2, "curveParam": "turn" },
+      "departure": { "straightCells": 2, "curveParam": "turn" },
+      "params": [
+        {
+          "name": "angle",
+          "options": [
+            90,
+            180
+          ],
+          "default": 180
+        },
+        {
+          "name": "turn",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "right"
+        }
+      ],
+      "variants": [
+        {
+          "when": {
+            "angle": 90,
+            "turn": "left"
+          },
+          "blocks": [
+            {
+              "block": "platform-to-road2-mirror",
+              "x": 0,
+              "y": 0,
+              "z": 2,
+              "direction": "West"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 0,
+              "y": 0,
+              "z": 3,
+              "direction": "South"
+            },
+            {
+              "block": "platform-wall-h2",
+              "x": 1,
+              "y": 4,
+              "z": 3,
+              "direction": "South"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 1,
+              "y": 0,
+              "z": 3,
+              "direction": "South"
+            },
+            {
+              "block": "platform-wall-curve2-h1",
+              "x": 2,
+              "y": 5,
+              "z": 2,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-curve2-h1",
+              "x": 2,
+              "y": 4,
+              "z": 2,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-curve2-h1",
+              "x": 2,
+              "y": 3,
+              "z": 2,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-h2",
+              "x": 3,
+              "y": 4,
+              "z": 1,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 3,
+              "y": 0,
+              "z": 1,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 3,
+              "y": 0,
+              "z": 0,
+              "direction": "East"
+            },
+            {
+              "block": "platform-to-road2",
+              "x": 2,
+              "y": 0,
+              "z": 0,
+              "direction": "North"
+            }
+          ],
+          "connectors": [
+            {
+              "block": 0,
+              "x": 0,
+              "y": 0,
+              "z": 2,
+              "side": "East",
+              "type": "StadiumRoadMainClip",
+              "flow": "in"
+            },
+            {
+              "block": 10,
+              "x": 2,
+              "y": 0,
+              "z": 0,
+              "side": "South",
+              "type": "StadiumRoadMainClip",
+              "flow": "out"
+            }
+          ]
+        },
+        {
+          "when": {
+            "angle": 90,
+            "turn": "right"
+          },
+          "blocks": [
+            {
+              "block": "platform-to-road2",
+              "x": 3,
+              "y": 0,
+              "z": 0,
+              "direction": "North"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 4,
+              "y": 0,
+              "z": 0,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 4,
+              "y": 0,
+              "z": 1,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 4,
+              "y": 0,
+              "z": 2,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-h2",
+              "x": 4,
+              "y": 4,
+              "z": 2,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-curve2-h2",
+              "x": 3,
+              "y": 2,
+              "z": 3,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-curve2-h2",
+              "x": 3,
+              "y": 4,
+              "z": 3,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-curve2-h2",
+              "x": 3,
+              "y": 6,
+              "z": 3,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 2,
+              "y": 0,
+              "z": 4,
+              "direction": "South"
+            },
+            {
+              "block": "platform-wall-h2",
+              "x": 2,
+              "y": 4,
+              "z": 4,
+              "direction": "South"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 1,
+              "y": 0,
+              "z": 4,
+              "direction": "South"
+            },
+            {
+              "block": "platform-wall-h2",
+              "x": 1,
+              "y": 4,
+              "z": 4,
+              "direction": "South"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 0,
+              "y": 0,
+              "z": 4,
+              "direction": "South"
+            },
+            {
+              "block": "platform-to-road2-mirror",
+              "x": 0,
+              "y": 0,
+              "z": 3,
+              "direction": "West"
+            }
+          ],
+          "connectors": [
+            {
+              "block": 0,
+              "x": 3,
+              "y": 0,
+              "z": 0,
+              "side": "South",
+              "type": "StadiumRoadMainClip",
+              "flow": "in"
+            },
+            {
+              "block": 13,
+              "x": 0,
+              "y": 0,
+              "z": 3,
+              "side": "East",
+              "type": "StadiumRoadMainClip",
+              "flow": "out"
+            }
+          ]
+        },
+        {
+          "when": {
+            "angle": 180,
+            "turn": "left"
+          },
+          "blocks": [
+            {
+              "block": "platform-to-road2-mirror",
+              "x": 1,
+              "y": 0,
+              "z": 0,
+              "direction": "North"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "direction": "West"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 0,
+              "y": 0,
+              "z": 1,
+              "direction": "West"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 0,
+              "y": 0,
+              "z": 2,
+              "direction": "West"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 0,
+              "y": 0,
+              "z": 3,
+              "direction": "West"
+            },
+            {
+              "block": "platform-wall-h2",
+              "x": 0,
+              "y": 4,
+              "z": 4,
+              "direction": "West"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 0,
+              "y": 0,
+              "z": 4,
+              "direction": "West"
+            },
+            {
+              "block": "platform-wall-curve2-h2",
+              "x": 0,
+              "y": 3,
+              "z": 5,
+              "direction": "South"
+            },
+            {
+              "block": "platform-wall-curve2-h2",
+              "x": 2,
+              "y": 3,
+              "z": 5,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-h2",
+              "x": 3,
+              "y": 4,
+              "z": 4,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 3,
+              "y": 0,
+              "z": 4,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-h2",
+              "x": 3,
+              "y": 4,
+              "z": 3,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 3,
+              "y": 0,
+              "z": 3,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 3,
+              "y": 0,
+              "z": 2,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 3,
+              "y": 0,
+              "z": 1,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 3,
+              "y": 0,
+              "z": 0,
+              "direction": "East"
+            },
+            {
+              "block": "platform-to-road2",
+              "x": 2,
+              "y": 0,
+              "z": 0,
+              "direction": "North"
+            }
+          ],
+          "connectors": [
+            {
+              "block": 0,
+              "x": 1,
+              "y": 0,
+              "z": 0,
+              "side": "South",
+              "type": "StadiumRoadMainClip",
+              "flow": "in"
+            },
+            {
+              "block": 16,
+              "x": 2,
+              "y": 0,
+              "z": 0,
+              "side": "South",
+              "type": "StadiumRoadMainClip",
+              "flow": "out"
+            }
+          ]
+        },
+        {
+          "when": {
+            "angle": 180,
+            "turn": "right"
+          },
+          "blocks": [
+            {
+              "block": "platform-to-road2",
+              "x": 2,
+              "y": 0,
+              "z": 0,
+              "direction": "North"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 3,
+              "y": 0,
+              "z": 0,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 3,
+              "y": 0,
+              "z": 1,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-h2",
+              "x": 3,
+              "y": 4,
+              "z": 1,
+              "direction": "East"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 3,
+              "y": 0,
+              "z": 2,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-h4",
+              "x": 3,
+              "y": 4,
+              "z": 2,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-curve2-h4",
+              "x": 2,
+              "y": 4,
+              "z": 3,
+              "direction": "East"
+            },
+            {
+              "block": "platform-wall-curve2-h4",
+              "x": 0,
+              "y": 4,
+              "z": 3,
+              "direction": "South"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 0,
+              "y": 0,
+              "z": 2,
+              "direction": "West"
+            },
+            {
+              "block": "platform-wall-h4",
+              "x": 0,
+              "y": 4,
+              "z": 2,
+              "direction": "West"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 0,
+              "y": 0,
+              "z": 1,
+              "direction": "West"
+            },
+            {
+              "block": "platform-wall-h4",
+              "x": 0,
+              "y": 4,
+              "z": 1,
+              "direction": "West"
+            },
+            {
+              "block": "platform-quarter-pipe",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "direction": "West"
+            },
+            {
+              "block": "platform-to-road2-mirror",
+              "x": 1,
+              "y": 0,
+              "z": 0,
+              "direction": "North"
+            }
+          ],
+          "connectors": [
+            {
+              "block": 0,
+              "x": 2,
+              "y": 0,
+              "z": 0,
+              "side": "South",
+              "type": "StadiumRoadMainClip",
+              "flow": "in"
+            },
+            {
+              "block": 13,
+              "x": 1,
+              "y": 0,
+              "z": 0,
+              "side": "South",
+              "type": "StadiumRoadMainClip",
+              "flow": "out"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "type": "reference-map",
+          "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx",
+          "note": "the user's fix of the generated wallrides test map: every block of each wallride"
+        },
+        {
+          "type": "user",
+          "ref": "wallride answers (task 6.6)",
+          "note": "1-high walls too thin on their own; exits need straight walls on the quarter pipes"
+        }
+      ]
+    }
+  ]
+}

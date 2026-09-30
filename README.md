@@ -44,13 +44,11 @@ for the roadmap.
   right, like a loop's two halves ([docs/prefab-format.md](docs/prefab-format.md),
   `data/prefabs/Stadium.json`). A track description can use them as pieces; they are
   checked, built and picked by `generate` like blocks, weighted the same way. Each one
-  is copied from a map built in the game. So far: the road loop (left or right) and
-  the platform wallride (90° or 180°, left or right). Loops and wallrides need speed:
-  the car must enter a loop at 312 km/h or more and a wallride at 275 km/h or more
-  (the slowest real runs that made it), plus a 10 % safety margin, so the generator
-  only places them after a long enough run-up (in practice no generated track reaches
-  loop speed yet, task 10.3). **Very early stage:** a
-  foundation only, far from the intended variety.
+  is copied from a map built in the game. So far: the road loop (left or right). Loops
+  need speed: the car must enter one at 278 km/h or more (the bare minimum you drove),
+  plus a 10 % safety margin, so the generator only places them after a long enough
+  run-up (in practice no generated track reaches loop speed yet, task 10.3). The old
+  fixed wallride prefab is gone: wallrides are now walled turns of platform areas (below).
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built
@@ -61,8 +59,8 @@ for the roadmap.
   flat to sloped needs a transition piece between); everything inside the map and not below ground; ground-only/air-only
   blocks in the right place; no two pieces in the same spot; no platform floor running
   into the side wall of a slope (you could drive off behind it); every checkpoint on the
-  driven line; a checkpoint driven through backwards is a warning; a wallride needs 2
-  cells of straight road (or a curve turning its way) before it and after it. **Physics:** a
+  driven line; a checkpoint driven through backwards is a warning; a prefab may require
+  straight road (or a curve turning its way) before or after it. **Physics:** a
   simulated run — full throttle, braking for curves (never in the air, and never
   before the step from platform to road: that one is taken at full speed, as real
   drivers do), a turbo boosting it (braking on a turbo only takes the braking minus the
@@ -74,7 +72,8 @@ for the roadmap.
   straight on at speed), arrive at a curve too fast after a flight (a
   banked curve uses its own measured top speed, not a formula, also on the road just
   before it where the car already swings into it), enter a loop or
-  wallride too slowly, or fail to climb. **Jumps over gaps:** a piece may lie straight
+  wallride too slowly, or fail to climb. On a wallride the car keeps 95 % of its speed
+  round the corner (the typical run in your replays), with no grip limit (the wall holds it). **Jumps over gaps:** a piece may lie straight
   ahead of the previous one with a gap between (further on, higher or lower), and the car
   flies over it, e.g. off a ramp; the physics checks that the car reaches the road
   beyond the gap with speed to spare, lands on it cleanly (not too steeply) and doesn't
@@ -105,8 +104,9 @@ for the roadmap.
 - ✅ **Track types** (`generate --type`): **tech** (road only: mostly tight corners,
   small curves and banked road, never faster than 250 km/h), **fullspeed** (starts up
   high, drops onto **wide platform areas** 2–8 cells across that it crosses in big
-  sweeping curves at 300–650 km/h, plus turbos, checkpoints, wallrides and big road
-  curves; at least 65 % of the distance on the platform or wallrides, never below
+  sweeping curves at 300–650 km/h, plus turbos, checkpoints, **wallrides** (walled corners
+  and U-turns on the platform) and big road curves; at least 65 % of the distance on the
+  platform, never below
   180 km/h once up to speed, onto the platform and off it at most twice each, and the
   last time off it launches straight into the finish, as in real full-speed maps) and **dirt** (at least
   half the driven distance on dirt). A type is data
@@ -115,6 +115,15 @@ for the roadmap.
   dirt type uses dirt. Fullspeed tracks take longer to generate (5 s to 2.5 min for 30 s
   of driving), and about half the seeds find none (after 1.5–2.5 minutes): try another seed or
   a shorter time.
+- ✅ **Wallrides** (task 10.5): a turn of a platform area can be **walled**
+  (`{"left": 3, "wall": "platform-wall-h4", "runIn": 6, "runOut": 6}` in the path): its outside
+  becomes a square corner lined with circuit quarter pipes, a wall stacked on them (the loop
+  end piece, a 1-, 2- or 4-high wall, as often as your maps use each), and the curved 3 × 3
+  corner wall at the corner, exactly as the 342 corners in your maps are built; the quarter pipes
+  run on beside the straights before and after the corner. Two walled turns the same way make a
+  walled U-turn. The car rides round on the wall: it needs 439 km/h or more (the slowest real run,
+  399, plus 10 %) and keeps 95 % of its speed. Fullspeed tracks lay them where a turn on the flat
+  floor would be far too wide at their speed.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).

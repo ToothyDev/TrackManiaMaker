@@ -6,7 +6,7 @@ and updates this file if something was learned. If the task changes what the too
 do or how it is used, it also updates `README.md` (task 0.4).
 
 **Next up:** Phase 10 (dynamic prefabs, user, session 42: a multi-session PR, one kind of
-stunt element per session, `docs/dynamic-prefabs.md`). Next: 10.5 (wall bay).
+stunt element per session, `docs/dynamic-prefabs.md`). 10.5 (wallrides) waits for the user's in-game test; next: 10.6.
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -969,11 +969,23 @@ physics data. Decisions 83–91.
   1/2/4 high; reader, checks, tests. No generation yet. Measured in the user's maps and
   replays: which way each part faces, and that walls stand directly on the pipe. The
   platform quarter pipe is a road-level part, not an area part.
-- [ ] **10.5 Wall bay (wallride U-turn / 90°)** (proposed in 10.1, kind 1): how they are built
-  and driven, per speed, from the user's maps and replays (no reference map), layout, builder, validator, measured physics
-  (typical exit ÷ entry, minimum entry speed), generator (fullspeed), in-game test. Removes
-  and remakes the old `wallride` prefab from the new parts (user: "a really bad stopgap"). Brings back a
-  wallride test and judging a turbo into a wallride (decision 126). May take two sessions.
+- [x] **10.5 Wall bay (wallride U-turn / 90°)** (proposed in 10.1, kind 1). Done (session 42,
+  decision 142, generator 0.38.0): a turn of a platform area can be **walled** (`"wall"`,
+  `"runIn"`, `"runOut"` in the path): its outside a square corner lined with circuit quarter
+  pipes carrying a wall, the radius-3 curved corner wall at the corner, exactly as the 342 corners
+  of the user's maps; two walled turns the same way make a U-turn. Physics from 76 replay runs: no
+  grip limit on the wall, 95 % of the speed kept (the typical run), 399 km/h minimum entry (+10 %).
+  Fullspeed lays them (a third of its turning layouts when fast enough, also where a flat turn
+  can't be laid at all): 6 of the 7 seeds of 0–15 that find a 30 s track have 1–4. The old fixed
+  wallride prefab is removed (kept in `testdata/prefabs/` for the approach-rule tests).
+  👤 In-game test: `testdata/specs/wallride-demo.spec.json` (a loop-end corner, a thin-wall
+  corner, a U-turn of a Wall4 and an advert-wall corner, 563–632 km/h), sent as `demo.Challenge.Gbx`.
+  Not modelled yet: the car's climb up the wall (the line stays flat; timing from the floor's arc,
+  a little short), and the U-turn is as tight as the band allows (real ones at 600 km/h are ~9 cells
+  across, ours 6–8): the in-game test decides whether bays need to be bigger with speed.
+  `dotnet test` now takes ~1 min 45 s (was ~55 s): the fullspeed test seeds (4, 23) are slower to find.
+  *Open question: untyped (and tech/dirt) tracks have no areas, so they lost their wallrides with the
+  old prefab; a road wallride would need the platform quarter pipe set (road level, decision 141).*
 - [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
   band the car rides up on a turn.
 - [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a

@@ -3,7 +3,9 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
+using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Core.Validation;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -146,6 +148,24 @@ public class WallrideTests
         var problem = Assert.Single(slow.Problems);
         Assert.Equal(("min-speed", 0), (problem.Kind, problem.PieceIndex));
         Assert.Equal(399 * PhysicsTestData.Table.Margins.MinSpeed.Value, problem.LimitKmh, 3);
+    }
+
+    /// <summary>
+    /// The demo sent for the in-game test (task 10.5): a loop-end corner, a thin-wall corner and a
+    /// U-turn of a Wall4 and an advert-wall corner, all fast enough; valid, and built with their blocks.
+    /// </summary>
+    [Fact]
+    public void WallrideDemo_IsValid_AndBuildsItsWalls()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "wallride-demo.spec.json")));
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+
+        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.Equal(4, spec.Pieces.Sum(p => p.Path?.Count(s => s.Wall is not null) ?? 0));
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
+        Assert.Equal(4, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
+        Assert.Equal(34, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
     }
 
     /// <summary>The spec reads and writes a walled turn; wall only on a turn, runIn/runOut only with a wall.</summary>

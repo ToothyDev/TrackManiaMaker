@@ -1,0 +1,166 @@
+{
+  "formatVersion": 1,
+  "name": "Wallride demo",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 28,
+      "y": 3,
+      "z": 0,
+      "direction": "North"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 28,
+      "y": 2,
+      "z": 1,
+      "direction": "South"
+    },
+    {
+      "area": "platform-area",
+      "x": 22,
+      "y": 2,
+      "z": 2,
+      "direction": "North",
+      "width": 3,
+      "path": [
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 4
+        },
+        {
+          "right": 4,
+          "wall": "platform-loop-end",
+          "runIn": 4,
+          "runOut": 3
+        },
+        {
+          "straight": 3
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 11,
+      "y": 2,
+      "z": 17,
+      "direction": "East",
+      "width": 2,
+      "path": [
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 6
+        },
+        {
+          "left": 3,
+          "wall": "platform-wall-h1",
+          "runIn": 5,
+          "runOut": 3
+        },
+        {
+          "straight": 3
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 5,
+      "y": 2,
+      "z": 23,
+      "direction": "North",
+      "width": 2,
+      "path": [
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 2
+        },
+        {
+          "right": 3,
+          "wall": "platform-wall-h4",
+          "runIn": 2,
+          "runOut": 1
+        },
+        {
+          "straight": 1
+        },
+        {
+          "right": 3,
+          "wall": "platform-wall-pub-h2",
+          "runOut": 4
+        },
+        {
+          "straight": 4
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 5,
+      "y": 2,
+      "z": 16,
+      "direction": "South",
+      "width": 2,
+      "path": [
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 6
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 6,
+      "y": 2,
+      "z": 15,
+      "direction": "South"
+    },
+    {
+      "block": "road-finish",
+      "x": 6,
+      "y": 3,
+      "z": 14,
+      "direction": "South"
+    }
+  ]
+}

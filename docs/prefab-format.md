@@ -4,8 +4,8 @@
 Implemented in task 6.2.
 
 > **Very early stage.** Prefabs are foundation work, far from where the user wants them
-> to end up: only a handful of fixed layouts copied from hand-built maps (one loop, four
-> wallrides), no variety beyond that, and no speed awareness. Expect the prefab set, and
+> to end up: only a handful of fixed layouts copied from hand-built maps (one loop; the four
+> fixed wallrides were replaced by walled turns of platform areas, task 10.5), no variety beyond that, and no speed awareness. Expect the prefab set, and
 > possibly this format, to grow and change a lot later.
 
 A **prefab** is a track element made of **several** catalog blocks that must sit in one
@@ -219,7 +219,7 @@ guessed (hard rule).
 | Prefab | What we know from the game data | Needed from the user |
 |---|---|---|
 | `loop` ✅ | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | Done from the user's loop map (decision 64): parameter `side` (left/right). |
-| `wallride` ✅ | `StadiumPlatformLoopStart` (quarter pipe), `StadiumPlatformGTCurve2Wall1/2/4`, `StadiumPlatformWall2/4`: no road ends. | Done from the user's hand-fixed wallrides (decision 66): parameters `angle` (90/180) and `turn` (left/right), the 4 layouts copied exactly. Stunt-block version, radius-3 walls, 270° later. |
+| `wallride` (removed) | The four fixed layouts of decision 66. | Removed in task 10.5 (decision 142, user: "a really bad stopgap"): wallrides are now walled turns of platform areas, built by rules from the area's stunt parts (spec-format.md, "Areas"; dynamic-prefabs.md). The old prefab stays in `testdata/prefabs/` for the tests of the approach/departure rules. |
 | ramp / jump | `StadiumRamp` (one road end), `StadiumRampLow`, `StadiumCircuitRampBig`, `StadiumCircuitRampSmall1x05/1x1` (no road ends). | Later, see "Gaps" below. |
 
 ## Not covered (on purpose)
