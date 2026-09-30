@@ -123,7 +123,7 @@ for the roadmap.
   beside the straights before and after the corner. The platform there is 2 cells wide and is only a
   lane along each row of pipes: the first lane ends at its last quarter pipe, the second starts after
   the corner, and nothing lies between them (the floor just runs into the air), so the car can't skip
-  the wall by turning on the floor. Two walled turns the same way make a walled U-turn.
+  the wall by turning on the floor (a first try at the corner floor, still being worked out with you). Two walled turns the same way make a walled U-turn.
   The car rides round on the wall: it needs 439 km/h or more (the slowest real run, 399, plus 10 %)
   and keeps 95 % of its speed. Fullspeed tracks lay them where a turn on the flat floor would be far
   too wide at their speed, mostly 4 high (as your maps), never 1 high, and never with the loop-end

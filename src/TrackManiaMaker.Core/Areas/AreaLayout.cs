@@ -67,7 +67,7 @@ public static class AreaLayouts
     /// The band a walled turn needs (decision 145): its lanes end at their last quarter pipe and the
     /// crossing square is empty. Wider, the lanes would end short of the pipes (a gap in the wall); a
     /// 1-cell band's straight before would reach beside the corner wall. The user's maps: lanes of 1–2
-    /// cells beside the pipes at a corner.
+    /// cells beside the pipes at a corner. Provisional, like the corner floor it follows from (decision 145).
     /// </summary>
     public const int WalledWidth = 2;
 
@@ -993,7 +993,8 @@ public static class AreaLayouts
             // The lanes (user, session 43, decision 145): lane A beside side A's pipes ends at its last pipe,
             // lane B beside side B's pipes starts after the corner; the rest of the square (the lanes'
             // crossing and the cells beside the corner wall) is empty: no floor and no border, the floor
-            // runs into the air, so the car can only get across on the wall.
+            // runs into the air, so the car can only get across on the wall. Provisional: the user shapes the
+            // corner floor step by step (decision 145); don't treat it as final.
             for (var a = 0; a < side; a++)
                 for (var b = -(w.Size - 1); b <= w.Out; b++)
                 {

@@ -1006,8 +1006,8 @@ physics data. Decisions 83–91.
   can be skipped on the floor (the lanes now stop before the corner square: is that best?), that the stacked walls ride well, and whether the 3-high corner is thick enough.
 - [ ] **10.5d Wallrides, after the second in-game test** (user, session 43: "definitely an
   improvement! However, still a few things to fix"). **Read `docs/handoff/wallrides-10.5d.md` first**
-  (feedback, replay analysis, measurements, proposed order). Done so far: the corner floor (decision
-  145, lanes stop early, 2-wide bands). To do:
+  (feedback, replay analysis, measurements, proposed order). Done so far, **provisionally**: the corner
+  floor (decision 145, lanes stop early, 2-wide bands); the user decides how it evolves (not final). To do:
   1. walls step down one level per pipe away from the corner to a bare pipe (the maps: `4 4 4 4 3 2 1 0`);
      corners 2–4 high, not 6 ("much too high": the car uses 1–1.5 levels);
   2. a smooth 180° wallride: two corner walls side by side, no wall between (70 of 104 real U pairs);
@@ -1015,7 +1015,7 @@ physics data. Decisions 83–91.
   3. model the wall ride: the car's path on the wall (radius ~2.5–3 cells round the corner, up ~45–60 m);
   4. the exit drift: the car lands heading 20–35° towards the turn's inside; the next wall must not come
      too soon on that side (demo 2's second-to-third wallride was "basically impossible");
-  5. new demo and in-game test (also: are "lanes stop early" right?).
+  5. new demo and in-game test; ask the user how the corner floor should evolve (decision 145 is temporary).
 - [ ] **10.5c Road-level wallrides** (user, session 43: "definitely mandatory during this phase / PR"):
   untyped, tech and dirt tracks have no platform areas, so they have had no wallrides since the old
   fixed prefab went (decision 142). A road wallride would use the road-level `platform-quarter-pipe`

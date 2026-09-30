@@ -6,6 +6,11 @@ improvement! However, still a few things to fix". Only the corner floor is fixed
 generator 0.40.0). This file holds all the feedback, what the data says about each point, and what to
 do next. The follow-up task is **10.5d** in `docs/plan.md`.
 
+> **The corner floor is temporary.** The user (session 43): the floor at wallride corners is "a process
+> and not a get-it-right-instantly kinda thing". Decision 145 ("lanes stop early", 2-wide bands) is one
+> step in it, up to the user's judgement and further elaboration. Don't treat it as final or build on it
+> staying; ask the user before changing it or calling it settled.
+
 ## State now (generator 0.40.0)
 
 - Spec: `{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}`. `wall` is the height in levels (at least 2),
@@ -14,7 +19,7 @@ do next. The follow-up task is **10.5d** in `docs/plan.md`.
   - Pipes run along side A from `-RunIn` to `side - 3` and along side B from `Out - 2` to
     `-(Size-1) - RunOut`, each carrying the full wall stack.
   - The corner stack stands on the five corner cells at `y + 5`.
-- **Floor (decision 145, the user's choice "lanes stop early"):**
+- **Floor (decision 145, the user's choice "lanes stop early"; TEMPORARY):**
   - lane A (the straight before) ends at its last pipe (`a <= side - 3`);
   - lane B (the straight after) starts after the corner (`b <= Out - 2`);
   - everything else in the turn's square is added to `empty` (no floor, no border), and the
@@ -46,7 +51,7 @@ the repo; the dump tool reads it.
 1. **The first wallride (6 high) "is much better and drivable, but it's much too high"**
    (driven "like I normally would").
 2. **"The corners are definitely not how they should be"** (screenshot 1: the holes of decision 144's
-   diagonal). Done: decision 145, lanes stop early.
+   diagonal). Addressed **provisionally** by decision 145 (lanes stop early).
 3. **"Walls also shouldn't be forced to be 2 high, and in general, they should 'go down' as the
    run-out / run-in progresses away from the actual wallride itself."**
 4. **The U-turn is "still just a huge monstrosity".** "What I'd do to improve it is cut out the middle
