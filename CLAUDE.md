@@ -8,6 +8,17 @@ physics) before it is built.
 Full brief: `docs/brief.md` · Roadmap: `docs/plan.md` · Decisions: `docs/decisions.md`
 Spec format: `docs/spec-format.md` (once written) · Catalog: `data/` (once created)
 
+The user's maps and replays (for surveys and physics measurements) are in the private
+repository `ToothyDev/TrackManiaMakerData` (7z archives, see its README): attach it with
+`add_repo` and clone it when a task needs them, extract into a scratch directory — never
+ask the user to upload them again, and never copy them into this repository.
+Extract with `7z x` (`apt-get install -y p7zip-full`); replay files there are named
+`*.Replay.gbx` (lowercase), and the collection holds other environments too. The survey
+(`survey`, README) rebuilds `data/raw/stadium-survey.json`; `python3 scripts/stadium-catalog.py`
+then rebuilds `data/catalog/Stadium.json`. One-off measurements (decisions 88–91, 93) were done
+with throw-away scripts or a small C# console project referencing `TrackManiaMaker.Core`
+(`ReplayReader.Read`, `BlockShapes.Place`); the methods are in the decisions.
+
 ## Architecture (one pipeline, everything flows through the track spec)
 
 ```

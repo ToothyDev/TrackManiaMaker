@@ -1,7 +1,10 @@
 # Block catalog format
 
 **Status: approved (task 3.1, with the user's answers from the review, decisions 43–47).**
-Implemented in task 3.5.
+Implemented in task 3.5. Extended in Phase 9 for the full block set: connector types that
+fit each other (`connectorPairs`, decision 84), block `weight` (decision 85), and blocks
+without a game clip (`platform-surface`, decision 87). Task 9.5 added the ramps' lips,
+road ends that lead into the air (decision 124); task 9.17 the ring checkpoint's opening (decision 132).
 
 The **block catalog** is a JSON file per environment that lists the game blocks the
 tool may use and everything the code needs to know about them: the game's block name,
@@ -18,6 +21,7 @@ check and place them. No block facts live in code (decisions 10, 14).
 - [Cells and connectors](#cells-and-connectors)
 - [Rotation](#rotation)
 - [How two pieces connect](#how-two-pieces-connect)
+- [Areas](#areas)
 - [Provenance](#provenance)
 - [Reading](#reading)
 - [Example](#example)
@@ -37,7 +41,9 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `environment` | yes | string | Environment id, must match the file name, e.g. `"Stadium"`. |
 | `grid` | yes | object | Size of the map grid and the ground level (below). |
 | `connectorTypes` | yes | array of strings | The connector types blocks may use, e.g. `["road"]`. A connector with any other type is an error, so typos are caught. |
+| `connectorPairs` | no | array of `[type, type]` | Connector types that fit *each other* instead of only themselves (decision 84), e.g. the game's banked road comes as a Left and a Right clip, and only a Left end meets a Right one. Each entry names two different, known connector types; a type can be in at most one pair. Default: none — every type only fits itself. |
 | `blocks` | yes | array | The blocks (below), in any order; ids must be unique. |
+| `areas` | no | array | Kinds of open floor a spec can lay as one wide piece ([Areas](#areas), decision 94). Default: none. |
 
 `grid` object:
 
@@ -60,6 +66,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `cells` | yes | array | The grid cells the block covers (below). |
 | `connectors` | yes | array | Where a car can drive in or out (below). May be empty for blocks without road ends (stunt blocks such as quarter pipes and walls, decision 65); those are only used inside prefabs. |
 | `cost` | no | integer | Copper price of the block (decision 36), once known from game data. |
+| `weight` | no | integer ≥ 0 | How often the random generator picks this block, relative to the others (decision 85). Default `1`. `0` = the generator never picks it, e.g. a block whose behaviour isn't modelled yet (wavy dirt). |
 | `description` | no | string | A short note for people, e.g. "GT curve, 2 × 2". |
 | `sources` | yes | array | Where the facts come from ([Provenance](#provenance)). At least one. |
 | `unconfirmed` | no | array of strings | Names of fields whose value is inferred and not yet confirmed, e.g. `["cells", "connectors"]`. Informational only: the generator uses these blocks too, since in-game tests are how issues are found (decision 46). |
@@ -78,18 +85,40 @@ no-overlap check (task 4.5) uses them.
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `x`, `y`, `z` | yes | integers | The local cell the connector is on (must be one of `cells`). |
+| `x`, `y`, `z` | yes | integers | The local cell the connector is on: one of `cells`, or the cell right beneath one of them, for a road surface that starts in the top of the cell below the block (decision 129: the thin platform slopes `platform-slope-straight`/`-end`, whose low end is 1.3 m below their own lowest cell; the game gives them no unit there). |
 | `side` | yes | `"North"`, `"East"`, `"South"`, `"West"` | The side of that cell the road passes through, in local terms (North = +Z, East = −X, decisions 33, 38). |
-| `type` | yes | string | One of the catalog's `connectorTypes`, e.g. `"road"`. Two connectors only fit if their types are equal. |
+| `type` | yes | string | One of the catalog's `connectorTypes`, e.g. `"road"`. Two connectors fit if their types are equal, or if `connectorPairs` names them as a pair (decision 84). |
 | `flow` | yes | `"in"`, `"out"`, `"both"` | Which way the car may pass: a start only lets the car **out**, a finish only **in**, ordinary road either way. |
 | `incline` | no | `"flat"`, `"up"`, `"down"` | How the road is tilted at this end, seen when **driving out** through it: `up` = still climbing, `down` = still descending. Default `"flat"`. Added after the review (decision 52): slope blocks use the same connector type for flat and sloped ends. |
 
 **Connector types** are the game's kinds of road ends that can't be joined to each
 other (user: e.g. a yellow one for regular road, blue for tilted road, red/white/black
-for dirt road). Each kind is one id in `connectorTypes`; which ids exist is data from
-the game files (task 3.2), not guessed. A block that changes from one kind to another
-(e.g. road to dirt) simply has connectors of two different types. Surface grip for
-physics is a separate matter for the physics table (task 7.1).
+for dirt road). Each kind is one id in `connectorTypes`; which ids exist is mostly
+data from the game files (task 3.2, the clip name), not guessed. A block that changes
+from one kind to another (e.g. road to dirt) simply has connectors of two different
+types. One type is our own, not a clip name: `platform-surface`, the flat top of the
+platform blocks, which the game gives no clip at all but cars do drive across — added
+only where the survey (decision 83) actually measured cars crossing there (decision
+87). Two more are ours: `platform-bank-left` and `platform-bank-right`, the side ends of a
+**banked platform** (a platform slope driven across, rising 2 levels over the cell;
+decision 99). Looking out of the block through the end, the high side is on the left or
+on the right, and a left end always meets a right one (`connectorPairs`, like the banked
+road's clips); the end sits on the cell below the bank's low edge. Five more are ours
+(task 9.5, decision 124): the **lips** of the ramps, the road end where the car leaves a
+ramp flying — `ramp-lip-road` (`road-ramp`, StadiumRamp), `ramp-lip-road-low`
+(`road-ramp-low`, StadiumRampLow), and for the platform ramps, entered on the platform
+(`platform-surface`) and left over the lip, `ramp-lip-platform-big`
+(`circuit-ramp-big`), `ramp-lip-platform-small-1x05` and `ramp-lip-platform-small-1x1`.
+A lip has `flow` `out` and `incline` `up`. A connector type **leads into the air** when an
+ordinary (not start) block can be left through it but no block can be entered through a
+type it fits; this is worked out from the catalog, not a field. One more is ours (task 9.17,
+decision 132): `ring-hoop`, the opening of the ring checkpoint hung in the air
+(`checkpoint-ring`, StadiumCheckpointRingV), two road ends (South and North, `flow` `both`) on
+the ring's third cell, where the car flies through. A checkpoint whose road ends are all of a
+type that only such checkpoints have is a **ring**; its type leads into the air too (worked
+out, not a field), so a ring is only reached, and only left, by a jump. Surface grip for physics is a separate matter for the physics table (task 7.1),
+and so is where the road surface really sits for a type whose clip doesn't sit level
+with the cell floor (the physics table's `surfaces`, decision 88).
 
 "Height" of a connector (brief: position, direction, height, surface) is its cell's
 `y`. If the game data (task 3.2) shows connectors that sit between cell levels, this
@@ -119,7 +148,9 @@ Piece *i* connects to piece *i + 1* (task 4.3) when an **exit** of *i* and an
 - the entry's cell is the neighbour of the exit's cell on the exit's side
   (North: `z + 1`, East: `x − 1`, South: `z − 1`, West: `x + 1`), same `y`;
 - the entry's side is the opposite one (the two sides touch), and the connector
-  types are equal;
+  types **fit**: either they are the same type, or the catalog's `connectorPairs`
+  names them as a pair (decision 84) — a banked road's Left end only meets a Right
+  one, never another Left;
 - the inclines *should* fit: driving out of the exit `up` means driving in through the
   entry `up`, i.e. the entry's own `incline` (seen driving out through it) is `down`;
   `flat` meets `flat`. A mismatch still connects and some real maps use it on purpose
@@ -130,6 +161,48 @@ For a block with two `both` connectors (e.g. a curve), the connector that touche
 previous piece is the entry and the other one the exit. That is how left and right
 follow from placement (decision 40).
 
+**Jumps** (task 9.5, decision 124): when no entry touches the exit, piece *i + 1* may
+instead lie straight ahead of it, up to 32 cells on and on any level, its entry facing
+back: the car flies there ([spec-format.md](spec-format.md#pieces)). The type and incline
+rules above don't apply across a jump. A road end that **leads into the air** (a ramp's
+lip) can only be followed by a jump, even onto the very next cell at the same level.
+
+## Areas
+
+An **area** is open floor the car crosses in any direction, like the Stadium platform
+(task 8.5, decision 94). A spec lays it as one piece along its own driving line
+([spec-format.md](spec-format.md#areas)); the catalog only says what it is made of.
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `id` | yes | string | Area id, used by spec pieces (`"area": "platform-area"`) and track type weights. Unique among blocks and areas. |
+| `floor` | yes | string | Catalog block placed on every cell of the area. Must be one cell with flat road ends of `connectorType` only. |
+| `connectorType` | yes | string | Type of the area's entry and exit road ends; any piece with such a road end joins it. |
+| `clearance` | no | integer | Levels above every floor cell that must stay empty so the surface can be driven on. Default 0. Stadium: 1 (the platform's road surface is 6.7 m up its cell). |
+| `border` | no | object | The border ring around the floor (task 8.6, decision 95): `straight`, `innerCorner`, `outerCorner`, each a catalog block one cell across and no taller than the floor plus `clearance`. The ring lies in the cells touching the floor: a straight piece has the floor on its North side, an inner corner on its North and West sides, an outer corner only diagonally beyond its North-East corner (each turned to fit). Optionally (task 8.10, decision 120) smoother pieces where the border turns: `diagIn` and `diagOut` (both or neither), one cell across, standing like the inner and outer corner: along a 45° stair step an inner corner is `diagIn` unless the floor goes on beyond both of its arms, an outer corner is `diagOut` when a `diagIn` stands beside it; and `curves`, a list of `{block, floor, open}`, largest first: a block standing on the floor's level, no taller than the floor plus `clearance`, with `floor` and `open` cells `{x, z}` in its own frame (facing North, like its cells); it is laid, turned any way, wherever the `floor` cells are floor at its level and the `open` cells and its own cells are not, its cells being ring cells or free cells behind the ring, and those cells get nothing else. Default: open edges. Stadium: `circuit-border-straight`, `circuit-border-corner-in`, `circuit-border-corner-out`, `circuit-border-diag-in`/`-out`, curves `circuit-border-curve-gt4`, `-gt4-out`, `-gt3`, `-gt3-out`, `-gt2`, `-gt2-out`. |
+| `strips` | no | array of strings | Blocks a straight step of the area's path may lay as a strip across the whole width (decision 97), e.g. turbos. Each must be a normal one-cell block with flat road ends of `connectorType` on its South and North sides. Default: none. Stadium: `circuit-turbo`. |
+| `checkpoints` | no | array of strings | Checkpoint blocks a straight step of the area's path may put on the one cell of its first row that the driving line passes, in place of the floor (task 8.7, decision 104). Each must be a checkpoint one cell across (it may be taller), with flat road ends of `connectorType` on its South and North sides. Default: none. Stadium: `platform-checkpoint`. |
+| `slope` | no | object | The pieces a straight step of the area's path slopes with (task 8.8, decision 101): `start` (South road end flat, North up), `straight` (South down, North up), `end` (South down, North flat), each one cell across with those two road ends of `connectorType` (North higher than South), and `border`: `startLeft`, `startRight`, `straightLeft`, `straightRight`, `endLeft`, `endRight`, each one cell across, standing beside its slope piece on the left or right looking uphill, at its y and facing the same way; optionally `top` (task 8.9, decision 110): the wall along the high edge of a bank (slope straights driven across), one cell across, in the cell beyond the top row, standing on the slope straight's high side and facing the same way; an area can only have banked turns with it; optionally `topLeft` and `topRight` (task 8.17, decision 114, only with `top`): the corner pieces closing the top wall's left and right ends (looking uphill), one cell across, in the cell beside the wall's end, at the wall's y and facing the same way (without them those cells stay empty); optionally `steps` (task 8.19, decision 115, only with `top`, all of its fields or none): the pieces closing a step between slope rows of different lengths, each one cell across and facing uphill — `bottom` (the wall under a slope straight row's low edge where no row lies below, 1 level below it) and `diagIn`, `diagOut`, `cornerIn`, `cornerOut` each with `Left`/`Right` (the step's end, looking uphill) and `Top`/`Bottom` (Top: the longer row is below, Bottom: above), e.g. `diagInLeftBottom`: an inner piece stands in the shorter straight row's end cell at its y (`diagIn` when the other row is 1 cell longer, else `cornerIn`), an outer piece in the cell next to the longer row's end cell, at the y of that row's wall (`diagOut` with a `diagIn`, else `cornerOut`); without `steps` a sloped turn's rows still follow the curve and every row end gets its side border; optionally `curves` (task 8.20, decision 117, only with `steps`, all of its fields or none): the curved step pieces, each within 2 × 2 cells and facing uphill — `in` and `out` each with `Left`/`Right` and `Top`/`Bottom` as for `steps`, e.g. `inLeftBottom`; a sloped turn lays an inner piece where a slope straight row is 2+ cells shorter than a straight beside it and ends flush with the straight on its other side (task 9.16, decision 131: Bottom where the longer row is above, at the lower straight's y; Top where it is below, at the shorter row's y; covering the shorter row's end cell, the next cell of the longer row's wall and the flush row's end cell; never beside a slope start or end row), and an outer piece at a 1-cell step between two straights next to a step of 2+ cells on the shorter row's other side (covering the diagonal pair's two cells and the wall's corner cell; Top at the shorter row's y, Bottom 1 below it); optionally `bank` (task 8.15, decision 111): the blocks a bank carries — `straight`, the slope straight driven across (the same game block as `straight`, the same way round, its two ends on opposite sides, e.g. of types `platform-bank-left/right`), and lists `turbos` (normal blocks) and `checkpoints` (checkpoint blocks), each one cell across with two ends on opposite sides of the straight's two types; the layout turns such a block so that its ends lie where the straight's do, of the same types (the same tilt). Default: no slopes. Stadium: `circuit-slope-start`/`-straight`/`-end`, `circuit-border-slope-*` and `circuit-border-slope-straight-top`, `circuit-border-slope-diag-out-left/right-top`; steps: `circuit-border-slope-straight-bottom`, `circuit-border-slope-diag-in/out-…`, `circuit-border-slope-corner-in/out-…` (`corner-out-left-bottom` is the game's `CircuitSlopeCornerInLeftBottom`); curves: `circuit-border-slope-curve-in/out-…`; bank: `circuit-bank-straight`, `circuit-turbo-left/right`, `platform-checkpoint-left/right`. |
+| `widthWeights` | yes | object | Width in cells (`"1"`–`"12"`) → how often the random generator picks it. Stadium: measured in the user's full-speed replays, weighted towards 3 (user). |
+| `description` | no | string | Free text. |
+| `sources` | yes | array | Provenance, as for blocks. |
+
+```json
+"areas": [
+  {
+    "id": "platform-area", "floor": "circuit-base", "connectorType": "platform-surface",
+    "clearance": 1,
+    "border": {"straight": "circuit-border-straight", "innerCorner": "circuit-border-corner-in", "outerCorner": "circuit-border-corner-out"},
+    "strips": ["circuit-turbo"],
+    "checkpoints": ["platform-checkpoint"],
+    "slope": {"start": "circuit-slope-start", "straight": "circuit-slope-straight", "end": "circuit-slope-end",
+              "border": {"startLeft": "circuit-border-slope-start-left", "startRight": "circuit-border-slope-start-right", …}},
+    "widthWeights": {"2": 20, "3": 40, "4": 16, "5": 10, "6": 6, "7": 3, "8": 2},
+    "sources": [ … ]
+  }
+]
+```
+
 ## Provenance
 
 Every block lists where its facts come from, so wrong data can be traced and nothing
@@ -137,7 +210,7 @@ is invented (decision 14). `sources` entries:
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `type` | yes | `"blockinfo"`, `"reference-map"`, `"user"`, `"pygbx"` | Game data extracted in task 3.2, a map built in the game, the user's knowledge, or the pygbx cross-check (task 3.3). |
+| `type` | yes | `"blockinfo"`, `"reference-map"`, `"user"`, `"pygbx"`, `"survey"` | Game data extracted in task 3.2, a map built in the game, the user's knowledge, the pygbx cross-check (task 3.3), or the survey of real maps and replays (task 9.1, decision 83). |
 | `ref` | yes | string | Which one: a file path in the repo, e.g. `testdata/reference-stadium.Challenge.Gbx`, or a short description. |
 | `note` | no | string | What exactly it confirms, e.g. "name, variant 3, position after start". |
 
@@ -145,13 +218,18 @@ is invented (decision 14). `sources` entries:
 
 Reading is strict, like the spec (decision 41): unknown or duplicate fields, missing
 required fields, wrong types, `null`, decimals, duplicate ids, an id with other
-characters, a connector on a cell the block doesn't cover, a type not in
-`connectorTypes`, an `intendedEntry` that isn't a connector index, an empty
-`cells`/`sources` list and an `environment` that
+characters, a connector on a cell the block doesn't cover (nor the cell above it), a type not in
+`connectorTypes`, a connector pair naming an unknown type, the same type twice, or a
+type already in another pair, a negative `weight`, an `intendedEntry` that isn't a
+connector index, an empty `cells`/`sources` list and an `environment` that
 doesn't match the file name are all errors (task 3.5). Errors name the block by `id`
 and the field by JSON Pointer, e.g. `/blocks/3/connectors/1/side`.
 
-The catalog is written by hand (from the extracted data), so there is no writer.
+There is no C# writer: catalogs are data. Since Phase 9 the Stadium catalog
+(`data/catalog/Stadium.json`) is generated by `scripts/stadium-catalog.py` from the
+game data and the survey (decision 87), not written by hand block by block; re-run it
+after changing either input. It keeps the earlier, hand-confirmed entries unchanged. A
+ramp's lip is added there with the block's `lip` option (task 9.5).
 
 ## Example
 
@@ -229,8 +307,13 @@ confirmed (decision 38).
   game data (open questions 1, 2).
 - **Clearance** (empty space a block needs above it, e.g. for a jump) — added when a
   check needs it (task 4.5 or Phase 7).
-- **Blocks without connectors** — e.g. the big concrete platform blocks that form a
-  drivable surface just by being placed next to each other, their matching walls and
-  decorations, the checkpoint without road, scenery such as castles and trees. A spec
-  is a chain of connected pieces, so these need their own rules first (see "Later" in
-  the plan). Road only for now (decision 20).
+- **Blocks without a game clip** — partly covered now: the flat top of the platform
+  blocks has its own connector type, `platform-surface`, wherever the survey actually
+  measured cars crossing there (decision 87). Still not in the catalog: `StadiumPlatformRoad`,
+  platform slopes that start a level below their block (`PlatformSlope2Straight`,
+  `PlatformBiSlope2End`), ring checkpoints and bumps (task 9.17), other stunt platform
+blocks (the three circuit ramps are in since task 9.5), and terrain
+  (grass, dirt, water) — see open question 16. Their matching walls and decorations,
+  the checkpoint without road, and scenery such as castles and trees also stay out for
+  now; a spec is a chain of connected pieces, so these need their own rules first (see
+  "Later" in the plan).

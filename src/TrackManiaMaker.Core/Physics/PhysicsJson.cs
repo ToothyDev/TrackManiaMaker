@@ -22,14 +22,16 @@ public static class PhysicsJson
 
     private static readonly string[] TopLevelFields =
     [
-        "formatVersion", "environment", "cellWidth", "cellHeight", "gravity", "slopeGrade", "maxSpeed",
-        "acceleration", "braking", "cornerGrip", "lineOffset", "lineSmoothing", "startRun", "finishRun", "bumpHeight", "gateHeight", "margins", "blocks",
+        "formatVersion", "environment", "cellWidth", "cellHeight", "gravity", "slopeGravity", "slopeGrade", "maxSpeed",
+        "acceleration", "braking", "cornerGrip", "lineOffset", "lineSmoothing", "startRun", "finishRun", "bumpHeight", "gateHeight", "margins", "blocks", "surfaces", "turbo",
     ];
     private static readonly string[] ValueFields = ["value", "source", "ref", "note"];
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
-    private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed"];
+    private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip"];
+    private static readonly string[] TurboFields = ["acceleration", "seconds"];
+    private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
 
     /// <summary>The table of an environment: <c>&lt;directory&gt;/&lt;environment&gt;.json</c>; its block ids must be in the catalog.</summary>
     public static PhysicsTable LoadForEnvironment(string directory, BlockCatalog catalog)
@@ -43,6 +45,10 @@ public static class PhysicsJson
             if (catalog.Find(id) is null)
                 throw new PhysicsFormatException("physics.unknown-block", "/blocks/" + id,
                     $"Block '{id}' is not in the {catalog.Environment} catalog.");
+        foreach (var type in table.Surfaces.Keys)
+            if (!catalog.ConnectorTypes.Contains(type))
+                throw new PhysicsFormatException("physics.unknown-connector-type", "/surfaces/" + type,
+                    $"Connector type '{type}' is not in the {catalog.Environment} catalog.");
         return table;
     }
 
@@ -82,7 +88,9 @@ public static class PhysicsJson
         var margins = new PhysicsMargins(
             Value(marginFields, "curveSpeed", "/margins", v => v is > 0 and <= 1, "between 0 (exclusive) and 1"),
             Value(marginFields, "minSpeed", "/margins", v => v >= 1, "1 or more"),
-            Value(marginFields, "landingClearance", "/margins", v => v >= 0, "0 or more"));
+            Value(marginFields, "landingClearance", "/margins", v => v >= 0, "0 or more"),
+            Value(marginFields, "landingAngle", "/margins", v => v is > 0 and < 90, "between 0 and 90 (degrees, exclusive)"),
+            Value(marginFields, "jumpSpeed", "/margins", v => v is > 0 and <= 1, "between 0 (exclusive) and 1"));
 
         var blocks = new SortedDictionary<string, BlockPhysics>(StringComparer.Ordinal);
         if (f.TryGetValue("blocks", out var blocksElement))
@@ -93,9 +101,33 @@ public static class PhysicsJson
                 var bf = Fields(element, path, BlockFields);
                 if (bf.Count == 0)
                     throw new PhysicsFormatException("physics.invalid-value", path, $"Block '{id}' has no values.");
-                blocks[id] = new BlockPhysics(
+                var block = new BlockPhysics(
                     OptionalValue(bf, "minEntrySpeed", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "maxSpeed", path, v => v > 0, "positive"));
+                    OptionalValue(bf, "maxSpeed", path, v => v > 0, "positive"),
+                    OptionalValue(bf, "turbo", path, v => v > 0, "positive"),
+                    OptionalValue(bf, "freeWheel", path, v => v >= 0, "0 or more"),
+                    OptionalValue(bf, "launch", path, v => v > 0, "positive"),
+                    OptionalValue(bf, "ringBelow", path, v => v > 0, "positive"),
+                    OptionalValue(bf, "ringAbove", path, v => v > 0, "positive"),
+                    OptionalValue(bf, "dip", path, v => v > 0, "positive"));
+                if ((block.RingBelow is null) != (block.RingAbove is null))
+                    throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' needs both 'ringBelow' and 'ringAbove' (a ring's opening), or neither.");
+                if (block.Turbo is not null && !f.ContainsKey("turbo"))
+                    throw new PhysicsFormatException("physics.missing-field", "/turbo", $"Block '{id}' has a turbo, so the table needs 'turbo'.");
+                blocks[id] = block;
+            }
+        }
+
+        var surfaces = new SortedDictionary<string, SurfacePhysics>(StringComparer.Ordinal);
+        if (f.TryGetValue("surfaces", out var surfacesElement))
+        {
+            foreach (var (type, element) in Fields(surfacesElement, "/surfaces", null))
+            {
+                var path = "/surfaces/" + type;
+                var sf = Fields(element, path, SurfaceFields);
+                surfaces[type] = new SurfacePhysics(
+                    Value(sf, "height", path, v => Math.Abs(v) < 1000, "a height in metres"),
+                    OptionalValue(sf, "slopeGrade", path, v => v > 0, "positive"));
             }
         }
 
@@ -106,6 +138,7 @@ public static class PhysicsJson
             CellWidth = Value(f, "cellWidth", "", v => v > 0, "positive"),
             CellHeight = Value(f, "cellHeight", "", v => v > 0, "positive"),
             Gravity = Value(f, "gravity", "", v => v > 0, "positive"),
+            SlopeGravity = OptionalValue(f, "slopeGravity", "", v => v > 0, "positive"),
             SlopeGrade = Value(f, "slopeGrade", "", v => v > 0, "positive"),
             MaxSpeed = Value(f, "maxSpeed", "", v => v > 0, "positive"),
             Acceleration = Curve(Required(f, "acceleration", ""), "/acceleration"),
@@ -119,7 +152,17 @@ public static class PhysicsJson
             GateHeight = Value(f, "gateHeight", "", v => v > 0, "positive"),
             Margins = margins,
             Blocks = blocks,
+            Surfaces = surfaces,
+            Turbo = f.TryGetValue("turbo", out var turboElement) ? ReadTurbo(turboElement) : null,
         };
+    }
+
+    private static TurboPhysics ReadTurbo(JsonElement element)
+    {
+        var tf = Fields(element, "/turbo", TurboFields);
+        return new TurboPhysics(
+            Curve(Required(tf, "acceleration", "/turbo"), "/turbo/acceleration", positive: true),
+            Curve(Required(tf, "seconds", "/turbo"), "/turbo/seconds", positive: true));
     }
 
     private static PhysicsCurve Curve(JsonElement element, string path, bool positive = false)

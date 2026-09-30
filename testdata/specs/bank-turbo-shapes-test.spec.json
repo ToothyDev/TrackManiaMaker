@@ -1,0 +1,72 @@
+{
+  "formatVersion": 1,
+  "name": "Bank turbo shapes test",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 2,
+      "y": 9,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 2,
+      "y": 8,
+      "z": 8,
+      "direction": "South"
+    },
+    {
+      "area": "platform-area",
+      "x": 1,
+      "y": 8,
+      "z": 1,
+      "direction": "North",
+      "width": 2,
+      "path": [
+        {
+          "straight": 3
+        },
+        {
+          "left": 7,
+          "floor": "circuit-turbo-left",
+          "bank": 3,
+          "along": 3
+        },
+        {
+          "left": 7
+        },
+        {
+          "straight": 2
+        },
+        {
+          "right": 7,
+          "floor": "circuit-turbo-right",
+          "bank": 3,
+          "across": 2
+        },
+        {
+          "right": 7
+        },
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 28,
+      "y": 8,
+      "z": 12,
+      "direction": "North"
+    },
+    {
+      "block": "road-finish",
+      "x": 28,
+      "y": 9,
+      "z": 13,
+      "direction": "North"
+    }
+  ]
+}

@@ -25,14 +25,25 @@ public sealed class CatalogFormatException(string checkId, string path, string m
 /// </summary>
 public static partial class CatalogJson
 {
-    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "blocks"];
+    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "blocks", "areas"];
+    private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner", "diagIn", "diagOut", "curves"];
+    private static readonly string[] BorderCurveFields = ["block", "floor", "open"];
+    private static readonly string[] CurveCellFields = ["x", "z"];
+    private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "widthWeights", "description", "sources"];
+    private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
+    private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
+    private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top", "topLeft", "topRight", "steps", "curves"];
+    private static readonly string[] SlopeStepFields = [.. new[] { "bottom" }.Concat(
+        from kind in Enum.GetNames<SlopeStepKind>() from side in new[] { "Left", "Right" } from end in new[] { "Top", "Bottom" }
+        select char.ToLowerInvariant(kind[0]) + kind[1..] + side + end)];
+    private static readonly string[] SlopeCurveFields = [.. from kind in new[] { "in", "out" } from side in new[] { "Left", "Right" } from end in new[] { "Top", "Bottom" } select kind + side + end];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     private static readonly string[] BlockFields =
-        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "description", "sources", "unconfirmed"];
+        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "description", "sources", "unconfirmed"];
     private static readonly string[] CellFields = ["x", "y", "z"];
     private static readonly string[] ConnectorFields = ["x", "y", "z", "side", "type", "flow", "incline"];
     private static readonly string[] SourceFields = ["type", "ref", "note"];
-    private static readonly string[] SourceTypes = ["blockinfo", "reference-map", "user", "pygbx"];
+    private static readonly string[] SourceTypes = ["blockinfo", "reference-map", "user", "pygbx", "survey"];
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex IdPattern();
@@ -93,6 +104,26 @@ public static partial class CatalogJson
             connectorTypes.Add(type);
         }
 
+        var connectorPairs = new List<(string, string)>();
+        if (f.Optional("connectorPairs") is { } pairsElement)
+        {
+            foreach (var (pair, path) in Array(pairsElement, "/connectorPairs", null, allowEmpty: true))
+            {
+                var ends = Array(pair, path, null, allowEmpty: false).Select(e => NonEmpty(Text(e.Element, e.Path, null), e.Path, null)).ToList();
+                if (ends.Count != 2 || ends[0] == ends[1])
+                    throw new CatalogFormatException("catalog.invalid-value", path, "A connector pair names two different connector types.");
+                foreach (var type in ends)
+                {
+                    if (!connectorTypes.Contains(type))
+                        throw new CatalogFormatException("catalog.invalid-value", path,
+                            $"Unknown connector type '{type}'. Listed in connectorTypes: {string.Join(", ", connectorTypes)}.");
+                    if (connectorPairs.Any(p => p.Item1 == type || p.Item2 == type))
+                        throw new CatalogFormatException("catalog.duplicate-value", path, $"Connector type '{type}' is in more than one pair.");
+                }
+                connectorPairs.Add((ends[0], ends[1]));
+            }
+        }
+
         var blocks = new List<CatalogBlock>();
         foreach (var (element, path) in Array(f.Required("blocks"), "/blocks", null, allowEmpty: false))
         {
@@ -102,15 +133,316 @@ public static partial class CatalogJson
             blocks.Add(block);
         }
 
+        var areas = new List<CatalogArea>();
+        if (f.Optional("areas") is { } areasElement)
+        {
+            foreach (var (element, path) in Array(areasElement, "/areas", null, allowEmpty: true))
+            {
+                var area = ReadArea(element, path, connectorTypes, blocks);
+                if (areas.Any(a => a.Id == area.Id) || blocks.Any(b => b.Id == area.Id))
+                    throw new CatalogFormatException("catalog.duplicate-value", path + "/id", $"Id '{area.Id}' is used twice.");
+                areas.Add(area);
+            }
+        }
+
         return new BlockCatalog
         {
             FormatVersion = version,
             Environment = environment,
             Grid = grid,
             ConnectorTypes = connectorTypes,
+            ConnectorPairs = connectorPairs,
             Blocks = blocks,
+            Areas = areas,
         };
     }
+
+    /// <summary>An area kind (decision 94): its floor must be a one-cell block of the catalog with road ends of the area's type.</summary>
+    private static CatalogArea ReadArea(JsonElement element, string path, List<string> connectorTypes, List<CatalogBlock> blocks)
+    {
+        var f = new Reader(Fields(element, path, AreaFields, null), path, null);
+        var id = f.RequiredText("id");
+        if (!IdPattern().IsMatch(id))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/id", "Area ids use lowercase letters, digits and single '-' between them.");
+        var type = f.RequiredText("connectorType");
+        if (!connectorTypes.Contains(type))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/connectorType",
+                $"Unknown connector type '{type}'. Listed in connectorTypes: {string.Join(", ", connectorTypes)}.");
+        var floorId = f.RequiredText("floor");
+        var floor = blocks.FirstOrDefault(b => b.Id == floorId)
+            ?? throw new CatalogFormatException("catalog.invalid-value", path + "/floor", $"Unknown block '{floorId}'.");
+        if (floor.Cells.Count != 1 || floor.Connectors.Count == 0 || floor.Connectors.Any(c => c.Type != type || c.Incline != Incline.Flat))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/floor",
+                $"The floor '{floorId}' must be one cell with flat road ends of type '{type}' only.");
+        var clearance = f.OptionalInt("clearance") ?? 0;
+        if (clearance < 0)
+            throw new CatalogFormatException("catalog.invalid-value", path + "/clearance", "clearance must not be negative.");
+        AreaBorder? border = null;
+        if (f.Optional("border") is { } borderElement)
+        {
+            var bPath = path + "/border";
+            var bf = new Reader(Fields(borderElement, bPath, BorderFields, null), bPath, null);
+            CatalogBlock Piece(string field)
+            {
+                var pieceId = bf.RequiredText(field);
+                var piece = blocks.FirstOrDefault(b => b.Id == pieceId)
+                    ?? throw new CatalogFormatException("catalog.invalid-value", bPath + "/" + field, $"Unknown block '{pieceId}'.");
+                if (piece.Cells.Any(c => c.X != 0 || c.Z != 0 || c.Y < 0 || c.Y > clearance))
+                    throw new CatalogFormatException("catalog.invalid-value", bPath + "/" + field,
+                        $"A border piece is one cell across and at most the floor plus its clearance ({clearance}) high; '{pieceId}' is not.");
+                return piece;
+            }
+            if ((bf.OptionalText("diagIn") is null) != (bf.OptionalText("diagOut") is null))
+                throw new CatalogFormatException("catalog.invalid-value", bPath, "The diagonal border pieces come as a pair: 'diagIn' and 'diagOut'.");
+            var curves = new List<BorderCurve>();
+            if (bf.Optional("curves") is { } curvesElement)
+                foreach (var (c, cPath) in Array(curvesElement, bPath + "/curves", null, allowEmpty: false))
+                {
+                    var cf = new Reader(Fields(c, cPath, BorderCurveFields, null), cPath, null);
+                    var blockId = cf.RequiredText("block");
+                    var block = blocks.FirstOrDefault(b => b.Id == blockId)
+                        ?? throw new CatalogFormatException("catalog.invalid-value", cPath + "/block", $"Unknown block '{blockId}'.");
+                    if (block.Cells.Any(u => u.Y < 0 || u.Y > clearance) || block.Cells.All(u => u.Y != 0))
+                        throw new CatalogFormatException("catalog.invalid-value", cPath + "/block",
+                            $"A curved border piece stands on the floor's level and is at most the floor plus its clearance ({clearance}) high; '{blockId}' is not.");
+                    var own = block.Cells.Select(u => (u.X, u.Z)).ToHashSet();
+                    List<(int X, int Z)> Cells(string field)
+                    {
+                        var list = new List<(int X, int Z)>();
+                        foreach (var (e, ePath) in Array(cf.Required(field), cPath + "/" + field, null, allowEmpty: field == "open"))
+                        {
+                            var r = new Reader(Fields(e, ePath, CurveCellFields, null), ePath, null);
+                            var cell = (r.RequiredInt("x"), r.RequiredInt("z"));
+                            if (own.Contains(cell))
+                                throw new CatalogFormatException("catalog.invalid-value", ePath, $"({cell.Item1}, {cell.Item2}) is a cell of '{blockId}' itself.");
+                            if (list.Contains(cell))
+                                throw new CatalogFormatException("catalog.duplicate-value", ePath, $"({cell.Item1}, {cell.Item2}) is listed twice.");
+                            list.Add(cell);
+                        }
+                        return list;
+                    }
+                    var floorCells = Cells("floor");
+                    var open = Cells("open");
+                    foreach (var both in open.Where(floorCells.Contains))
+                        throw new CatalogFormatException("catalog.invalid-value", cPath + "/open", $"({both.X}, {both.Z}) is listed as floor and as open.");
+                    curves.Add(new BorderCurve(block, floorCells, open));
+                }
+            border = new AreaBorder(Piece("straight"), Piece("innerCorner"), Piece("outerCorner"),
+                bf.OptionalText("diagIn") is null ? null : Piece("diagIn"), bf.OptionalText("diagOut") is null ? null : Piece("diagOut"),
+                curves.Count == 0 ? null : curves);
+        }
+
+        var strips = new List<CatalogBlock>();
+        if (f.Optional("strips") is { } stripsElement)
+            foreach (var (s, sPath) in Array(stripsElement, path + "/strips", null, allowEmpty: true))
+            {
+                var stripId = Text(s, sPath, null);
+                var strip = blocks.FirstOrDefault(b => b.Id == stripId)
+                    ?? throw new CatalogFormatException("catalog.invalid-value", sPath, $"Unknown block '{stripId}'.");
+                bool End(Direction side) => strip.Connectors.Any(c => c.Side == side && c.Type == type && c.Incline == Incline.Flat && c.Cell == new GridCell(0, 0, 0));
+                if (strip.Cells.Count != 1 || strip.Role != BlockRole.Normal || !End(Direction.South) || !End(Direction.North))
+                    throw new CatalogFormatException("catalog.invalid-value", sPath,
+                        $"A strip block is one cell, a normal block, with flat road ends of type '{type}' on its South and North sides; '{stripId}' is not.");
+                if (strips.Contains(strip))
+                    throw new CatalogFormatException("catalog.duplicate-value", sPath, $"'{stripId}' is listed twice.");
+                strips.Add(strip);
+            }
+
+        var checkpoints = new List<CatalogBlock>();
+        if (f.Optional("checkpoints") is { } checkpointsElement)
+            foreach (var (s, sPath) in Array(checkpointsElement, path + "/checkpoints", null, allowEmpty: true))
+            {
+                var checkpointId = Text(s, sPath, null);
+                var checkpoint = blocks.FirstOrDefault(b => b.Id == checkpointId)
+                    ?? throw new CatalogFormatException("catalog.invalid-value", sPath, $"Unknown block '{checkpointId}'.");
+                bool End(Direction side) => checkpoint.Connectors.Any(c => c.Side == side && c.Type == type && c.Incline == Incline.Flat && c.Cell == new GridCell(0, 0, 0));
+                if (checkpoint.Cells.Any(c => c.X != 0 || c.Z != 0 || c.Y < 0) || checkpoint.Role != BlockRole.Checkpoint || !End(Direction.South) || !End(Direction.North))
+                    throw new CatalogFormatException("catalog.invalid-value", sPath,
+                        $"An area's checkpoint block is one cell across, a checkpoint, with flat road ends of type '{type}' on its South and North sides; '{checkpointId}' is not.");
+                if (checkpoints.Contains(checkpoint))
+                    throw new CatalogFormatException("catalog.duplicate-value", sPath, $"'{checkpointId}' is listed twice.");
+                checkpoints.Add(checkpoint);
+            }
+
+        var slope = f.Optional("slope") is { } slopeElement ? ReadSlope(slopeElement, path + "/slope", type, blocks) : null;
+
+        var weightsElement = f.Required("widthWeights");
+        var weights = new SortedDictionary<int, int>();
+        if (weightsElement.ValueKind != JsonValueKind.Object)
+            throw WrongType(path + "/widthWeights", "an object", weightsElement, null);
+        var widthNames = weightsElement.EnumerateObject().Select(p => p.Name).ToArray();
+        foreach (var property in Fields(weightsElement, path + "/widthWeights", widthNames, null))
+        {
+            var wPath = path + "/widthWeights/" + property.Key;
+            if (!int.TryParse(property.Key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var width) || width < 1 || width > MaxAreaWidth)
+                throw new CatalogFormatException("catalog.invalid-value", wPath, $"A width is a whole number of cells from 1 to {MaxAreaWidth}.");
+            var weight = Int(property.Value, wPath, null);
+            if (weight < 0)
+                throw new CatalogFormatException("catalog.invalid-value", wPath, "weight must not be negative.");
+            weights[width] = weight;
+        }
+        if (weights.Values.All(w => w == 0))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/widthWeights", "At least one width needs a weight above 0.");
+
+        var sources = new List<CatalogSource>();
+        foreach (var (s, sPath) in Array(f.Required("sources"), path + "/sources", null, allowEmpty: false))
+        {
+            var sf = new Reader(Fields(s, sPath, SourceFields, null), sPath, null);
+            var sourceType = sf.RequiredText("type");
+            if (!SourceTypes.Contains(sourceType, StringComparer.Ordinal))
+                throw new CatalogFormatException("catalog.invalid-value", sPath + "/type",
+                    $"Unknown source type '{sourceType}'. Allowed: {string.Join(", ", SourceTypes)}.");
+            sources.Add(new CatalogSource(sourceType, sf.RequiredText("ref"), sf.OptionalText("note")));
+        }
+
+        return new CatalogArea
+        {
+            Id = id,
+            Floor = floor,
+            ConnectorType = type,
+            Clearance = clearance,
+            Border = border,
+            Strips = strips,
+            Checkpoints = checkpoints,
+            Slope = slope,
+            WidthWeights = weights,
+            Description = f.OptionalText("description"),
+            Sources = sources,
+        };
+    }
+
+    /// <summary>
+    /// An area's slope pieces (task 8.8, decision 101): each one cell across with a South and a
+    /// North road end of the area's type, the start flat → up, the straight down → up, the end
+    /// down → flat (seen from the South end, driving uphill); the border pieces one cell across.
+    /// </summary>
+    private static AreaSlope ReadSlope(JsonElement element, string path, string type, List<CatalogBlock> blocks)
+    {
+        var f = new Reader(Fields(element, path, SlopeFields, null), path, null);
+        CatalogBlock Find(Reader reader, string readerPath, string field)
+        {
+            var id = reader.RequiredText(field);
+            return blocks.FirstOrDefault(b => b.Id == id)
+                ?? throw new CatalogFormatException("catalog.invalid-value", readerPath + "/" + field, $"Unknown block '{id}'.");
+        }
+        CatalogBlock Piece(string field, Incline south, Incline north)
+        {
+            var block = Find(f, path, field);
+            CatalogConnector? End(Direction side) => block.Connectors.SingleOrDefault(c => c.Side == side && c.Type == type);
+            if (block.Cells.Any(c => c.X != 0 || c.Z != 0) || block.Connectors.Count != 2 || End(Direction.South) is not { } s || End(Direction.North) is not { } n
+                || s.Incline != south || n.Incline != north || n.Cell.Y <= s.Cell.Y)
+                throw new CatalogFormatException("catalog.invalid-value", path + "/" + field,
+                    $"The slope {field} must be one cell across with a South road end ({south.ToString().ToLowerInvariant()}) and a higher North one " +
+                    $"({north.ToString().ToLowerInvariant()}), both of type '{type}'; '{block.Id}' is not.");
+            return block;
+        }
+        var start = Piece("start", Incline.Flat, Incline.Up);
+        var straight = Piece("straight", Incline.Down, Incline.Up);
+        var end = Piece("end", Incline.Down, Incline.Flat);
+        var bPath = path + "/border";
+        var bf = new Reader(Fields(f.Required("border"), bPath, SlopeBorderFields, null), bPath, null);
+        CatalogBlock Border(string field)
+        {
+            var block = Find(bf, bPath, field);
+            if (block.Cells.Any(c => c.X != 0 || c.Z != 0 || c.Y < 0))
+                throw new CatalogFormatException("catalog.invalid-value", bPath + "/" + field, $"A border piece is one cell across; '{block.Id}' is not.");
+            return block;
+        }
+        var border = new SlopeBorder(Border("startLeft"), Border("startRight"), Border("straightLeft"), Border("straightRight"), Border("endLeft"), Border("endRight"),
+            bf.OptionalText("top") is null ? null : Border("top"),
+            bf.OptionalText("topLeft") is null ? null : Border("topLeft"), bf.OptionalText("topRight") is null ? null : Border("topRight"),
+            bf.Optional("steps") is { } stepsElement ? ReadSteps(stepsElement) : null,
+            bf.Optional("curves") is { } curvesElement ? ReadCurves(curvesElement) : null);
+        if ((border.TopLeft ?? border.TopRight) is not null && border.Top is null)
+            throw new CatalogFormatException("catalog.invalid-value", bPath, "The top wall's corner pieces need the top wall ('top').");
+        if (border.Steps is not null && border.Top is null)
+            throw new CatalogFormatException("catalog.invalid-value", bPath, "The step pieces need the top wall ('top').");
+        if (border.Curves is not null && border.Steps is null)
+            throw new CatalogFormatException("catalog.invalid-value", bPath, "The curved step pieces need the step pieces ('steps').");
+
+        // The step pieces (task 8.19, decision 115): all of them, each one cell across.
+        SlopeSteps ReadSteps(JsonElement element)
+        {
+            var sPath = bPath + "/steps";
+            var sf = new Reader(Fields(element, sPath, SlopeStepFields, null), sPath, null);
+            CatalogBlock Step(string field)
+            {
+                var block = Find(sf, sPath, field);
+                if (block.Cells.Any(c => c.X != 0 || c.Z != 0 || c.Y < 0))
+                    throw new CatalogFormatException("catalog.invalid-value", sPath + "/" + field, $"A border piece is one cell across; '{block.Id}' is not.");
+                return block;
+            }
+            var pieces = new Dictionary<(SlopeStepKind, bool, bool), CatalogBlock>();
+            foreach (var kind in Enum.GetValues<SlopeStepKind>())
+                foreach (var left in new[] { true, false })
+                    foreach (var top in new[] { true, false })
+                    {
+                        var name = kind.ToString();
+                        pieces[(kind, left, top)] = Step(char.ToLowerInvariant(name[0]) + name[1..] + (left ? "Left" : "Right") + (top ? "Top" : "Bottom"));
+                    }
+            return new SlopeSteps(Step("bottom"), pieces);
+        }
+
+        // The curved step pieces (task 8.20, decision 117): all of them, each within 2 × 2 cells.
+        SlopeCurves ReadCurves(JsonElement element)
+        {
+            var cPath = bPath + "/curves";
+            var cf = new Reader(Fields(element, cPath, SlopeCurveFields, null), cPath, null);
+            var pieces = new Dictionary<(bool, bool, bool), CatalogBlock>();
+            foreach (var inner in new[] { true, false })
+                foreach (var left in new[] { true, false })
+                    foreach (var top in new[] { true, false })
+                    {
+                        var field = (inner ? "in" : "out") + (left ? "Left" : "Right") + (top ? "Top" : "Bottom");
+                        var block = Find(cf, cPath, field);
+                        if (block.Cells.Any(c => c.X is < 0 or > 1 || c.Z is < 0 or > 1 || c.Y < 0))
+                            throw new CatalogFormatException("catalog.invalid-value", cPath + "/" + field, $"A curved step piece is at most 2 × 2 cells across; '{block.Id}' is not.");
+                        pieces[(inner, left, top)] = block;
+                    }
+            return new SlopeCurves(pieces);
+        }
+        return new AreaSlope(start, straight, end, border, f.Optional("bank") is { } bankElement ? ReadSlopeBank(bankElement, path + "/bank", straight, blocks) : null);
+    }
+
+    /// <summary>
+    /// A slope's bank blocks (task 8.15): the straight driven across (the slope straight's game
+    /// block, two ends on opposite sides), and banked turbos (normal blocks) and checkpoints, each
+    /// one cell across with two ends on opposite sides of the same types as the straight's.
+    /// </summary>
+    private static SlopeBank ReadSlopeBank(JsonElement element, string path, CatalogBlock slopeStraight, List<CatalogBlock> blocks)
+    {
+        var f = new Reader(Fields(element, path, SlopeBankFields, null), path, null);
+        CatalogBlock Find(string id, string idPath) => blocks.FirstOrDefault(b => b.Id == id)
+            ?? throw new CatalogFormatException("catalog.invalid-value", idPath, $"Unknown block '{id}'.");
+        static bool TwoEnds(CatalogBlock b) => b.Cells.All(c => c.X == 0 && c.Z == 0 && c.Y >= 0) && b.Connectors.Count == 2
+            && b.Connectors[0].Side == Geometry.Placement.Opposite(b.Connectors[1].Side);
+        var straight = Find(f.RequiredText("straight"), path + "/straight");
+        if (straight.GameName != slopeStraight.GameName || !TwoEnds(straight))
+            throw new CatalogFormatException("catalog.invalid-value", path + "/straight",
+                $"The bank straight is the slope straight's game block ('{slopeStraight.GameName}') with two ends on opposite sides; '{straight.Id}' is not.");
+        var types = straight.Connectors.Select(c => c.Type).Order(StringComparer.Ordinal).ToList();
+        List<CatalogBlock> List(string field, BlockRole role, string what)
+        {
+            var list = new List<CatalogBlock>();
+            if (f.Optional(field) is not { } listElement)
+                return list;
+            foreach (var (s, sPath) in Array(listElement, path + "/" + field, null, allowEmpty: true))
+            {
+                var block = Find(Text(s, sPath, null), sPath);
+                if (block.Role != role || !TwoEnds(block) || !block.Connectors.Select(c => c.Type).Order(StringComparer.Ordinal).SequenceEqual(types))
+                    throw new CatalogFormatException("catalog.invalid-value", sPath,
+                        $"A bank's {what} is one cell across with two ends on opposite sides of the bank straight's types ({string.Join(", ", types)}); '{block.Id}' is not.");
+                if (list.Contains(block))
+                    throw new CatalogFormatException("catalog.duplicate-value", sPath, $"'{block.Id}' is listed twice.");
+                list.Add(block);
+            }
+            return list;
+        }
+        return new SlopeBank(straight, List("turbos", BlockRole.Normal, "turbo"), List("checkpoints", BlockRole.Checkpoint, "checkpoint"));
+    }
+
+    /// <summary>The widest area (cells across) a catalog may list.</summary>
+    public const int MaxAreaWidth = 12;
 
     private static CatalogGrid ReadGrid(JsonElement element, string path)
     {
@@ -151,9 +483,10 @@ public static partial class CatalogJson
         {
             var c = new Reader(Fields(connectorElement, connectorPath, ConnectorFields, id), connectorPath, id);
             var cell = new GridCell(c.RequiredInt("x"), c.RequiredInt("y"), c.RequiredInt("z"));
-            if (!cells.Contains(cell))
+            // Or the cell right beneath one: a surface starting in the top of the cell below the block (decision 129).
+            if (!cells.Contains(cell) && !cells.Contains(cell with { Y = cell.Y + 1 }))
                 throw new CatalogFormatException("catalog.invalid-value", connectorPath,
-                    $"Connector is on cell ({cell.X}, {cell.Y}, {cell.Z}), which the block doesn't cover.", id);
+                    $"Connector is on cell ({cell.X}, {cell.Y}, {cell.Z}), which the block doesn't cover (nor the cell above it).", id);
             var type = c.RequiredText("type");
             if (!connectorTypes.Contains(type))
                 throw new CatalogFormatException("catalog.invalid-value", connectorPath + "/type",
@@ -209,6 +542,9 @@ public static partial class CatalogJson
         var cost = f.OptionalInt("cost");
         if (cost < 0)
             throw new CatalogFormatException("catalog.invalid-value", path + "/cost", "cost must not be negative.", id);
+        var weight = f.OptionalInt("weight") ?? 1;
+        if (weight < 0)
+            throw new CatalogFormatException("catalog.invalid-value", path + "/weight", "weight must not be negative.", id);
 
         return new CatalogBlock
         {
@@ -222,6 +558,7 @@ public static partial class CatalogJson
             Cells = cells,
             Connectors = connectors,
             Cost = cost,
+            Weight = weight,
             Description = f.OptionalText("description"),
             Sources = sources,
             Unconfirmed = unconfirmed,

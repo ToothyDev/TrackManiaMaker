@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
@@ -14,7 +15,8 @@ namespace TrackManiaMaker.Core.Validation;
 /// big block; <see cref="Expanded"/> has the game blocks inside it (decision 62).
 /// <see cref="Physics"/> is the physics table (null = no physics checks).
 /// </summary>
-public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IReadOnlyList<CatalogBlock?> blocks, IReadOnlyList<PrefabVariant?> variants, PhysicsTable? physics = null)
+public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IReadOnlyList<CatalogBlock?> blocks, IReadOnlyList<PrefabVariant?> variants, PhysicsTable? physics = null,
+    IReadOnlyList<AreaLayout?>? layouts = null)
 {
     public TrackSpec Spec { get; } = spec;
     public BlockCatalog Catalog { get; } = catalog;
@@ -24,6 +26,9 @@ public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IRea
     public IReadOnlyList<PrefabVariant?> Variants { get; } = variants;
 
     public PhysicsTable? Physics { get; } = physics;
+
+    /// <summary>Each area piece's layout (null for other pieces), for its border walls.</summary>
+    public IReadOnlyList<AreaLayout?> Layouts { get; } = layouts ?? new AreaLayout?[blocks.Count];
 
     /// <summary>The simulated run, set by the physics check when it ran.</summary>
     public SpeedProfile? Profile { get; set; }
@@ -35,8 +40,11 @@ public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IRea
     public IReadOnlyList<PlacedBlock?> Placed => placed ??=
         [.. Blocks.Select((b, i) => b is null ? null : Placement.Place(b, Spec.Pieces[i]))];
 
-    /// <summary>How each piece leads into the next (<see cref="TrackPath"/>), shared by several checks.</summary>
-    public TrackPath Path => path ??= TrackPath.Follow(Placed);
+    /// <summary>
+    /// How each piece leads into the next (<see cref="TrackPath"/>), shared by several checks. Jumps
+    /// (task 9.5) only with a physics table, which judges them; without one they are breaks.
+    /// </summary>
+    public TrackPath Path => path ??= Physics is null ? TrackPath.Follow(Placed) : TrackPath.Follow(Placed, Catalog.IntoAir, jumps: true);
 
     /// <summary>Every game block of the track in driving order, with piece and block index.</summary>
     public IReadOnlyList<ExpandedBlock> Expanded => expanded ??= PrefabExpansion.ExpandTrack(Spec, Blocks, Variants, Path);
@@ -61,6 +69,7 @@ public static class TrackValidator
         ConnectorCheck.Run,
         BoundsCheck.Run,
         OverlapCheck.Run,
+        AreaEdgeCheck.Run,
         CheckpointCheck.Run,
         ApproachCheck.Run,
         PhysicsCheck.Run,
@@ -77,6 +86,7 @@ public static class TrackValidator
         var errors = new List<ValidationIssue>();
         var blocks = new CatalogBlock?[spec.Pieces.Count];
         var variants = new PrefabVariant?[spec.Pieces.Count];
+        var layouts = new AreaLayout?[spec.Pieces.Count];
         for (var i = 0; i < spec.Pieces.Count; i++)
         {
             var piece = spec.Pieces[i];
@@ -86,6 +96,15 @@ public static class TrackValidator
                 if ((blocks[i] = catalog.Find(piece.Block)) is null)
                     errors.Add(new ValidationIssue("spec.unknown-block",
                         $"Piece {i}: block '{piece.Block}' is not in the {catalog.Environment} catalog.", i, path + "/block"));
+            }
+            else if (piece.Area is not null)
+            {
+                var (layout, variant, error, field) = AreaLayouts.Resolve(piece, catalog);
+                layouts[i] = layout;
+                if (variant is null)
+                    errors.Add(new ValidationIssue(field == "area" ? "spec.unknown-area" : "spec.invalid-area", $"Piece {i}: {error}", i, path + "/" + field));
+                else
+                    (blocks[i], variants[i]) = (variant.Shape, variant);
             }
             else if (prefabs?.Find(piece.Prefab!) is not { } prefab)
             {
@@ -103,7 +122,7 @@ public static class TrackValidator
             }
         }
 
-        var context = new ValidationContext(spec, catalog, blocks, variants, physics);
+        var context = new ValidationContext(spec, catalog, blocks, variants, physics, layouts);
         context.Errors.AddRange(errors);
         foreach (var check in Checks)
             check(context);

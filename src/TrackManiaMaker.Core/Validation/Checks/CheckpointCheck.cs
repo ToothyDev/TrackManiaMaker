@@ -15,7 +15,8 @@ public static class CheckpointCheck
         var links = context.Path.Links;
         for (var i = 0; i < context.Blocks.Count; i++)
         {
-            if (context.Blocks[i] is not { Role: BlockRole.Checkpoint } block)
+            // A checkpoint piece, or an area with a checkpoint on its line (decision 104).
+            if (context.Blocks[i] is not { } block || block.Role != BlockRole.Checkpoint && context.Variants[i]?.LineGates is null)
                 continue;
 
             // links[k] joins piece k and k + 1; the break before piece i is the last one below i.

@@ -12,27 +12,75 @@ public sealed record PhysicsValue(double Value, string Source, string? Ref = nul
 /// <summary>A value that depends on speed: points (km/h → value), joined by straight lines, flat beyond the ends.</summary>
 public sealed record PhysicsCurve(IReadOnlyList<CurvePoint> Points)
 {
+    // The points as plain arrays: the simulation looks values up at every line point (task 11.1).
+    private readonly double[] speeds = [.. Points.Select(p => p.SpeedKmh)];
+    private readonly double[] values = [.. Points.Select(p => p.Value)];
+
     public double At(double speedKmh)
     {
-        if (speedKmh <= Points[0].SpeedKmh)
-            return Points[0].Value;
-        for (var i = 1; i < Points.Count; i++)
+        var (speeds, values) = (this.speeds, this.values);
+        if (speedKmh <= speeds[0])
+            return values[0];
+        for (var i = 1; i < speeds.Length; i++)
         {
-            var (a, b) = (Points[i - 1], Points[i]);
-            if (speedKmh <= b.SpeedKmh)
-                return a.Value + (b.Value - a.Value) * (speedKmh - a.SpeedKmh) / (b.SpeedKmh - a.SpeedKmh);
+            if (speedKmh <= speeds[i])
+                return values[i - 1] + (values[i] - values[i - 1]) * (speedKmh - speeds[i - 1]) / (speeds[i] - speeds[i - 1]);
         }
-        return Points[^1].Value;
+        return values[^1];
     }
+
+    // Equal as before: by the points (the arrays are only a copy of them).
+    public bool Equals(PhysicsCurve? other) => other is not null && EqualityComparer<IReadOnlyList<CurvePoint>>.Default.Equals(Points, other.Points);
+
+    public override int GetHashCode() => EqualityComparer<IReadOnlyList<CurvePoint>>.Default.GetHashCode(Points);
 }
 
 public sealed record CurvePoint(double SpeedKmh, double Value, string Source, string? Ref = null, string? Note = null);
 
-/// <summary>Safety margins (decision 9): how much of a limit the checks allow.</summary>
-public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpeed, PhysicsValue LandingClearance);
+/// <summary>
+/// Safety margins (decision 9): how much of a limit the checks allow. <see cref="LandingAngle"/>
+/// (degrees): the steepest a jump over a gap may meet the landing road at; <see cref="JumpSpeed"/>
+/// (factor): a jump over a gap must still reach the landing road at this share of its takeoff
+/// speed (task 9.5, decision 124).
+/// </summary>
+public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpeed, PhysicsValue LandingClearance, PhysicsValue LandingAngle, PhysicsValue JumpSpeed);
 
-/// <summary>Physics facts about one catalog block beyond its shape (e.g. a loop's minimum speed).</summary>
-public sealed record BlockPhysics(PhysicsValue? MinEntrySpeed = null, PhysicsValue? MaxSpeed = null);
+/// <summary>
+/// Physics facts about one catalog block beyond its shape: a minimum entry speed (loops), a
+/// measured top speed, a turbo (<see cref="Turbo"/>: its strength, 1 = the table's
+/// <see cref="PhysicsTable.Turbo"/>), and free wheel (<see cref="FreeWheel"/>: after this block
+/// the engine is off until the next checkpoint and the car slows down by this much on flat
+/// road, m/s²; turbos still work, decision 89), and a launch (<see cref="Launch"/>: leaving the
+/// block through its upper road end the car takes off at this grade, rise per metre, e.g. the
+/// step up from platform to road, decision 105). A ring the car flies through (task 9.17, decision 132)
+/// has its opening: the car must pass at most <see cref="RingBelow"/> metres below and at most
+/// <see cref="RingAbove"/> metres above the height of the ring's road ends. A bump (task 9.21,
+/// decision 133) has its <see cref="Dip"/>: the road dips this many metres across the block, one
+/// smooth (cosine) dip from road end to road end, deepest in the middle.
+/// </summary>
+public sealed record BlockPhysics(
+    PhysicsValue? MinEntrySpeed = null,
+    PhysicsValue? MaxSpeed = null,
+    PhysicsValue? Turbo = null,
+    PhysicsValue? FreeWheel = null,
+    PhysicsValue? Launch = null,
+    PhysicsValue? RingBelow = null,
+    PhysicsValue? RingAbove = null,
+    PhysicsValue? Dip = null);
+
+/// <summary>
+/// What a turbo does (decision 89): while boosted the car accelerates at
+/// <see cref="Acceleration"/> (by its speed; engine included, gravity apart), for
+/// <see cref="Seconds"/> (by the speed it enters the turbo with).
+/// </summary>
+public sealed record TurboPhysics(PhysicsCurve Acceleration, PhysicsCurve Seconds);
+
+/// <summary>
+/// Where the car drives at a road end of one connector type (decision 88): <see cref="Height"/>
+/// = metres above the floor of the road end's cell (road 0, platform 6.68, …), and the grade
+/// (rise per metre) at a sloped road end of this type (null = the table's <c>slopeGrade</c>).
+/// </summary>
+public sealed record SurfacePhysics(PhysicsValue Height, PhysicsValue? SlopeGrade = null);
 
 /// <summary>
 /// The physics table of one environment (docs/physics-format.md, <c>data/physics/</c>):
@@ -52,8 +100,18 @@ public sealed record PhysicsTable
     /// <summary>Height of one grid level, m.</summary>
     public required PhysicsValue CellHeight { get; init; }
 
-    /// <summary>Gravity, m/s², in the air and pulling along slopes.</summary>
+    /// <summary>Gravity, m/s², in the air (flights, crests); also along slopes unless <see cref="SlopeGravity"/> is set.</summary>
     public required PhysicsValue Gravity { get; init; }
+
+    /// <summary>
+    /// How hard a slope pulls a car on the road along it, m/s² (times the slope's sine): the car
+    /// loses more speed uphill (and gains more downhill) than free-fall gravity says (decision 102).
+    /// Null = <see cref="Gravity"/>.
+    /// </summary>
+    public PhysicsValue? SlopeGravity { get; init; }
+
+    /// <summary>The pull along slopes actually used: <see cref="SlopeGravity"/>, else <see cref="Gravity"/>.</summary>
+    public double AlongSlopeGravity => SlopeGravity?.Value ?? Gravity.Value;
 
     /// <summary>Rise per metre where a road end is sloped (incline up/down).</summary>
     public required PhysicsValue SlopeGrade { get; init; }
@@ -92,6 +150,18 @@ public sealed record PhysicsTable
 
     /// <summary>Extra facts per catalog block id.</summary>
     public required IReadOnlyDictionary<string, BlockPhysics> Blocks { get; init; }
+
+    /// <summary>What a turbo block does; needed when a block has a turbo.</summary>
+    public TurboPhysics? Turbo { get; init; }
+
+    /// <summary>Per connector type: where the road surface is at such a road end (none listed = on the cell floor).</summary>
+    public IReadOnlyDictionary<string, SurfacePhysics> Surfaces { get; init; } = new Dictionary<string, SurfacePhysics>();
+
+    /// <summary>Height (m) of the road surface at a road end of this type above its cell's floor.</summary>
+    public double SurfaceHeight(string type) => Surfaces.TryGetValue(type, out var s) ? s.Height.Value : 0;
+
+    /// <summary>Grade (rise per metre) at a sloped road end of this type.</summary>
+    public double SurfaceGrade(string type) => Surfaces.TryGetValue(type, out var s) && s.SlopeGrade is { } g ? g.Value : SlopeGrade.Value;
 
     public const double KmhPerMs = 3.6;
 }

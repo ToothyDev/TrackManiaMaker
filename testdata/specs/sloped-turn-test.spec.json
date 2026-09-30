@@ -1,0 +1,68 @@
+{
+  "formatVersion": 1,
+  "name": "Sloped turn test",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 25,
+      "y": 12,
+      "z": 1,
+      "direction": "North"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 25,
+      "y": 11,
+      "z": 2,
+      "direction": "South"
+    },
+    {
+      "area": "platform-area",
+      "x": 3,
+      "y": 11,
+      "z": 2,
+      "direction": "North",
+      "width": 2,
+      "shift": 1,
+      "path": [
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 7
+        },
+        {
+          "right": 16,
+          "slope": "down",
+          "rows": 3
+        },
+        {
+          "straight": 7
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 2,
+      "y": 7,
+      "z": 28,
+      "direction": "East"
+    },
+    {
+      "block": "road-finish",
+      "x": 1,
+      "y": 8,
+      "z": 28,
+      "direction": "East"
+    }
+  ]
+}

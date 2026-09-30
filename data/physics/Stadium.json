@@ -19,6 +19,12 @@
     "ref": "decision 71",
     "note": "free fall: 23.8 and 24.4 (GBX.NET test replay), 23.9 (physics test replay); pooled autosaves give 28 but include loops and wallrides"
   },
+  "slopeGravity": {
+    "value": 30,
+    "source": "measured",
+    "ref": "decision 102",
+    "note": "the pull along a slope on the road (times its sine): full throttle, no steering, on the ground on straight slope blocks; median of 712 samples (road, circuit and platform slopes, up and down, 40+ replays), uphill 29.6-31.0 per block type; free-fall gravity (24) left the car speeding up uphill"
+  },
   "slopeGrade": {
     "value": 0.25,
     "source": "derived",
@@ -251,6 +257,680 @@
       "value": 8,
       "source": "estimate",
       "note": "road needed between a landing and the next curve"
+    },
+    "landingAngle": {
+      "value": 10,
+      "source": "measured",
+      "ref": "docs/decisions.md",
+      "note": "decision 124: 90 % of the user's clean landings (2996, speed kept) meet the road at 10.6 degrees or less, over gaps 9.9; rough ones reach 24-33"
+    },
+    "jumpSpeed": {
+      "value": 0.9,
+      "source": "estimate",
+      "note": "a jump over a gap must still reach the landing road with 90 % of the takeoff speed, so it doesn't only work at exactly one speed"
+    }
+  },
+  "surfaces": {
+    "StadiumRoadMainClip": {
+      "height": {
+        "value": 0,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "road surface at road ends, median of 36796 crossings: 0.02 m"
+      }
+    },
+    "StadiumRoadTiltClipLeft": {
+      "height": {
+        "value": 4.55,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "banked road: the car drives about half way up the bank (median of 783 crossings)"
+      }
+    },
+    "StadiumRoadTiltClipRight": {
+      "height": {
+        "value": 4.55,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "median of 793 crossings"
+      }
+    },
+    "StadiumRoadDirtClip": {
+      "height": {
+        "value": -1.21,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "dirt road lies a little below the cell floor (median of 335 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.31,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "sloped dirt road ends, median of 23 crossings"
+      }
+    },
+    "StadiumRoadDirtHighClip": {
+      "height": {
+        "value": 6.09,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "high dirt road, median of 227 crossings"
+      }
+    },
+    "StadiumRoadDirtHillTiltClipLeft": {
+      "height": {
+        "value": 0.25,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "hillside dirt road, 46 crossings (0.29 and 0.21 for the two clip sides)"
+      }
+    },
+    "StadiumRoadDirtHillTiltClipRight": {
+      "height": {
+        "value": 0.25,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "hillside dirt road, 46 crossings"
+      }
+    },
+    "platform-surface": {
+      "height": {
+        "value": 6.68,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the platform top, 1.32 m below the next level (median of 22128 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.44,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "platform slopes are steep: median of 791 crossings of sloped platform road ends"
+      }
+    },
+    "ramp-lip-road": {
+      "height": {
+        "value": 7.48,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the road ramp's lip above the cell floor, where cars leave it (median of 52 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.447,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's climb per metre as it leaves the lip, median of 49 flights off it in the user's replays (decision 124)"
+      }
+    },
+    "ramp-lip-road-low": {
+      "height": {
+        "value": 3.73,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the low ramp's lip above the cell floor (median of 46 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.226,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's climb per metre as it leaves the lip, median of 59 flights off it in the user's replays (decision 124)"
+      }
+    },
+    "ramp-lip-platform-big": {
+      "height": {
+        "value": 8.97,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the big platform ramp's lip above the floor of the ramp's cell, 2.3 m above the platform (median of 86 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.091,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's climb per metre as it leaves the lip, median of 58 flights off it in the user's replays (decision 124)"
+      }
+    },
+    "ramp-lip-platform-small-1x05": {
+      "height": {
+        "value": 7.15,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the small platform ramp's lip, 0.5 m above the platform (median of 76 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.033,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's climb per metre as it leaves the lip, median of 43 flights off it in the user's replays (decision 124)"
+      }
+    },
+    "ramp-lip-platform-small-1x1": {
+      "height": {
+        "value": 7.26,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "the small 1x1 platform ramp's lip, 0.6 m above the platform (median of 93 crossings)"
+      },
+      "slopeGrade": {
+        "value": 0.018,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's climb per metre as it leaves the lip, median of 29 flights off it in the user's replays (decision 124)"
+      }
+    },
+    "platform-bank-left": {
+      "height": {
+        "value": 14.25,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "banked platform (a platform slope driven across, decision 99): the surface rises from 6.68 to 22.68 m across the cell; mean of the median crossing heights of its side ends, 634 crossings (midline 14.68)"
+      }
+    },
+    "platform-bank-right": {
+      "height": {
+        "value": 14.25,
+        "source": "measured",
+        "ref": "data/raw/stadium-survey.json",
+        "note": "as platform-bank-left"
+      }
+    },
+    "ring-hoop": {
+      "height": {
+        "value": 0,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "a ring's opening: its road ends sit on the floor of its third cell, 16 m above the ring's own floor; the user's replays pass rings in the air at a median of 15.8 m above it (218 passes), and cars driving on a road through a ring are 16-17 m above it (decision 132)"
+      }
+    }
+  },
+  "blocks": {
+    "road-bump": {
+      "dip": {
+        "value": 1.83,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the user's slow bump-test replay: one smooth dip 1.83 m deep across the cell, deepest mid-cell, the same both ways (decisions 132, 133)"
+      }
+    },
+    "road-bump-slope": {
+      "dip": {
+        "value": 1.83,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "a slope straight with the flat bump's dip (the user); the user's slow replay of session 39 matches it within ~0.25 m (decision 133)"
+      }
+    },
+    "road-bump-tilt": {
+      "dip": {
+        "value": 1.83,
+        "source": "user",
+        "ref": "docs/decisions.md",
+        "note": "the user: the same dip as the flat bump, only banked (the replay: ~1.6-1.8 m, the car drifting across the bank, decision 132)"
+      }
+    },
+    "checkpoint-ring": {
+      "ringBelow": {
+        "value": 6.8,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "the car's centre must pass at most this far below the ring's road ends (16 m above its floor): 90 % of the user's 218 passes in the air were 9.2 m or more above its floor (p10); the lowest 5 % below 7.6 (decision 132)"
+      },
+      "ringAbove": {
+        "value": 4.7,
+        "source": "measured",
+        "ref": "docs/decisions.md",
+        "note": "and at most this far above them: 90 % of the passes were 20.7 m or less above the ring's floor (p90); the highest 5 % above 22.5 (decision 132)"
+      }
+    },
+    "circuit-turbo": {
+      "turbo": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 89",
+        "note": "road, platform and thin platform turbos measure the same"
+      }
+    },
+    "circuit-turbo-down": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "circuit-turbo-left": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "circuit-turbo-right": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "circuit-turbo-up": {
+      "turbo": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 89",
+        "note": "the same boost once gravity along the slope is taken apart (33 m/s² on the flat, 26 uphill, 40-45 downhill at 300-450 km/h)"
+      }
+    },
+    "dirt-hill-tilt-corner-in": {
+      "maxSpeed": {
+        "value": 234,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 25 runs through it on the ground"
+      }
+    },
+    "dirt-hill-tilt-corner-left": {
+      "maxSpeed": {
+        "value": 217,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 9 runs through it on the ground"
+      }
+    },
+    "dirt-hill-tilt-corner-right": {
+      "maxSpeed": {
+        "value": 183,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 5 runs through it on the ground"
+      }
+    },
+    "dirt-turbo": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "note": "as the road turbo; too few dirt turbo runs to measure (3)"
+      }
+    },
+    "platform-to-road": {
+      "launch": {
+        "value": 0.057,
+        "source": "measured",
+        "ref": "decision 105",
+        "note": "leaving through the road end (platform to road) the car takes off: 91 flights in the replays, flight length = 2 v² × grade / gravity gives a median launch grade of 0.057 (quartiles 0.034-0.068); at 250 km/h and more nearly every run flies (about 50 m at 400 km/h, 130 m at 550). Road to platform is a gentle drop, no launch"
+      }
+    },
+    "platform-to-road2": {
+      "minEntrySpeed": {
+        "value": 275,
+        "source": "measured",
+        "ref": "decision 91",
+        "note": "wallride: the slowest of the replay runs that drove onto this block from its road end and climbed at least 24 m up a wall within 5 s (as high as the walls in the wallride prefab)"
+      }
+    },
+    "platform-to-road2-mirror": {
+      "minEntrySpeed": {
+        "value": 275,
+        "source": "measured",
+        "ref": "decision 91",
+        "note": "wallride: the slowest of the replay runs that drove onto this block from its road end and climbed at least 24 m up a wall within 5 s (as high as the walls in the wallride prefab)"
+      }
+    },
+    "platform-turbo": {
+      "turbo": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 89",
+        "note": "road, platform and thin platform turbos measure the same"
+      }
+    },
+    "platform-turbo-down": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "platform-turbo-left": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "platform-turbo-right": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "platform-turbo-up": {
+      "turbo": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 89",
+        "note": "as every measured turbo (road, platform, sloped, banked all boost the same); too few runs on this block to measure it on its own"
+      }
+    },
+    "road-free-wheel": {
+      "freeWheel": {
+        "value": 1.5,
+        "source": "measured",
+        "ref": "decision 89",
+        "note": "engine off until the next checkpoint (user); with full throttle on flat road the car slows by 1-2 m/s² (114 clean runs)"
+      }
+    },
+    "road-loop-left-half": {
+      "minEntrySpeed": {
+        "value": 278,
+        "source": "user",
+        "ref": "decision 91",
+        "note": "the bare minimum the user could make the loop with on a good line (in-game test); the slowest replay run that made it went in at 312 km/h (79 runs)"
+      }
+    },
+    "road-loop-right-half": {
+      "minEntrySpeed": {
+        "value": 278,
+        "source": "user",
+        "ref": "decision 91",
+        "note": "the bare minimum the user could make the loop with on a good line (in-game test); the slowest replay run that made it went in at 312 km/h (79 runs)"
+      }
+    },
+    "road-turbo": {
+      "turbo": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 89",
+        "note": "road, platform and thin platform turbos measure the same"
+      }
+    },
+    "road-turbo-down": {
+      "turbo": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 89",
+        "note": "the same boost once gravity along the slope is taken apart (33 m/s² on the flat, 26 uphill, 40-45 downhill at 300-450 km/h)"
+      }
+    },
+    "road-turbo-left": {
+      "turbo": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 89",
+        "note": "the same boost once gravity along the slope is taken apart (33 m/s² on the flat, 26 uphill, 40-45 downhill at 300-450 km/h)"
+      }
+    },
+    "road-turbo-right": {
+      "turbo": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 89",
+        "note": "the same boost once gravity along the slope is taken apart (33 m/s² on the flat, 26 uphill, 40-45 downhill at 300-450 km/h)"
+      }
+    },
+    "road-turbo-roulette": {
+      "turbo": {
+        "value": 1.1,
+        "source": "measured",
+        "ref": "decision 89",
+        "note": "the roulette boost varies (random strength in the game); median of 18 clean runs about 10 % stronger than a turbo at ~500 km/h"
+      }
+    },
+    "road-turbo-roulette-down": {
+      "turbo": {
+        "value": 1.1,
+        "source": "estimate",
+        "note": "as the flat roulette; too few runs to measure"
+      }
+    },
+    "road-turbo-roulette-left": {
+      "turbo": {
+        "value": 1.1,
+        "source": "estimate",
+        "note": "as the flat roulette (the user: works the same, only banked); not in the user's maps (task 9.22)"
+      }
+    },
+    "road-turbo-roulette-right": {
+      "turbo": {
+        "value": 1.1,
+        "source": "estimate",
+        "note": "as the flat roulette (the user: works the same, only banked); not in the user's maps (task 9.22)"
+      }
+    },
+    "road-turbo-roulette-up": {
+      "turbo": {
+        "value": 1.1,
+        "source": "estimate",
+        "note": "as the flat roulette; too few runs to measure"
+      }
+    },
+    "road-turbo-up": {
+      "turbo": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 89",
+        "note": "the same boost once gravity along the slope is taken apart (33 m/s² on the flat, 26 uphill, 40-45 downhill at 300-450 km/h)"
+      }
+    },
+    "tilt-corner": {
+      "maxSpeed": {
+        "value": 299,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 25 runs through it on the ground"
+      }
+    },
+    "tilt-corner-down-left": {
+      "maxSpeed": {
+        "value": 339,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 48 runs through it on the ground"
+      }
+    },
+    "tilt-corner-down-right": {
+      "maxSpeed": {
+        "value": 417,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 44 runs through it on the ground"
+      }
+    },
+    "tilt-corner-up-left": {
+      "maxSpeed": {
+        "value": 420,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 51 runs through it on the ground"
+      }
+    },
+    "tilt-corner-up-right": {
+      "maxSpeed": {
+        "value": 368,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 41 runs through it on the ground"
+      }
+    },
+    "tilt-curve-gt2": {
+      "maxSpeed": {
+        "value": 308,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 38 runs through it on the ground"
+      }
+    },
+    "tilt-curve-gt2-down-left": {
+      "maxSpeed": {
+        "value": 303,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 16 runs through it on the ground"
+      }
+    },
+    "tilt-curve-gt2-down-right": {
+      "maxSpeed": {
+        "value": 326,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 27 runs through it on the ground"
+      }
+    },
+    "tilt-curve-gt2-up-left": {
+      "maxSpeed": {
+        "value": 323,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 23 runs through it on the ground"
+      }
+    },
+    "tilt-curve-gt2-up-right": {
+      "maxSpeed": {
+        "value": 308,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 22 runs through it on the ground"
+      }
+    },
+    "tilt-curve-gt3": {
+      "maxSpeed": {
+        "value": 350,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 22 runs through it on the ground"
+      }
+    },
+    "tilt-curve-gt4": {
+      "maxSpeed": {
+        "value": 462,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 29 runs through it on the ground"
+      }
+    },
+    "tilt-transition2-curve-left": {
+      "maxSpeed": {
+        "value": 229,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 15 runs through it on the ground"
+      }
+    },
+    "tilt-transition2-curve-right": {
+      "maxSpeed": {
+        "value": 269,
+        "source": "measured",
+        "ref": "decision 90",
+        "note": "banked curve: 90th percentile of the top speeds of 11 runs through it on the ground"
+      }
+    }
+  },
+  "turbo": {
+    "acceleration": {
+      "points": [
+        {
+          "speed": 0,
+          "value": 64,
+          "source": "estimate",
+          "note": "as measured from 50 km/h up"
+        },
+        {
+          "speed": 75,
+          "value": 64,
+          "source": "measured",
+          "ref": "decision 89",
+          "note": "median of the boosted 0.1 s steps of 29 clean turbo runs, 50-100 km/h"
+        },
+        {
+          "speed": 125,
+          "value": 60,
+          "source": "measured",
+          "ref": "decision 89",
+          "note": "84 steps, 100-150 km/h"
+        },
+        {
+          "speed": 175,
+          "value": 54,
+          "source": "measured",
+          "ref": "decision 89",
+          "note": "143 steps, 150-200 km/h"
+        },
+        {
+          "speed": 200,
+          "value": 39,
+          "source": "measured",
+          "ref": "decision 89",
+          "note": "200-400 km/h: 36-41 (991 steps); the step down is the gear change at 200 km/h"
+        },
+        {
+          "speed": 375,
+          "value": 39,
+          "source": "measured",
+          "ref": "decision 89"
+        },
+        {
+          "speed": 400,
+          "value": 32,
+          "source": "measured",
+          "ref": "decision 89",
+          "note": "400-800 km/h: 26-32, mostly 32 (773 steps)"
+        },
+        {
+          "speed": 800,
+          "value": 32,
+          "source": "measured",
+          "ref": "decision 89"
+        }
+      ]
+    },
+    "seconds": {
+      "points": [
+        {
+          "speed": 0,
+          "value": 1.0,
+          "source": "measured",
+          "ref": "decision 89",
+          "note": "how long the boost lasts by the speed entering the turbo; 29 runs entering at 0-100 km/h"
+        },
+        {
+          "speed": 150,
+          "value": 0.9,
+          "source": "measured",
+          "ref": "decision 89",
+          "note": "80 runs entering at 100-300 km/h"
+        },
+        {
+          "speed": 250,
+          "value": 0.9,
+          "source": "measured",
+          "ref": "decision 89"
+        },
+        {
+          "speed": 350,
+          "value": 0.7,
+          "source": "measured",
+          "ref": "decision 89",
+          "note": "31 runs at 300-400 km/h"
+        },
+        {
+          "speed": 450,
+          "value": 0.6,
+          "source": "measured",
+          "ref": "decision 89",
+          "note": "67 runs at 400-600 km/h"
+        },
+        {
+          "speed": 650,
+          "value": 0.5,
+          "source": "measured",
+          "ref": "decision 89",
+          "note": "11 runs at 600-700 km/h"
+        }
+      ]
     }
   }
 }

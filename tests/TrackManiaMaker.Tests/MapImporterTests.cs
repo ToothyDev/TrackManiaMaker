@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Maps;
 using TrackManiaMaker.Core.Specs;
 using static TrackManiaMaker.Tests.ValidatorTestData;
@@ -7,6 +8,56 @@ namespace TrackManiaMaker.Tests;
 public class MapImporterTests
 {
     private static string TestData(string name) => Path.Combine(AppContext.BaseDirectory, "testdata", name);
+
+    /// <summary>
+    /// One game block ("AMB") the catalog knows two ways: a straight-through interpretation
+    /// (South in, North out) and a corner interpretation (South in, East out). Only the corner
+    /// interpretation's exit leads to a block that continues to the finish (decision 86).
+    /// </summary>
+    private const string AmbiguousBlockCatalog = """
+        {
+          "formatVersion": 1,
+          "environment": "Test",
+          "grid": { "sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1 },
+          "connectorTypes": ["road"],
+          "blocks": [
+            { "id": "start", "gameName": "S", "role": "start", "cells": [{ "x": 0, "y": 0, "z": 0 }],
+              "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "North", "type": "road", "flow": "out" }],
+              "sources": [{ "type": "user", "ref": "test" }] },
+            { "id": "amb-straight", "gameName": "AMB", "role": "normal", "cells": [{ "x": 0, "y": 0, "z": 0 }],
+              "connectors": [
+                { "x": 0, "y": 0, "z": 0, "side": "South", "type": "road", "flow": "in" },
+                { "x": 0, "y": 0, "z": 0, "side": "North", "type": "road", "flow": "out" }
+              ],
+              "sources": [{ "type": "user", "ref": "test" }] },
+            { "id": "amb-corner", "gameName": "AMB", "role": "normal", "cells": [{ "x": 0, "y": 0, "z": 0 }],
+              "connectors": [
+                { "x": 0, "y": 0, "z": 0, "side": "South", "type": "road", "flow": "in" },
+                { "x": 0, "y": 0, "z": 0, "side": "East", "type": "road", "flow": "out" }
+              ],
+              "sources": [{ "type": "user", "ref": "test" }] },
+            { "id": "finish", "gameName": "F", "role": "finish", "cells": [{ "x": 0, "y": 0, "z": 0 }],
+              "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "West", "type": "road", "flow": "in" }],
+              "sources": [{ "type": "user", "ref": "test" }] }
+          ]
+        }
+        """;
+
+    [Fact]
+    public void GameBlockWithSeveralCatalogEntries_PicksTheOneThatReachesTheFinish()
+    {
+        var catalog = CatalogJson.Read(AmbiguousBlockCatalog);
+        var map = new MapInfo("Ambiguous", "Test", 32, 32, 32,
+        [
+            new MapBlock("S", 0, 1, 0, "North"),
+            new MapBlock("AMB", 0, 1, 1, "North"),
+            new MapBlock("F", -1, 1, 1, "North"),
+        ]);
+
+        var spec = MapImporter.Import(map, catalog);
+
+        Assert.Equal(["start", "amb-corner", "finish"], spec.Pieces.Select(p => p.Block));
+    }
 
     [Fact]
     public void ReferenceMap_ImportsAsTheReferenceSpec()

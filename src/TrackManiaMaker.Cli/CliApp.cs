@@ -15,7 +15,7 @@ namespace TrackManiaMaker.Cli;
 
 /// <summary>
 /// Defines the command-line interface: <c>generate</c>, <c>validate</c>, <c>build</c>, <c>simulate</c>, and the
-/// data tools <c>extract-blocks</c>, <c>import</c> and <c>analyze-replay</c>.
+/// data tools <c>extract-blocks</c>, <c>import</c>, <c>analyze-replay</c> and <c>survey</c>.
 /// </summary>
 public static class CliApp
 {
@@ -37,6 +37,7 @@ public static class CliApp
         root.Subcommands.Add(BuildExtractBlocksCommand());
         root.Subcommands.Add(BuildImportCommand());
         root.Subcommands.Add(BuildAnalyzeReplayCommand());
+        root.Subcommands.Add(BuildSurveyCommand());
         return root;
     }
 
@@ -78,23 +79,38 @@ public static class CliApp
 
     private static Command BuildImportCommand()
     {
-        var map = new Argument<FileInfo>("map") { Description = "Map file (.Challenge.Gbx) to import." };
+        var map = new Argument<FileInfo?>("map") { Description = "Map file (.Challenge.Gbx) to import (not needed with --replay).", Arity = ArgumentArity.ZeroOrOne };
+        var replay = new Option<FileInfo?>("--replay") { Description = "A replay of the map: the import follows the car's route (the replay brings its map)." };
         var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the track spec (JSON).", Required = true };
 
-        var command = new Command("import", "Turn a map's road (start to finish, catalog blocks only) into a track spec.") { map, output };
+        var command = new Command("import", "Turn a map's road (start to finish, catalog blocks only) into a track spec.") { map, replay, output };
         command.SetAction(parseResult =>
         {
             var error = parseResult.InvocationConfiguration.Error;
             try
             {
-                var info = MapReader.Read(parseResult.GetRequiredValue(map).FullName);
+                MapInfo info;
+                IReadOnlyList<GridCell>? route = null;
+                if (parseResult.GetValue(replay) is { } replayFile)
+                {
+                    var run = ReplayReader.Read(replayFile.FullName);
+                    info = run.Map ?? throw new ImportException("The replay has no map.");
+                    route = ReplayRoute.Cells(run, BlockShapes.Load(Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json")));
+                }
+                else if (parseResult.GetValue(map) is { } mapFile)
+                    info = MapReader.Read(mapFile.FullName);
+                else
+                {
+                    error.WriteLine("Give a map file to import, or --replay.");
+                    return UsageErrorExitCode;
+                }
                 var catalogPath = Path.Combine(CatalogDirectory, info.Environment + ".json");
                 if (!File.Exists(catalogPath))
                 {
                     error.WriteLine($"There is no catalog for environment '{info.Environment}'.");
                     return ErrorExitCode;
                 }
-                var trackSpec = MapImporter.Import(info, CatalogJson.Load(catalogPath));
+                var trackSpec = MapImporter.Import(info, CatalogJson.Load(catalogPath), route);
                 var outputFile = parseResult.GetRequiredValue(output);
                 File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
                 var authorTime = info.AuthorTime is { } at ? $", author time {at.TotalSeconds:0.00} s" : "";
@@ -107,7 +123,7 @@ public static class CliApp
                 error.WriteLine($"Can't import: {e.Message}");
                 return InvalidTrackExitCode;
             }
-            catch (Exception e) when (e is CatalogFormatException or IOException)
+            catch (Exception e) when (e is CatalogFormatException or IOException or InvalidDataException)
             {
                 error.WriteLine(Describe(e));
                 return ErrorExitCode;
@@ -186,6 +202,59 @@ public static class CliApp
         return command;
     }
 
+    private static Command BuildSurveyCommand()
+    {
+        var maps = new Option<DirectoryInfo[]>("--maps") { Description = "Folder(s) with maps (.Challenge.Gbx), searched with subfolders.", AllowMultipleArgumentsPerToken = true };
+        var replays = new Option<DirectoryInfo[]>("--replays") { Description = "Folder(s) with replays (.Replay.Gbx); each replay also brings its map.", AllowMultipleArgumentsPerToken = true };
+        var environment = new Option<string>("--environment") { Description = "Environment to survey (default Stadium).", DefaultValueFactory = _ => "Stadium" };
+        var blocks = new Option<FileInfo>("--blocks") { Description = "Block data from extract-blocks (default data/raw/tmnf-blocks.json)." };
+        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the survey (JSON).", Required = true };
+
+        var command = new Command("survey", "Measure how blocks are used in real maps and driven in replays (block usage, road ends, heights, slopes).")
+            { maps, replays, environment, blocks, output };
+        command.SetAction(parseResult =>
+        {
+            var log = parseResult.InvocationConfiguration.Output;
+            var error = parseResult.InvocationConfiguration.Error;
+            var blocksFile = parseResult.GetValue(blocks)?.FullName ?? Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json");
+            if (!File.Exists(blocksFile))
+            {
+                error.WriteLine($"Block data not found: {blocksFile}");
+                return UsageErrorExitCode;
+            }
+            var shapes = BlockShapes.Load(blocksFile);
+            var env = parseResult.GetValue(environment)!;
+
+            var mapInfos = new List<MapInfo>();
+            var replayInfos = new List<ReplayInfo>();
+            var skipped = 0;
+            foreach (var file in Files(parseResult.GetValue(maps), ".Challenge.Gbx"))
+            {
+                try { mapInfos.Add(MapReader.Read(file)); }
+                catch (Exception) { skipped++; }
+            }
+            foreach (var file in Files(parseResult.GetValue(replays), ".Replay.Gbx"))
+            {
+                try { replayInfos.Add(ReplayReader.Read(file)); }
+                catch (Exception) { skipped++; }
+            }
+
+            var survey = BlockSurvey.Run(shapes, env, mapInfos, replayInfos);
+            var outputFile = parseResult.GetRequiredValue(output);
+            File.WriteAllBytes(outputFile.FullName, BlockSurveyJson.Write(survey));
+            log.WriteLine($"{survey.Maps} distinct {env} maps and {survey.Replays} replays surveyed ({skipped} files unreadable); " +
+                $"{survey.Blocks.Count} blocks. Wrote {outputFile.FullName}");
+            return 0;
+        });
+        return command;
+    }
+
+    /// <summary>All files with this ending in the folders and their subfolders, in a stable order.</summary>
+    private static IEnumerable<string> Files(DirectoryInfo[]? folders, string ending) =>
+        (folders ?? []).SelectMany(d => Directory.GetFiles(d.FullName, "*", SearchOption.AllDirectories))
+            .Where(f => f.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.Ordinal);
+
     public const int DefaultSeconds = 30;
 
     private static Command BuildGenerateCommand()
@@ -193,7 +262,7 @@ public static class CliApp
         var environment = new Option<string>("--environment") { Description = "Game environment (from the catalog).", Required = true };
         var seed = new Option<int>("--seed") { Description = "Random seed (0 or more); same seed + inputs = same track.", Required = true };
         var time = new Option<int>("--time") { Description = $"Wanted driving time in seconds (default {DefaultSeconds}).", DefaultValueFactory = _ => DefaultSeconds };
-        var trackType = new Option<string>("--type") { Description = "Track type (from data/track-types/, e.g. tech, fullspeed); default: every block equally likely." };
+        var trackType = new Option<string>("--type") { Description = "Track type (from data/track-types/, e.g. tech, fullspeed); default: blocks and prefabs weighted by how often real maps use them." };
         var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the track spec (JSON).", Required = true };
 
         var command = new Command("generate", "Generate a random track spec.") { environment, seed, time, trackType, output };
@@ -295,7 +364,7 @@ public static class CliApp
                     return result.Valid ? ErrorExitCode : InvalidTrackExitCode;
                 }
                 output.Write(System.Text.Encoding.UTF8.GetString(
-                    SpeedProfileJson.Write(profile, [.. trackSpec!.Pieces.Select(p => p.Block ?? p.Prefab ?? "")])));
+                    SpeedProfileJson.Write(profile, [.. trackSpec!.Pieces.Select(p => p.Block ?? p.Prefab ?? p.Area ?? "")])));
                 return result.Valid ? 0 : InvalidTrackExitCode;
             }
             catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or PhysicsFormatException or IOException)

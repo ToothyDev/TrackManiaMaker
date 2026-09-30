@@ -32,6 +32,7 @@ public class CliTests
     [InlineData("simulate")]
     [InlineData("import")]
     [InlineData("analyze-replay")]
+    [InlineData("survey")]
     public void CommandHelp_Works(string command)
     {
         var (exitCode, output, _) = Run(command, "--help");
@@ -97,5 +98,18 @@ public class CliTests
 
         Assert.Equal(CliApp.UsageErrorExitCode, exitCode);
         Assert.Contains("--demo", error);
+    }
+
+    [Fact]
+    public void Survey_MissingBlocksFile_IsAUsageError()
+    {
+        var output = Path.Combine(Path.GetTempPath(), $"tmm-survey-{Guid.NewGuid():N}.json");
+        var missingBlocks = Path.Combine(Path.GetTempPath(), $"tmm-missing-{Guid.NewGuid():N}.json");
+
+        var (exitCode, _, error) = Run("survey", "--output", output, "--blocks", missingBlocks);
+
+        Assert.Equal(CliApp.UsageErrorExitCode, exitCode);
+        Assert.Contains(missingBlocks, error);
+        Assert.False(File.Exists(output));
     }
 }

@@ -5,6 +5,9 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
+**Next up:** the 8.x/9.x tasks are done. The task order is to be sorted out with the user
+(user, session 27); Phase 10 (dynamic prefabs) is next in the file.
+
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
 ---
@@ -297,6 +300,19 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
 
 ## Phase 8 — Track types
 
+- [x] **7.8 Climbing slopes is too fast in the model** (user, session 13, in-game test of
+  `sloped-area-test`): on the first slope up (2-wide, 6 rows, 10 levels) the car drops from
+  143 km/h at the entry to 105 km/h; the simulator says 138 → 169 km/h (it accelerates
+  uphill). The engine can't hold speed up a steep platform slope. Measure from replays
+  (speed along `CircuitSlopeStraight` driven uphill vs. entry speed; the survey has the
+  runs in `ToothyDev/TrackManiaMakerData`) and fix the gravity/acceleration model for
+  slopes (`gravity`, `slopeGrade` in `data/physics/Stadium.json`; the platform slope is
+  steeper than the road slope the climb value was measured on). Then re-check fullspeed
+  seeds (slow climbs matter for `minSpeed` 180).
+  *Done (decision 102): slopes pull with `slopeGravity` 30 m/s² (measured from 712 replay
+  samples; free fall stays 24). The demo slope now simulates 138 → 114 km/h (in-game 105:
+  a replay of that run would show whether the concave bottom transition costs extra).
+  Fullspeed seeds got slower to find (12 of 0–23 within 5 min) → more reason for 11.1.*
 - [x] **8.1 📝👤 Track type definitions as data.** Draft from the user's description, then
   user reviews: **tech** = many tricky turns, braking, ideal-line demands, small/medium
   curves, lower speeds; **fullspeed** = big blocks, big maps, very high speed, many stunts
@@ -317,28 +333,582 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   Tests: typed tracks are valid, use only their type's parts, tech stays under its
   ceiling and is slower than fullspeed, fullspeed stays above its floor.*
   **Milestone B reached** (random mode complete for tech and fullspeed); dirt follows 9.4 (task 8.3).
-- [ ] **8.3 Dirt track type** (after 9.4 adds dirt blocks): needs a "minimum share of a
-  surface" field, since weights alone can't guarantee ≥ 40 %.
+- [x] **8.3 Dirt track type.** User: at least 50 % of the track is dirt "in some way";
+  the other types never contain drivable dirt. *Done (decision 93): type field
+  `minShare` (share of driven distance on pieces with a dirt road end), `generate --type
+  dirt`. First try hopped between dirt and road (up to 16 transitions); lower transition
+  weights: 4–6.*
+- [x] **8.4 Track types use the Phase 9 blocks.** *Done (decision 93): tech = road only
+  incl. diagonals and the banked family; fullspeed = platform floor/slopes/turbos/
+  checkpoints, big road curves, loops, wallrides, and `maxTransitions` 2 road ↔ platform
+  (user: full-speed maps have none or very few transitions). Not platform-majority yet →
+  8.5. In-game test of all three types pending 👤.*
+- [x] **8.5 Platform as a wide surface (fullspeed).** User: platform blocks are open
+  flat ground; you turn however tightly your speed allows. The generator lays a one-cell
+  chain, so on the platform every turn is a 90° corner inside one cell, far too tight at
+  fullspeed; a "≥ 50 % platform" rule made every seed fail. Needs: lay platform areas
+  several cells wide and let the driving line curve across them (the "blocks without
+  connectors" idea under Later). Also the stunt blocks full-speed maps drive on (~40 %
+  of the time in the user's replays: quarter pipes/loop starts, curved walls, flat
+  platform road) can't be placed on their own yet. Design with the user first.
+  *Session 10: the user uploaded all maps/replays again (167 maps, 486 replays). Analysis
+  of the 174 full-speed runs (> 50 % on platform blocks, median 425–605 km/h): the
+  driving area is 2–4 cells wide (median 3), turn radii match the grip curve (no new
+  physics numbers), a turn is a curved band, not a filled rectangle; 21 % of the time is
+  on quarter pipes/walls (→ 10.1). Draft design with questions: 👤
+  [platform-areas.md](platform-areas.md) (a new spec piece kind `area`).*
+  *User's answers: new piece kind OK; width varied, weighted towards 3, wider allowed;
+  platform stays in the air; one checked line is enough; fullspeed ≥ 65 % platform,
+  quarter pipes, wallrides. **Done (decision 94):** spec piece `area` (width, shift,
+  path of straight/left/right steps), catalog `areas` (platform-area on circuit-base),
+  physics drives the area's own line, generator 0.10.0 lays areas for types that weigh
+  them; fullspeed: `platform-area` 30, `startHeight` 2, `minShare` 65 % platform +
+  wallride. `testdata/specs/platform-area-test.spec.json` (seed 7). In-game test 👤
+  done (demo.Challenge.Gbx = `platform-area-test`, fullspeed seed 7, 30 s): "drivable, of course very basic, but good progress"; no wallrides in it. Generation is slow (5–60 s,
+  seed 2 finds none) → 11.1.*
+- [x] **8.6 Border walls for platform areas** (user: part of this or a tracked task).
+  Areas have open edges; real full-speed maps line some edges with
+  `StadiumPlatformWallBorder` (5 % of what lies beside a driven floor cell) or quarter
+  pipes (20 %, → 10.1). *User: walls on either side, except where the track goes on
+  (e.g. into a quarter pipe on that side). **Done (decision 95):** first with `StadiumPlatformWallBorder` — the
+  user: wrong walls, and placed the circuit border pieces beside the map. Now a ring of
+  `StadiumCircuitBorder` Straight / CornerIn / CornerOut around the floor (measured in the
+  user's maps: outside the floor, facing it); ends open. Generator 0.11.0; fewer
+  fullspeed seeds find a track (2, 3, 6 of 0–8 don't) → 11.1. In-game test 👤 pending:
+  demo.Challenge.Gbx = `platform-area-test` (fullspeed seed 1): done, "really impressive"; sloped pieces → 8.8. Open: diagonal
+  and GT curve borders for smoother turns (ask the user).*
+- [x] **8.7 Platform checkpoints on the racing line inside areas** (user, session 13: the
+  one-cell checkpoint necks between areas are still there — not a seed's bad luck, the
+  generator only knows `platform-checkpoint` as a one-cell piece; user, session 11: bonus,
+  part of the 8.x/9.x PR later). Today `platform-checkpoint` is a one-cell piece between two
+  areas (a neck, like the turbos were before decision 97). Idea: an area step that puts the
+  checkpoint gate on the cell the racing line passes (the gate is 3 levels tall: the area
+  needs clearance there), counted by the checkpoint checks and the physics' gates.
+  **Done (session 16, decision 104)**: area path step `{"straight": 1, "checkpoint":
+  "platform-checkpoint"}`, catalog area field `checkpoints` (a list, so banked areas, 8.9,
+  can list the banked gates), generator 0.16.0. Demo `area-checkpoint-test`; **in-game (user): the checkpoints sit right where they belong and work.**
+- [x] **8.8 Sloped platform areas** (user, session 12, in-game test of
+  `platform-area-test`: "really impressive"; walls at width changes and turbo strip OK).
+  Problems: the sloped platform pieces (`circuit-slope-start/straight/end`,
+  `platform-slope-start`) are laid as a one-cell line between areas instead of across the
+  area's width like the flat floor, and they have no border walls (the flat floor has
+  `StadiumCircuitBorder`). Needs: an area step that slopes the whole width (like the turbo
+  strips, decision 97) and the sloped circuit border pieces (`CircuitBorderSlope*`, from
+  9.13) beside it. Measure their placement in the user's maps first.
+  **Transitions are part of it** (user, session 12): a sloped or banked area is led into
+  and out of by transition pieces (slope start/end) across its **whole width**, never by
+  one transition piece into a wide area ("hardly drivable"). Also no rough joints anywhere
+  (decision 100). Banked areas belong here too (a row of sideways slopes, decision 99).
+  *Session 13, **done (decision 101)**: measured in the user's 358 maps (3 × 3 neighbourhoods):
+  slope pieces stand side by side at the same y facing the same way (Start 2005, Straight
+  3448, End 890 times), in rows start → straights → end; `CircuitBorderSlope{Start,Straight,End}{Left,Right}`
+  beside them (left/right looking uphill, same y, same way). Area path step
+  `{"straight": n, "slope": "up"|"down"}` lays those rows across the whole width, flat to
+  flat, with the sloped borders; catalog area field `slope`; the physics follows the rows'
+  heights. Generator 0.14.0: fullspeed lays slopes only inside areas (no one-cell slopes,
+  `platform-slope-start`/`circuit-turbo-up` out). Test track `sloped-area-test` (=
+  `platform-area-test` with its one-cell slope lines replaced by a 2-wide slope up 10
+  levels and a 3-wide slope down 4). In-game test 👤 done: "looks better"; issues →
+  8.11 (wall gap), 8.12 (downhill take-off), 7.8 (climbing too fast), 8.7 (checkpoint necks).
+  Banked areas split off → 8.9.*
+- [x] **8.9 Banked platform areas** (split from 8.8, decision 101): an area driven along a
+  row of sideways slopes (`circuit-bank-straight`, decision 99) across its whole width, with
+  full-width transitions from and to flat floor (user: never one transition piece into a
+  wide banked area) and `CircuitBorderSlopeStraightTop/Bottom` borders (measured session
+  13: Top stands above the bank's high edge, 2 levels up, facing the same way; Bottom below
+  its low edge). Measure first how banks are entered from flat floor in the user's maps
+  (which pieces lead onto a row of side-by-side slopes), and the banked-turbo/checkpoint
+  strips (`circuit-turbo-left/right`, `platform-checkpoint-left/right`).
+  Checkpoints must work there too (user, session 16): the banked gates go on the line's
+  cell like the flat one (decision 104; the catalog area's `checkpoints` list takes them).
+  **Going down sideways** (from 8.12, decision 105): real full-speed maps go down a slope by
+  crossing the slope ends at 30–150° off their axis while turning (the crest is then bent
+  far less, the car stays down). Measure which pieces lead there, then let areas descend
+  that way; until then `physics.area-takeoff` refuses fast straight-on down slopes.
+  *Done (decision 110, generator 0.21.0; user, session 20: transitions sideways, their length
+  by speed; banks mostly but not always driven sideways; straight up must stay possible).
+  Replays: banks are banked turns (145 of 183 fast passes turn on them, median 36°), entered
+  and left over the slope start from the flat floor beside it. Spec: a turn may be banked
+  (`{"left": 9, "bank": 3}, {"left": 9}` = a banked hairpin: slope rows rising outwards across
+  its end, top wall `circuit-border-slope-straight-top`, side borders); a straight step's slope
+  may be laid sideways (`{"straight": 18, "slope": "down", "side": "right", "rows": 2}`: a lane
+  change over rows beside the band to a band at the new level). Physics: heights and crests
+  from the rows the line crosses, at the angle it crosses them. Generator: fullspeed banks
+  some hairpins, lays 3 of 4 slopes sideways. Sideways descents stay long at speed (~20 cells
+  at 290 km/h) → 8.16. Banked turbos/checkpoints → 8.15. Demo `banked-area-test` 👤: do the
+  bank and the sideways slope look and drive right?*
+  *In-game test (user, session 21, replay 17.64 s = the model's 17.64 s): the walls are placed
+  right, except the bank's missing corner wall pieces (→ 8.17). The sideways descent is far
+  too big for its speed (18 cells for 2 levels) and the area as a whole far too wide, most of
+  it isn't needed (→ 8.16). The banked hairpin is a bit too big, "but that might be alright"
+  (→ 8.16: keep an eye on bank sizes).*
+- [x] **8.15 Turbos and checkpoints on banks** (from 8.9): real banks carry banked turbos
+  and checkpoints in their rows (`circuit-turbo-left/right`, `platform-checkpoint-left/right`,
+  measured in 8.9's data: they sit in the slope straight rows, facing along the bank). Put them
+  on the line's cell of a bank row (like decision 104), with the gate/turbo on the line.
+  *Done (decision 111, generator 0.22.0): a banked turn may name a bank turbo (`floor`) or
+  checkpoint; it replaces the slope straight the line runs along just past the turn's end,
+  turned to the bank's tilt (catalog: the area slope's new `bank` group, the tilt read from the
+  blocks' bank ends, so a left hairpin takes the `-left` blocks). Fullspeed puts one on about a
+  quarter of its banked hairpins. Demo `bank-gate-test` 👤: are the banked checkpoint and turbo
+  the right way round, and does the car go through them?*
+  *In-game test (user, session 21): both tilts correct; the checkpoint looks good ("maybe one
+  block too high in this map", fine if it's on the ideal line — it sits on the bank's first
+  slope straight row, where the line runs at the apex). Open 👤: one banked turbo cell (now) or
+  a turbo strip across the bank? Flat areas use full-width strips (decision 97, user), real
+  full-speed maps mix both → measure in the user's maps how banked turbos are laid (cells per
+  bank, across how many rows) before changing it.* *Measured (decision 112): on banks one cell
+  across is the most common (20 of 30), a row of 2–6 along the bank as common as a single
+  cell, all rows across 9 of 30; the change goes with the flat turbos in 8.18. In-game replay
+  of the demo: 18.81 s = the model's 18.79 s.*
+- [x] **8.16 Going down while turning** (from 8.9): a sideways slope on a straight step needs
+  ~20+ cells at speed (the slope end is a crest unless crossed at a very flat angle), so
+  full-speed tracks still hardly descend. Real maps descend while turning. Idea: the bank's
+  rows-over-a-turn model (decision 110) with a slope end and a lower floor beyond, laid where
+  an S-bend's two turns meet (the line crosses the slope end almost along it there). Needs the
+  area's levels to change inside a turn.
+  User, session 21 (in-game test of `banked-area-test`): at that speed the sideways descent
+  (2 levels over 18 cells) is **way too big**, and the area in general **way too wide** — most
+  of it isn't needed (the band + shoulder + slope rows + shoulder + a second band as wide).
+  So: shorter, narrower descents; the lower band only as wide as the line needs. The banked
+  hairpin (size 7, 3 rows, ~2 cells wide) was "a bit too big, but that might be alright".
+  *Done (decision 113, generator 0.23.0). Measured in the user's maps and replays: fast runs
+  (400–640 km/h) cross a descent's slope end 1–21° off along it (median 12°) while turning
+  (radius ~15–110 cells), and stay on the floor. A turn may now slope:
+  `{"right": 22, "slope": "down", "rows": 3}` lays the rows along the heading the turn starts
+  with, right beside the band, and the area goes on 4 levels lower (`"up"`: the same turn driven
+  backwards). No shoulders and no second band: the floor beyond the rows is only the band the
+  line needs. The faster the car, the wider the turn (the crest angle shrinks with the radius);
+  the generator sizes it for that. Rows are still a rectangle (unused cells where the turn
+  starts); following the curve needs the slope's diagonal borders → 8.19.
+  Demo `sloped-turn-test` 👤: does the descent drive right at ~450 km/h (the car should stay on
+  the floor over the top edge), do the walls close (the top row's end at the flat border)?*
+  *In-game test (user, session 22): full throttle at a slight enough angle stays grounded; all
+  walls closed. Still on the large side (the user can turn much tighter than the turn is) but
+  "fine for now"; the only artifact: where the slope start row ends, the wall isn't the
+  diagonal downward piece (→ 8.19).*
+- [x] **8.17 Corner walls of a bank** (user, session 21 in-game test of `banked-area-test`:
+  "the banked turn is missing corner wall pieces"). Decision 110 leaves the two cells beside
+  the top wall's ends empty (mostly empty in the user's maps) and doesn't use the slope's
+  diagonal/corner border pieces real banks also use. Measure in the user's maps what stands
+  at a bank's corners (beside the top wall's ends and the side borders' tops), then place it.
+  Candidates seen in the user's maps (session 21 dump): `CircuitBorderSlopeCornerIn/Out`
+  (`Left/Right` × `Top/Bottom`, 65–81 each), `CircuitBorderSlopeDiagIn/Out…` (98–216 each),
+  `CircuitBorderSlopeStraightBottom` (445) — none in the catalog yet.
+  **Done** (session 23, decision 114): `CircuitBorderSlopeDiagOutLeft/RightTop` beside the top
+  wall's ends (17 of 24 matching banks). In-game check 👤 done (session 24, `bank-gate-test`):
+  "the corners are there, works as expected".
+- [x] **8.19 Sloped turns that follow the curve** (from 8.16): real descents are often not
+  rectangles (64 of 177): the rows get shorter along the car's curve, the staircase edge closed
+  with `CircuitBorderSlopeDiagIn/Out…` (not in the catalog yet, like 8.17's corners). Measure
+  which diagonal/corner piece stands where, add them to the catalog, then trim the rows to the
+  band. Do with or after 8.17. User, session 22: at the slope start row's end the wall should be
+  the diagonal downward piece. Also: the turn is sized conservatively (the user turns much tighter
+  in-game); revisit the crest sizing (`CrestFit`) once rows follow the curve.
+  *Done (session 24, decision 115, generator 0.24.0). Measured in the user's maps: stepped slope
+  rows are closed with 16 step pieces (diagonal and square inner/outer corners, Top/Bottom,
+  Left/Right; the bottom wall `StraightBottom`); all added to the catalog (the slope's
+  `border.steps`), including `CircuitSlopeCornerInLeftBottom`, the game's name for the missing
+  `CircuitBorderSlopeCornerOutLeftBottom`. Each row of a sloped turn now reaches only as far as
+  the band does in it; the steps get the pieces real maps use. Only slope straights take the
+  diagonal/corner pieces (as in the user's maps); a slope start or end row keeps its side border.
+  Crest sizing not revisited (→ 8.21).
+  In-game test 1 (session 24): open edges under the slope end row / over the slope start row
+  ("drops into nowhere") → fixed, walls on every open edge. **Open 👤**: at the top row's start
+  the user wants the slope's own sloping side border instead of the flat curved corner; with the
+  band running on beside that cell it would leave the floor open (validator refuses it). Options
+  asked: keep the flat corner (as the one real walled example), or run the top row back along the
+  approach to the area's start so the floor ends where the row ends (as walled real maps do).
+  In-game test 2 (session 24, user): most open areas closed and correct, but **still not
+  finished**: gaps remain where a slope row starts (from flat) or ends at a step — there seems to
+  be no wall piece for "slope start/end row end that is also a corner" (a slope start or end row
+  whose end cell also has to close a step to the neighbouring row). **Next session**: look at
+  real (walled!) map examples again for exactly these cells (the end cells of slope start/end
+  rows next to a longer or shorter row, and the top row's start beside the flat approach), and
+  either use the piece real maps use there or avoid the situation entirely (e.g. keep slope
+  start/end rows flush with their neighbour row, stepping only between straights; or run the top
+  row back to the area's start). Count only fields that have walls. The user will test again.*
+  *Finished (session 25, decision 116, generator 0.25.0; the user: "do what's done most
+  frequently"). Walled real maps: a slope start row shorter than the row above gets that row's
+  bottom wall over its end cell (18 of 25; a diagonal outer corner past it), no side border; a top
+  row is never shorter than the row below (0 of 56), so it now reaches as far on; and the floor
+  beside a top row mostly ends where the row ends (162 vs 62), so the top row runs back beside the
+  floor before the turn (to the area's start in the demos) and ends in its own sloping side border
+  — the user's wish; the flat corner stays only where something is in the way. Demo
+  `stepped-slope-test` rebuilt 👤: in-game re-check (no gaps at the row ends? the side border at
+  the top row's start?).*
+- [x] **8.20 Curved slope border pieces** (from 8.19; user, session 24: "the 8.x/9.x PR adds all
+  drivable blocks, including all the wall pieces"): `CircuitBorderSlopeGTCurve2In/Out`
+  (`Left/Right` × `Top/Bottom`, 8 pieces, 4–42 placements each) are still pending in the
+  coverage file. They round off the steps of slope rows along a curve (2-cell pieces). Measure
+  where they stand (as decision 115), add them, and use them where a step allows (likely instead
+  of a square corner pair). The flat `CircuitBorderDiagOut` and `CircuitBorderGTCurve2–4Out`
+  belong to 8.10.
+  *Done (session 25, decision 117): all 8 in the catalog (the slope border's `curves`); only the
+  inner Bottom ones are laid, where a straight row is 2+ shorter than the row above and flush with
+  the row below (real maps: curve ~68 vs square 32); inner Top and outer ones lose to the square /
+  diagonal pieces in their places and are not laid. Occurs only in tight descents (no demo).*
+  *Session 26 (decision 119): over a slope start the curved piece clashes in-game; that was the
+  only place it fit, so it is no longer laid → task 9.16.*
+- [x] **8.22 Gap at the slope start row's end** (user, session 25 in-game test of
+  `stepped-slope-test`; first guessed to be at the top row's far end, the user clarified in
+  session 26 with the map: the lower level, where the slope start row ends at the south end).
+  *Done (session 26, decision 118, generator 0.26.0): the slope start row was shorter than the
+  straight above it, whose bottom wall ran on past it, so the ramp's side stayed open (the game
+  has no piece for that corner). Real walled maps have that row flush with the row above 192
+  times, shorter 59: the bottom row now reaches as far back as the row above, ends in its side
+  border, and the floor in front runs to its end. In-game test 2 (user): the 8.20 curved piece
+  that then appeared clashed with the slope start; the user's hand fix (square corner, bottom wall,
+  the start's side border) is now the rule (decision 119, generator 0.27.0); the rebuilt demo
+  matches the user's map exactly; the user considers it done. The curved pieces are never laid
+  now → task 9.16.*
+- [x] **8.21 Tighter sloped turns** (from 8.16/8.19; user, session 22: "I can turn much
+  tighter in-game"): revisit `CrestFit` (the turn sized so the slope end, half a cell beside
+  the line, is crossed at arrival speed + 60 km/h without lifting the car) against the replays'
+  fast descents (radius 15–110 cells, median ~41) now that the rows follow the curve.
+  *Done (session 28, decision 121, generator 0.28.0): replays confirm the physics (the car lifts
+  once its speed across the slope end passes ~29 m/s). Tighter now because the car starts the
+  turn a quarter cell from the edge (user: "go with b"): the demo is size 16 at ~450 km/h (was
+  22); the generator sizes turns exactly as the validator judges them (it proposed refused ones).
+  In-game check (user, session 28): "looks really good"; the long top row beside the run-up is
+  noted under "Later".*
+- [x] **8.18 Turbos laid like real maps** (user, session 21: "real full speed maps kind of have
+  a mix of both"; measured in decision 112). Decision 97 always lays a flat turbo as a one-row
+  strip across the whole area; real fast maps (surfaces ≥ 2 wide): one cell across 49 %, full
+  width 32 %, partial 19 %; along the driving direction 1 row 55 %, 2–5 rows most of the rest.
+  Width matters (2 wide: half single, half full; 3+ wide: mostly single). On banks (8.15, one
+  cell now): single cell most common, rows of 2–6 along the bank as common, all rows across
+  sometimes. Let the spec and generator lay all three (single cell on the line, partial, full
+  width) and 1–5 rows deep, weighted as measured. A single cell must sit on the line (drivers
+  miss real single turbos in 41 % of passes; ours are placed where the model drives).
+  *Done for flat areas (decision 122, generator 0.29.0; banks → 8.24). User, session 29: find a
+  rule, not just percentages. Found: the pattern follows how far the line sweeps across the
+  surface over the turbo (keeps its lane → mostly single; cuts across → wide), a 2-wide surface
+  driven on its seam gets a full strip, and a single cell sits on the line (outside of the next
+  turn 2:1). Our line keeps its lane on straights, so the generator uses the in-lane weights by
+  width; rows 1–5 by pattern. Spec: `"across": n` on a floor step; each row restarts the turbo. In-game verdict
+  (user, session 30): "good for what was worked on".*
+- [x] **8.24 Banked turbos laid like real maps** (from 8.18, decision 112): on banks a single
+  cell is most common (8.15 lays that), a row of 2–6 cells along the bank row about as common,
+  all rows across sometimes. Let a banked turn's `floor` cover more cells along its row / all
+  rows; weigh as measured (30 patches). Check first whether the line's sweep across the rows
+  explains it, as on the flat (decision 122).
+  *Done (decision 123, generator 0.30.0). The sweep doesn't explain it (all-rows patches are
+  driven almost along the row); the number of slope straights does: 2 → half one row, half all
+  rows; 3+ → mostly one row. Spec: `"along": k` (1–6) and `"across": n` on a banked turbo.
+  Fullspeed test seeds now 28 and 6. Demo `bank-turbo-shapes-test` (hand-made from 8.15's): 3
+  cells along the first bank's row, both rows on the second. In-game (user): the turbos sit higher
+  than they would drive (→ Later, with drift).*
+- [x] **8.11 Wall gap where an area meets a wider slope** (user, session 13 in-game test of
+  `sloped-area-test`): at the transition into the first downward slope (piece 4: the 2-wide
+  area's exit into the 3-wide slope's top row) a wall section is missing, so the car could
+  drive off there. Likely the seam logic (decision 96) closes end rows only against flat
+  floor: the slope's overhanging top row cell gets no wall at the joint. Find the exact cell
+  (render the built map around it), fix, add a test that no floor cell edge is left open.
+  *Done (decision 103): the area was one cell off the slope, its floor ran into the end of
+  the slope's side wall. New error `geometry.open-edge` (validator + generator 0.15.0); demo
+  re-aligned (piece 4 without shift); test that built area floor has no open side.
+  In-game re-test pending.*
+- [x] **8.12 Downhill slopes are entered sideways while turning, not straight on** (user,
+  session 13): driving straight onto the downward slope the car flies a long way; in real
+  maps the transition pieces are taken sideways while turning, so the car never takes off.
+  Needs: (a) the physics must see that take-off (the demo track validated with no warning:
+  the crest at the slope's top is too gentle in the model at ~370 km/h); (b) a layout where
+  a turn leads onto the slope (a slope turn / the slope rows entered from the side, cf. the
+  banked transitions of 8.9) — measure in the user's maps how full-speed tracks go down a
+  slope (which pieces, entered from which side). Until then down slopes straight on at
+  high speed should be refused by the physics.
+  *Done (decision 105): (a) the model did see the flight (156 m, 21 m high in the demo) but
+  no rule judged it; new error `physics.area-takeoff`: no flight may take off inside an area.
+  Replays: real full-speed maps cross slope ends sideways (239 of 332 passes, hops ≤ 0.7 m);
+  straight on at 270–350 km/h they fly 94–141 m. (b) the sideways layout moved to 8.9.
+  Until then full-speed areas practically lay no down slopes (the crest takes off from
+  ~130 km/h). In-game check 👤 of the next demo.*
+- [x] **8.13 `platform-to-road` launches the car** (user, session 16, in-game test of
+  `area-checkpoint-test`: "it always does, it's like a 30 cm height difference between the
+  surfaces"): driving from the platform onto the road over `StadiumPlatformToRoad` the car
+  jumps, at full speed at least. The physics doesn't see it (the joint is flat in the model).
+  Measure the step and the jumps in the replays first (car height over the block, how far
+  and at which speeds it flies), then let the physics flag it (e.g. a flight at a small step
+  down, so nothing tight follows) — only as a rule if the measurements show it matters.
+  *Done (decision 105): physics block field `launch` = 0.057 (rise per metre) on
+  `platform-to-road`, fitted on 91 replay flights (at ≥ 250 km/h nearly every run flies:
+  ~50 m at 400 km/h, ~130 m at 550); only leaving through the road end. No rule of its own:
+  the landing / gate rules judge the flight (all three area demos now fail `physics.landing`:
+  their last platform-to-road hops 43 m over the GT curve behind it).*
+- [x] **8.14 A launch must land with room to brake for what follows** (user, session 17,
+  replay of `launch-test` = fullspeed seed 2, 48.4 s driven vs 30.7 s modelled: "I still had
+  to brake hard before the platform-to-road transitions"). The replay: 543 → 400 km/h braking
+  before piece 10, then ~0.5 s / ~55 m in the air (the model's launch says 58 m at 400: the
+  launch itself is right), landing in the 4x3 diagonal (piece 12) and hitting its wall
+  despite braking (330 → 196 km/h: the wall, user). The model flies at 464, lands *inside* the diagonal and brakes there to its
+  limit 288: (a) the landing rule only protects curves, not diagonals or any other piece
+  whose speed limit is below the landing speed: a flight must land with enough road to
+  brake down to the next limit (plus the landing clearance), and the backward pass must not
+  assume braking in the air; (b) check the diagonal's limit (288) against the replays (this run's 196 was a wall hit,
+  not the limit). Result: nothing that needs braking right after
+  a launch, so platform-to-road can be taken at full speed.
+  *Done (session 19, decision 108): the model no longer brakes before or in a launching block
+  (no driver in 102 replay passes did) nor in the air (it brakes before a crest instead);
+  new rule `physics.landing-speed` (a flight must not pass over or land on road it can't
+  drive that fast, and must land with room to brake for what follows); diagonals count like
+  curves for landings. (b) the diagonal's own limit (~413 km/h at a 4x3's bend) fits the
+  replays (464–480 km/h); the 268/288 was the GT curve after it. Fullspeed: `maxTransitions`
+  4 with the new `lastIntoFinish` (the last time off the platform launches into the finish,
+  user's idea); generator 0.19.0, 12 of seeds 0–23. Demo `launch-finish-test` (seed 18).
+  **In-game (user): "it actually works"**: the launch at ~400 km/h (piece 4) carries the car
+  in one jump over the slopes and lands it clean right on the turbo (piece 12), "works super
+  well". The user's replay (session 19) shows it is really two jumps 0.4 s apart, as the
+  model has them: the platform-to-road hop at 403 km/h (~75 m, ~1.7 m high; model 49 m,
+  0.9 m) lands at the foot of the slope up, the slope throws the car off its crest (still
+  rising at 24 m/s there) ~185 m onto the turbo (model 211 m, landing on the turbo too). No
+  deeper model issue; the hop is a bit short in the model (launch grade 0.057 is the replay
+  median). The finish
+  launch "feels nice, maybe a bit dragged out with not much happening". Both wallrides are
+  "impossible" at the speed the car arrives (340 / 308 km/h) → 10.1 (prefab work).*
+- [x] **7.9 The road before a banked corner gets a flat-road speed limit** (found in 8.14;
+  user, session 20: check it, part of the 8.x/9.x PR): the racing line is smoothed, so a banked
+  corner's bend starts on the piece before it, where the flat grip formula applies instead
+  of the corner's measured top speed (e.g. 154 km/h on the slope before
+  `tilt-corner-down-right`, whose own limit is 375). The model then brakes hard for nothing
+  (min-speed-test: 140 km/h before the tilt corners at pieces 13 and 25). A fix tried in 8.14
+  (use the neighbour's measured speed within the smoothing's reach) changed min-speed-test
+  from 60.4 to 55.7 s: check against the user's replays of banked corners before adopting it.
+  *Done (decision 109, generator 0.20.0): in the replays drivers are as fast on the block
+  before a banked corner as in it (median difference −13 to +4 km/h per corner type, 12
+  types, 215 passes; braking there in 9 of them). Plain road whose racing line bends within
+  the smoothing's reach (96 m) of a curve now takes that curve's measured top speed when it
+  has one. The car then sometimes flies off a crest faster: the driver who can't brake in the
+  air now also allows for the speed a drop adds. min-speed-test 63.0 → 56.3 s, one new error:
+  a flight off a tilt transition (piece 72, 331 km/h) over the GT5 behind it (tilt
+  transitions throw most cars in the replays: 2+ airborne samples in 60–70 % of fast passes).*
+- [x] **8.10 Smoother border walls on turns** (user, session 13: "smoother is always better";
+  session 27: make every non-straight edge piece appear). *Done (decision 120): measured in the
+  user's maps; the diagonal pair (`CircuitBorderDiagIn/Out`) along 45° stair steps, the GT curves
+  (`CircuitBorderGTCurve2–4 In/Out`) wherever the floor has the shape real maps use them in,
+  largest first. The 4 outer pieces are in the catalog (coverage pending 31 → 27). Every flat
+  border piece stands in `testdata/specs/border-walls-test.spec.json`. In-game (user, session 27):
+  "looks good", done.*
 - Seen in 8.2: fullspeed loops mostly come right after the start (before the speed floor
-  applies), at 60–80 km/h — probably too slow. Needs the loop's measured minimum speed
-  (`blocks.<id>.minEntrySpeed`, task 7.5); until then the in-game fullspeed test uses a
-  seed without a loop.
+  applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
+  generated (10.3).*
 
-## Phase 9 — More blocks (proposed, session 8)
+## Phase 9 — More blocks (session 9)
 
-The catalog has 13 road blocks; the game has ~300. Each new block needs its shape (game
-data), how it is used (reference maps) and, if it launches or boosts the car, physics
-data. Proposed order, driven by what the user's maps use most (`import` names the
-missing block where a real map's road stops):
+The catalog had 13 road blocks; the game has ~300. Each new block needs its shape (game
+data), how it is used (the user's maps and replays) and, if it launches or boosts the car,
+physics data. Decisions 83–91.
 
-- [ ] **9.1 Block usage report:** which blocks the user's 133 Stadium maps drive through,
-  and how many maps would import fully with each block added.
-- [ ] **9.2 Plain road family:** remaining `StadiumRoadMain` variants and curves
-  (diagonals, GT curves 3–5 if Phase 6 hasn't added them), checkpoint variants.
-- [ ] **9.3 Turbo road** (+ physics: speed boost measured from replays).
-- [ ] **9.4 Tilted road (banked turns), dirt road, platform** — each a family with its own
-  connector type and transition blocks.
-- [ ] **9.5 Ramps / jumps** (needs gaps in specs, Phase 6's "cells kept empty").
+- [x] **9.1 Block usage report.** `survey --maps … --replays … -o data/raw/stadium-survey.json`
+  (decision 83): per block how often it is placed and driven, measured road ends (surface
+  height, grade, direction), clip pairs, smart-road variants. The 321 Stadium replays
+  bring their own maps (386 distinct maps in all).
+- [x] **9.2 Plain road family:** T junction, crossing, diagonals (flat, sloped), Y
+  junctions (split per branch), stretch, holes, sloped/banked checkpoints, free wheel;
+  bumps and ramps are in the catalog with weight 0 (not modelled). Catalog generated by
+  `scripts/stadium-catalog.py` (decision 87), block weights from real usage (decision 85).
+- [x] **9.3 Turbo road** (+ physics, decision 89): road, sloped, banked, roulette, dirt,
+  platform turbos; measured boost curve; free wheel (engine off until a checkpoint, user).
+- [x] **9.4 Tilted road, dirt road, platform** — banked road (Left/Right clip pairs,
+  decision 84; measured curve speeds, decision 90), dirt, high dirt, hillside dirt and
+  their transitions; platform surface as our own connector type `platform-surface`
+  (decision 87); per-surface road height and slope grade (decision 88).
+  Importer: breadth-first, and `import --replay` follows a real run (decision 86).
+- [x] **9.4b Real-map check.** 13 of 321 replays import fully, 10 validate
+  (simulated vs driven, e.g. TrackMaster's 014 23.7/23.6 s, C01 30.6/28.7 s; the others stop
+  where the car leaves the block chain: wallrides, terrain, tubes, ring checkpoints). Fixed: diagonals counted as curves (hazards) in the physics. Open: the
+  model is too slow through zig-zags of banked 1 × 1 corners (C10), the safe side.
+- [x] **9.5 Ramps / jumps** (needs gaps in specs, Phase 6's "cells kept empty").
+  User (session 10): there must be **disconnected jumps** — over nothing, with no track
+  connection between takeoff and landing — that work.
+  Proposal: jumps as prefabs copied from real maps (ramp + landing), since
+  replays show which ramp/landing pairs work at which speed.
+  *Done (decision 124, generator 0.31.0; user, session 31: no jump prefabs yet, the generator
+  just allows jumps, with the ramp blocks, and without them; clean landings; as rare as real
+  maps, per track type). A piece straight ahead of an exit but not touching it is jumped to;
+  ramps (2 road, 3 platform) have a lip into the air. The physics wants the road after the gap
+  reached at 90 % of the takeoff speed, a landing of 10° at most (the user's clean landings, p90)
+  and free air (`physics.jump-short`, `jump-landing`, `jump-blocked`). Track types: `gaps` per
+  1000 cells (fullspeed 1.8, tech 2.3, dirt 0.3), ramps weight 1. Jump prefabs from real maps:
+  later (10.2). In-game check (user, session 31, `jump-test`): "surprisingly smooth"; the first
+  jump (big platform ramp onto the road) works flawlessly; the second (low road ramp onto a
+  platform area) flew straight into the area's border wall. Fixed in session 32 (decision 125):
+  that wall was the row the builder closes in front of an area's entry when nothing joins
+  there; where a car jumps into or out of an area, the cell it crosses in that row and its two
+  neighbours now stay open (the rest stays walled), and `physics.jump-blocked`
+  sees every area border wall anywhere on a jump's flight (generator too). `jump-test` is
+  unchanged as a spec (seed 2 still gives it); rebuilt as demo.Challenge.Gbx for a re-test.
+  Car height not added (walls fill whole cells; see decision 125).*
+- [x] **9.6 👤 In-game test** of generated tracks with the new families (demo.Challenge.Gbx).
+  `testdata/specs/phase9-test.spec.json` = generate seed 66, 60 s ("Random 66", 76 pieces;
+  the built map is kept as `testdata/maps/phase9-test.Challenge.Gbx`, a negative example
+  for 9.8). *User: "looks much more impressive than before"; quirks: a T junction in an
+  otherwise straight road (alright). Real problems: the car is too slow for the first
+  wallride and gets stuck; a turbo followed by an immediate right turn needs so much
+  braking that the loop after it can't be made.*
+- [x] **9.8 Loops and wallrides need their entry speed.** The physics has
+  `minEntrySpeed` but no value for loops or wallrides, so the generator places them after
+  slow sections (see 9.6). Measure the entry speeds of loops and wallrides in the replays
+  (the survey data has the crossings; e.g. the lowest speeds that still made it), put them
+  in the physics table, and re-check `phase9-test` (it must then fail at the first
+  wallride and the loop). The prefabs themselves are a later phase (user).
+  *Done (decision 91): loop 312 km/h, wallride 275 km/h (slowest replay runs that made
+  it), + 10 % margin; a prefab is judged on its entry block. `phase9-test` now fails at
+  pieces 1 and 35 (and narrowly at 23, 293 vs 302 km/h). Generator 0.7.0: only ~1 in 4
+  tracks still gets a loop/wallride. In-game check (user, `testdata/specs/min-speed-test.spec.json`,
+  seed 27): "drivable now … nothing I couldn't take for speed reasons". New problems → 9.9, 9.10.*
+- [x] **9.9 Turbo right before a tight turn.** In `min-speed-test` the car hits a turbo
+  (piece 4) at 190 km/h and the next piece is a 1 × 1 corner (piece 5); the user hit the
+  wall even while braking. The model has the car brake on the turbo from 190 to 143 and
+  take the corner at 104 km/h, i.e. it lets braking cancel the boost. Same pattern as the
+  turbo → right turn in 9.6. Check in the replays what braking on a turbo really does
+  (boost keeps pushing while braking?) and fix the model so such a track fails.
+  *User's replay of it (Random 27, not in the repo): full brake from 185 km/h right on
+  the turbo, yet the car sped up to 201 km/h over the next 0.8 s; only then did it slow
+  down. So the boost beats full braking; the model must not brake during a boost.*
+  *Done (decision 126), from the user's turbo test replay (gas / idle / brake on a turbo):
+  braking and boost add up (−18 m/s² braking on a turbo at 285 km/h, −54 without it). The
+  driver doesn't brake before a turbo for what lies after it; where the boost keeps the car
+  too fast, a curve is judged without the 10 % margin, and a prefab (wallride) not at all
+  (its limit is a flat-curve guess; → 10.1). `min-speed-test` now fails at pieces 5/6
+  (193 km/h into a corner good for 115) and 58 (roulette → corner). Generated tracks are
+  unchanged for the test seeds (fullspeed seed 2 still gives `jump-test`).*
+- [x] **9.10 Junctions with a dead-end branch.** A T or Y junction used as a plain road
+  piece leaves one branch leading nowhere; the user doesn't know which way to go
+  (`min-speed-test`: Y at piece 7, T at 41, 45, 53; 9.6 already had one, then accepted).
+  User (session 34): stop generating junctions (T, Y and crossings taken straight) until
+  they are supported → weight 0 (decision 127).
+- [x] **9.13 Tilted and sloped platform pieces** (user, session 11: must-have for this
+  PR). About a third of full-speed driving time is on platform blocks the catalog lacks:
+  platform turbos up/down/left/right, banked and sloped platform checkpoints,
+  `PlatformSlope2Straight`, `PlatformBiSlope2End`, `CircuitLoopStart`, `PlatformLoopEnd`,
+  `PlatformRoad`, `PlatformGTCurve3Wall1/2/4`, `PlatformWallPub2`, `PlatformWall1/2/4`,
+  and 36 of 42 circuit border pieces (the sloped ones). Needs a way to describe a tilted
+  platform surface (today only the flat `platform-surface`).
+  *Session 12, part 1 done (decision 99): turbos and checkpoints up/down/left/right of both
+  platform sets; banked platform = a platform slope driven across (connector pair
+  `platform-bank-left/right`, checked against the user's maps), its straight and four
+  turns off the slope; generator 0.13.0. Not yet in fullspeed (necks → 8.8). In-game
+  test 👤 done: tilt and checkpoints right; the test map lacked slope start/end pieces
+  between flat and slope ("bumpy, a no go"; fixed, re-test: "drives well"). Rough joints
+  are now an error (decision 100). Left: quarter pipes / walls (→ 10.1), sloped borders (→ 8.8), the thin set's
+  `PlatformSlope2Straight`/`BiSlope2End`/`PlatformToRoad`, `PlatformRoad` (→ 10.4),
+  `CircuitHole`, slope corners, `CircuitLoopStart`/`PlatformLoopEnd`.*
+  *Session 36, **done (decision 129)**: thin slopes `platform-slope-straight`/`-end` (a road end may
+  now sit on the cell beneath the block); quarter pipes and walls (`CircuitLoopStart`,
+  `PlatformLoopEnd`, `PlatformWall1`, `WallPub2`, `WallBorder`, `GTCurve3Wall1/2/4`) catalogued without
+  road ends for the prefabs (10.1), weight 0 (user: never generated). User: `CircuitHole` never (excluded),
+  `PlatformToRoad` only in prefabs (→ 10.1). Generator 0.32.0 (joint fix).
+  Then (decision 130, user): the whole thin platform set is knowingly left out of generation (it
+  drives like the thick set; checkpoints and `platform-to-road` kept); `PlatformRoad` excluded.*
+- [x] **9.16 Make the curved slope step pieces work** (user, session 26: "those blocks clearly
+  can be used somewhere"; do near the end of the 8.x/9.x PR, before 9.14's final check).
+  `CircuitBorderSlopeGTCurve2In/Out` (`Left/Right` × `Top/Bottom`, 8 pieces) are in the catalog
+  (decision 117) but never laid: the only step they fitted was over the slope start, where the
+  in-game test showed a clash (decision 119), and 2,820 layouts with 4–6 rows have no other spot.
+  Look again at where real maps use them (27 of 31 inner Bottom ones over slope straights; Top
+  and Out ones beside the diagonal/square pieces), after 8.21 (tighter sloped turns) has changed
+  the row shapes; find layouts (or a layout change) that give them a place, lay them, and have
+  the user check one in-game.
+  *Session 37 (decision 131): the inner pieces (Top and Bottom) are laid between three straights;
+  the flush row is stretched to make room (user's choice). Turns of 5+ rows only. The outer pieces
+  too, at a 1-cell step beside a walled one (not in 1-cell staircases, where real maps use the
+  diagonal pairs ~20× as often). User's in-game checks of two showroom maps: "every occurrence
+  used them as intended"; outer pieces "correct like this".*
+- [x] **9.17 Ring checkpoints and bumps** (split off 9.5 in session 31: not jumps).
+  `StadiumCheckpointRingV` (a checkpoint ring in the air, 680 placements, driven through in 89
+  replays), `StadiumCheckpointRingHRoad` (tube road), `StadiumCircuitBumpUp`/`BumpUp2` (platform
+  bumps) are still pending in `Stadium.coverage.json`; the road bumps are catalogued with weight 0.
+  Needs: how a ring is passed (in the air, after a jump?) and how bumps throw the car (replays).
+  *Session 38 (decision 132): the vertical ring (`checkpoint-ring`) is a piece on a jump's flight,
+  jumped to and from; the physics checks the flight passes its opening (`physics.jump-ring`);
+  track types' `rings` = 10 % of jumps try one (generator 0.34.0). Only jumps from 2+ levels up can
+  get one (no air-only block on the ground). Tube-road ring → 10.4 (user: prefabs only). Bumps
+  measured with the user's bump-test replay → 9.21 (user: rings first, then bumps). In-game test of
+  `ring-test` (jump-test with a ring on each jump), user: "jump checkpoints work as expected".*
+- [x] **9.21 Bumps** (from 9.17, user, session 38: "keep their occurrences similar to how they occur
+  in real maps"). Measured (decision 132): street bumps (`road-bump`, `-slope`, `-tilt`, catalogued,
+  weight 0) are one smooth dip ~1.83 m deep across the cell, the same both ways; the user: "the
+  exact same apart from their tilt / banking", the slope one "the same, just sloped". Platform
+  `CircuitBumpUp` a round hump ~2.0 m high across its cell, `CircuitBumpUp2` ~1.37 m high, ~32 m
+  long, centred between its 2 cells, both flush with the floor (still pending in the coverage list;
+  the user: "may be trickier to model due to them being weird round bumps"). Plan: a height profile
+  per block along its line (physics table), so the existing crest flights judge the hops (a 2 m hump
+  throws the car from ~90 km/h, the replay hopped at 100); street bumps as road pieces, platform
+  bumps as area floor strips; weights from real maps' use. Data: decision 132 keeps the height
+  profiles from the user's `Bump test` replay (session 38; the replay itself was a session upload,
+  not in the data repo) and the real-map numbers; the test map's road part is
+  `testdata/specs/bump-test.spec.json` (the platform bumps were swapped into its area by hand, see
+  decision 132).
+  *Done, session 39 (decision 133): street bumps dip 1.83 m (physics `dip`, a cosine across the
+  block), the crest flights judge the hop; catalog weights from the survey (2/3/1): untyped tracks
+  only (tech at weight 1 gave ~2 bumps per track, ~40× real maps; the track types need finer
+  weights first); generator 0.35.0. The sloped bump is a slope straight (both ends sloped,
+  user), generator 0.36.0. User: platform bumps are decoration / "do not drive
+  here" blocks in real maps → never generated (excluded, reason `user`). Checked against the
+  user's slow and fast replays of a bump map (session 39): dip shape within ~0.25 m, hops close
+  (decision 133). 👤 Demo map (untyped seed 2 at 0.35.0: bump before a checkpoint) not driven yet.*
+- [x] **9.19 Replay of `jump-test` vs the model** (user, session 32: "better to catch jump
+  calculation errors now"). The user's run: 28.94 s (model 30.46 s). Jumps, the model run at the
+  replay's own takeoff speed:
+  - Low road ramp at 514 km/h: replay 276 m from the lip, 2.02 s, peak 8.3 m above the landing
+    platform, lands at 8.2°, 514 → 475 km/h in the air. Model: 308 m (+12 %), ~2.2 s, peak
+    9.7 m, 8.8°, 514 → 501 km/h.
+  - Big platform ramp at 409 km/h: both leave the ramp about a third of the way up it
+    (x ≈ 10.8); replay ~93 m, 0.83 s; model 108 m (+16 %), ~0.95 s, lands 6.3°.
+  - Why: no air drag in flights (decision 76: "the longest flight"); the replay loses ~6 m/s²
+    horizontally at 500 km/h (~3.3 at 410), i.e. about v² × 0.0003/m. Gravity in these flights
+    ~25 m/s² from the positions (table: 24). Together that explains most of jump 2; jump 1
+    keeps ~9 % unexplained (takeoff/landing heights?).
+  - Safe as is: `jump-short` wants the gap cleared at 90 % of the takeoff speed (~81 % of the
+    distance), which covers a 12–16 % overshoot; landings come out slightly steeper than real
+    (stricter). Longer flights are the careful side for landings before curves, not for walls
+    or for how far the car really gets.
+  - Not jumps, but seen: the GT5 curve (piece 9) — model brakes to its 391 km/h limit, the user
+    went 441 → 492 km/h through it; the banked area (piece 14) — model reaches 644 km/h
+    (limit 645), the user 475 → 493 km/h.
+  *User, session 32: air resistance "should 100 % be a thing, but not in the 8.x/9.x PR" → under Later
+  ("Air resistance in flights"). Gravity is modelled already (24 m/s², decision 71); the ~25 seen
+  here gets re-measured with it. User on the other two: piece 9 (GT5 curve) was flat out → Later
+  ("GT5 road curve too slow"); piece 14 was their own driving, not a model error.*
+- [x] **9.7 Docs:** README (survey, import --replay, new blocks), catalog-format.md
+  (connectorPairs, weight, survey source, platform-surface), physics-format.md (surfaces,
+  turbo, freeWheel, maxSpeed), prefab-format.md (weight).
+- [x] **9.22 Banked roulette turbos** (user, session 40, from a showroom map of the blocks not yet
+  generated): `StadiumRoadMainTurboRouletteLeft`/`Right`, in none of the user's maps. Catalogued like
+  the banked turbos (same cells and clips; driving direction from them, catalog-script option
+  `directionFrom`), physics turbo 1.1 like the flat roulette, weight 1 (the flat roulette/turbo
+  ratio would round to 0). Generator 0.37.0. Decision 134.
+  *Session 40, same map (decision 135): multilap start, grass checkpoint → Later; wavy dirt and the
+  dirt-terrain road transition only work on dirt terrain → Later, "Dirt track generation".*
+- [x] **9.14 Every block in the user's maps is covered** (user, session 11: final check of
+  the 8.x/9.x PR). Every Stadium block in the survey (the user's maps) is either in the catalog
+  or listed as excluded with a reason (decoration, water, not drivable, …); a test fails
+  on any block that is neither. *Session 11: the check exists
+  (`data/catalog/Stadium.coverage.json`, test `EveryBlockInTheUsersMaps_IsCatalogued_…`,
+  decision 98): 146 blocks catalogued, 73 excluded (decoration 49, support 12, terrain 11,
+  multilap 1), **74 pending** (9.13: 60, 9.5: 7, 9.15: 7). Session 12: 157 catalogued,
+  63 pending (9.13: 49). Done when pending is empty (then
+  the test should forbid pending entries).*
+  *Session 35 (user): the last task of the 8.x/9.x PR. The tubes (now 10.4) stay pending past the 8.x/9.x PR,
+  so "pending is empty" can't hold at the end; decide then how the test treats blocks moved to
+  a later task (ask the user).*
+  *Session 40 (user): blocks the user explicitly excluded are exempt, and more will join them this
+  session: some blocks can't reasonably be placed by the generator the way the game expects them
+  to be used. Showroom sweep (decision 136): every block of the game data is now either generated
+  or reviewed by the user as rightly not generated; nothing was on the list by accident.*
+  *Done, session 40 (decision 137). User: no separate test for deferred blocks is needed, "as long
+  as every block is noted as added / not added and with a reason". Every block of the game data
+  (not only the user's maps) is now accounted for: in the catalog, whose weight-0 blocks say why in
+  their description ("Not generated: …" or "only placed as part of the … prefab"), or in
+  `Stadium.coverage.json`: excluded with a reason (new reason `no-model`: the pylon and the clip
+  pieces; `StadiumFabricStraight1x1Air` decoration), pending with a task (tubes 10.4,
+  `PlatformToRoad` 10.1), and the smart road variants the catalog leaves out (`unusedVariants`:
+  variants 0 and 1 of plain, dirt and high dirt road, for grass-driven routes). The test
+  (`EveryBlockOfTheGame_IsCatalogued_Excluded_OrPending`) checks all of it. **The 8.x/9.x PR scope
+  is complete.***
+- Later (new phase, user: mostly for the AI mode): decorations — signs, pillars
+  (platform border walls: 8.6); the generator can't place them smartly yet.
 
 ## Phase 10 — Dynamic prefabs (user, after the fullspeed wallride test)
 
@@ -346,11 +916,76 @@ missing block where a real map's road stops):
 > wallride's quarter-pipe run-up and exit are too short, and there is no way to make them
 > longer without a new hand-built layout per case.
 
-- [ ] **10.1 📝👤 Dynamic prefabs.** Let the generator build a prefab from parts as needed
+- [ ] **10.1 📝👤 Dynamic prefabs.** (User, session 9: a wallride from the platform, via
+  quarter pipes and a wall, back onto the platform is not a transition; the fixed
+  layouts start and end on road.) Let the generator build a prefab from parts as needed
   instead of copying fixed layouts: e.g. for the wallride, several configurations (entry
   and exit quarter-pipe run length, wall radius and height, angle, turn), assembled by
   rules; similar per prefab as needed. Doc first (how a prefab's parts and assembly rules
   are described as data; which reference maps are needed), user reviews, then tasks.
+  *From 8.14 (user, session 19): real full-speed maps use wallrides, quarter pipes and similar
+  elements a lot to drain speed and turn around tightly; today fullspeed can only turn on
+  the platform with ever wider area turns (at 700+ km/h a quarter turn needs ~9 cells), so a
+  track can't stay on the platform for 30 s and must leave it for road stretches (decision 108).
+  "Being so limited to platform-only curves really isn't good": this is where it gets fixed.
+  In-game test of `launch-finish-test` (8.14): both wallrides are impossible when entered
+  at 340 / 308 km/h — the fixed wallride layouts have a minimum entry speed but no maximum;
+  wallrides need a top entry speed (measure from replays) or layouts built for the speed.
+  The last platform stint (6 areas up to 614 km/h into the finish) felt "a bit dragged out
+  with not much happening": speed drains and turnarounds on the platform would help there too.*
+  *Replay of the 8.18 demo (user, session 30: fullspeed seed 15, both wallrides `angle` 90,
+  `turn` left; the user's saved map has exactly the blocks we built; "tried my absolute best").
+  Main issue: **the simulation drives a 90° wallride as a flat 90° curve, the car drives a
+  U-turn up a wall.** Physics: ~120 m in 1.6 s, capped at 249 km/h, exit 268 km/h. Replay:
+  - Line: a counter-turn of ~45° on the ground towards the quarter pipe, a ~180° turn up on the
+    wall, then ~45–75° back on the ground to the exit road (full steering lock nearly all the way).
+    That is ~270–315° of turning, not 90°: 3.8–4.4 s and roughly twice the distance.
+  - Height: the car climbs 5 levels (~37–40 m, almost to the top of the wall) and comes down
+    steeply (−30 to −34 m/s vertical at the foot of the quarter pipe); the landing throws that
+    away. Lowest speed 157 / 175 km/h (physics 249), out at ~190 / ~180 km/h (physics 268).
+  - Entry: the physics expected 340 / 308 km/h; the user came in at 312 / 247, and lifted for
+    1.5 s before wallride 1 to be able to make it (the missing top entry speed, above).
+  So a dynamic wallride needs its own line (the counter-turns, the U-turn on the wall, climb and
+  drop as height) and its speed loss measured from replays, not the curve model (decision 79),
+  plus a top entry speed. Longer quarter-pipe run-ups and exits would shorten the counter-turns.*
+  *From 9.9 (user, session 33: "wallrides are modelled completely wrongly"): the test that a
+  60 s untyped track still gets a wallride (`PrefabsWithAMinimumSpeed_AreStillPlaced`, seed 6)
+  was removed, and a turbo's boost that carries the car past a prefab's curve limit is not
+  judged (decision 126). With the rework: bring back a wallride test and judge the entry speed
+  after a turbo against the wallride's real (measured) top entry speed.*
+
+- [ ] **10.2 Prefabs from the user's maps** (user, session 10): grab suitable
+  multi-block arrangements (wallrides, loops, stunt sections, jumps) from the user's
+  maps (`Challenges.7z`, `Autosaves.7z` in the private repository ToothyDev/TrackManiaMakerData) to populate
+  the prefab library properly; replays give their entry speed. Widens decision 63
+  ("prefabs from hand-built maps") — the user asked for it.
+- [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
+  user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
+  let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
+  loop-friendly track type. Ask the user.
+  *Session 35: still none in 40 seeds at 60 s (20 untyped, 20 tech; tech is capped at 250 km/h
+  and has no loop weight, so it never can). User: out of the 8.x/9.x PR, with the prefab rework.*
+- [ ] **10.4 Stadium tubes** (was 9.15, from 9.14; user, session 35: part of the prefab
+  rework): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`, `TubeRoadLightSystem/SoundSystem`, `StadiumTube` —
+  drivable (cars cross them in 8–25 replays). (`StadiumPlatformRoad`, which joins them, is excluded: decision 130.)
+
+## Phase 11 — Generation speed (user, session 10: "it really really eats time")
+
+- [x] **11.1 Faster generation.** Done (session 18, decision 106): the same tracks
+  (byte-identical specs, no version bump), fullspeed seed 5 46.7 s → 8.5 s, seed 2
+  5.4 s → 2.6 s, seeds 6 / 8 150 / 132 s → 26 s, a fullspeed seed that finds nothing gives
+  up after 25 s instead of 141 s (seed 0); `dotnet test` 1 min 59 s → 1 min 29 s.
+  Areas are laid out only where one can attach (98 % of the layouts never could), layouts
+  cached, `Lay` and the physics' curve speeds cheaper. What's left is the physics
+  (~70 %, no single hot spot). Why fullspeed seeds fail: ~90 % of rejections are the
+  65 % platform share (see 11.2).
+- [x] **11.2 More fullspeed seeds that find a track.** Done (session 18, decision 107; the
+  user let Claude pick): option (a) plus "stay on it": for the first half of the run the
+  search tries the pieces leading onto the platform first, then those staying on it (areas);
+  no rule changed. Generator 0.18.0: 6 → 13 of seeds 0–23 find a 30 s track, cost per found
+  track 95 s → 37 s, more of the distance on areas (42 → 50 %). Trade-off: the platform
+  starts right after the start block every time (was 1.6–7.1 s of road first). Dirt, tech
+  and untyped unchanged. In-game check 👤 (optional): `testdata/specs/platform-first-test.spec.json`.
 
 ## Later (not scheduled yet)
 
@@ -360,6 +995,69 @@ missing block where a real map's road stops):
   (ground only), scenery (castles, trees; ground only). Needs its own rules beyond a
   chain of connected pieces (catalog doc, "Not covered").
 - Other TMUF environments (bonus) — catalog + physics data per environment.
+- Area width polish (user, session 27, not in the 8.x/9.x PR): tracks randomly go super wide
+  only to tighten again right after. Smooth the widths chosen for consecutive areas.
+- Sloped turn's top row along the whole run-up (user, session 28, after the in-game test of
+  8.21; quality of life, not in the 8.x/9.x PR): beside the run-up a long strip of slope end
+  pieces seems to invite you down, while the part you take comes a few hundred metres later.
+  Cause: decision 116 runs the top row back beside the floor as far as that floor goes (real
+  walled maps: the floor ends where the row ends 162 of 224). Options: (a) start the row a
+  little before the turn, its end closed with the flat border (decision 113's look; real maps
+  62 of 224); (b) run it back at most 2–3 cells, then as (a) — suggested; (c) only shorten
+  the demo's run-up.
+- Banked turbos too high on the bank (user, session 30, in-game test of 8.24's
+  `bank-turbo-shapes-test`; not in the 8.x/9.x PR): the user drives lower on the bank; reaching
+  the turbos takes a much wider curve than that speed needs. The area's line rides up to the
+  bank's row at the hairpin's end (decision 111), a real line cuts lower. Let the line (and so
+  the turbos) sit lower on the bank, e.g. from replays of banked hairpins at speed.
+- Street bumps in the track types (from 9.21, decision 133): the types' smallest weight (1) gave
+  tech ~2 bumps per 30 s track, ~40× real maps, so no type lists them. Needs finer type weights
+  (e.g. every weight of a type scaled up) — part of sorting out the type weights after the 8.x/9.x PR.
+- Air resistance in flights (user, session 32, from 9.19; not in the 8.x/9.x PR): the model flies
+  without drag (decision 76, "the longest flight"), so jumps come out 12–16 % long against the
+  user's replay of `jump-test` (low ramp at 514 km/h: 308 m vs 276 m; the car loses ~6 m/s²
+  horizontally at 500 km/h, ~3.3 at 410, about v² × 0.0003/m). Measure drag (and gravity in
+  flight, ~25 m/s² there vs the table's 24) over the replays' flights, add them to the physics
+  table and the flight model, then re-check `jump-short`'s 90 % margin (it covers the overshoot
+  today) and the landing angles.
+- GT5 road curve too slow in the model (user, session 32, replay of `jump-test`; not in the
+  8.x/9.x PR): piece 9 (`road-curve-gt5`, right after jump 1's turbo) — the model brakes to its
+  391 km/h limit, the user went 441 → 492 km/h through it at full throttle all the way to jump 2:
+  "a little sketchy but absolutely doable as a human driver by taking a racing line". The curve
+  limit comes from the centre line; a racing line (cutting the curve) allows more. Check the GT
+  curves' limits against replays taken flat out (racing line, not the lane centre). The banked
+  area's gap in the same replay (model 644 km/h, user 493) is the user's driving, not the model:
+  draw no conclusions from it.
+- Drift (user, session 30; not in the 8.x/9.x PR): above ~500 km/h, or in some situations below
+  it (e.g. entering a slope while turning fast), the car starts to drift, which limits how hard
+  it can turn. The physics has no drift yet; above ~500 km/h the smallest turn it allows
+  (curve speed, `TurnFit`) should be more conservative. Measure from replays (grip against
+  speed above 500 km/h, slope entries while turning).
+- Dirt track generation (user, session 40): dirt tracks as a whole, with "lots of icky rules, like
+  that one bridge piece having to go over a very particular type of hill" (the hill wave over a
+  2-cell `StadiumDirtHill` ridge). Includes laying dirt terrain (a `StadiumDirt` patch ringed by
+  `StadiumDirtBorder`, hills), which the wavy dirt blocks (`dirt-wave1`, `dirt-wave2`,
+  `dirt-hill-wave`) and `StadiumRoadDirtToRoadGrass` need: on bare grass they clip into the ground.
+  Their shapes and the terrain found in the user's replay of the showroom map are in decision 135
+  (`testdata/replays/unused-blocks.Replay.Gbx`).
+- Multilap start/finish (`StadiumRoadMainStartFinishLine`; user, session 40: "might be possible
+  later, maybe we can make it work"). The tool makes point-to-point tracks today.
+- Grass-driven routes (user, session 40: "more difficult to make work … maybe later, not now"):
+  the track leaving the road and driving on the grass. The pieces: the smart road shapes the
+  generator never uses (variants 0 and 1 of `StadiumRoadMain`, `StadiumRoadDirt`,
+  `StadiumRoadDirtHigh`: road ending onto grass, grass → road → grass) and the grass checkpoint
+  (`StadiumGrassCheckpoint`; "might be rough to do. Later, if ever"), a checkpoint driven on grass,
+  no road ends.
+- Roulette turbo strength (user, session 40, not in the 8.x/9.x PR): in the game a roulette boosts at
+  100, 150 or 200 %; the physics uses one median (1.1, decision 89). Explore modelling the
+  range (e.g. the weakest case for what must be reached, the strongest for landings).
+- X crossings (was 9.12; user, session 10; session 35: "way later", not in the 8.x/9.x PR):
+  the track may cross itself — the same crossing block driven twice, or one piece passing over/under another at a crossing.
+  Today every cell belongs to one piece (the overlap check) and junction/crossing blocks
+  are out of all track types (9.10). Needs a spec/validator rule for a piece visited twice.
+- Landing angle for every flight? (was 9.18, from 9.5; user, session 35: not in the 8.x/9.x
+  PR) Only jumps over gaps are held to the 10° landing (decision 124); crest flights and launches keep their rules, since in-game-tested
+  demos land steeper. Ask the user whether rough crest landings should fail too.
 
 ---
 
@@ -422,6 +1120,10 @@ missing block where a real map's road stops):
 14. ~~Track types (task 8.1)~~ — tech works; fullspeed "good enough for now" after the
     wallride rules (decisions 81, 82). The doc's questions (speed limits, per-type prefab
     parameters, fixed block sets) stay open until more blocks and dynamic prefabs exist.
+15. **Dirt surface physics:** acceleration/grip on dirt road barely measured (few clean
+    samples); dirt uses road numbers for now (decision 88). More dirt replays would help.
+16. **Blocks left out (decision 87):** `StadiumPlatformRoad`, platform slopes starting a
+    level below their block, ring checkpoints, platform ramps/bumps, terrain driving.
 
 ## Answered (session 2)
 

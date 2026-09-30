@@ -1,0 +1,208 @@
+{
+  "formatVersion": 1,
+  "name": "Random fullspeed 2",
+  "environment": "Stadium",
+  "generator": {
+    "name": "random",
+    "version": "0.31.0",
+    "seed": 2,
+    "options": {
+      "time": 30,
+      "type": "fullspeed"
+    }
+  },
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 13,
+      "y": 3,
+      "z": 25,
+      "direction": "South"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 13,
+      "y": 2,
+      "z": 24,
+      "direction": "North"
+    },
+    {
+      "area": "platform-area",
+      "x": 1,
+      "y": 2,
+      "z": 13,
+      "direction": "South",
+      "width": 3,
+      "path": [
+        {
+          "left": 5,
+          "slope": "up",
+          "rows": 2
+        },
+        {
+          "straight": 1
+        },
+        {
+          "right": 5
+        },
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 1,
+      "y": 4,
+      "z": 8,
+      "direction": "South",
+      "width": 2,
+      "shift": 1,
+      "path": [
+        {
+          "straight": 4
+        },
+        {
+          "straight": 1,
+          "checkpoint": "platform-checkpoint"
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 2,
+      "y": 4,
+      "z": 0,
+      "direction": "South",
+      "width": 3,
+      "shift": -1,
+      "path": [
+        {
+          "straight": 1
+        },
+        {
+          "right": 6
+        },
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "block": "circuit-ramp-big",
+      "x": 10,
+      "y": 4,
+      "z": 1,
+      "direction": "East"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 13,
+      "y": 4,
+      "z": 1,
+      "direction": "West"
+    },
+    {
+      "block": "road-straight",
+      "x": 14,
+      "y": 5,
+      "z": 1,
+      "direction": "East"
+    },
+    {
+      "block": "road-turbo",
+      "x": 15,
+      "y": 5,
+      "z": 1,
+      "direction": "West"
+    },
+    {
+      "block": "road-curve-gt5",
+      "x": 16,
+      "y": 5,
+      "z": 1,
+      "direction": "North"
+    },
+    {
+      "block": "road-diag-4x3",
+      "x": 20,
+      "y": 5,
+      "z": 6,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 22,
+      "y": 5,
+      "z": 10,
+      "direction": "South"
+    },
+    {
+      "block": "road-ramp-low",
+      "x": 22,
+      "y": 5,
+      "z": 11,
+      "direction": "South"
+    },
+    {
+      "area": "platform-area",
+      "x": 19,
+      "y": 6,
+      "z": 15,
+      "direction": "North",
+      "width": 4,
+      "path": [
+        {
+          "straight": 5,
+          "floor": "circuit-turbo",
+          "across": 1
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 1,
+      "y": 6,
+      "z": 18,
+      "direction": "North",
+      "width": 5,
+      "shift": -2,
+      "path": [
+        {
+          "right": 10,
+          "bank": 5
+        },
+        {
+          "right": 11
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 0,
+      "y": 6,
+      "z": 14,
+      "direction": "South",
+      "width": 3,
+      "path": [
+        {
+          "straight": 5
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 2,
+      "y": 6,
+      "z": 13,
+      "direction": "South"
+    },
+    {
+      "block": "road-finish",
+      "x": 2,
+      "y": 7,
+      "z": 12,
+      "direction": "South"
+    }
+  ]
+}

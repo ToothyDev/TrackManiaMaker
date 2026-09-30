@@ -14,10 +14,197 @@ public sealed record BlockCatalog
     public required string Environment { get; init; }
     public required CatalogGrid Grid { get; init; }
     public required IReadOnlyList<string> ConnectorTypes { get; init; }
+
+    /// <summary>
+    /// Connector types that join each other instead of themselves (decision 84): the game's
+    /// banked road ends come as a Left and a Right clip, and a Left end always meets a Right one.
+    /// </summary>
+    public IReadOnlyList<(string A, string B)> ConnectorPairs { get; init; } = [];
     public required IReadOnlyList<CatalogBlock> Blocks { get; init; }
+
+    /// <summary>Kinds of open floor a spec can lay as one wide piece (task 8.5, decision 94).</summary>
+    public IReadOnlyList<CatalogArea> Areas { get; init; } = [];
 
     /// <summary>The block with this id, or null.</summary>
     public CatalogBlock? Find(string id) => Blocks.FirstOrDefault(b => b.Id == id);
+
+    /// <summary>The area kind with this id, or null.</summary>
+    public CatalogArea? FindArea(string id) => Areas.FirstOrDefault(a => a.Id == id);
+
+    /// <summary>
+    /// Whether a road end of type <paramref name="a"/> fits one of type <paramref name="b"/>:
+    /// the two types of a pair fit each other; any other type fits only itself.
+    /// </summary>
+    public bool Fits(string a, string b)
+    {
+        foreach (var (x, y) in ConnectorPairs)
+            if (a == x || a == y)
+                return (a == x && b == y) || (a == y && b == x);
+        return a == b;
+    }
+
+    /// <summary>
+    /// Whether a road end of this type leads into the air (a ramp's lip, task 9.5): an ordinary block
+    /// (not a start) can be left through it, but no block can be entered through a road end it fits.
+    /// Only a jump can follow such a road end. So does the opening of a ring hung in the air (task 9.17,
+    /// <see cref="IsRing"/>): the car flies through it, never drives onto it.
+    /// </summary>
+    public bool IntoAir(string type)
+    {
+        airTypes ??= [.. ConnectorTypes.Where(t =>
+            (Blocks.Any(b => b.Role == BlockRole.Normal && b.Connectors.Any(c => c.Type == t && c.Flow == ConnectorFlow.Out))
+                && !Blocks.Any(b => b.Connectors.Any(c => c.Flow != ConnectorFlow.Out && Fits(c.Type, t))))
+            || RingTypes.Contains(t))];
+        return airTypes.Contains(type);
+    }
+
+    /// <summary>
+    /// Whether a block is a ring the car flies through (task 9.17, decision 132): a checkpoint whose road
+    /// ends are all of a type only such checkpoints have. Nothing drives onto it; a jump flies through it
+    /// from the piece before it to the piece after it.
+    /// </summary>
+    public bool IsRing(CatalogBlock block) =>
+        block.Role == BlockRole.Checkpoint && block.Connectors.Count > 0 && block.Connectors.All(c => RingTypes.Contains(c.Type));
+
+    private HashSet<string> RingTypes => ringTypes ??= [.. ConnectorTypes.Where(t =>
+        Blocks.Any(b => b.Connectors.Any(c => c.Type == t))
+        && Blocks.All(b => b.Connectors.All(c => !Fits(c.Type, t))
+            || (b.Role == BlockRole.Checkpoint && b.Connectors.All(c => Fits(c.Type, t)))))];
+
+    private HashSet<string>? airTypes;
+    private HashSet<string>? ringTypes;
+}
+
+/// <summary>
+/// A kind of open floor (docs/catalog-format.md, "Areas"; decision 94): a surface made of one
+/// block, <see cref="Floor"/>, placed on every cell of an area, that the car crosses in any
+/// direction. Its road ends are of type <see cref="ConnectorType"/>; <see cref="Clearance"/> is
+/// how many levels above each floor cell must stay empty so the surface can be driven on.
+/// <see cref="WidthWeights"/>: how often each width (cells across) is picked by the random
+/// generator, from real maps.
+/// </summary>
+public sealed record CatalogArea
+{
+    public required string Id { get; init; }
+    public required CatalogBlock Floor { get; init; }
+    public required string ConnectorType { get; init; }
+    public int Clearance { get; init; }
+
+    /// <summary>The border pieces lining the area's sides (task 8.6), or null for open edges.</summary>
+    public AreaBorder? Border { get; init; }
+
+    /// <summary>
+    /// Blocks an area's straight step may lay as a strip across its whole width (task 8.6,
+    /// decision 97), e.g. turbos: one cell, road ends of the area's type on South and North.
+    /// </summary>
+    public IReadOnlyList<CatalogBlock> Strips { get; init; } = [];
+
+    /// <summary>
+    /// Checkpoint blocks an area's straight step may put on the cell the line passes, in place
+    /// of the floor (task 8.7, decision 104): one cell across, road ends of the area's type on
+    /// South and North.
+    /// </summary>
+    public IReadOnlyList<CatalogBlock> Checkpoints { get; init; } = [];
+
+    /// <summary>The pieces an area's straight step slopes up or down with (task 8.8, decision 101), or null for none.</summary>
+    public AreaSlope? Slope { get; init; }
+    public required IReadOnlyDictionary<int, int> WidthWeights { get; init; }
+    public string? Description { get; init; }
+    public required IReadOnlyList<CatalogSource> Sources { get; init; }
+}
+
+/// <summary>
+/// The pieces of an area's border (task 8.6, decision 95), each one cell across, standing in
+/// the ring of cells around the floor: <see cref="Straight"/> has the floor on its North side,
+/// <see cref="InnerCorner"/> on its North and West sides, <see cref="OuterCorner"/> only
+/// diagonally, beyond its North-East corner. Optionally (task 8.10, decision 120) the smoother
+/// pieces where the border turns: <see cref="DiagIn"/> and <see cref="DiagOut"/> (the diagonal
+/// wall, standing like the inner and outer corner) and <see cref="Curves"/>, larger curved pieces
+/// laid wherever the floor around them has their shape.
+/// </summary>
+public sealed record AreaBorder(CatalogBlock Straight, CatalogBlock InnerCorner, CatalogBlock OuterCorner,
+    CatalogBlock? DiagIn = null, CatalogBlock? DiagOut = null, IReadOnlyList<BorderCurve>? Curves = null);
+
+/// <summary>
+/// A curved border piece (task 8.10, decision 120) and where it fits, in its own frame (facing
+/// North, cells as in the block): <see cref="Floor"/> cells must be the area's floor at the
+/// piece's level, <see cref="Open"/> cells and the piece's own cells must not be. Measured in
+/// the user's maps around each piece.
+/// </summary>
+public sealed record BorderCurve(CatalogBlock Block, IReadOnlyList<(int X, int Z)> Floor, IReadOnlyList<(int X, int Z)> Open);
+
+/// <summary>
+/// The pieces of a slope across a whole area (task 8.8, decision 101), in a row driving uphill:
+/// <see cref="Start"/> (flat → up), <see cref="Straight"/> (as many as needed), <see cref="End"/>
+/// (up → flat); each has its road ends on its South (low) and North (high) side.
+/// <see cref="Bank"/> (optional, task 8.15): the blocks a bank's slope straight rows may carry.
+/// </summary>
+public sealed record AreaSlope(CatalogBlock Start, CatalogBlock Straight, CatalogBlock End, SlopeBorder Border, SlopeBank? Bank = null);
+
+/// <summary>
+/// The blocks on a bank (task 8.15): <see cref="Straight"/> is the slope straight driven across
+/// (the same game block as the slope's straight, in the same orientation), its two side ends the
+/// bank's; <see cref="Turbos"/> and <see cref="Checkpoints"/> are banked blocks with two such ends,
+/// each replacing a slope straight when turned so that its ends match the straight's (the same tilt).
+/// </summary>
+public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock> Turbos, IReadOnlyList<CatalogBlock> Checkpoints);
+
+/// <summary>
+/// The border pieces beside a slope (decision 101): the one on the left or right of each slope
+/// piece, looking uphill, at the slope piece's own y and facing the same way. <see cref="Top"/>
+/// (optional; banks need it, task 8.9, decision 110): the wall along the high edge of a row of
+/// slope straights driven across, in the cell beyond it, facing the same way, standing on the
+/// slope straight's high side (its y = the slope straight's y + the straight's rise).
+/// <see cref="TopLeft"/> and <see cref="TopRight"/> (optional, task 8.17, decision 114): the corner
+/// pieces closing the top wall's left and right ends (looking uphill), in the cell beside the
+/// wall's end, at the wall's y and facing the same way.
+/// <see cref="Steps"/> (optional, task 8.19, decision 115): the pieces closing the steps between
+/// slope rows of different lengths.
+/// </summary>
+public sealed record SlopeBorder(CatalogBlock StartLeft, CatalogBlock StartRight, CatalogBlock StraightLeft, CatalogBlock StraightRight, CatalogBlock EndLeft, CatalogBlock EndRight,
+    CatalogBlock? Top = null, CatalogBlock? TopLeft = null, CatalogBlock? TopRight = null, SlopeSteps? Steps = null, SlopeCurves? Curves = null);
+
+/// <summary>The kinds of piece at a step between slope rows (task 8.19, decision 115).</summary>
+public enum SlopeStepKind
+{
+    /// <summary>In the shorter straight row's end cell when the other row is one cell longer.</summary>
+    DiagIn,
+    /// <summary>Beside the longer row's end cell, over (or under) the shorter row, when it is one cell longer.</summary>
+    DiagOut,
+    /// <summary>In the shorter straight row's end cell when the other row is two or more cells longer.</summary>
+    CornerIn,
+    /// <summary>Beside the longer row's end cell when it is two or more cells longer.</summary>
+    CornerOut,
+}
+
+/// <summary>
+/// The pieces closing a step between two slope rows of different lengths (task 8.19, decision 115),
+/// measured in the user's maps. All face uphill like the slope; Left/Right = the step's end looking
+/// uphill; Top = the longer row is below the shorter one (its high edge is open), Bottom = above.
+/// <see cref="Bottom"/> is the wall under a slope straight row's low edge where no row lies below,
+/// 1 level below the row. Inner pieces (<see cref="SlopeStepKind.DiagIn"/>, <see cref="SlopeStepKind.CornerIn"/>)
+/// stand at the shorter row's y; outer pieces at the y of the longer row's wall (Bottom: 1 below the
+/// row; Top: the row's high side, as the top wall).
+/// </summary>
+public sealed record SlopeSteps(CatalogBlock Bottom, IReadOnlyDictionary<(SlopeStepKind Kind, bool Left, bool Top), CatalogBlock> Pieces)
+{
+    public CatalogBlock Piece(SlopeStepKind kind, bool left, bool top) => Pieces[(kind, left, top)];
+}
+
+/// <summary>
+/// The curved step pieces (task 8.20, decision 117), each covering three cells of a 2 × 2 square,
+/// facing uphill like the slope; Left/Right and Top/Bottom as for <see cref="SlopeSteps"/>. An inner
+/// piece rounds the step where a slope straight row is two or more cells shorter than the straight
+/// beside it and ends flush with the straight on its other side (task 9.16, decision 131): it covers
+/// the row's end cell, the next cell of the longer row's wall and the flush row's end cell, at the
+/// lower of the shorter and flush rows' y (Bottom: the longer row above, Top: below). An outer piece
+/// rounds a 1-cell step between two straights next to a walled step (2+ cells) on the shorter row's
+/// other side, in place of the diagonal pair and the wall's corner (Top at the shorter row's y,
+/// Bottom 1 below it).
+/// </summary>
+public sealed record SlopeCurves(IReadOnlyDictionary<(bool Inner, bool Left, bool Top), CatalogBlock> Pieces)
+{
+    public CatalogBlock Piece(bool inner, bool left, bool top) => Pieces[(inner, left, top)];
 }
 
 /// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
@@ -38,6 +225,10 @@ public sealed record CatalogBlock
     public required IReadOnlyList<GridCell> Cells { get; init; }
     public required IReadOnlyList<CatalogConnector> Connectors { get; init; }
     public int? Cost { get; init; }
+
+    /// <summary>How often the random generator picks this block, relative to the others (0 = never; decision 85).</summary>
+    public int Weight { get; init; } = 1;
+
     public string? Description { get; init; }
     public required IReadOnlyList<CatalogSource> Sources { get; init; }
 

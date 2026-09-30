@@ -30,7 +30,7 @@ public static partial class PrefabJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
     private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
-    private static readonly string[] PrefabFields = ["id", "description", "approach", "departure", "params", "variants", "sources", "unconfirmed"];
+    private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "sources", "unconfirmed"];
     private static readonly string[] ParamFields = ["name", "options", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
@@ -164,6 +164,9 @@ public static partial class PrefabJson
                 unconfirmed.Add(name);
             }
 
+        var weight = f.OptionalInt("weight") ?? 1;
+        if (weight < 0)
+            throw new PrefabFormatException("prefab.invalid-value", path + "/weight", "weight must not be negative.", id);
         var approach = ReadApproach(f.Optional("approach"), path + "/approach", id, parameters);
         var departure = ReadApproach(f.Optional("departure"), path + "/departure", id, parameters);
 
@@ -179,6 +182,7 @@ public static partial class PrefabJson
         {
             Id = id,
             Description = f.OptionalText("description"),
+            Weight = weight,
             Params = parameters,
             Variants = variants,
             Sources = sources,
@@ -373,6 +377,8 @@ public static partial class PrefabJson
                 : throw new PrefabFormatException("prefab.missing-field", Path + "/" + name, $"Missing required field '{name}'.", PrefabId);
 
         public int RequiredInt(string name) => Int(Required(name), Path + "/" + name, PrefabId);
+
+        public int? OptionalInt(string name) => Optional(name) is { } value ? Int(value, Path + "/" + name, PrefabId) : null;
 
         public string RequiredText(string name) => NonEmpty(Text(Required(name), Path + "/" + name, PrefabId), Path + "/" + name, PrefabId);
 

@@ -9,6 +9,7 @@ public class CatalogJsonTests
     private static string CatalogDir => Path.Combine(AppContext.BaseDirectory, "data", "catalog");
 
     private static string RawBlocksPath => Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json");
+    private static string SurveyPath => Path.Combine(AppContext.BaseDirectory, "data", "raw", "stadium-survey.json");
 
     private static string ReferenceSpecPath =>
         Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "reference-stadium.spec.json");
@@ -35,6 +36,110 @@ public class CatalogJsonTests
         }
         """;
 
+    /// <summary>Task 8.6: an area's border names three known pieces, each one cell across and no taller than floor + clearance.</summary>
+    [Theory]
+    [InlineData("wall", 1, null, null)]
+    [InlineData("no-such-block", 1, "innerCorner", "Unknown block")]
+    [InlineData("wall", 0, "straight", "at most the floor plus its clearance")]
+    public void AreaBorder_IsChecked(string corner, int clearance, string? field, string? error)
+    {
+        const string wall = """{ "id": "wall", "gameName": "Wall", "role": "normal", "cells": [{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 1, "z": 0 }], "connectors": [], "sources": [{ "type": "user", "ref": "test" }] },""";
+        var areas = $$"""
+            , "areas": [{ "id": "floor", "floor": "road-straight", "connectorType": "road", "clearance": {{clearance}},
+                          "border": { "straight": "wall", "innerCorner": "{{corner}}", "outerCorner": "wall" },
+                          "widthWeights": { "3": 1 }, "sources": [{ "type": "user", "ref": "test" }] }] }
+            """;
+        var json = Minimal.Replace("\"blocks\": [", "\"blocks\": [" + wall).TrimEnd()[..^1] + areas;
+        if (error is null)
+        {
+            Assert.Equal("wall", CatalogJson.Read(json).FindArea("floor")!.Border!.InnerCorner.Id);
+            return;
+        }
+        var e = Assert.Throws<CatalogFormatException>(() => CatalogJson.Read(json));
+        Assert.Equal("/areas/0/border/" + field, e.Path);
+        Assert.Contains(error, e.Message);
+    }
+
+    /// <summary>Task 8.10: the smoother border pieces: the diagonal pair together, curves with where they fit.</summary>
+    [Theory]
+    [InlineData("\"diagIn\": \"wall\", \"diagOut\": \"wall\"", null, null)]
+    [InlineData("\"diagIn\": \"wall\"", "", "come as a pair")]
+    [InlineData("\"curves\": [{ \"block\": \"wall\", \"floor\": [{ \"x\": 0, \"z\": 1 }], \"open\": [] }]", null, null)]
+    [InlineData("\"curves\": [{ \"block\": \"wall\", \"floor\": [{ \"x\": 0, \"z\": 0 }], \"open\": [] }]", "/curves/0/floor/0", "a cell of 'wall' itself")]
+    [InlineData("\"curves\": [{ \"block\": \"wall\", \"floor\": [{ \"x\": 0, \"z\": 1 }], \"open\": [{ \"x\": 0, \"z\": 1 }] }]", "/curves/0/open", "as floor and as open")]
+    public void AreaBorder_SmootherPieces_AreChecked(string fields, string? path, string? error)
+    {
+        const string wall = """{ "id": "wall", "gameName": "Wall", "role": "normal", "cells": [{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 1, "z": 0 }], "connectors": [], "sources": [{ "type": "user", "ref": "test" }] },""";
+        var areas = $$"""
+            , "areas": [{ "id": "floor", "floor": "road-straight", "connectorType": "road", "clearance": 1,
+                          "border": { "straight": "wall", "innerCorner": "wall", "outerCorner": "wall", {{fields}} },
+                          "widthWeights": { "3": 1 }, "sources": [{ "type": "user", "ref": "test" }] }] }
+            """;
+        var json = Minimal.Replace("\"blocks\": [", "\"blocks\": [" + wall).TrimEnd()[..^1] + areas;
+        if (error is null)
+        {
+            Assert.NotNull(CatalogJson.Read(json).FindArea("floor")!.Border);
+            return;
+        }
+        var e = Assert.Throws<CatalogFormatException>(() => CatalogJson.Read(json));
+        Assert.Equal("/areas/0/border" + path, e.Path);
+        Assert.Contains(error, e.Message);
+    }
+
+    /// <summary>
+    /// Task 9.14 (user, decision 137): every Stadium block of the game data is in the catalog,
+    /// excluded with a reason (decoration, terrain, …), or pending with the task that adds it —
+    /// and no block is two of those. Of the smart road blocks the catalog has, every variant is
+    /// catalogued or listed as unused with a note. Every catalogued block the generator never
+    /// picks on its own (weight 0 or none) says why in its description, unless the generator
+    /// places it another way (start, finish, area borders, ring checkpoints).
+    /// </summary>
+    [Fact]
+    public void EveryBlockOfTheGame_IsCatalogued_Excluded_OrPending()
+    {
+        var stadium = CatalogJson.LoadForEnvironment(CatalogDir, "Stadium");
+        var catalog = stadium.Blocks.Select(b => b.GameName).ToHashSet();
+        using var coverage = JsonDocument.Parse(File.ReadAllText(Path.Combine(CatalogDir, "Stadium.coverage.json")));
+        using var survey = JsonDocument.Parse(File.ReadAllText(SurveyPath));
+        using var game = JsonDocument.Parse(File.ReadAllText(RawBlocksPath));
+        var gameBlocks = game.RootElement.GetProperty("blocks").EnumerateArray().ToDictionary(b => b.GetProperty("name").GetString()!, b => b.GetProperty("class").GetString()!);
+        List<string> Names(string list) => [.. coverage.RootElement.GetProperty(list).EnumerateArray().Select(e => e.GetProperty("gameName").GetString()!)];
+        var excluded = Names("excluded");
+        var pending = Names("pending");
+        string[] reasons = ["decoration", "support", "terrain", "multilap", "user", "no-model"];
+
+        Assert.All(coverage.RootElement.GetProperty("excluded").EnumerateArray(), e =>
+        {
+            Assert.Contains(e.GetProperty("reason").GetString(), reasons);
+            Assert.False(string.IsNullOrWhiteSpace(e.GetProperty("note").GetString()));
+        });
+        Assert.All(coverage.RootElement.GetProperty("pending").EnumerateArray(), e => Assert.False(string.IsNullOrWhiteSpace(e.GetProperty("task").GetString())));
+        var listed = excluded.Concat(pending).ToList();
+        Assert.Equal(listed.Count, listed.Distinct().Count());
+        Assert.All(listed, n => Assert.Contains(n, gameBlocks.Keys));
+        Assert.All(listed, n => Assert.DoesNotContain(n, catalog));
+        foreach (var block in gameBlocks.Keys)
+            Assert.True(catalog.Contains(block) || listed.Contains(block), $"{block} is in the game data but neither in the catalog nor in Stadium.coverage.json");
+        foreach (var block in survey.RootElement.GetProperty("blocks").EnumerateArray().Select(b => b.GetProperty("name").GetString()!))
+            Assert.Contains(block, gameBlocks.Keys);
+
+        var unused = coverage.RootElement.GetProperty("unusedVariants").EnumerateArray().ToDictionary(
+            e => e.GetProperty("gameName").GetString()!,
+            e => (Variants: e.GetProperty("variants").EnumerateArray().Select(v => v.GetInt32()).ToHashSet(), Note: e.GetProperty("note").GetString()));
+        Assert.All(unused.Values, u => Assert.False(string.IsNullOrWhiteSpace(u.Note)));
+        foreach (var smart in catalog.Where(n => gameBlocks[n] == "CGameCtnBlockInfoRoad"))
+        {
+            var catalogued = stadium.Blocks.Where(b => b.GameName == smart).Select(b => b.Variant).ToHashSet();
+            var left = unused.TryGetValue(smart, out var u) ? u.Variants : [];
+            Assert.Empty(catalogued.Intersect(left));
+            Assert.All(Enumerable.Range(0, 6), v => Assert.True(catalogued.Contains(v) || left.Contains(v), $"{smart} variant {v}: neither catalogued nor unused"));
+        }
+
+        string[] placedOtherwise = ["road-start", "road-finish", "checkpoint-ring"];
+        foreach (var block in stadium.Blocks.Where(b => b.Weight == 0 && !placedOtherwise.Contains(b.Id) && !b.Id.StartsWith("circuit-border-")))
+            Assert.True((block.Description ?? "").Contains("Not generated") || (block.Description ?? "").Contains("prefab"), $"{block.Id}: weight 0 but its description doesn't say why");
+    }
+
     [Fact]
     public void StadiumCatalog_Loads()
     {
@@ -60,10 +165,13 @@ public class CatalogJsonTests
     }
 
     /// <summary>
-    /// Every catalog block taken from the game data must match it exactly: same cells as the
-    /// block's ground units, and a connector exactly where the game has a clip of that type
-    /// (clip slots are North, East, South, West, decision 49); for the "smart" road block, a
-    /// subset of its clips. Guards against invented data.
+    /// Every catalog block taken from the game data must match it: same cells as the block's
+    /// ground units, and a clip connector exactly where the game has a clip of that type (clip
+    /// slots are North, East, South, West, decision 49). A block uses all its clips, except a
+    /// "smart" road block (its variant uses some, decision 50) and a block the catalog splits
+    /// into several entries (junctions, decision 87), whose entries together use them all.
+    /// Connectors of other types (the platform surface) must be backed by road ends measured in
+    /// replays (data/raw/stadium-survey.json). Guards against invented data.
     /// </summary>
     [Fact]
     public void StadiumCatalog_MatchesTheGameData()
@@ -73,7 +181,12 @@ public class CatalogJsonTests
         var rawBlocks = raw.RootElement.GetProperty("blocks").EnumerateArray()
             .Where(b => b.TryGetProperty("name", out _))
             .ToDictionary(b => b.GetProperty("name").GetString()!);
+        using var survey = JsonDocument.Parse(File.ReadAllBytes(SurveyPath));
+        var measured = survey.RootElement.GetProperty("blocks").EnumerateArray()
+            .ToDictionary(b => b.GetProperty("name").GetString()!, b => b.GetProperty("ends").EnumerateArray().ToList());
         Direction[] slots = [Direction.North, Direction.East, Direction.South, Direction.West];
+        var clipTypes = new HashSet<string>();
+        var usedClips = new Dictionary<(string, int), HashSet<string>>();
 
         foreach (var block in catalog.Blocks.Where(b => b.Sources.Any(s => s.Type == "blockinfo")))
         {
@@ -99,25 +212,119 @@ public class CatalogJsonTests
                     i++;
                 }
             }
-            var expected = rawConnectors.Select(c => c.ToString()).Order().ToList();
-            var actual = block.Connectors.Select(c => (c.Cell, c.Side, c.Type).ToString()).Order().ToList();
-            if (rawBlock.GetProperty("class").GetString() == "CGameCtnBlockInfoRoad")
-                Assert.Subset(expected.ToHashSet(), actual.ToHashSet()); // "smart" road: the variant uses some of its clips (decision 50)
-            else
-                Assert.Equal(expected, actual);
+            clipTypes.UnionWith(rawConnectors.Select(c => c.Item3));
+            var expected = rawConnectors.Select(c => c.ToString()).ToHashSet();
+            var clipConnectors = block.Connectors.Where(c => rawConnectors.Any(r => r.Item3 == c.Type) || c.Type.StartsWith("Stadium")).ToList();
+            var actual = clipConnectors.Select(c => (c.Cell, c.Side, c.Type).ToString()).ToHashSet();
+            Assert.Subset(expected, actual);
+            if (rawBlock.GetProperty("class").GetString() != "CGameCtnBlockInfoRoad")
+            {
+                var key = (block.GameName, block.Variant);
+                (usedClips.TryGetValue(key, out var used) ? used : usedClips[key] = []).UnionWith(actual);
+                usedClips[key].Add("expected:" + string.Join("|", expected.Order()));
+            }
+
+            // Blocks the user vouches for (a regular platform block, slanted; decision 99) need no minimum of crossings.
+            var needed = block.Sources.Any(s => s.Type == "user" && s.Note?.Contains("decision 99") == true) ? 0 : 12;
+            foreach (var c in block.Connectors.Except(clipConnectors))
+            {
+                // Measured at the cell's side, or one level up with the surface below that cell's floor;
+                // a bank end (decision 99) anywhere up the side, crossings summed over the levels.
+                var ends = measured[block.GameName].Where(e => !e.TryGetProperty("clip", out _) && e.GetProperty("side").GetString() == c.Side.ToString()
+                    && e.GetProperty("x").GetInt32() == c.Cell.X && e.GetProperty("z").GetInt32() == c.Cell.Z).ToList();
+                static int Crossings(JsonElement e) => e.GetProperty("in").GetInt32() + e.GetProperty("out").GetInt32() - e.GetProperty("airborne").GetInt32();
+                // A ramp's lip (task 9.5): cars leave through it, at the cell's side or one level up.
+                var backed = catalog.IntoAir(c.Type)
+                    ? ends.Any(e => e.GetProperty("y").GetInt32() - c.Cell.Y is 0 or 1 && e.GetProperty("out").GetInt32() >= 12)
+                    : c.Type.StartsWith("platform-bank-")
+                    ? ends.Sum(Crossings) >= needed
+                    : needed == 0 || ends.Any(e => (e.GetProperty("y").GetInt32() == c.Cell.Y || (e.GetProperty("y").GetInt32() == c.Cell.Y + 1 && e.GetProperty("height").GetDouble() < 0))
+                        && Crossings(e) >= needed);
+                Assert.True(backed, $"{block.Id}: road end {c.Cell} {c.Side} ({c.Type}) is not measured in the survey");
+            }
         }
+
+        foreach (var (key, used) in usedClips)
+        {
+            var expected = used.Single(u => u.StartsWith("expected:"))["expected:".Length..].Split('|', StringSplitOptions.RemoveEmptyEntries);
+            Assert.True(expected.All(used.Contains), $"{key}: the catalog uses only some of the game's clips");
+        }
+        Assert.DoesNotContain(catalog.ConnectorTypes, t => t.StartsWith("Stadium") && !clipTypes.Contains(t));
     }
 
     [Fact]
     public void Minimal_ReadsWithDefaults()
     {
-        var block = CatalogJson.Read(Minimal).Blocks.Single();
+        var catalog = CatalogJson.Read(Minimal);
+        var block = catalog.Blocks.Single();
 
         Assert.Equal(0, block.Variant);
         Assert.Equal(BlockPlacement.Any, block.Placement);
         Assert.Equal(4, block.Directions.Count);
         Assert.Null(block.IntendedEntry);
         Assert.Empty(block.Unconfirmed);
+        Assert.Equal(1, block.Weight);
+        Assert.Empty(catalog.ConnectorPairs);
+    }
+
+    [Fact]
+    public void Weight_CanBeSetOnABlock()
+    {
+        var json = Minimal.Replace("\"role\": \"normal\"", "\"role\": \"normal\", \"weight\": 3");
+
+        Assert.Equal(3, CatalogJson.Read(json).Blocks.Single().Weight);
+    }
+
+    [Fact]
+    public void Connector_MayBeOnTheCellBeneathTheBlock()
+    {
+        // A surface starting in the top of the cell below the block (the thin platform slopes, decision 129).
+        var json = Minimal.Replace("\"x\": 0, \"y\": 0, \"z\": 0, \"side\": \"North\"", "\"x\": 0, \"y\": -1, \"z\": 0, \"side\": \"North\"");
+
+        Assert.Equal(new GridCell(0, -1, 0), CatalogJson.Read(json).Blocks.Single().Connectors[1].Cell);
+    }
+
+    [Fact]
+    public void SurveySourceType_IsAllowed()
+    {
+        var json = Minimal.Replace("\"type\": \"user\"", "\"type\": \"survey\"");
+
+        Assert.Equal("survey", CatalogJson.Read(json).Blocks.Single().Sources.Single().Type);
+    }
+
+    [Fact]
+    public void ConnectorPairs_LetPairedTypesFitEachOtherButNotThemselves()
+    {
+        var catalog = CatalogJson.Read("""
+            {
+              "formatVersion": 1,
+              "environment": "Test",
+              "grid": { "sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1 },
+              "connectorTypes": ["road", "left", "right"],
+              "connectorPairs": [["left", "right"]],
+              "blocks": [
+                {
+                  "id": "road-straight",
+                  "gameName": "Straight",
+                  "role": "normal",
+                  "cells": [{ "x": 0, "y": 0, "z": 0 }],
+                  "connectors": [
+                    { "x": 0, "y": 0, "z": 0, "side": "South", "type": "road", "flow": "both" },
+                    { "x": 0, "y": 0, "z": 0, "side": "North", "type": "road", "flow": "both" }
+                  ],
+                  "sources": [{ "type": "user", "ref": "test" }]
+                }
+              ]
+            }
+            """);
+
+        Assert.Equal([("left", "right")], catalog.ConnectorPairs);
+        Assert.True(catalog.Fits("left", "right"));
+        Assert.True(catalog.Fits("right", "left"));
+        Assert.False(catalog.Fits("left", "left"));
+        Assert.False(catalog.Fits("right", "right"));
+        Assert.True(catalog.Fits("road", "road")); // unpaired type: fits only itself
+        Assert.False(catalog.Fits("road", "left"));
     }
 
     [Theory]
@@ -131,6 +338,7 @@ public class CatalogJsonTests
     [InlineData("\"side\": \"South\"", "\"side\": \"south\"", "catalog.invalid-value", "/blocks/0/connectors/0/side")]
     [InlineData("\"side\": \"South\", \"type\": \"road\"", "\"side\": \"South\", \"type\": \"dirt\"", "catalog.invalid-value", "/blocks/0/connectors/0/type")]
     [InlineData("\"x\": 0, \"y\": 0, \"z\": 0, \"side\": \"North\"", "\"x\": 0, \"y\": 1, \"z\": 0, \"side\": \"North\"", "catalog.invalid-value", "/blocks/0/connectors/1")]
+    [InlineData("\"x\": 0, \"y\": 0, \"z\": 0, \"side\": \"North\"", "\"x\": 0, \"y\": -2, \"z\": 0, \"side\": \"North\"", "catalog.invalid-value", "/blocks/0/connectors/1")]
     [InlineData("\"flow\": \"both\" },", "\"flow\": \"sideways\" },", "catalog.invalid-value", "/blocks/0/connectors/0/flow")]
     [InlineData("\"flow\": \"both\" },", "\"flow\": \"both\", \"incline\": \"steep\" },", "catalog.invalid-value", "/blocks/0/connectors/0/incline")]
     [InlineData("\"cells\": [{ \"x\": 0, \"y\": 0, \"z\": 0 }]", "\"cells\": []", "catalog.invalid-value", "/blocks/0/cells")]
@@ -142,6 +350,13 @@ public class CatalogJsonTests
     [InlineData("\"type\": \"user\"", "\"type\": \"forum\"", "catalog.invalid-value", "/blocks/0/sources/0/type")]
     [InlineData("\"sources\": [{ \"type\": \"user\", \"ref\": \"test\" }]", "\"sources\": []", "catalog.invalid-value", "/blocks/0/sources")]
     [InlineData("\"connectorTypes\": [\"road\"]", "\"connectorTypes\": [\"road\", \"road\"]", "catalog.duplicate-value", "/connectorTypes/1")]
+    [InlineData("\"connectorTypes\": [\"road\"]", "\"connectorTypes\": [\"road\"], \"connectorPairs\": [[\"road\", \"dirt\"]]", "catalog.invalid-value", "/connectorPairs/0")]
+    [InlineData("\"connectorTypes\": [\"road\"]", "\"connectorTypes\": [\"road\"], \"connectorPairs\": [[\"road\", \"road\"]]", "catalog.invalid-value", "/connectorPairs/0")]
+    [InlineData("\"connectorTypes\": [\"road\"]", "\"connectorTypes\": [\"road\"], \"connectorPairs\": [[\"road\"]]", "catalog.invalid-value", "/connectorPairs/0")]
+    [InlineData("\"connectorTypes\": [\"road\"]",
+        "\"connectorTypes\": [\"road\", \"dirt\", \"ice\"], \"connectorPairs\": [[\"road\", \"dirt\"], [\"road\", \"ice\"]]",
+        "catalog.duplicate-value", "/connectorPairs/1")]
+    [InlineData("\"role\": \"normal\"", "\"role\": \"normal\", \"weight\": -1", "catalog.invalid-value", "/blocks/0/weight")]
     [InlineData("\"groundY\": 1", "\"groundY\": 32", "catalog.invalid-value", "/grid/groundY")]
     [InlineData("\"formatVersion\": 1", "\"formatVersion\": 2", "catalog.unsupported-version", "/formatVersion")]
     public void FormatErrors_HaveCheckIdAndPath(string find, string replace, string checkId, string path)

@@ -40,3 +40,6 @@ out/
 # Proprietary game files supplied by the user (never commit)
 gamefiles/
 *.pak
+
+# Test map sent to the user (decision 54); its spec is in testdata/specs
+/demo.Challenge.Gbx

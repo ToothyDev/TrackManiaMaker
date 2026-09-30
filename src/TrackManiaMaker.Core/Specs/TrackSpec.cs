@@ -27,18 +27,77 @@ public sealed record SpecGenerator
 }
 
 /// <summary>
-/// One piece of a track: a single catalog block or a prefab (exactly one of
-/// <see cref="Block"/>/<see cref="Prefab"/> is set), placed on the grid as the game stores it.
+/// One piece of a track: a single catalog block, a prefab or an area (exactly one of
+/// <see cref="Block"/>/<see cref="Prefab"/>/<see cref="Area"/> is set), placed on the grid as
+/// the game stores it. An area (decision 94) also has a <see cref="Width"/> and a <see cref="Path"/>.
 /// </summary>
 public sealed record SpecPiece
 {
     public string? Block { get; init; }
     public string? Prefab { get; init; }
+
+    /// <summary>Catalog area kind (e.g. the platform floor): a wide surface laid along <see cref="Path"/>.</summary>
+    public string? Area { get; init; }
+
+    /// <summary>An area's width in cells across the driving line.</summary>
+    public int? Width { get; init; }
+
+    /// <summary>
+    /// Cells an area's band is moved to the left of its line (negative = right); null = 0, the
+    /// band centred as the layout rule puts it.
+    /// </summary>
+    public int? Shift { get; init; }
+
+    /// <summary>An area's driving line, from its entry: straight runs and quarter turns.</summary>
+    public IReadOnlyList<AreaStep>? Path { get; init; }
     public required int X { get; init; }
     public required int Y { get; init; }
     public required int Z { get; init; }
     public required Direction Direction { get; init; }
     public IReadOnlyDictionary<string, ParamValue>? Params { get; init; }
+}
+
+/// <summary>
+/// One step of an area's driving line: <see cref="AreaTurn.Straight"/> = <see cref="Cells"/>
+/// cells straight on; <see cref="AreaTurn.Left"/>/<see cref="AreaTurn.Right"/> = a quarter turn
+/// the size of a GT curve of <see cref="Cells"/> × <see cref="Cells"/> (radius Cells − ½ cells).
+/// A straight step may name a <see cref="Floor"/>: a strip of that catalog block across the
+/// whole width instead of the area's own floor, e.g. a turbo (task 8.6, decision 97), or only
+/// <see cref="Across"/> cells of it, the line's own and those next to it (task 8.18, decision 122), or a
+/// <see cref="Slope"/>: its rows climb or fall across the whole width, from flat to flat
+/// (slope start, slope straights, slope end; task 8.8, decision 101), or a
+/// <see cref="Checkpoint"/>: that catalog block replaces the floor on the one cell of the step's
+/// first row the line passes (task 8.7, decision 104).
+/// A turn may have a <see cref="Bank"/> (task 8.9, decision 110): that many slope rows on the
+/// outside of its end, rising outwards, across the whole area there, topped by a wall; the line
+/// crosses them as it turns (a banked turn). A banked turn may name a banked turbo as its
+/// <see cref="Floor"/> or a banked <see cref="Checkpoint"/> (task 8.15): that block replaces the
+/// slope straight the line runs along at the turn's end; a banked turbo may cover <see cref="Along"/>
+/// cells along that row and <see cref="Across"/> rows across the bank (task 8.24, decision 123; both 1 by default). A straight step may lay its <see cref="Slope"/>
+/// sideways, on one <see cref="Side"/> (decision 110): <see cref="Rows"/> slope rows beside the
+/// band that the line crosses sideways to a band as wide on their far side, higher or lower.
+/// </summary>
+public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
+    int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null);
+
+/// <summary>Which side of the driving line a sideways slope lies on.</summary>
+public enum AreaSide
+{
+    Left,
+    Right,
+}
+
+public enum AreaSlopeWay
+{
+    Up,
+    Down,
+}
+
+public enum AreaTurn
+{
+    Straight,
+    Left,
+    Right,
 }
 
 /// <summary>Block rotation as the game names it. North = +Z, East = −X (decisions 33, 38).</summary>

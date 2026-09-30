@@ -1,0 +1,80 @@
+{
+  "formatVersion": 1,
+  "name": "Banked areas test",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 30,
+      "y": 9,
+      "z": 3,
+      "direction": "East"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 29,
+      "y": 8,
+      "z": 3,
+      "direction": "West"
+    },
+    {
+      "area": "platform-area",
+      "x": 9,
+      "y": 8,
+      "z": 1,
+      "direction": "East",
+      "width": 2,
+      "path": [
+        {
+          "straight": 1
+        },
+        {
+          "straight": 18,
+          "slope": "down",
+          "side": "left",
+          "rows": 2
+        },
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 0,
+      "y": 6,
+      "z": 8,
+      "direction": "East",
+      "width": 2,
+      "path": [
+        {
+          "straight": 1
+        },
+        {
+          "left": 7,
+          "bank": 3
+        },
+        {
+          "left": 7
+        },
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 10,
+      "y": 6,
+      "z": 22,
+      "direction": "West"
+    },
+    {
+      "block": "road-finish",
+      "x": 11,
+      "y": 7,
+      "z": 22,
+      "direction": "West"
+    }
+  ]
+}

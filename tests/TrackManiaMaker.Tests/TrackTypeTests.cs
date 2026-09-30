@@ -17,8 +17,15 @@ public class TrackTypeTests
     private static TrackTypeLibrary Types { get; } =
         TrackTypeJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "track-types"), Stadium, Prefabs);
 
+    /// <summary>Generated tracks, made once per test run: fullspeed tracks take long to generate (task 11.1).</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, int, int), Lazy<TrackSpec>> Generated = new();
+
     private static TrackSpec Generate(string type, int seed, int seconds = 30) =>
-        RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type));
+        Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
+            RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
+
+    /// <summary>Seeds the fullspeed tests use: seeds that give a 30 s track (generator 0.31.0, decision 124: 11 with single and full-width turbos and a small platform ramp jump; 2 with two ramp jumps, a checkpoint inside an area, a banked hairpin and a sloped turn).</summary>
+    private static readonly int[] FullspeedSeeds = [11, 2];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
     private static SpeedProfile Profile(TrackSpec spec) => TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Profile!;
@@ -26,10 +33,14 @@ public class TrackTypeTests
     [Fact]
     public void StadiumTypes_Load()
     {
-        Assert.Equal(["fullspeed", "tech"], Types.Types.Keys);
+        Assert.Equal(["dirt", "fullspeed", "tech"], Types.Types.Keys);
+        Assert.Equal(50, Types.Find("dirt")!.MinShare!.Percent);
         Assert.Equal(250, Types.Find("tech")!.MaxSpeedKmh);
         Assert.Equal(180, Types.Find("fullspeed")!.MinSpeedKmh);
         Assert.Equal(0, Types.Find("fullspeed")!.Weight("road-corner"));
+        Assert.True(Types.Find("fullspeed")!.Weight("platform-area") > 0);
+        Assert.Equal(2, Types.Find("fullspeed")!.StartHeight);
+        Assert.Equal(["wallride"], Types.Find("fullspeed")!.MinShare!.Parts);
     }
 
     [Theory]
@@ -38,13 +49,13 @@ public class TrackTypeTests
     public void TypedTracks_AreValid_AndUseOnlyTheirParts(string id)
     {
         var type = Types.Find(id)!;
-        for (var seed = 0; seed < 5; seed++)
+        foreach (var seed in id == "fullspeed" ? FullspeedSeeds : [0, 1, 2, 3, 4])
         {
             var spec = Generate(id, seed);
 
             var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
             Assert.True(result.Valid && result.Warnings.Count == 0, $"seed {seed}: {ValidationJson.WriteString(result)}");
-            Assert.All(spec.Pieces.Skip(1).SkipLast(1), p => Assert.True(type.Weight(p.Block ?? p.Prefab!) > 0, p.Block ?? p.Prefab));
+            Assert.All(spec.Pieces.Skip(1).SkipLast(1), p => Assert.True(type.Weight(p.Block ?? p.Prefab ?? p.Area!) > 0, p.Block ?? p.Prefab ?? p.Area));
             Assert.Equal(id, spec.Generator!.Options!["type"].Text);
         }
     }
@@ -53,7 +64,7 @@ public class TrackTypeTests
     public void Tech_StaysUnderItsMaxSpeed_AndIsSlowerThanFullspeed()
     {
         double Average(TrackSpec s) => Profile(s).Metres / Profile(s).Seconds;
-        for (var seed = 0; seed < 5; seed++)
+        foreach (var seed in FullspeedSeeds)
         {
             var tech = Profile(Generate("tech", seed));
             Assert.All(tech.Pieces, p => Assert.True(p.MaxKmh <= 250, $"seed {seed}: {p.MaxKmh} km/h"));
@@ -64,12 +75,85 @@ public class TrackTypeTests
     [Fact]
     public void Fullspeed_NeverDropsBelowItsMinSpeed_OnceReached()
     {
-        for (var seed = 0; seed < 5; seed++)
+        foreach (var seed in FullspeedSeeds)
         {
             var profile = Profile(Generate("fullspeed", seed));
             var first = profile.Pieces.First(p => p.MaxKmh >= 180).PieceIndex;
             Assert.All(profile.Pieces.Skip(first + 1).SkipLast(1), p => Assert.True(p.MinKmh >= 180, $"seed {seed}, piece {p.PieceIndex}: {p.MinKmh} km/h"));
         }
+    }
+
+    /// <summary>Only the dirt type has dirt parts (user: the other types never contain drivable dirt).</summary>
+    [Fact]
+    public void OnlyTheDirtType_UsesDirt()
+    {
+        var dirt = Types.Find("dirt")!.MinShare!;
+        foreach (var type in Types.Types.Values.Where(t => t.Id != "dirt"))
+            Assert.All(type.Weights.Where(w => w.Value > 0 && Stadium.Find(w.Key) is not null),
+                w => Assert.False(dirt.Counts(Stadium.Find(w.Key)!), $"{type.Id}: {w.Key}"));
+    }
+
+    /// <summary>At least half of a dirt track's driven distance is on dirt (task 8.3, decision 93).</summary>
+    [Fact]
+    public void DirtTracks_AreAtLeastHalfDirt()
+    {
+        var share = Types.Find("dirt")!.MinShare!;
+        for (var seed = 0; seed < 3; seed++)
+        {
+            var spec = Generate("dirt", seed);
+            var profile = Profile(spec);
+
+            var onDirt = profile.Pieces.Where(p => share.Counts(Stadium.Find(spec.Pieces[p.PieceIndex].Block!)!)).Sum(p => p.Metres);
+            Assert.True(onDirt >= 0.5 * profile.Metres, $"seed {seed}: {onDirt:0} of {profile.Metres:0} m");
+        }
+    }
+
+    /// <summary>
+    /// Fullspeed goes onto the platform and off it at most twice each (decisions 93, 108), and
+    /// the last time off it launches into the finish (task 8.14).
+    /// </summary>
+    [Fact]
+    public void Fullspeed_FewPlatformTransitions_TheLastIntoTheFinish()
+    {
+        var limit = Types.Find("fullspeed")!.MaxTransitions!;
+        Assert.Equal(4, limit.Count);
+        Assert.True(limit.LastIntoFinish);
+        foreach (var seed in FullspeedSeeds)
+        {
+            var spec = Generate("fullspeed", seed);
+            var transitions = spec.Pieces.Select((p, k) => (p, k)).Where(x => x.p.Block is { } b && limit.IsTransition(Stadium.Find(b)!)).Select(x => x.k).ToList();
+            Assert.True(transitions.Count <= 4, $"seed {seed}: {transitions.Count}");
+            Assert.Equal(spec.Pieces.Count - 2, transitions[^1]);
+        }
+    }
+
+    /// <summary>
+    /// Fullspeed lays wide platform areas and drives at least 65 % of its distance on the
+    /// platform or wallrides (task 8.5, decision 94); areas are the most driven part.
+    /// </summary>
+    [Fact]
+    public void Fullspeed_IsMostlyPlatformAreas()
+    {
+        var share = Types.Find("fullspeed")!.MinShare!;
+        Assert.Equal(65, share.Percent);
+        foreach (var seed in FullspeedSeeds)
+        {
+            var spec = Generate("fullspeed", seed);
+            var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
+            bool Counts(SpecPiece p) => p.Area is not null || (p.Block is { } b && share.Counts(Stadium.Find(b)!)) || share.Parts!.Contains(p.Prefab!);
+            var counted = result.Profile!.Pieces.Where(p => Counts(spec.Pieces[p.PieceIndex])).Sum(p => p.Metres);
+            Assert.True(counted >= 0.65 * result.Profile.Metres, $"seed {seed}: {counted:0} of {result.Profile.Metres:0} m");
+            var onAreas = result.Profile.Pieces.Where(p => spec.Pieces[p.PieceIndex].Area is not null).Sum(p => p.Metres);
+            Assert.True(onAreas >= 0.3 * result.Profile.Metres, $"seed {seed}: {onAreas:0} m on areas");
+        }
+    }
+
+    /// <summary>Untyped tracks and the other types never lay areas (no weight for them).</summary>
+    [Fact]
+    public void OnlyFullspeed_LaysAreas()
+    {
+        Assert.DoesNotContain(Generate("tech", 3).Pieces, p => p.Area is not null);
+        Assert.DoesNotContain(RandomGenerator.Generate(Stadium, Physics, 3, 30, Prefabs).Pieces, p => p.Area is not null);
     }
 
     [Fact]
@@ -78,17 +162,83 @@ public class TrackTypeTests
 
     [Fact]
     public void Type_ChangesTheTrack() =>
-        Assert.NotEqual(SpecJson.WriteString(Generate("tech", 3)), SpecJson.WriteString(Generate("fullspeed", 3)));
+        Assert.NotEqual(SpecJson.WriteString(Generate("tech", 28)), SpecJson.WriteString(Generate("fullspeed", 2)));
+
+    /// <summary>Fullspeed slopes span whole areas (decision 101): a sloped area step, never a one-cell slope piece.</summary>
+    [Fact]
+    public void Fullspeed_SlopesOnlyAcrossAreas()
+    {
+        // No quick seed lays a sloped area since decision 105 (fast down slopes take off); the
+        // layout of sloped areas is tested on hand-made specs (AreaTests).
+        foreach (var seed in FullspeedSeeds)
+            Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Block is "circuit-slope-start" or "circuit-slope-straight" or "circuit-slope-end");
+    }
+
+    /// <summary>Fullspeed checkpoints on the platform sit inside areas (decision 104), never as one-cell necks between them.</summary>
+    [Fact]
+    public void Fullspeed_PlatformCheckpointsOnlyInsideAreas()
+    {
+        // Seed 2 (generator 0.31.0, 30 s) has a checkpoint inside an area.
+        var spec = Generate("fullspeed", 2);
+        Assert.Equal(1, spec.Pieces.Sum(p => p.Path?.Count(s => s.Checkpoint is not null) ?? 0));
+        foreach (var seed in FullspeedSeeds)
+            Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Block == "platform-checkpoint");
+        Assert.True(TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Valid);
+    }
+
+    /// <summary>Fullspeed lays flat turbos as real maps do (decision 122): single cells on the line and full-width strips, some rows deep.</summary>
+    [Fact]
+    public void Fullspeed_LaysSingleAndFullWidthTurbos()
+    {
+        var strips = FullspeedSeeds.SelectMany(seed => Generate("fullspeed", seed).Pieces)
+            .SelectMany(p => p.Path ?? []).Where(s => s.Turn == AreaTurn.Straight && s.Floor is not null).ToList();
+
+        Assert.Contains(strips, s => s.Across == 1);
+        Assert.Contains(strips, s => s.Across is null);
+        Assert.Contains(strips, s => s.Cells > 1);
+        Assert.All(strips, s => Assert.InRange(s.Cells, 1, 5));
+    }
+
+    /// <summary>Fullspeed banks some area hairpins (decision 110): seed 2 has one (generator 0.31.0), and the track is valid.</summary>
+    [Fact]
+    public void Fullspeed_BanksSomeHairpins()
+    {
+        var spec = Generate("fullspeed", 2);
+
+        var banked = Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.Bank is not null) == true);
+        var turn = banked.Path!.First(s => s.Bank is not null);
+        Assert.Equal(2, banked.Path!.Count(s => s.Turn == turn.Turn));
+    }
+
+    /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113): seed 2 (generator 0.31.0) has one, and the track is valid.</summary>
+    [Fact]
+    public void Fullspeed_SlopesSomeTurns()
+    {
+        var spec = Generate("fullspeed", 2);
+
+        var sloped = Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.Slope is not null && s.Turn != AreaTurn.Straight) == true);
+        var turn = sloped.Path!.First(s => s.Slope is not null);
+        Assert.InRange(turn.Rows!.Value, 2, 3);
+        var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+    }
 
     [Theory]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"extra":1}}}""", "track-type.unknown-field")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":-1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"maxTransitions":{"connectorTypes":["platform-surface"],"count":2,"lastIntoFinish":1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":0}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1.5}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minSpeed":200,"maxSpeed":100,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"weights":{"road-straight":1}}}}""", "track-type.missing-field")]
     [InlineData("""{"formatVersion":2,"environment":"Stadium","types":{}}""", "track-type.unsupported-version")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":[],"percent":50},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":["a"],"percent":150},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":["a"]},"weights":{"road-straight":1}}}}""", "track-type.missing-field")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","maxTransitions":{"connectorTypes":["a"],"count":-1},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","startHeight":-1,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":["a"],"percent":50,"parts":[]},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     public void Reader_RejectsBadFiles(string json, string checkId) =>
         Assert.Equal(checkId, Assert.Throws<TrackTypeFormatException>(() => TrackTypeJson.Read(json)).CheckId);
 

@@ -88,7 +88,7 @@ public class ValidatorTests
         var result = new ValidationResult(
             [new ValidationIssue("geometry.connector", "Piece 4 does not start where piece 3 ends.", 4, "/pieces/4",
                 new JsonObject { ["x"] = 16 }, new JsonObject { ["x"] = 17 }, new JsonObject { ["x"] = 1 })],
-            [new ValidationIssue("geometry.incline", "Bumpy.", 2, "/pieces/2")]);
+            [new ValidationIssue("track.orientation", "Backwards.", 2, "/pieces/2")]);
 
         var json = ValidationJson.WriteString(result);
 
@@ -100,7 +100,7 @@ public class ValidatorTests
         var error = root.GetProperty("errors")[0];
         Assert.Equal(["pieceIndex", "path", "checkId", "message", "expected", "actual", "delta"], error.EnumerateObject().Select(p => p.Name));
         Assert.Equal(1, error.GetProperty("delta").GetProperty("x").GetInt32());
-        Assert.Equal("geometry.incline", root.GetProperty("warnings")[0].GetProperty("checkId").GetString());
+        Assert.Equal("track.orientation", root.GetProperty("warnings")[0].GetProperty("checkId").GetString());
     }
 
     private static (int ExitCode, string Output) RunValidate(string specPath)

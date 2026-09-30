@@ -13,8 +13,8 @@ generator (random now, AI agent later) → track spec (JSON) → validator → b
 
 Each piece is saved **with its coordinates and rotation**, the same way the game stores
 a block. That keeps the spec explicit: elevated or floating pieces are just a higher
-`y`, and a gap can be expressed by where the next piece is. The validator checks that
-consecutive pieces really connect (task 4.3). The spec does **not** hold road
+`y`, and a gap is expressed by where the next piece is (a jump, task 9.5, see
+[Pieces](#pieces)). The validator checks that consecutive pieces really connect (task 4.3). The spec does **not** hold road
 variants/sub-variants: the builder picks those from the neighbours, like the editor does
 (decisions 33, 35).
 
@@ -22,6 +22,7 @@ variants/sub-variants: the builder picks those from the neighbours, like the edi
 
 - [Top level](#top-level)
 - [Pieces](#pieces)
+- [Areas](#areas)
 - [Reading and writing](#reading-and-writing)
 - [Examples](#examples)
 - [How errors point at pieces](#how-errors-point-at-pieces)
@@ -54,8 +55,9 @@ for byte (decision 13).
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `block` | one of `block`/`prefab` | string | Catalog block id (Phase 3): a single block used as a piece. |
-| `prefab` | one of `block`/`prefab` | string | Prefab id (Phase 6): several blocks with parameters. |
+| `block` | one of `block`/`prefab`/`area` | string | Catalog block id (Phase 3): a single block used as a piece. |
+| `prefab` | one of `block`/`prefab`/`area` | string | Prefab id (Phase 6): several blocks with parameters. |
+| `area` | one of `block`/`prefab`/`area` | string | Catalog area id (task 8.5): wide open floor laid along a driving line ([Areas](#areas)). Only an area piece has `width`, `shift` and `path`, and it has no `params`. |
 | `x`, `y`, `z` | yes | integers | Grid position in block units, exactly as the game stores it. For a block that covers several cells it is the cell the game stores (in the reference map: the smallest x/z of the footprint, decision 33). A prefab is placed by the same rule, treated as one big block: the smallest x/z corner of all its cells ([prefab-format.md](prefab-format.md#placing-a-prefab-in-a-spec)). |
 | `direction` | yes | `"North"`, `"East"`, `"South"`, `"West"` | Rotation as the game stores it. North = +Z, East = −X (decisions 33, 38). |
 | `params` | no | object | Parameter name → value (string or integer), one of the options the catalog/prefab lists (decision 12). Missing parameters use the defaults. |
@@ -69,6 +71,74 @@ Rules:
 - **Left or right** is not a field or parameter. It follows from the piece's rotation
   and from which end touches the previous piece, as in the game. A mirrored shape that is
   its own game block is simply a different block id.
+- **Jumps over gaps** (task 9.5, decision 124) have no field either: a gap is simply
+  where the next piece is. A piece that doesn't touch the previous piece's exit but lies
+  **straight ahead** of it — on the same line in the driving direction, 0–32 cells
+  beyond the cell right after the exit, on any level, its entry facing back at the exit —
+  is *jumped to*: the car flies from the exit to it. "0 cells" (the very next cell) only
+  counts as a jump when the level differs, or when the exit is a ramp's lip (a road end
+  that leads into the air, [catalog-format.md](catalog-format.md#how-two-pieces-connect)).
+  A piece off to the side is not a jump (the car can't steer in the air): that stays a
+  `geometry.connector` error. The joint checks for road type and slope
+  (`geometry.connector-type`, `geometry.incline`) don't apply across a jump; the physics
+  judges it instead (does the car get there, does it land cleanly;
+  [physics-format.md](physics-format.md#how-the-physics-model-works)). Jumps only exist
+  when the validator has a physics table (the CLI always has one); without one a gap is a
+  `geometry.connector` error.
+- **Ring checkpoints** (task 9.17, decision 132): a ring hung in the air (`checkpoint-ring`) is a
+  checkpoint piece between a jump's takeoff and its landing. Its road ends lead into the air, so
+  it is jumped to (straight ahead of the takeoff, as above) and jumped from (the landing straight
+  ahead of it). The car flies through it in one flight from the takeoff to the landing; the
+  physics checks that it passes through the ring's opening (`physics.jump-ring`).
+
+## Areas
+
+An **area piece** (task 8.5, decision 94) is open floor, e.g. the Stadium platform, laid
+as one wide piece. Full-speed maps drive on platform areas 2–4 cells wide and cross them
+in wide curves ([platform-areas.md](platform-areas.md)); a chain of single cells can only
+turn inside one cell.
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `area` | yes | string | Catalog area id, e.g. `"platform-area"`. |
+| `width` | yes | integer | Cells across the driving line, 1–12. |
+| `shift` | no | integer | Moves the band sideways by whole cells, positive = to the left of the line. Default 0. |
+| `path` | yes | array | The driving line from the entry: steps `{"straight": n}` (n cells on), `{"left": n}` / `{"right": n}` (a quarter turn the size of an n × n GT curve: radius n − ½ cells). A straight step may add `"floor": "<block id>"`, one of the catalog area's `strips`: its cells, the band's whole width, are that block instead of the area's floor, turned to the driving direction, and the car gets the block's effect where the line reaches it, e.g. `{"straight": 1, "floor": "circuit-turbo"}` = a turbo strip (decision 97). Such a floor may add `"across": n` (1 to the band's width; default the whole width, task 8.18, decision 122): only n cells of each row are that block, the one the driving line runs through and n − 1 next to it, spread as evenly as the band allows (an odd one on the side with more of the band, the left if equal), e.g. `{"straight": 2, "floor": "circuit-turbo", "across": 1}` = a single turbo cell on the line, two rows deep. Each row the line enters starts the block's effect again. A straight step of at least 2 cells may instead add `"slope": "up"` or `"down"` (decision 101): its rows climb or fall across the band's whole width with the catalog area's `slope` pieces, flat to flat: slope start, n − 2 slope straights, slope end (downhill the same pieces turned round, in reverse order); with the Stadium pieces n rows climb 2 × (n − 1) levels, e.g. `{"straight": 3, "slope": "up"}` = 4 levels up. A straight step may instead add `"checkpoint": "<block id>"`, one of the catalog area's `checkpoints` (task 8.7, decision 104): that block replaces the floor on the one cell of the step's first row that the driving line passes, turned to the driving direction; the rest of the row stays floor. The car must pass it like a checkpoint piece, e.g. `{"straight": 1, "checkpoint": "platform-checkpoint"}`. A straight step may lay its `slope` **sideways** instead (task 8.9, decision 110): `"side": "left"` or `"right"` and `"rows": r` (2–6): beside the band (after a shoulder of one more flat cell) lie r slope rows along the whole step, rising away from it (`up`) or falling away (`down`): slope start, r − 2 straights, slope end, then another shoulder and a band as wide as this one, 2 × (r − 1) levels higher or lower; the line changes lanes over them (a half cosine over the step) to that band's middle, and the area goes on from there, e.g. `{"straight": 14, "slope": "down", "side": "right", "rows": 2}`. A turn may add `"bank": r` (2–6): at the turn's end, the r rows up to the band's outer edge (on the turn's outside) are a **bank**: a slope start and slope straights rising outwards, as wide as the flat floor next to them reaches (so a hairpin's whole end), with the top wall beyond; the line crosses them as it turns, e.g. `{"left": 9, "bank": 3}, {"left": 9}` = a banked hairpin. A banked turn may also name a `"floor"` from the catalog area's slope `bank` `turbos`, or a `"checkpoint"` from its `checkpoints` (task 8.15, decision 111), not both: that block replaces the slope straight the line runs along just past the turn's end (the line's own row, which must be a slope straight row of the bank), at its y, turned so that it tilts like the bank and the line enters it through an end it may (a checkpoint's intended one); a block that tilts the wrong way is refused, naming the one that fits (Stadium: a left turn's bank rises to the car's right → `circuit-turbo-left`, `platform-checkpoint-left`; a right turn's → the `-right` ones). A turbo boosts where the line reaches its cell; the car must pass a checkpoint like any other, e.g. `{"left": 9, "bank": 3, "checkpoint": "platform-checkpoint-left"}, {"left": 9}`. A banked turbo may add `"along": k` (1–6) and `"across": n` (1 to the bank's slope straights, r − 1; both default 1 on a bank, task 8.24, decision 123): k cells of the line's row, centred on the turn's end (an odd one after it), and n rows across the bank at each of them, the line's row and n − 1 next to it spread as evenly as the straights allow (an odd one on the side with more); every cell must be a slope straight of the bank, and those in the line's row must lie on the line (a turbo too long for the line's stay in its row is refused). Each cell the line enters starts the turbo again, e.g. `{"left": 9, "bank": 3, "floor": "circuit-turbo-left", "along": 3}` = three banked turbos along the row, `"across": 2` on the same bank = both its slope straights. The area's entry and exit may not lie on a bank. A turn may instead **slope** (task 8.16, decision 113): `"slope": "down"` or `"up"` with `"rows": r` (2–6): going down, r slope rows run along the heading the turn starts with, from where it starts, right beside the band on the turn's inside (slope end at the top, r − 2 straights, slope start), falling away from the band, and beyond them the floor is 2 × (r − 1) levels lower; the line crosses them as it turns (the slope end almost along it, the way fast runs go down in the user's maps) and goes on at the lower level. Going up is the same turn driven the other way: the rows run along the heading the turn ends with, back from its end, and the area goes on 2 × (r − 1) levels higher. The rows are a rectangle as long as the band reaches on them or beside them; the top row's end where a descent starts gets a flat border at the upper level (the band runs on beside it), the other row ends the slope's side borders. The turn must be at least r + 1 + (extra cells on its inside) in size, and has no bank, floor or checkpoint of its own, e.g. `{"right": 22, "slope": "down", "rows": 3}`. |
+| `x`, `y`, `z`, `direction` | yes | | Placed like a prefab: the area is laid out entered from the South into its first cell, driving North, then turned by `direction` and moved so the smallest x/z of all its cells is at `x`/`z`; `y` is the level of the floor at the entry (after a slope the floor is higher or lower). |
+
+How the floor is laid: the line starts in the middle of the entry cell's South side. Every
+cell the band around the line touches is floor: `width` cells across on a straight, the
+extra cells split between both sides, the odd one on the inside of the first turn (on the
+right when there is no turn); `shift` moves them. A turn of size n ends in the middle of
+a cell side again, where the next piece joins through the area's exit (type of the
+catalog area, flat, entry and exit one way only). The cells above the floor (the area's
+`clearance`) belong to the piece too, so nothing is built on the driving surface.
+If the catalog area has a `border` (task 8.6, decision 95), a ring of border pieces lies in
+the cells touching the floor, facing it: a straight piece beside a side, an inner corner
+where the floor touches two sides, an outer corner where it only touches diagonally. A cell
+the floor surrounds on three sides or two opposite ones becomes floor. The row behind the
+entry and the row beyond the exit stay open, where the neighbouring pieces join. The ring
+and its clearance belong to the piece (so `x`/`z` is the smallest x/z including the ring),
+derived like the floor and not listed in the spec. Beside the rows of a slope the ring is
+the catalog area's sloped border pieces instead (the left and right piece for each slope
+piece, looking uphill, at the slope piece's level and facing the same way); the flat ring
+before and after lies at the level of the floor it touches. The rows of a sideways slope or
+a bank get the same pieces at both their ends (never beside flat floor: the shoulders and
+the bank's width see to that), a bank also the catalog area's slope `top` wall beyond its top
+row (2 levels above the slope straight, facing the same way); the two cells beside the top
+wall's ends stay empty.
+
+The validator reports `spec.unknown-area`, and `spec.invalid-area` (at `width`, `shift`
+or `path`) for a turn tighter than the band inside it (size ≥ extra cells on its inside + 2),
+a shift that moves the band off the line, or a path that runs back into its own entry or
+exit. The physics drives the area along its line, flat, or over the slope rows it crosses:
+across a row as across a slope block driven straight (decision 101), stretched by the angle
+the line crosses it at (decision 110).
+
+```json
+{ "area": "platform-area", "x": 21, "y": 2, "z": 9, "direction": "West",
+  "width": 3, "shift": 1, "path": [{"straight": 2}, {"left": 9}, {"straight": 1}] }
+```
 
 ## Reading and writing
 
@@ -180,6 +250,16 @@ decision 53):
   "warnings": []
 }
 ```
+
+A jump over a gap that fails is reported on the piece the car takes off from (task 9.5,
+decision 124): `physics.jump-short` (the car doesn't reach the road after the gap with
+margin, or at all; the message says the takeoff speed it would need),
+`physics.jump-landing` (it meets the road after the gap too steeply) or
+`physics.jump-blocked` (it flies into a cell another piece fills, or into an area's border
+wall; where the car jumps into or out of an area, the end-row cell it crosses and its two
+neighbours get no border pieces, decision 125). A ring checkpoint the flight misses is
+`physics.jump-ring`, on the ring's piece (task 9.17, decision 132): the message says how far
+above or below its opening the car passes.
 
 ## Not covered (on purpose)
 

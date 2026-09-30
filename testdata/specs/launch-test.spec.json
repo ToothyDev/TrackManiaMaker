@@ -1,0 +1,273 @@
+{
+  "formatVersion": 1,
+  "name": "TMMaker launch test",
+  "environment": "Stadium",
+  "generator": {
+    "name": "random",
+    "version": "0.17.0",
+    "seed": 2,
+    "options": {
+      "time": 30,
+      "type": "fullspeed"
+    }
+  },
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 30,
+      "y": 3,
+      "z": 25,
+      "direction": "South"
+    },
+    {
+      "block": "road-straight",
+      "x": 30,
+      "y": 3,
+      "z": 24,
+      "direction": "North"
+    },
+    {
+      "block": "tilt-transition2-left",
+      "x": 30,
+      "y": 2,
+      "z": 22,
+      "direction": "South"
+    },
+    {
+      "block": "tilt-transition2-right",
+      "x": 30,
+      "y": 2,
+      "z": 20,
+      "direction": "North"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 30,
+      "y": 3,
+      "z": 19,
+      "direction": "South"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 30,
+      "y": 2,
+      "z": 18,
+      "direction": "North"
+    },
+    {
+      "area": "platform-area",
+      "x": 28,
+      "y": 2,
+      "z": 15,
+      "direction": "South",
+      "width": 2,
+      "shift": 1,
+      "path": [
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 20,
+      "y": 2,
+      "z": 6,
+      "direction": "South",
+      "width": 5,
+      "shift": 2,
+      "path": [
+        {
+          "left": 8
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 17,
+      "y": 2,
+      "z": 3,
+      "direction": "East",
+      "width": 4,
+      "shift": -1,
+      "path": [
+        {
+          "straight": 1,
+          "checkpoint": "platform-checkpoint"
+        },
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 4,
+      "y": 2,
+      "z": 4,
+      "direction": "East",
+      "width": 3,
+      "shift": -1,
+      "path": [
+        {
+          "straight": 1
+        },
+        {
+          "left": 9
+        },
+        {
+          "straight": 2
+        },
+        {
+          "straight": 1,
+          "checkpoint": "platform-checkpoint"
+        },
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 7,
+      "y": 2,
+      "z": 20,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 7,
+      "y": 3,
+      "z": 21,
+      "direction": "North"
+    },
+    {
+      "block": "road-diag-4x3-mirror",
+      "x": 5,
+      "y": 3,
+      "z": 22,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt5",
+      "x": 5,
+      "y": 3,
+      "z": 26,
+      "direction": "South"
+    },
+    {
+      "block": "road-straight",
+      "x": 10,
+      "y": 3,
+      "z": 30,
+      "direction": "East"
+    },
+    {
+      "prefab": "wallride",
+      "x": 11,
+      "y": 3,
+      "z": 28,
+      "direction": "North",
+      "params": {
+        "angle": 90,
+        "turn": "left"
+      }
+    },
+    {
+      "block": "road-diag-4x3-mirror",
+      "x": 13,
+      "y": 3,
+      "z": 24,
+      "direction": "South"
+    },
+    {
+      "prefab": "wallride",
+      "x": 14,
+      "y": 3,
+      "z": 19,
+      "direction": "South",
+      "params": {
+        "angle": 90,
+        "turn": "right"
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 19,
+      "y": 3,
+      "z": 20,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 20,
+      "y": 3,
+      "z": 20,
+      "direction": "East"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 21,
+      "y": 3,
+      "z": 20,
+      "direction": "West"
+    },
+    {
+      "prefab": "wallride",
+      "x": 22,
+      "y": 3,
+      "z": 19,
+      "direction": "West",
+      "params": {
+        "angle": 90,
+        "turn": "right"
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 25,
+      "y": 3,
+      "z": 24,
+      "direction": "North"
+    },
+    {
+      "block": "road-checkpoint",
+      "x": 25,
+      "y": 3,
+      "z": 25,
+      "direction": "North"
+    },
+    {
+      "prefab": "wallride",
+      "x": 24,
+      "y": 3,
+      "z": 26,
+      "direction": "East",
+      "params": {
+        "angle": 90,
+        "turn": "left"
+      }
+    },
+    {
+      "block": "road-finish",
+      "x": 28,
+      "y": 3,
+      "z": 28,
+      "direction": "West"
+    }
+  ]
+}

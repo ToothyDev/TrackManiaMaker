@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Maps;
@@ -18,7 +19,8 @@ public sealed class BuildException(string checkId, string message, int? pieceInd
 /// Turns a track spec into the blocks of a map (task 3.6). Every piece already has its grid
 /// position and rotation as the game stores them (decision 39), so the builder looks up
 /// the game name and variant in the catalog, sets the ground flag and picks sub-variants.
-/// A prefab piece is expanded into its blocks first (decision 62).
+/// A prefab piece is expanded into its blocks first (decision 62); areas get their border
+/// ring, chosen for the whole track at once (decision 95).
 /// Whether the pieces connect is the validator's job (task 4.3), not the builder's.
 /// </summary>
 public static class TrackBuilder
@@ -38,6 +40,7 @@ public static class TrackBuilder
 
         var shapes = new CatalogBlock[spec.Pieces.Count];
         var variants = new PrefabVariant?[spec.Pieces.Count];
+        var areas = new List<(int, AreaLayout, SpecPiece)>();
         for (var i = 0; i < spec.Pieces.Count; i++)
         {
             var piece = spec.Pieces[i];
@@ -45,6 +48,15 @@ public static class TrackBuilder
             {
                 shapes[i] = catalog.Find(piece.Block)
                     ?? throw new BuildException("build.unknown-block", $"Piece {i}: block '{piece.Block}' is not in the {catalog.Environment} catalog.", i);
+                continue;
+            }
+            if (piece.Area is not null)
+            {
+                var (layout, areaVariant, areaError, field) = AreaLayouts.Resolve(piece, catalog);
+                if (areaVariant is null)
+                    throw new BuildException(field == "area" ? "build.unknown-area" : "build.invalid-area", $"Piece {i}: {areaError}", i);
+                (shapes[i], variants[i]) = (areaVariant.Shape, areaVariant);
+                areas.Add((i, layout!, piece));
                 continue;
             }
             var prefab = prefabs?.Find(piece.Prefab!)
@@ -55,8 +67,9 @@ public static class TrackBuilder
             (shapes[i], variants[i]) = (variant.Shape, variant);
         }
 
-        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))]);
-        var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path);
+        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))], catalog.IntoAir, jumps: true);
+        var occupied = shapes.SelectMany((s, i) => Placement.Place(s, spec.Pieces[i]).Cells).ToHashSet();
+        var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path).Concat(AreaBorders.Place(areas, occupied, catalog.Grid, path)).ToList();
         var blocks = expanded.Select(b => b.Block).ToArray();
         return [.. expanded.Select((b, i) => new MapBlock(
             b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString(),

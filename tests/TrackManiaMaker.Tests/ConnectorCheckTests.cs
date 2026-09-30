@@ -64,9 +64,10 @@ public class ConnectorCheckTests
     }
 
     [Fact]
-    public void InclineMismatch_IsOnlyAWarning()
+    public void InclineMismatch_IsAnError()
     {
-        // long slope start (ends climbing) straight into a valley (starts descending), then a flat finish
+        // long slope start (ends climbing) straight into a valley (starts descending), then a flat
+        // finish: rough joints without a transition piece (decision 100, user: "just forbid them")
         var spec = new TrackSpec
         {
             Environment = "Stadium",
@@ -80,10 +81,11 @@ public class ConnectorCheckTests
 
         var result = Validate(spec);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
-        Assert.Equal([3, 4], result.Warnings.Where(w => w.CheckId == "geometry.incline").Select(w => w.PieceIndex!.Value));
-        Assert.Equal("up", (string?)result.Warnings[0].Expected!["incline"]);
-        Assert.Equal("down", (string?)result.Warnings[0].Actual!["incline"]);
+        Assert.False(result.Valid);
+        var rough = result.Errors.Where(e => e.CheckId == "geometry.incline").ToList();
+        Assert.Equal([3, 4], rough.Select(e => e.PieceIndex!.Value));
+        Assert.Equal("up", (string?)rough[0].Expected!["incline"]);
+        Assert.Equal("down", (string?)rough[0].Actual!["incline"]);
     }
 
     [Fact]
@@ -111,5 +113,105 @@ public class ConnectorCheckTests
         Assert.Equal(1, error.PieceIndex);
         Assert.Equal("road", (string?)error.Expected!["type"]);
         Assert.Equal("dirt", (string?)error.Actual!["type"]);
+    }
+
+    private static BlockCatalog PairedCatalog(string finishConnectorType)
+    {
+        var json = $$"""
+            {
+              "formatVersion": 1, "environment": "Stadium",
+              "grid": { "sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1 },
+              "connectorTypes": ["L", "R"],
+              "connectorPairs": [["L", "R"]],
+              "blocks": [
+                { "id": "start", "gameName": "S", "role": "start", "cells": [{ "x": 0, "y": 0, "z": 0 }],
+                  "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "North", "type": "L", "flow": "out" }],
+                  "sources": [{ "type": "user", "ref": "test" }] },
+                { "id": "finish", "gameName": "F", "role": "finish", "cells": [{ "x": 0, "y": 0, "z": 0 }],
+                  "connectors": [{ "x": 0, "y": 0, "z": 0, "side": "South", "type": "{{finishConnectorType}}", "flow": "in" }],
+                  "sources": [{ "type": "user", "ref": "test" }] }
+              ]
+            }
+            """;
+        return CatalogJson.Read(json);
+    }
+
+    [Fact]
+    public void PairedConnectorTypes_Fit()
+    {
+        var catalog = PairedCatalog("R"); // "L" meets "R": a paired road end (decision 84)
+        var spec = new TrackSpec { Environment = "Stadium", Pieces = [Piece("start", 5, 1, 5), Piece("finish", 5, 1, 6)] };
+
+        var result = TrackValidator.Validate(spec, catalog);
+
+        Assert.DoesNotContain(result.Errors, e => e.CheckId == "geometry.connector-type");
+    }
+
+    [Fact]
+    public void TwoEndsOfAPairedType_DoNotFitEachOther()
+    {
+        var catalog = PairedCatalog("L"); // both ends "L": a paired type doesn't meet itself
+        var spec = new TrackSpec { Environment = "Stadium", Pieces = [Piece("start", 5, 1, 5), Piece("finish", 5, 1, 6)] };
+
+        var error = Single(TrackValidator.Validate(spec, catalog), "geometry.connector-type");
+
+        Assert.Equal("L", (string?)error.Expected!["type"]);
+        Assert.Equal("L", (string?)error.Actual!["type"]);
+    }
+
+    /// <summary>
+    /// Banked platform (decision 99): off a platform slope onto the bank, along it through a
+    /// banked turbo and checkpoint. A bank end with the high side on its left meets one with it
+    /// on its right; the turbo banked the other way round fits neither neighbour.
+    /// </summary>
+    [Theory]
+    [InlineData("circuit-turbo-left", true)]
+    [InlineData("circuit-turbo-right", false)]
+    public void BankedPlatform_JoinsLeftToRight(string turbo, bool fits)
+    {
+        var spec = new TrackSpec
+        {
+            Environment = "Stadium",
+            Pieces =
+            [
+                Piece("circuit-slope-turn-low-west", 16, 5, 10), Piece("circuit-bank-straight", 17, 5, 10),
+                Piece(turbo, 18, 5, 10, Direction.West), Piece("platform-checkpoint-left", 19, 5, 10, Direction.West),
+                Piece("circuit-bank-straight", 20, 5, 10),
+            ],
+        };
+
+        var types = Validate(spec).Errors.Where(e => e.CheckId.StartsWith("geometry.connector")).Select(e => (e.CheckId, e.PieceIndex)).ToList();
+
+        Assert.Equal(fits ? [] : [("geometry.connector-type", (int?)2), ("geometry.connector-type", 3)], types);
+    }
+
+    /// <summary>
+    /// The in-game test map for banked platform (decision 99) is valid, physics included (the hop
+    /// over the last crest lands on the track), and has no rough joints: flat platform to a slope needs the slope start/end piece
+    /// between (user: a bare joint is "quite bumpy and a no go").
+    /// </summary>
+    [Fact]
+    public void BankedPlatformTest_IsValid()
+    {
+        var result = TrackValidator.Validate(ReadSpec("banked-platform-test.spec.json"), Stadium, physics: PhysicsTestData.Table);
+
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.All(result.Profile!.Flights, f => Assert.NotNull(f.LandingPiece));
+        Assert.Empty(result.Warnings);
+    }
+
+    /// <summary>
+    /// The in-game test map for the thin platform slopes (task 9.13, decision 129): up and down
+    /// start → 2 straights → end, whose low ends lie on the cell beneath the block. Valid with
+    /// physics (every hop lands on the track) and no rough joints.
+    /// </summary>
+    [Fact]
+    public void ThinSlopeTest_IsValid()
+    {
+        var result = TrackValidator.Validate(ReadSpec("thin-slope-test.spec.json"), Stadium, physics: PhysicsTestData.Table);
+
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.All(result.Profile!.Flights, f => Assert.NotNull(f.LandingPiece));
+        Assert.Empty(result.Warnings);
     }
 }

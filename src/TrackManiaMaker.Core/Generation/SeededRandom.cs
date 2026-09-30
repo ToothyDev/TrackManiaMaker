@@ -19,6 +19,15 @@ public sealed class SeededRandom
         s3 = SplitMix64(ref x);
     }
 
+    /// <summary>
+    /// The generator's position in its sequence, to go back to later (<see cref="Restore"/>): the
+    /// random generator undoes a failed ring attempt this way (task 9.17).
+    /// </summary>
+    public (ulong, ulong, ulong, ulong) State => (s0, s1, s2, s3);
+
+    /// <summary>Goes back to a position taken with <see cref="State"/>.</summary>
+    public void Restore((ulong, ulong, ulong, ulong) state) => (s0, s1, s2, s3) = state;
+
     /// <summary>The next 64 random bits.</summary>
     public ulong NextUInt64()
     {
