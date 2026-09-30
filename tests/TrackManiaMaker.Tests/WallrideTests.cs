@@ -37,7 +37,8 @@ public class WallrideTests
     /// with a 4-high wall on each, from 3 cells beside the straight before to 3 beside the one after;
     /// the radius-3 corner wall on the pipes' height (5) over the last two ring cells of each side and
     /// the diagonal one, as in the user's maps. The floor is two lanes along the pipes that don't
-    /// meet: the diagonal of their crossing and the turn's inside are empty (task 10.5b).
+    /// meet: lane A ends at its last pipe, lane B starts after the corner, and their whole crossing
+    /// square and the turn's inside are empty, without a border (user, session 43, decision 145).
     /// </summary>
     [Fact]
     public void WalledTurn_LinesItsOutsideWithQuarterPipesAndACorner()
@@ -62,11 +63,11 @@ public class WallrideTests
             .Select(c => (c.X, c.Z)).Distinct().Order();
         Assert.Equal([(-1, 5), (-1, 6), (-1, 7), (0, 7), (1, 7)], cells);
 
-        // The lanes: x 0–1 up to z 5 beside side A, z 5–6 from x 1 on beside side B; their crossing's
-        // diagonal (0, 6)–(1, 5) and the turn's inside (2, 4) are empty, and get no border.
+        // The lanes: x 0–1 up to z 4 (side A's last pipe) beside side A, z 5–6 from x 2 on beside side B;
+        // their crossing square x 0–1, z 5–6 and the turn's inside (2, 4) are empty, and get no border.
         var floor = layout.Floor.Where(c => c.Z >= 4 && c.X <= 2).Select(c => (c.X, c.Z)).Order();
-        Assert.Equal([(0, 4), (0, 5), (1, 4), (1, 6), (2, 5), (2, 6)], floor);
-        Assert.DoesNotContain(layout.Ring, c => (c.X, c.Z) is (0, 6) or (1, 5));
+        Assert.Equal([(0, 4), (1, 4), (2, 5), (2, 6)], floor);
+        Assert.DoesNotContain(layout.Ring, c => (c.X, c.Z) is (0, 5) or (0, 6) or (1, 5) or (1, 6));
         // Nothing is built under the corner or on the pipes: the shape holds their columns up to the wall's top.
         Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (-1, 0, 6));
         Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (-1, 8, 2));
@@ -87,6 +88,17 @@ public class WallrideTests
         Assert.All(pipes.Where(b => b.Z == 7), b => Assert.Equal(Direction.South, b.Direction));
         Assert.Equal(8, pipes.Count);
         Assert.Single(Blocks(layout, "platform-wall-curve3-h4"));
+    }
+
+    /// <summary>A walled turn needs a 2-wide band (decision 145): wider, its lanes would end short of the pipes; narrower, the straight before reaches beside the corner wall.</summary>
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(3, 4)]
+    public void WalledTurn_NeedsATwoWideBand(int width, int size)
+    {
+        var (layout, message) = AreaLayouts.Lay(Platform, width, [new AreaStep(AreaTurn.Straight, 4), new AreaStep(AreaTurn.Left, size, Wall: 4), new AreaStep(AreaTurn.Straight, 4)]);
+        Assert.Null(layout);
+        Assert.Contains("lanes are 2 cells wide", message);
     }
 
     /// <summary>
@@ -172,7 +184,7 @@ public class WallrideTests
         Assert.Equal(4, spec.Pieces.Sum(p => p.Path?.Count(s => s.Wall is not null) ?? 0));
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
         Assert.Equal(6, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
-        Assert.Equal(34, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
+        Assert.Equal(30, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
     }
 
     /// <summary>

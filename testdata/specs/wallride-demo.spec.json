@@ -19,11 +19,11 @@
     },
     {
       "area": "platform-area",
-      "x": 22,
+      "x": 23,
       "y": 2,
       "z": 2,
       "direction": "North",
-      "width": 3,
+      "width": 2,
       "path": [
         {
           "straight": 1,
@@ -61,7 +61,7 @@
           "straight": 4
         },
         {
-          "right": 4,
+          "right": 3,
           "wall": 6,
           "runIn": 4,
           "runOut": 3
@@ -73,9 +73,9 @@
     },
     {
       "area": "platform-area",
-      "x": 11,
+      "x": 12,
       "y": 2,
-      "z": 17,
+      "z": 16,
       "direction": "East",
       "width": 2,
       "path": [
@@ -99,9 +99,9 @@
     },
     {
       "area": "platform-area",
-      "x": 5,
+      "x": 6,
       "y": 2,
-      "z": 23,
+      "z": 22,
       "direction": "North",
       "width": 2,
       "path": [
@@ -133,9 +133,9 @@
     },
     {
       "area": "platform-area",
-      "x": 5,
+      "x": 6,
       "y": 2,
-      "z": 16,
+      "z": 15,
       "direction": "South",
       "width": 2,
       "path": [
@@ -150,16 +150,16 @@
     },
     {
       "block": "platform-to-road",
-      "x": 6,
+      "x": 7,
       "y": 2,
-      "z": 15,
+      "z": 14,
       "direction": "South"
     },
     {
       "block": "road-finish",
-      "x": 6,
+      "x": 7,
       "y": 3,
-      "z": 14,
+      "z": 13,
       "direction": "South"
     }
   ]

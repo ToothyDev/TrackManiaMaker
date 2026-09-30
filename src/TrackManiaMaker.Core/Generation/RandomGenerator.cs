@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.39.0";
+    public const string Version = "0.40.0";
 
     public const int MinSeconds = 1;
 
@@ -746,7 +746,11 @@ public static class RandomGenerator
                 var wall = kind != 0 ? PickWall(area, kmh) : null;
                 var straightArea = wall is null && (kind == 0 || fit is null);
                 if (wall is not null)
+                {
+                    // Walled turns run along lanes 2 cells wide (decision 145).
+                    width = Areas.AreaLayouts.WalledWidth;
                     WalledSteps(steps, wall.Value, width, kind == 1 ? AreaTurn.Left : AreaTurn.Right);
+                }
                 else if (straightArea)
                     steps.Add(new AreaStep(AreaTurn.Straight, random.Next(2, 7)));
                 else

@@ -63,6 +63,14 @@ public static class AreaLayouts
     /// </summary>
     public const double SlopedTurnEdgeGap = 0.25;
 
+    /// <summary>
+    /// The band a walled turn needs (decision 145): its lanes end at their last quarter pipe and the
+    /// crossing square is empty. Wider, the lanes would end short of the pipes (a gap in the wall); a
+    /// 1-cell band's straight before would reach beside the corner wall. The user's maps: lanes of 1–2
+    /// cells beside the pipes at a corner.
+    /// </summary>
+    public const int WalledWidth = 2;
+
     /// <summary>Most slope rows a bank or sideways slope may have (decision 110; real banks have 2–5).</summary>
     public const int MaxSideRows = 6;
 
@@ -157,6 +165,8 @@ public static class AreaLayouts
                     return (null, $"Path step {i}: area '{area.Id}' has no stunt parts for a walled turn.");
                 if (step.Turn == AreaTurn.Straight || step.Bank is not null || step.Slope is not null || step.Floor is not null || step.Checkpoint is not null || step.Side is not null)
                     return (null, $"Path step {i}: only a plain turn can be walled.");
+                if (left + right + 1 != WalledWidth)
+                    return (null, $"Path step {i}: a walled turn's lanes are {WalledWidth} cells wide (the user's maps: 1–2), not {left + right + 1}.");
                 if (wallHeight < MinWallHeight)
                     return (null, $"Path step {i}: a walled turn's wall is at least {MinWallHeight} levels high (1 high is too thin to ride), not {wallHeight}.");
                 if (AreaStunt.Stack(stunt.Walls, wallHeight) is null)
@@ -980,6 +990,10 @@ public static class AreaLayouts
             var y = w.Level;
             // u, v: across the crossing square, from the turn's inside (u along a, v along b).
             var (u0, v0) = (w.Size - 1 - w.In, -w.In);
+            // The lanes (user, session 43, decision 145): lane A beside side A's pipes ends at its last pipe,
+            // lane B beside side B's pipes starts after the corner; the rest of the square (the lanes'
+            // crossing and the cells beside the corner wall) is empty: no floor and no border, the floor
+            // runs into the air, so the car can only get across on the wall.
             for (var a = 0; a < side; a++)
                 for (var b = -(w.Size - 1); b <= w.Out; b++)
                 {
@@ -989,7 +1003,8 @@ public static class AreaLayouts
                     var cell = Cell(a, b);
                     if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || empty.Contains(cell))
                         return $"A walled turn's floor runs into a slope or border at ({cell.X}, {cell.Z}).";
-                    if (u == v)
+                    var lane = (v >= 0 && a <= side - 3) || (u >= 0 && b <= w.Out - 2);
+                    if (!lane)
                     {
                         if (levels.ContainsKey(cell))
                             return $"A walled turn's corner must stay empty, but the path's floor lies at ({cell.X}, {cell.Z}).";

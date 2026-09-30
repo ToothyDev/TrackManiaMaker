@@ -7,6 +7,9 @@
 > `tools/corner-floor.py` (floor and blocks around the 82 corners with pipes on both sides),
 > `tools/corner-ascii.py N` (top views of the first N corners), `tools/corner-stacks.py` (wall and
 > corner stacks and heights). The rest of this file is the session-42 state, kept for reference.
+>
+> **Then (decision 145):** the user chose "lanes stop early": each lane ends at its last pipe, the
+> whole crossing square is empty (no border; the floor runs into the air), 2-wide bands only.
 
 **For the next session.** Session 42 built wallrides as walled turns of platform areas (task
 10.5, decisions 139–142) and sent a demo map. The user tested it in-game: "this is getting

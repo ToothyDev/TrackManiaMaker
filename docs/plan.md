@@ -6,7 +6,7 @@ and updates this file if something was learned. If the task changes what the too
 do or how it is used, it also updates `README.md` (task 0.4).
 
 **Next up:** Phase 10 (dynamic prefabs, user, session 42: a multi-session PR, one kind of
-stunt element per session, `docs/dynamic-prefabs.md`). Next: **10.5c** (road-level wallrides for plain, tech and dirt tracks); 👤 in-game test of the 10.5b wallride demo pending.
+stunt element per session, `docs/dynamic-prefabs.md`). Next: **10.5d** (wallride fixes after the second in-game test; handoff in `docs/handoff/wallrides-10.5d.md`), then **10.5c** (road-level wallrides).
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -996,11 +996,26 @@ physics data. Decisions 83–91.
   3. at least 2 high; fullspeed picks the height as the maps build corners (4 high 62 of 82);
   4. the advert wall is a stunt `sign` (catalog), not a wall: for 10.7.
 
+  Then (session 43, decision 145, generator 0.40.0; user: "option 2, lanes stop early", to be verified
+  in-game): each lane ends at its last pipe and the whole crossing square is empty, no border, the
+  floor running into the air (as in many downloaded maps, user); walled turns need a 2-wide band.
   User (session 43): the U-turn's size "felt okay" (unchanged). Fullspeed: 7 of seeds 0–15 find a
   30 s track, 6 with walled turns (as before).
   👤 In-game test: `testdata/specs/wallride-demo.spec.json` (the same path as before: a corner 6 high,
   a corner 3 high, a U-turn of two 4-high corners), sent as `demo.Challenge.Gbx`. Check that no corner
-  can be skipped on the floor, that the stacked walls ride well, and whether the 3-high corner is thick enough.
+  can be skipped on the floor (the lanes now stop before the corner square: is that best?), that the stacked walls ride well, and whether the 3-high corner is thick enough.
+- [ ] **10.5d Wallrides, after the second in-game test** (user, session 43: "definitely an
+  improvement! However, still a few things to fix"). **Read `docs/handoff/wallrides-10.5d.md` first**
+  (feedback, replay analysis, measurements, proposed order). Done so far: the corner floor (decision
+  145, lanes stop early, 2-wide bands). To do:
+  1. walls step down one level per pipe away from the corner to a bare pipe (the maps: `4 4 4 4 3 2 1 0`);
+     corners 2–4 high, not 6 ("much too high": the car uses 1–1.5 levels);
+  2. a smooth 180° wallride: two corner walls side by side, no wall between (70 of 104 real U pairs);
+     needs its own path step (the band model can't bring the corners together);
+  3. model the wall ride: the car's path on the wall (radius ~2.5–3 cells round the corner, up ~45–60 m);
+  4. the exit drift: the car lands heading 20–35° towards the turn's inside; the next wall must not come
+     too soon on that side (demo 2's second-to-third wallride was "basically impossible");
+  5. new demo and in-game test (also: are "lanes stop early" right?).
 - [ ] **10.5c Road-level wallrides** (user, session 43: "definitely mandatory during this phase / PR"):
   untyped, tech and dirt tracks have no platform areas, so they have had no wallrides since the old
   fixed prefab went (decision 142). A road wallride would use the road-level `platform-quarter-pipe`
