@@ -2379,3 +2379,36 @@ Stadium) and asked for every drivable block in the generator.
       background (slower: oversubscribed cores). Not done because it would change tracks: laying
       out an area's layouts lazily (the shuffle needs their count), incremental physics (the
       backward braking pass reaches the whole track).
+
+## Session 42 — task 10.1: dynamic prefabs, draft (2026-09-30)
+
+139. **Phase 10 is one PR, one kind of stunt element per session, after a survey of every
+    kind** (user, session 42: besides wallrides there are quarter-pipe "loops" with gaps in "a
+    huge variety of ways", switching pipes, gaining or losing a level; "map all the kinds of
+    commonly occurring prefabs … one prefab per session"). The survey of the user's 453
+    Stadium maps and replays (throw-away dump + Python, method in
+    [dynamic-prefabs.md](dynamic-prefabs.md)) tags each replay sample by what the car is on
+    (quarter pipe / wall, loop, tube, ramp, hole, ring, air) and groups elements between
+    plain driving. Quarter pipes are the backbone (~1,300 elements in ~200 maps: wall
+    U-turns, rides along a pipe, pipe to pipe over a gap / ring / tube). Full-speed wallrides
+    are big (a U-turn ~9 cells across at 500–700 km/h, 9–11 levels high) and keep speed
+    (exit ÷ entry median 0.93, p10 0.80), with no top entry speed up to 1,000 km/h; the
+    fixed radius-2 road layouts are the slow exception. The framework proposed there (parts
+    as catalog data, one layout rule per kind in code, stunts as area path steps, measured
+    table physics) and the new tasks (10.2, 10.5–10.8) wait for the user's review; nothing is
+    built yet.
+140. **The user's review of the dynamic-prefabs doc** (task 10.1, session 42) —
+    - **Arrangements and driving come from the replay data, not reference maps:** "how they
+      are built (i.e. wallrides) is mostly the same, and depends on speed too a bit"; each
+      kind's task measures how it is built and driven per speed in the user's collection
+      (decision 63 still holds: facts from the user's maps, not worked out by Claude).
+    - **Physics uses the typical (median) speed loss**, not the 10th percentile: "how much
+      speed you lose depends on how you drive it, and bad driving should not be the
+      baseline." A deliberate exception to the safe-side margins elsewhere (e.g. decision 91).
+    - **The fixed `wallride` prefab is removed and remade** from the new parts ("a really bad
+      stopgap"), with its layouts, tests and the approach/departure rules made for it.
+    - **Kinds:** the survey's list is enough to start; the user checks every kind at the end
+      (task 10.9).
+    - **Stunts are steps on a platform area's path** (option A, "sounds better"), not pieces
+      of their own: they share the area's floor, width and border, and join without new
+      rules; road tracks reach them through a platform-to-road piece and a short area.
