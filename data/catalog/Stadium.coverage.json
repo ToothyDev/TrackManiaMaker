@@ -1,9 +1,11 @@
 {
   "formatVersion": 1,
   "environment": "Stadium",
-  "description": "Every Stadium block in the user's maps (data/raw/stadium-survey.json) that is not in the catalog: excluded with a reason, or pending (still to be added, by task). Task 9.14.",
+  "description": "Every Stadium block of the game data (data/raw/tmnf-blocks.json) that is not in the catalog: excluded with a reason, or pending (still to be added, by task); and the smart road variants the catalog leaves out. With the catalog's descriptions (which say why a catalogued block is not generated) every block is accounted for. Task 9.14, decision 137.",
   "excluded": [
+    {"gameName": "PylonStadium", "reason": "no-model", "note": "the Stadium pylon (pillar type), no cells or model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
     {"gameName": "StadiumAirship", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 465 times in 110 maps, driven through in 4 of the user's replays"},
+    {"gameName": "StadiumCarterRoadClip", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
     {"gameName": "StadiumCircuitBumpUp", "reason": "user", "note": "a round hump in the platform floor, ~2.0 m high across the cell (the user's bump-test replay, session 38); the user (session 39): in real maps mostly decoration or a \"do not drive here\" block, never generated (decision 133); placed 279 times in 52 maps, driven through in 3 of the user's replays"},
     {"gameName": "StadiumCircuitBumpUp2", "reason": "user", "note": "a hump ~1.4 m high, ~32 m long, centred between its 2 cells (the user's bump-test replay, session 38); the user (session 39): in real maps mostly decoration or a \"do not drive here\" block, never generated (decision 133); placed 96 times in 36 maps, driven through in 4 of the user's replays"},
     {"gameName": "StadiumCircuitHole", "reason": "user", "note": "a platform piece with a square hole in the middle: the user (session 36) doesn't want it, it would be destructive if placed randomly; placed 543 times in 61 maps, driven through in 12 of the user's replays"},
@@ -36,8 +38,9 @@
     {"gameName": "StadiumFabricPillarCornerInAir", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 505 times in 50 maps, driven through in 7 of the user's replays"},
     {"gameName": "StadiumFabricPillarCornerOut", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 5635 times in 96 maps, driven through in 27 of the user's replays"},
     {"gameName": "StadiumFabricStraight1x1", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 1580 times in 113 maps, driven through in 10 of the user's replays"},
+    {"gameName": "StadiumFabricStraight1x1Air", "reason": "decoration", "note": "a fabric wall piece in the air: scenery, not a road piece; in none of the user's maps (session 40: the user, decoration)"},
     {"gameName": "StadiumGrass", "reason": "terrain", "note": "the map's ground (dirt, grass, water) or its edge, not a track piece; driving on terrain is not modelled; placed 1219 times in 9 maps, driven through in 2 of the user's replays"},
-    {"gameName": "StadiumGrassCheckpoint", "reason": "terrain", "note": "joins the road to the grass terrain; driving on terrain is not modelled; placed 80 times in 47 maps, driven through in 39 of the user's replays"},
+    {"gameName": "StadiumGrassCheckpoint", "reason": "terrain", "note": "joins the road to the grass terrain; driving on terrain is not modelled; placed 80 times in 47 maps, driven through in 39 of the user's replays Later: \"Grass-driven routes\" (decision 136)."},
     {"gameName": "StadiumGrassClip", "reason": "terrain", "note": "the map's ground (dirt, grass, water) or its edge, not a track piece; driving on terrain is not modelled; placed 4493 times in 270 maps, driven through in 131 of the user's replays"},
     {"gameName": "StadiumInflatableAdvert", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 65 times in 25 maps, driven through in 0 of the user's replays"},
     {"gameName": "StadiumInflatableCactus", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 930 times in 74 maps, driven through in 9 of the user's replays"},
@@ -51,8 +54,16 @@
     {"gameName": "StadiumInflatableTube", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 189 times in 32 maps, driven through in 0 of the user's replays"},
     {"gameName": "StadiumPlatformRoad", "reason": "user", "note": "the thin platform set's flat piece: the user (session 36, decision 130) knowingly leaves the thin set out of generation, it drives exactly like the thick set; placed 11177 times in 169 maps, driven through in 79 of the user's replays"},
     {"gameName": "StadiumPool", "reason": "terrain", "note": "the map's ground (dirt, grass, water) or its edge, not a track piece; driving on terrain is not modelled; placed 20396 times in 149 maps, driven through in 22 of the user's replays"},
-    {"gameName": "StadiumRoadDirtToRoadGrass", "reason": "terrain", "note": "joins the road to the grass terrain; driving on terrain is not modelled; placed 27 times in 13 maps, driven through in 3 of the user's replays"},
-    {"gameName": "StadiumRoadMainStartFinishLine", "reason": "multilap", "note": "start and finish in one block, for maps with laps; the tool makes point-to-point tracks; placed 23 times in 23 maps, driven through in 17 of the user's replays"},
+    {"gameName": "StadiumRoadDirtClip", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
+    {"gameName": "StadiumRoadDirtHighClip", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
+    {"gameName": "StadiumRoadDirtHillTiltClipLeft", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
+    {"gameName": "StadiumRoadDirtHillTiltClipRight", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
+    {"gameName": "StadiumRoadDirtParkClip", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
+    {"gameName": "StadiumRoadDirtToRoadGrass", "reason": "terrain", "note": "joins the road to the grass terrain; driving on terrain is not modelled; placed 27 times in 13 maps, driven through in 3 of the user's replays Only works on dirt terrain; Later: \"Dirt track generation\" (decision 135)."},
+    {"gameName": "StadiumRoadMainClip", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
+    {"gameName": "StadiumRoadMainStartFinishLine", "reason": "multilap", "note": "start and finish in one block, for maps with laps; the tool makes point-to-point tracks; placed 23 times in 23 maps, driven through in 17 of the user's replays Later: \"Multilap start/finish\" (decision 135)."},
+    {"gameName": "StadiumRoadTiltClipLeft", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
+    {"gameName": "StadiumRoadTiltClipRight", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
     {"gameName": "StadiumSculptA", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 360 times in 83 maps, driven through in 4 of the user's replays"},
     {"gameName": "StadiumSculptArchRingEnd", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 113 times in 49 maps, driven through in 2 of the user's replays"},
     {"gameName": "StadiumSculptArchRingEndMirror", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 121 times in 53 maps, driven through in 7 of the user's replays"},
@@ -75,6 +86,7 @@
     {"gameName": "StadiumTubePillar", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 42398 times in 229 maps, driven through in 11 of the user's replays"},
     {"gameName": "StadiumTubePillarBranch", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 1860 times in 159 maps, driven through in 3 of the user's replays"},
     {"gameName": "StadiumTubePillarCap", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 2930 times in 131 maps, driven through in 11 of the user's replays"},
+    {"gameName": "StadiumTubeRoadClip", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
     {"gameName": "StadiumTubeV1", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 12020 times in 254 maps, driven through in 22 of the user's replays"},
     {"gameName": "StadiumTubeV4", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 1342 times in 126 maps, driven through in 1 of the user's replays"},
     {"gameName": "StadiumTubeV8", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 933 times in 79 maps, driven through in 0 of the user's replays"},
@@ -91,5 +103,10 @@
     {"gameName": "StadiumTubeRoadLightSystem", "task": "10.4", "note": "placed 5542 times in 163 maps, driven through in 7 of the user's replays"},
     {"gameName": "StadiumTubeRoadSoundSystem", "task": "10.4", "note": "placed 530 times in 63 maps, driven through in 2 of the user's replays"},
     {"gameName": "StadiumTubeRoadUp", "task": "10.4", "note": "placed 5451 times in 178 maps, driven through in 9 of the user's replays"}
+  ],
+  "unusedVariants": [
+    {"gameName": "StadiumRoadMain", "variants": [0, 1], "note": "variant 0 (no road ends: a lone piece on the grass) and 1 (one road end: the road runs out onto the grass) are only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136)"},
+    {"gameName": "StadiumRoadDirt", "variants": [0, 1], "note": "variant 0 (no road ends: a lone piece on the grass) and 1 (one road end: the road runs out onto the grass) are only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136)"},
+    {"gameName": "StadiumRoadDirtHigh", "variants": [0, 1], "note": "variant 0 (no road ends: a lone piece on the grass) and 1 (one road end: the road runs out onto the grass) are only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136)"}
   ]
 }

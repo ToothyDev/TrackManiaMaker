@@ -87,22 +87,26 @@ public class CatalogJsonTests
     }
 
     /// <summary>
-    /// Task 9.14 (user): every Stadium block in the user's maps is in the catalog, excluded with
-    /// a reason (decoration, terrain, …), or pending with the task that adds it — and no block is
-    /// two of those. Pending shrinks to nothing as blocks are added.
+    /// Task 9.14 (user, decision 137): every Stadium block of the game data is in the catalog,
+    /// excluded with a reason (decoration, terrain, …), or pending with the task that adds it —
+    /// and no block is two of those. Of the smart road blocks the catalog has, every variant is
+    /// catalogued or listed as unused with a note. Every catalogued block the generator never
+    /// picks on its own (weight 0 or none) says why in its description, unless the generator
+    /// places it another way (start, finish, area borders, ring checkpoints).
     /// </summary>
     [Fact]
-    public void EveryBlockInTheUsersMaps_IsCatalogued_Excluded_OrPending()
+    public void EveryBlockOfTheGame_IsCatalogued_Excluded_OrPending()
     {
-        var catalog = CatalogJson.LoadForEnvironment(CatalogDir, "Stadium").Blocks.Select(b => b.GameName).ToHashSet();
+        var stadium = CatalogJson.LoadForEnvironment(CatalogDir, "Stadium");
+        var catalog = stadium.Blocks.Select(b => b.GameName).ToHashSet();
         using var coverage = JsonDocument.Parse(File.ReadAllText(Path.Combine(CatalogDir, "Stadium.coverage.json")));
         using var survey = JsonDocument.Parse(File.ReadAllText(SurveyPath));
         using var game = JsonDocument.Parse(File.ReadAllText(RawBlocksPath));
-        var gameNames = game.RootElement.GetProperty("blocks").EnumerateArray().Select(b => b.GetProperty("name").GetString()!).ToHashSet();
+        var gameBlocks = game.RootElement.GetProperty("blocks").EnumerateArray().ToDictionary(b => b.GetProperty("name").GetString()!, b => b.GetProperty("class").GetString()!);
         List<string> Names(string list) => [.. coverage.RootElement.GetProperty(list).EnumerateArray().Select(e => e.GetProperty("gameName").GetString()!)];
         var excluded = Names("excluded");
         var pending = Names("pending");
-        string[] reasons = ["decoration", "support", "terrain", "multilap", "user"];
+        string[] reasons = ["decoration", "support", "terrain", "multilap", "user", "no-model"];
 
         Assert.All(coverage.RootElement.GetProperty("excluded").EnumerateArray(), e =>
         {
@@ -112,10 +116,28 @@ public class CatalogJsonTests
         Assert.All(coverage.RootElement.GetProperty("pending").EnumerateArray(), e => Assert.False(string.IsNullOrWhiteSpace(e.GetProperty("task").GetString())));
         var listed = excluded.Concat(pending).ToList();
         Assert.Equal(listed.Count, listed.Distinct().Count());
-        Assert.All(listed, n => Assert.Contains(n, gameNames));
+        Assert.All(listed, n => Assert.Contains(n, gameBlocks.Keys));
         Assert.All(listed, n => Assert.DoesNotContain(n, catalog));
+        foreach (var block in gameBlocks.Keys)
+            Assert.True(catalog.Contains(block) || listed.Contains(block), $"{block} is in the game data but neither in the catalog nor in Stadium.coverage.json");
         foreach (var block in survey.RootElement.GetProperty("blocks").EnumerateArray().Select(b => b.GetProperty("name").GetString()!))
-            Assert.True(catalog.Contains(block) || listed.Contains(block), $"{block} is in the user's maps but neither in the catalog nor in Stadium.coverage.json");
+            Assert.Contains(block, gameBlocks.Keys);
+
+        var unused = coverage.RootElement.GetProperty("unusedVariants").EnumerateArray().ToDictionary(
+            e => e.GetProperty("gameName").GetString()!,
+            e => (Variants: e.GetProperty("variants").EnumerateArray().Select(v => v.GetInt32()).ToHashSet(), Note: e.GetProperty("note").GetString()));
+        Assert.All(unused.Values, u => Assert.False(string.IsNullOrWhiteSpace(u.Note)));
+        foreach (var smart in catalog.Where(n => gameBlocks[n] == "CGameCtnBlockInfoRoad"))
+        {
+            var catalogued = stadium.Blocks.Where(b => b.GameName == smart).Select(b => b.Variant).ToHashSet();
+            var left = unused.TryGetValue(smart, out var u) ? u.Variants : [];
+            Assert.Empty(catalogued.Intersect(left));
+            Assert.All(Enumerable.Range(0, 6), v => Assert.True(catalogued.Contains(v) || left.Contains(v), $"{smart} variant {v}: neither catalogued nor unused"));
+        }
+
+        string[] placedOtherwise = ["road-start", "road-finish", "checkpoint-ring"];
+        foreach (var block in stadium.Blocks.Where(b => b.Weight == 0 && !placedOtherwise.Contains(b.Id) && !b.Id.StartsWith("circuit-border-")))
+            Assert.True((block.Description ?? "").Contains("Not generated") || (block.Description ?? "").Contains("prefab"), $"{block.Id}: weight 0 but its description doesn't say why");
     }
 
     [Fact]

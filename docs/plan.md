@@ -6,7 +6,7 @@ and updates this file if something was learned. If the task changes what the too
 do or how it is used, it also updates `README.md` (task 0.4).
 
 **Next up (user, session 35): the rest of the 8.x/9.x PR in this order — 9.13 (done, session 36), 9.16, 9.17,
-9.21 (bumps, done session 39), then 9.14 as the very last task. Loops (10.3) and tubes (10.4) moved to the prefab rework;
+9.21 (bumps, done session 39), then 9.14 as the very last task (done session 40: the PR's scope is complete). Loops (10.3) and tubes (10.4) moved to the prefab rework;
 X crossings and landing angles to Later.**
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
@@ -881,7 +881,7 @@ physics data. Decisions 83–91.
   ratio would round to 0). Generator 0.37.0. Decision 134.
   *Session 40, same map (decision 135): multilap start, grass checkpoint → Later; wavy dirt and the
   dirt-terrain road transition only work on dirt terrain → Later, "Dirt track generation".*
-- [ ] **9.14 Every block in the user's maps is covered** (user, session 11: final check of
+- [x] **9.14 Every block in the user's maps is covered** (user, session 11: final check of
   this PR). Every Stadium block in the survey (the user's maps) is either in the catalog
   or listed as excluded with a reason (decoration, water, not drivable, …); a test fails
   on any block that is neither. *Session 11: the check exists
@@ -895,8 +895,18 @@ physics data. Decisions 83–91.
   a later task (ask the user).*
   *Session 40 (user): blocks the user explicitly excluded are exempt, and more will join them this
   session: some blocks can't reasonably be placed by the generator the way the game expects them
-  to be used. 👤 Second showroom map (every block deliberately not generated, decoration aside) sent
-  so the user can check nothing is on that list by accident.*
+  to be used. Showroom sweep (decision 136): every block of the game data is now either generated
+  or reviewed by the user as rightly not generated; nothing was on the list by accident.*
+  *Done, session 40 (decision 137). User: no separate test for deferred blocks is needed, "as long
+  as every block is noted as added / not added and with a reason". Every block of the game data
+  (not only the user's maps) is now accounted for: in the catalog, whose weight-0 blocks say why in
+  their description ("Not generated: …" or "only placed as part of the … prefab"), or in
+  `Stadium.coverage.json`: excluded with a reason (new reason `no-model`: the pylon and the clip
+  pieces; `StadiumFabricStraight1x1Air` decoration), pending with a task (tubes 10.4,
+  `PlatformToRoad` 10.1), and the smart road variants the catalog leaves out (`unusedVariants`:
+  variants 0 and 1 of plain, dirt and high dirt road, for grass-driven routes). The test
+  (`EveryBlockOfTheGame_IsCatalogued_Excluded_OrPending`) checks all of it. **The 8.x/9.x PR scope
+  is complete.***
 - Later (new phase, user: mostly for the AI mode): decorations — signs, pillars
   (platform border walls: 8.6); the generator can't place them smartly yet.
 
@@ -1032,8 +1042,12 @@ physics data. Decisions 83–91.
   (`testdata/replays/unused-blocks.Replay.Gbx`).
 - Multilap start/finish (`StadiumRoadMainStartFinishLine`; user, session 40: "might be possible
   later, maybe we can make it work"). The tool makes point-to-point tracks today.
-- Grass checkpoint (`StadiumGrassCheckpoint`; user, session 40: "might be rough to do. Later, if
-  ever"): a checkpoint driven on grass terrain, no road ends.
+- Grass-driven routes (user, session 40: "more difficult to make work … maybe later, not now"):
+  the track leaving the road and driving on the grass. The pieces: the smart road shapes the
+  generator never uses (variants 0 and 1 of `StadiumRoadMain`, `StadiumRoadDirt`,
+  `StadiumRoadDirtHigh`: road ending onto grass, grass → road → grass) and the grass checkpoint
+  (`StadiumGrassCheckpoint`; "might be rough to do. Later, if ever"), a checkpoint driven on grass,
+  no road ends.
 - Roulette turbo strength (user, session 40, not in this PR): in the game a roulette boosts at
   100, 150 or 200 %; the physics uses one median (1.1, decision 89). Explore modelling the
   range (e.g. the weakest case for what must be reached, the strongest for landings).

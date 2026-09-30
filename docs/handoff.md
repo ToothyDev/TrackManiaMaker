@@ -1,11 +1,11 @@
-# Handoff — after session 40 (9.22 banked roulettes; review of the blocks not generated)
+# Handoff — after session 40 (9.22 banked roulettes; 9.14 every block accounted for: PR scope complete)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 135 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 137 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, several minutes here: the fullspeed seed tests generate 30 s tracks, ~1–2.5 min each).
 
-**Scope of this PR (user, session 19, trimmed in session 35): 8.x and 9.x.** Open: **only 9.14,
-the very last task** (9.22 added and done, session 40). Moved out (session 35): loops
+**Scope of this PR (user, session 19, trimmed in session 35): 8.x and 9.x.** **All of it is done** (9.22 added
+and done, 9.14 done, session 40); what's left is the user's review and merge. Moved out (session 35): loops
 (→ 10.3) and tubes (→ 10.4) to the prefab rework, X crossings and landing angles to Later. User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
 `data/catalog/Stadium.coverage.json`: 9 — tubes and the tube-road ring 10.4, `PlatformToRoad` 10.1).
@@ -31,18 +31,20 @@ User, session 27: the task order is "a mess", fine for now; sorted out after thi
   auto-placed border walls, the ring checkpoint and map 1's already-decided blocks aside; 50 blocks
   in rows by group, legend sent alongside. 👤 The user checks nothing is on the "don't generate"
   list by accident. User: "looks very much how I expected it to".
-- **Showroom maps 3 sent** (scratch, not kept; the user's corrected request): every block of the
-  game data that was in neither map 1 nor 2 and that the generator never places (catalog blocks
-  dropped, by variant for smart roads). `demo` (131: decoration 64, other variants of map 2's
-  tube/platform-road/ring blocks 40, supports 12, terrain 9, smart road variants 0 and 1 of road,
-  dirt, high dirt 6) and `demo2` (12 in none of the user's maps: the pylon, the clip pieces,
-  `FabricStraight1x1Air`). Maps 1–3 plus the generated blocks cover all 308 game blocks.
-  👤 Pending.
+- **Showroom maps 3** (scratch, not kept): everything else the generator never places, bisected
+  because the first map crashed the game: decoration, supports and the extra road shapes are fine
+  (rightly not generated); the unused smart road shapes (variants 0, 1) → Later "Grass-driven
+  routes"; **terrain pieces placed alone crash the game** (decision 136). User: "that should be all".
+
+- **9.14 done** (decision 137): no separate test status for deferred blocks (user); every game
+  block is in the catalog (weight-0 ones say why in their description) or in
+  `Stadium.coverage.json` (excluded with a reason — new `no-model` —, pending with a task, or an
+  unused smart road variant). Test `EveryBlockOfTheGame_IsCatalogued_Excluded_OrPending`.
 
 ### Next steps (session 41)
 
-1. The user's findings on showroom map 3 (all remaining blocks). Then **9.14** last: how the test treats deferred
-   blocks (user-excluded exempt; pending for later tasks; Later topics).
+1. The 8.x/9.x PR's scope is complete: the user reviews and merges it. Then the plan's order is
+   to be sorted out (user, session 27) — Phase 10 (dynamic prefabs) is next in the file.
 
 ## Session 39
 

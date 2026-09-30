@@ -2312,3 +2312,39 @@ Stadium) and asked for every drivable block in the generator.
       `Wave_x1`: one hump ~4.3 m high, peak mid-cell; `Wave_x2`: two humps ~0.8 m high at ~0.28 and
       ~0.72 of the cell; `HillWave` (2 cells): one hump ~12.9 m high, peak at the middle of its two
       cells. They stay in the catalog at weight 0.
+
+136. **Every block of the game data is either generated or knowingly not** (user, session 40, after
+    three rounds of scratch showroom maps built from raw blocks): (1) the blocks neither generated
+    nor excluded/deferred (decisions 134, 135); (2) every block deliberately not generated (weight 0
+    or none, excluded by the user, pending), decoration aside: "looks very much how I expected it
+    to"; (3) everything else the generator never places, split until each map loaded: decoration
+    (64, incl. a "void" block that is just a hole in the ground) all rightly not generated; the
+    extra road shapes (variants 1–5) of the tube roads, `StadiumPlatformRoad` and the tube ring
+    checkpoint load fine; supports rightly not generated; the smart road shapes never used
+    (variants 0 and 1: road onto grass, grass → road → grass) need grass-driven routes → Later;
+    the pylon and clip pieces show nothing in-game.
+    - **Terrain pieces placed alone crash the game on load** (dirt, dirt border/clip/hill, grass,
+      grass clip, pool, water, water clip at the heights of the user's dirt map, each without
+      neighbouring terrain). The user: "probably just broken terrain, ignore it". Terrain needs
+      whole, consistent patches (Later, "Dirt track generation"); never write terrain blocks alone.
+
+137. **Every block is accounted for in the data, not by a separate "deferred" status** (task 9.14;
+    user, session 40: "I'm not sure we need an explicit test for that. As long as every block is
+    noted as added / not added and with a reason, that's fine for me").
+    - `Stadium.coverage.json` now covers every block of the game data (`tmnf-blocks.json`, 308), not
+      only the survey's: 12 blocks in none of the user's maps got entries — reason `no-model` (new)
+      for `PylonStadium` and the 10 road/terrain clip pieces (no model of their own, show nothing
+      when placed), `decoration` for `StadiumFabricStraight1x1Air`.
+    - New list `unusedVariants` in the coverage file: smart road variants the catalog leaves out,
+      with a note. Variants 0 (no road ends) and 1 (one) of `StadiumRoadMain`, `StadiumRoadDirt`,
+      `StadiumRoadDirtHigh`: for grass-driven routes, Later (decision 136). The test checks that
+      every variant 0–5 of each catalogued smart road block is catalogued or listed there.
+    - Catalogued blocks the generator never picks on its own say why in their description: the
+      catalog script appends "Not generated: …" for junctions/crossings (decision 127), the thin
+      platform set (decision 130) and the wavy dirt (dirt terrain, decision 135; the "bumps not
+      modelled yet" wording was out of date); the wallride and loop prefab parts (hand-kept
+      entries) say "Only placed as part of the … prefab". The test checks every weight-0 block
+      except the ones the generator places another way (start, finish, area borders, ring
+      checkpoints).
+    - Pending entries keep their task (tubes 10.4, `PlatformToRoad` 10.1); Later topics are named in
+      the notes (multilap, grass checkpoint, dirt terrain). No test forbids pending entries.

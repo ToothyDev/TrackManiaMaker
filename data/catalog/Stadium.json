@@ -248,7 +248,7 @@
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "description": "Half of a road loop (3 wide, 11 high, 2 deep) with one road end; two of them, the second turned around, make a loop that comes out 4 cells to the left. Used through the loop prefab.",
+      "description": "Half of a road loop (3 wide, 11 high, 2 deep) with one road end; two of them, the second turned around, make a loop that comes out 4 cells to the left. Only placed as part of the loop prefab, never on its own.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-loops.Challenge.Gbx", "note": "variant 0; two halves touch at the top without a road end"}
@@ -294,7 +294,7 @@
       "connectors": [
         {"x": 2, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "description": "Half of a road loop (3 wide, 11 high, 2 deep) with one road end; two of them, the second turned around, make a loop that comes out 4 cells to the right. Used through the loop prefab.",
+      "description": "Half of a road loop (3 wide, 11 high, 2 deep) with one road end; two of them, the second turned around, make a loop that comes out 4 cells to the right. Only placed as part of the loop prefab, never on its own.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-loops.Challenge.Gbx", "note": "variant 0; two halves touch at the top without a road end"}
@@ -457,7 +457,7 @@
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "description": "Road to platform, 2 blocks long; road end on the first cell. Used at the start of a wallride with the quarter pipes on the left.",
+      "description": "Road to platform, 2 blocks long; road end on the first cell. Used at the start of a wallride with the quarter pipes on the left. Only placed as part of the wallride prefab, never on its own.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, entry of the wallride"}
@@ -474,7 +474,7 @@
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "description": "Mirror image of platform-to-road2; used where the quarter pipes are on the right.",
+      "description": "Mirror image of platform-to-road2; used where the quarter pipes are on the right. Only placed as part of the wallride prefab, never on its own.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, exit of the wallride"}
@@ -491,7 +491,7 @@
         {"x": 0, "y": 3, "z": 0}
       ],
       "connectors": [],
-      "description": "Platform quarter pipe, 4 high, no road ends; faces the lane it lifts the car from.",
+      "description": "Platform quarter pipe, 4 high, no road ends; faces the lane it lifts the car from. Only placed as part of the wallride prefab, never on its own.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, rows of 3 beside the lanes"}
@@ -508,7 +508,7 @@
         {"x": 1, "y": 0, "z": 1}
       ],
       "connectors": [],
-      "description": "Curved platform wall (a quarter circle of radius 2), 1 high, no road ends. Air only.",
+      "description": "Curved platform wall (a quarter circle of radius 2), 1 high, no road ends. Air only. Only placed as part of the wallride prefab, never on its own.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "same footprint as the 4-high wall in the reference map"}
@@ -529,7 +529,7 @@
         {"x": 1, "y": 1, "z": 1}
       ],
       "connectors": [],
-      "description": "Curved platform wall (a quarter circle of radius 2), 2 high, no road ends. Air only.",
+      "description": "Curved platform wall (a quarter circle of radius 2), 2 high, no road ends. Air only. Only placed as part of the wallride prefab, never on its own.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "same footprint as the 4-high wall in the reference map"}
@@ -556,7 +556,7 @@
         {"x": 1, "y": 3, "z": 1}
       ],
       "connectors": [],
-      "description": "Curved platform wall (a quarter circle of radius 2), 4 high, no road ends. Air only.",
+      "description": "Curved platform wall (a quarter circle of radius 2), 4 high, no road ends. Air only. Only placed as part of the wallride prefab, never on its own.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, the 4-high version, on top of the quarter pipes"}
@@ -572,7 +572,7 @@
         {"x": 0, "y": 1, "z": 0}
       ],
       "connectors": [],
-      "description": "Straight platform wall, 2 high, no road ends. Air only. On top of quarter pipes it leads into and out of a curved wall.",
+      "description": "Straight platform wall, 2 high, no road ends. Air only. On top of quarter pipes it leads into and out of a curved wall. Only placed as part of the wallride prefab, never on its own.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx", "note": "variant 0, on top of quarter pipes next to curved walls"}
@@ -590,7 +590,7 @@
         {"x": 0, "y": 3, "z": 0}
       ],
       "connectors": [],
-      "description": "Straight platform wall, 4 high, no road ends. Air only. On top of quarter pipes it leads into and out of a curved wall.",
+      "description": "Straight platform wall, 4 high, no road ends. Air only. On top of quarter pipes it leads into and out of a curved wall. Only placed as part of the wallride prefab, never on its own.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallrides-fixed.Challenge.Gbx", "note": "variant 0, on top of quarter pipes next to curved walls"}
@@ -610,7 +610,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "T junction (smart road, variant 4): road ends North, East and South.",
+      "description": "T junction (smart road, variant 4): road ends North, East and South. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
@@ -631,7 +631,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Crossing (smart road, variant 5): road ends on all 4 sides.",
+      "description": "Crossing (smart road, variant 5): road ends on all 4 sides. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
@@ -1271,7 +1271,7 @@
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Y junction of two GT curves, driven through its East branch.",
+      "description": "Y junction of two GT curves, driven through its East branch. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
@@ -1294,7 +1294,7 @@
         {"x": 2, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Y junction of two GT curves, driven through its West branch.",
+      "description": "Y junction of two GT curves, driven through its West branch. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
@@ -1317,7 +1317,7 @@
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Y junction of two diagonals, driven through one branch.",
+      "description": "Y junction of two diagonals, driven through one branch. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
@@ -1340,7 +1340,7 @@
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Y junction of two diagonals, driven through the other branch.",
+      "description": "Y junction of two diagonals, driven through the other branch. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
@@ -1370,7 +1370,7 @@
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"}
       ],
       "weight": 0,
-      "description": "Sloped Y junction of two diagonals, one branch.",
+      "description": "Sloped Y junction of two diagonals, one branch. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
@@ -1400,7 +1400,7 @@
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"}
       ],
       "weight": 0,
-      "description": "Sloped Y junction of two diagonals, the other branch.",
+      "description": "Sloped Y junction of two diagonals, the other branch. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end"}
@@ -1431,7 +1431,7 @@
         {"x": 1, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
       ],
       "weight": 0,
-      "description": "Sloped Y junction of two diagonals, one branch.",
+      "description": "Sloped Y junction of two diagonals, one branch. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end"}
@@ -1462,7 +1462,7 @@
         {"x": 1, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
       ],
       "weight": 0,
-      "description": "Sloped Y junction of two diagonals, the other branch.",
+      "description": "Sloped Y junction of two diagonals, the other branch. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end"}
@@ -2462,7 +2462,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Dirt road, T junction (variant 4).",
+      "description": "Dirt road, T junction (variant 4). Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end"}
@@ -2485,7 +2485,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Dirt road, crossing (variant 5).",
+      "description": "Dirt road, crossing (variant 5). Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end; no slope data for West end"}
@@ -2784,7 +2784,7 @@
         {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Wavy dirt road over a hill (bumps not modelled yet).",
+      "description": "Wavy dirt road over a hill: one hump ~13 m high across its 2 cells, over a 2-cell dirt hill ridge. Not generated: needs dirt terrain (placed on grass it clips into the ground), which the generator does not lay yet; Later, \"Dirt track generation\" (decision 135).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
@@ -2804,7 +2804,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Wavy dirt road (bumps not modelled yet).",
+      "description": "Wavy dirt road: one hump ~4.3 m high. Not generated: needs dirt terrain (placed on grass it clips into the ground), which the generator does not lay yet; Later, \"Dirt track generation\" (decision 135).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
@@ -2824,7 +2824,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Wavier dirt road (bumps not modelled yet).",
+      "description": "Wavy dirt road: two humps ~0.8 m high. Not generated: needs dirt terrain (placed on grass it clips into the ground), which the generator does not lay yet; Later, \"Dirt track generation\" (decision 135).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
@@ -2963,7 +2963,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtHighClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "High dirt road crossing dirt road at one level, driven along the high road.",
+      "description": "High dirt road crossing dirt road at one level, driven along the high road. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for East end; no slope data for West end"}
@@ -2983,7 +2983,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "High dirt road crossing dirt road at one level, driven along the dirt road.",
+      "description": "High dirt road crossing dirt road at one level, driven along the dirt road. Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
@@ -3223,7 +3223,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "High dirt road, T junction (variant 4).",
+      "description": "High dirt road, T junction (variant 4). Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
@@ -3245,7 +3245,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtHighClip", "flow": "both"}
       ],
       "weight": 0,
-      "description": "High dirt road, crossing (variant 5).",
+      "description": "High dirt road, crossing (variant 5). Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for West end"}
@@ -3520,7 +3520,7 @@
         {"x": 0, "y": 2, "z": 0, "side": "North", "type": "platform-surface", "flow": "out", "incline": "up"}
       ],
       "weight": 0,
-      "description": "Turbo on a platform slope (the thin platform set), driven uphill (2 levels).",
+      "description": "Turbo on a platform slope (the thin platform set), driven uphill (2 levels). Not generated: drives exactly like the thick (circuit) set, which is generated (decision 130).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
@@ -3541,7 +3541,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "out", "incline": "down"}
       ],
       "weight": 0,
-      "description": "Turbo on a platform slope (the thin platform set), driven downhill (2 levels).",
+      "description": "Turbo on a platform slope (the thin platform set), driven downhill (2 levels). Not generated: drives exactly like the thick (circuit) set, which is generated (decision 130).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
@@ -3561,7 +3561,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "out"}
       ],
       "weight": 0,
-      "description": "Turbo pad on the platform (the thin platform set), one way only.",
+      "description": "Turbo pad on the platform (the thin platform set), one way only. Not generated: drives exactly like the thick (circuit) set, which is generated (decision 130).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
@@ -3801,7 +3801,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-bank-right", "flow": "out"}
       ],
       "weight": 0,
-      "description": "Turbo on banked platform (the thin platform set; rising to the right).",
+      "description": "Turbo on banked platform (the thin platform set; rising to the right). Not generated: drives exactly like the thick (circuit) set, which is generated (decision 130).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
@@ -3823,7 +3823,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-bank-left", "flow": "out"}
       ],
       "weight": 0,
-      "description": "Turbo on banked platform (the thin platform set; rising to the left).",
+      "description": "Turbo on banked platform (the thin platform set; rising to the left). Not generated: drives exactly like the thick (circuit) set, which is generated (decision 130).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"},
@@ -3952,7 +3952,7 @@
         {"x": 0, "y": 1, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "up"}
       ],
       "weight": 0,
-      "description": "Platform slope start (thin platform set): flat to climbing.",
+      "description": "Platform slope start (thin platform set): flat to climbing. Not generated: drives exactly like the thick (circuit) set, which is generated (decision 130).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
@@ -3972,7 +3972,7 @@
         {"x": 0, "y": 1, "z": 0, "side": "North", "type": "platform-surface", "flow": "both", "incline": "up"}
       ],
       "weight": 0,
-      "description": "Platform slope (thin platform set): climbs 2 levels in one cell, from the platform height of the cell beneath it (decision 129).",
+      "description": "Platform slope (thin platform set): climbs 2 levels in one cell, from the platform height of the cell beneath it (decision 129). Not generated: drives exactly like the thick (circuit) set, which is generated (decision 130).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}
@@ -3991,7 +3991,7 @@
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "platform-surface", "flow": "both"}
       ],
       "weight": 0,
-      "description": "Platform slope end (thin platform set): climbing to flat, one level, from the platform height of the cell beneath it (decision 129).",
+      "description": "Platform slope end (thin platform set): climbing to flat, one level, from the platform height of the cell beneath it (decision 129). Not generated: drives exactly like the thick (circuit) set, which is generated (decision 130).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "platform road ends, slopes, driving direction"}

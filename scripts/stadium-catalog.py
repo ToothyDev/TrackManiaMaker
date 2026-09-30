@@ -49,6 +49,18 @@ ROULETTE_BANKED = ('not in the user\'s maps; driving direction from the banked t
                    'flat roulettes are ~1/7 as likely as flat turbos (weights 5 and 34), which would round to 0 here '
                    '(decision 134)')
 
+# Why a block the catalog has is never generated (task 9.14, decision 137): appended to its description,
+# so every block says whether and why the generator leaves it out.
+NOT_GENERATED = {
+    'junction': 'Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).',
+    'thin': 'Not generated: drives exactly like the thick (circuit) set, which is generated (decision 130).',
+    'terrain': 'Not generated: needs dirt terrain (placed on grass it clips into the ground), which the generator does not lay yet; Later, "Dirt track generation" (decision 135).',
+}
+JUNCTIONS = ['road-junction-t', 'road-crossing', 'road-y-curve2-left', 'road-y-curve2-right', 'road-y-diag2-left', 'road-y-diag2-right',
+             'road-y-diag2-slope-up-left', 'road-y-diag2-slope-up-right', 'road-y-diag2-slope-down-left', 'road-y-diag2-slope-down-right',
+             'dirt-junction-t', 'dirt-crossing', 'dirt-high-cross-high', 'dirt-high-cross-low', 'dirt-high-junction-t', 'dirt-high-crossing']
+DIRT_TERRAIN = ['dirt-hill-wave', 'dirt-wave1', 'dirt-wave2']
+
 # Our own connector types for the side ends of a banked platform (a platform slope driven across,
 # task 9.13, decision 99): the surface rises BANK_RISE levels across the cell. Looking out of the
 # block through the end, the high side is on the left or on the right; a left end always meets a
@@ -224,9 +236,9 @@ BLOCKS = [
     ('StadiumRoadDirtHillSlope2', 0, 'dirt-hill-slope2', 'Dirt road up a hill, 2 cells long.', {}),
     ('StadiumRoadDirtHillSlopeGT2', 0, 'dirt-hill-slope-gt2', 'Dirt GT curve up a hill.', {}),
     ('StadiumRoadDirtHillSlopeGT2Bis', 0, 'dirt-hill-slope-gt2-bis', 'Dirt GT curve up a hill (other version).', {}),
-    ('StadiumRoadDirtHillWave', 0, 'dirt-hill-wave', 'Wavy dirt road over a hill (bumps not modelled yet).', {'weight': 0}),
-    ('StadiumRoadDirtWave_x1', 0, 'dirt-wave1', 'Wavy dirt road (bumps not modelled yet).', {'weight': 0}),
-    ('StadiumRoadDirtWave_x2', 0, 'dirt-wave2', 'Wavier dirt road (bumps not modelled yet).', {'weight': 0}),
+    ('StadiumRoadDirtHillWave', 0, 'dirt-hill-wave', 'Wavy dirt road over a hill: one hump ~13 m high across its 2 cells, over a 2-cell dirt hill ridge.', {'weight': 0}),
+    ('StadiumRoadDirtWave_x1', 0, 'dirt-wave1', 'Wavy dirt road: one hump ~4.3 m high.', {'weight': 0}),
+    ('StadiumRoadDirtWave_x2', 0, 'dirt-wave2', 'Wavy dirt road: two humps ~0.8 m high.', {'weight': 0}),
     ('StadiumRoadDirtTurbo', 0, 'dirt-turbo', 'Turbo on dirt road.', {'directional': True}),
     ('StadiumRoadDirtToRoad', 0, 'dirt-to-road', 'Dirt road to plain road.', {}),
     ('StadiumRoadDirtToRoadDirtHigh', 0, 'dirt-to-dirt-high', 'Dirt road up to high dirt road.', {}),
@@ -620,7 +632,8 @@ def main():
             entry['weight'] = weight_of_passes(usage.get(game), {k[3] for k, *_ in ends})
         else:
             entry['weight'] = weight_of(usage.get(game), variant, info['class'] == 'CGameCtnBlockInfoRoad')
-        entry['description'] = description
+        why = 'junction' if bid in JUNCTIONS else 'thin' if game in THIN else 'terrain' if bid in DIRT_TERRAIN else None
+        entry['description'] = description + (' ' + NOT_GENERATED[why] if why else '')
         sources = [{'type': 'blockinfo', 'ref': DUMP}]
         survey_note = 'platform road ends, slopes, driving direction' if opts.get('surface') or opts.get('bank') else 'slopes of the road ends, driving direction'
         if 'note' in opts:
