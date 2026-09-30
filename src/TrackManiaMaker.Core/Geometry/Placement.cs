@@ -25,31 +25,84 @@ public static class Placement
 {
     public static PlacedBlock Place(CatalogBlock block, int x, int y, int z, Direction direction)
     {
+        var cells = new PlacedCells(block.Cells, x, y, z, direction, TurnedMin(block.Cells, direction));
+        var stored = new List<GridCell>(cells.Count);
+        for (var i = 0; i < cells.Count; i++)
+            stored.Add(cells[i]);
+        return new PlacedBlock(stored, Connectors(block, cells));
+    }
+
+    /// <summary>
+    /// The same as <see cref="Place(CatalogBlock, int, int, int, Direction)"/>, with the block's
+    /// <see cref="TurnedMin"/> for <paramref name="direction"/> known already; its cells aren't
+    /// stored but worked out each time they are read. The generator places far more candidates
+    /// than it keeps, and an area's shape has thousands of cells (task 11.3).
+    /// </summary>
+    public static PlacedBlock PlaceLazily(CatalogBlock block, int x, int y, int z, Direction direction, (int MinX, int MinZ) turnedMin)
+    {
+        var cells = new PlacedCells(block.Cells, x, y, z, direction, turnedMin);
+        return new PlacedBlock(cells, Connectors(block, cells));
+    }
+
+    private static List<WorldConnector> Connectors(CatalogBlock block, PlacedCells cells)
+    {
+        var connectors = new List<WorldConnector>(block.Connectors.Count);
+        for (var i = 0; i < block.Connectors.Count; i++)
+        {
+            var c = block.Connectors[i];
+            connectors.Add(new WorldConnector(i, cells.ToWorld(c.Cell), Turn(c.Side, cells.Turns), c.Type, c.Flow, c.Incline));
+        }
+        return connectors;
+    }
+
+    /// <summary>
+    /// The smallest x and z of <paramref name="cells"/> turned to face <paramref name="direction"/>:
+    /// placing shifts them to the stored coordinate.
+    /// </summary>
+    public static (int MinX, int MinZ) TurnedMin(IReadOnlyList<GridCell> cells, Direction direction)
+    {
+        if (cells.Count == 0)
+            throw new InvalidOperationException("A shape needs at least one cell.");
         var turns = (int)direction;
-        var toWorld = Transform(block.Cells, x, y, z, direction);
-        var cells = block.Cells.Select(toWorld).ToList();
-        var connectors = block.Connectors
-            .Select((c, i) => new WorldConnector(i, toWorld(c.Cell), Turn(c.Side, turns), c.Type, c.Flow, c.Incline))
-            .ToList();
-        return new PlacedBlock(cells, connectors);
+        var (minX, minZ) = (int.MaxValue, int.MaxValue);
+        foreach (var c in cells)
+        {
+            var t = TurnRight(c, turns);
+            (minX, minZ) = (Math.Min(minX, t.X), Math.Min(minZ, t.Z));
+        }
+        return (minX, minZ);
+    }
+
+    /// <summary>A shape's cells placed at (x, y, z) facing a direction, each worked out when read.</summary>
+    private sealed class PlacedCells(IReadOnlyList<GridCell> local, int x, int y, int z, Direction direction, (int MinX, int MinZ) min) : IReadOnlyList<GridCell>
+    {
+        public int Turns { get; } = (int)direction;
+
+        public GridCell ToWorld(GridCell cell)
+        {
+            var t = TurnRight(cell, Turns);
+            return new GridCell(x + t.X - min.MinX, y + t.Y, z + t.Z - min.MinZ);
+        }
+
+        public int Count => local.Count;
+
+        public GridCell this[int index] => ToWorld(local[index]);
+
+        public IEnumerator<GridCell> GetEnumerator()
+        {
+            for (var i = 0; i < local.Count; i++)
+                yield return ToWorld(local[i]);
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     /// <summary>
     /// Local → world position for a shape with these local cells stored at (x, y, z) facing
     /// <paramref name="direction"/>: turn, shift the smallest x/z to 0, add the stored position.
     /// </summary>
-    public static Func<GridCell, GridCell> Transform(IReadOnlyList<GridCell> cells, int x, int y, int z, Direction direction)
-    {
-        var turns = (int)direction;
-        var turned = cells.Select(c => TurnRight(c, turns)).ToList();
-        var minX = turned.Min(c => c.X);
-        var minZ = turned.Min(c => c.Z);
-        return local =>
-        {
-            var t = TurnRight(local, turns);
-            return new GridCell(x + t.X - minX, y + t.Y, z + t.Z - minZ);
-        };
-    }
+    public static Func<GridCell, GridCell> Transform(IReadOnlyList<GridCell> cells, int x, int y, int z, Direction direction) =>
+        new PlacedCells(cells, x, y, z, direction, TurnedMin(cells, direction)).ToWorld;
 
     /// <summary>
     /// The same move as <see cref="Transform"/> for a point inside the grid (x, z in cells, not
@@ -58,9 +111,7 @@ public static class Placement
     public static Func<(double X, double Z), (double X, double Z)> TransformPoint(IReadOnlyList<GridCell> cells, int x, int z, Direction direction)
     {
         var turns = (int)direction;
-        var turned = cells.Select(c => TurnRight(c, turns)).ToList();
-        var minX = turned.Min(c => c.X);
-        var minZ = turned.Min(c => c.Z);
+        var (minX, minZ) = TurnedMin(cells, direction);
         return p =>
         {
             var (px, pz) = p;

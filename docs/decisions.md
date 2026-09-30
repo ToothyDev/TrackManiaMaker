@@ -2348,3 +2348,34 @@ Stadium) and asked for every drivable block in the generator.
       checkpoints).
     - Pending entries keep their task (tubes 10.4, `PlatformToRoad` 10.1); Later topics are named in
       the notes (multilap, grass checkpoint, dirt terrain). No test forbids pending entries.
+
+138. **Faster generation and tests, the same tracks** (task 11.3; user, session 41: "speed
+    improvements at every point … generation quality or test quality shouldn't be negatively affected").
+    Every change keeps the generator's output byte-identical (no version bump); checked on 16
+    specs (all types, 30 and 60 s) against the ones before, and a fingerprint of 3,790 area layouts.
+    - **Core is optimized in Debug builds** (`<Optimize>true</Optimize>` in its csproj): `dotnet test`
+      builds Debug, and unoptimized code made the suite over twice as slow. Cost: fewer locals
+      visible when stepping through Core in a debugger; nobody does that here.
+    - **A jump only lays out area layouts it can land on** (straight, no checkpoint): the others
+      are still drawn (same random numbers), not laid out; the walk dropped them after laying them out.
+    - **Layouts are laid out side by side** (`LayAll`): `Lay` uses no random numbers, so an area
+      pick draws all its layouts first, lays out the new ones in parallel, then puts them into the
+      cache in order, the first of equal ones kept, just as one after the other. Output doesn't
+      depend on the number of cores.
+    - **Candidates' cells are worked out when read** (`Placement.PlaceLazily`, each shape's turned
+      minimum cached per walk): most candidates are never kept, and an area's shape has thousands of cells.
+    - **Plain-loop fixes, no behaviour change**: `Lay`'s lists sized up front and its shape built
+      without LINQ; the band sweep marks each cell once (both coordinates only grow or only shrink
+      along a sweep, so the next cell is predicted and checked with the same arithmetic); the
+      physics' centre line sized up front and reused per thread (it was a large object each
+      simulation, and the GC then ran full collections); `SurfaceAt` binary search (S never
+      decreases); launches looked up once per piece, not per point.
+    - **Tests**: `RandomGeneratorTests` generates each (seed, time) once (three tests checked the same
+      ten tracks); its determinism test keeps two fresh runs. `TrackTypeTests.SameSeedAndType_SameSpec`
+      compared a cached track with itself; it now compares against a fresh run.
+    - Tried and dropped: GC settings (server GC, bigger gen0 or large-object threshold: no gain
+      after the fixes), reusing `Lay`'s point lists per thread (less garbage, no faster: the full
+      collections come from the growing layout cache), generating the test's fullspeed seeds in the
+      background (slower: oversubscribed cores). Not done because it would change tracks: laying
+      out an area's layouts lazily (the shuffle needs their count), incremental physics (the
+      backward braking pass reaches the whole track).

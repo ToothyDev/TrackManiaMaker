@@ -156,9 +156,10 @@ public class TrackTypeTests
         Assert.DoesNotContain(RandomGenerator.Generate(Stadium, Physics, 3, 30, Prefabs).Pieces, p => p.Area is not null);
     }
 
+    /// <summary>A fresh run against the one in <see cref="Generated"/>: the cache alone would compare a track with itself.</summary>
     [Fact]
     public void SameSeedAndType_SameSpec() =>
-        Assert.Equal(SpecJson.Write(Generate("tech", 9)), SpecJson.Write(Generate("tech", 9)));
+        Assert.Equal(SpecJson.Write(Generate("tech", 9)), SpecJson.Write(RandomGenerator.Generate(Stadium, Physics, 9, 30, Prefabs, Types.Find("tech"))));
 
     [Fact]
     public void Type_ChangesTheTrack() =>

@@ -165,7 +165,25 @@ public sealed class DrivingLine
         if (blocks.Count < 2 || ends.Count != blocks.Count)
             throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
 
-        var centre = new List<CentrePoint>();
+        // Each piece's road first, so the centre line's list is made at about its final size
+        // (the generator simulates thousands of tracks; growing it cost more than filling it, task 11.3).
+        var segments = new SegmentShape[blocks.Count];
+        var estimate = 1;
+        for (var i = 0; i < blocks.Count; i++)
+        {
+            var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
+            var segment = area
+                ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], rows?[i], physics)
+                : Segment(ends[i].Entry, ends[i].Exit, physics);
+            // A bump (task 9.21, decision 133): its road dips between its road ends.
+            if (!area && ends[i] is { Entry: not null, Exit: not null } && physics.Blocks.TryGetValue(blocks[i].Id, out var bumpPhysics) && bumpPhysics.Dip is { } dip)
+                segment = segment with { Dip = dip };
+            segments[i] = segment;
+            estimate += Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
+        }
+        var centre = ScratchCentre ??= [];
+        centre.Clear();
+        centre.EnsureCapacity(estimate + estimate / 8);
         var kinds = new List<PieceKind>();
         var firstPoint = new List<int>();
         var gatePoints = new List<(int Piece, int First, int Last)>();
@@ -178,12 +196,7 @@ public sealed class DrivingLine
         {
             var ring = physics.Blocks.TryGetValue(blocks[i].Id, out var ringPhysics) && ringPhysics is { RingBelow: not null, RingAbove: not null };
             var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
-            var segment = area
-                ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], rows?[i], physics)
-                : Segment(ends[i].Entry, ends[i].Exit, physics);
-            // A bump (task 9.21, decision 133): its road dips between its road ends.
-            if (!area && ends[i] is { Entry: not null, Exit: not null } && physics.Blocks.TryGetValue(blocks[i].Id, out var bumpPhysics) && bumpPhysics.Dip is { } dip)
-                segment = segment with { Dip = dip };
+            var segment = segments[i];
             areas.Add(area);
             shifts.Add(segment.Shifts);
             leavesHigher.Add(ends[i] is { Entry: { } inEnd, Exit: { } outEnd } && Height(outEnd, physics) > Height(inEnd, physics) + 1e-6);
@@ -241,6 +254,13 @@ public sealed class DrivingLine
     /// </summary>
     private static bool IsGap(WorldConnector exit, WorldConnector entry, PhysicsTable physics) =>
         entry.Cell != exit.Target || entry.Side != Placement.Opposite(exit.Side) || Math.Abs(Height(exit, physics) - Height(entry, physics)) > 0.01;
+
+    /// <summary>
+    /// <see cref="FromEnds"/>' centre line, kept for the next call on the same thread: the generator
+    /// simulates thousands of tracks, and a list this big each time kept the garbage collector busy
+    /// (task 11.3). Only the racing line made from it leaves <see cref="FromEnds"/>.
+    /// </summary>
+    [ThreadStatic] private static List<CentrePoint>? ScratchCentre;
 
     /// <summary>A point of the road's centre line: position (m) and height profile.</summary>
     private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature, string? Effect = null, bool Gap = false);
@@ -390,9 +410,17 @@ public sealed class DrivingLine
         /// </summary>
         private static (double H, double Dh, double Ddh) SurfaceAt(IReadOnlyList<(double S, double H, double G, double C)> surface, double s)
         {
-            var k = 1;
-            while (k < surface.Count - 1 && surface[k].S < s)
-                k++;
+            // The first row from 1 on at or past s (the last if none): S only grows along the line, so
+            // a binary search finds it (an area's line has hundreds of rows, task 11.3).
+            var (k, hi) = (1, surface.Count - 1);
+            while (k < hi)
+            {
+                var mid = (k + hi) / 2;
+                if (surface[mid].S < s)
+                    k = mid + 1;
+                else
+                    hi = mid;
+            }
             var (a, b) = (surface[k - 1], surface[k]);
             var l = b.S - a.S;
             if (l < 1e-9)

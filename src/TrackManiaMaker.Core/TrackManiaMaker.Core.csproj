@@ -1,4 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Optimized in Debug builds too: `dotnet test` (a Debug build) spends nearly all its time
+       generating tracks, and unoptimized code made it over twice as slow (decision 138). -->
+  <PropertyGroup>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="GBX.NET" Version="2.4.5" />
     <PackageReference Include="GBX.NET.Hashing" Version="1.0.3" />

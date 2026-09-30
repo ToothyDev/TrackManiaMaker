@@ -226,6 +226,18 @@ public static class RandomGenerator
     /// </summary>
     private sealed record Candidate(CatalogBlock Block, PrefabVariant? Variant, SpecPiece Piece, PlacedBlock Placed, WorldConnector? Entry, bool Jump = false, AreaLayout? Layout = null);
 
+    /// <summary>A block and a direction, the block compared by reference (hashing a whole shape would cost more than placing it).</summary>
+    private sealed class ShapeComparer : IEqualityComparer<(CatalogBlock Block, Direction Direction)>
+    {
+        public static readonly ShapeComparer Instance = new();
+
+        public bool Equals((CatalogBlock Block, Direction Direction) a, (CatalogBlock Block, Direction Direction) b) =>
+            ReferenceEquals(a.Block, b.Block) && a.Direction == b.Direction;
+
+        public int GetHashCode((CatalogBlock Block, Direction Direction) key) =>
+            HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key.Block), key.Direction);
+    }
+
     /// <summary>One depth-first search for a track from one start spot.</summary>
     /// <param name="laidOut">Area layouts already made in this run, by <c>LayoutKey</c> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
@@ -245,6 +257,16 @@ public static class RandomGenerator
         private readonly List<ExpandedBlock> walls = [];
         private readonly List<(List<ExpandedBlock> Floor, List<ExpandedBlock> Walls)> edges = [];
         private int budget = PlacementBudget;
+        // Each shape's smallest turned x and z per direction (by reference: an area's shape is its own block).
+        private readonly Dictionary<(CatalogBlock, Direction), (int, int)> turnedMin = new(ShapeComparer.Instance);
+
+        /// <summary>A candidate's placement; its cells are only worked out when read (most candidates are never kept).</summary>
+        private PlacedBlock Place(CatalogBlock block, int x, int y, int z, Direction direction)
+        {
+            if (!turnedMin.TryGetValue((block, direction), out var min))
+                turnedMin[(block, direction)] = min = Placement.TurnedMin(block.Cells, direction);
+            return Placement.PlaceLazily(block, x, y, z, direction, min);
+        }
 
         public List<SpecPiece> Pieces => [.. path.Select(c => c.Piece)];
 
@@ -403,7 +425,7 @@ public static class RandomGenerator
             {
                 var options = new List<Candidate>();
                 var shapes = part.Area is { } area
-                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.IntoAir(e.Type) || catalog.Fits(e.Type, area.ConnectorType)))
+                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.IntoAir(e.Type) || catalog.Fits(e.Type, area.ConnectorType)), straightOnly: true)
                         .Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
                     : [.. part.Shapes.Select(s => (s.Shape, s.Variant, (AreaLayout?)null))];
                 foreach (var (block, variant, layout) in shapes)
@@ -417,7 +439,7 @@ public static class RandomGenerator
                     var air = catalog.IntoAir(takeoff.Type);
                     foreach (var direction in block.Directions)
                     {
-                        var atOrigin = Placement.Place(block, 0, 0, 0, direction);
+                        var atOrigin = Place(block, 0, 0, 0, direction);
                         foreach (var entry in atOrigin.Connectors)
                         {
                             if (!entry.CanEnter || entry.Side != Placement.Opposite(exit.Side)
@@ -448,7 +470,7 @@ public static class RandomGenerator
                                     Z = target.Z - entry.Cell.Z,
                                     Direction = direction,
                                 };
-                                var placed = Placement.Place(block, piece);
+                                var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
                                 options.Add(new Candidate(block, layout is null ? variant : Areas.AreaLayouts.Place(layout, piece), piece, placed, placed.Connectors[entry.Index], Jump: true, Layout: layout));
                             }
                         }
@@ -525,7 +547,7 @@ public static class RandomGenerator
                     var (h0, g0) = TakeoffEnd(last, exit);
                     foreach (var direction in block.Directions)
                     {
-                        var atOrigin = Placement.Place(block, 0, 0, 0, direction);
+                        var atOrigin = Place(block, 0, 0, 0, direction);
                         foreach (var entry in atOrigin.Connectors.Where(c => c.CanEnter && c.Side == Placement.Opposite(exit.Side)))
                         {
                             var target = exit.Target;
@@ -552,7 +574,7 @@ public static class RandomGenerator
                                     Z = target.Z - entry.Cell.Z,
                                     Direction = direction,
                                 };
-                                var placed = Placement.Place(block, piece);
+                                var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
                                 options.Add(new Candidate(block, null, piece, placed, placed.Connectors[entry.Index], Jump: true));
                             }
                         }
@@ -627,7 +649,7 @@ public static class RandomGenerator
                 foreach (var exit in exits)
                     foreach (var direction in block.Directions)
                     {
-                        var atOrigin = Placement.Place(block, 0, 0, 0, direction);
+                        var atOrigin = Place(block, 0, 0, 0, direction);
                         foreach (var entry in atOrigin.Connectors)
                         {
                             if (!entry.CanEnter || entry.Side != Placement.Opposite(exit.Side)
@@ -648,7 +670,7 @@ public static class RandomGenerator
                                 Z = target.Z - entry.Cell.Z,
                                 Direction = direction,
                             };
-                            var placed = Placement.Place(block, piece);
+                            var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
                             var placedEntry = placed.Connectors[entry.Index];
                             // Only the joint the validator follows: pieces touching through several road ends
                             // (wide platform curves) would otherwise be simulated along another line (decision 129).
@@ -694,10 +716,12 @@ public static class RandomGenerator
         /// smallest the car can take without braking, or a bit wider.
         /// </summary>
         /// <param name="lay">False: only draw them (the walk's random numbers stay the same), return none.</param>
-        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay)
+        /// <param name="straightOnly">Lay out only those a jump can land on (<see cref="Straight"/>: no turn, no
+        /// checkpoint); the others are still drawn. Laying out is costly and a jump would drop them anyway.</param>
+        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false)
         {
             var fit = TurnFit(kmh + AreaSpeedHeadroomKmh);
-            var layouts = new List<AreaLayout>();
+            var wanted = new List<(int Width, List<AreaStep> Steps, int Shift)>();
             for (var k = 0; k < AreaLayoutsPerPick; k++)
             {
                 var width = PickWidth(area);
@@ -786,26 +810,55 @@ public static class RandomGenerator
                         AddStraight(steps, random.Next(2));
                     }
                 }
-                if (!lay)
+                if (!lay || (straightOnly && !steps.All(s => s.Turn == AreaTurn.Straight && s.Checkpoint is null)))
                     continue;
                 // The band centred, or all on one side of the line: along a map edge only one of them fits.
                 var (min, max) = Areas.AreaLayouts.ShiftRange(width, steps);
                 foreach (var shift in new[] { 0, min, max }.Distinct())
+                    wanted.Add((width, steps, shift));
+            }
+            return LayAll(area, wanted);
+        }
+
+        /// <summary>
+        /// Lays out each wanted (width, steps, shift), in order; null ones are left out. A banked turbo
+        /// too long for the line's stay in its row gets shorter (decision 123). Laying out uses no
+        /// random numbers, so those not in <c>laidOut</c> yet are laid out side by side on the
+        /// machine's cores (task 11.3); the results then go into <c>laidOut</c> in order, the first of
+        /// equal ones kept, as if laid out one after the other.
+        /// </summary>
+        private List<AreaLayout> LayAll(CatalogArea area, List<(int Width, List<AreaStep> Steps, int Shift)> wanted)
+        {
+            // Each one's tries, key and layout, the shorter banked turbos after the first.
+            var tries = new List<(string Key, AreaLayout? Layout)>[wanted.Count];
+            List<(string, AreaLayout?)> Tries((int Width, List<AreaStep> Steps, int Shift) w)
+            {
+                var made = new List<(string, AreaLayout?)>();
+                for (var tried = w.Steps; ;)
                 {
-                    // A banked turbo too long for the line's stay in its row gets shorter (decision 123).
-                    for (var tried = steps; ;)
-                    {
-                        var key = LayoutKey(area, width, tried, shift);
-                        if (!laidOut.TryGetValue(key, out var layout))
-                            laidOut[key] = layout = Areas.AreaLayouts.Lay(area, width, tried, shift).Layout;
-                        if (layout is not null)
-                            layouts.Add(layout);
-                        if (layout is not null || tried.FindIndex(s => s.Along > 1) is not (>= 0 and var i))
-                            break;
-                        tried = [.. tried];
-                        tried[i] = tried[i] with { Along = tried[i].Along - 1 == 1 ? null : tried[i].Along - 1 };
-                    }
+                    var key = LayoutKey(area, w.Width, tried, w.Shift);
+                    // (only read here: laidOut is written below, after all are laid out)
+                    if (!laidOut.TryGetValue(key, out var layout))
+                        layout = Areas.AreaLayouts.Lay(area, w.Width, tried, w.Shift).Layout;
+                    made.Add((key, layout));
+                    if (layout is not null || tried.FindIndex(s => s.Along > 1) is not (>= 0 and var i))
+                        return made;
+                    tried = [.. tried];
+                    tried[i] = tried[i] with { Along = tried[i].Along - 1 == 1 ? null : tried[i].Along - 1 };
                 }
+            }
+            var fresh = Enumerable.Range(0, wanted.Count).Where(j => !laidOut.ContainsKey(LayoutKey(area, wanted[j].Width, wanted[j].Steps, wanted[j].Shift))).ToList();
+            if (fresh.Count > 1)
+                Parallel.ForEach(fresh, j => tries[j] = Tries(wanted[j]));
+            var layouts = new List<AreaLayout>();
+            for (var j = 0; j < wanted.Count; j++)
+            {
+                AreaLayout? layout = null;
+                foreach (var (key, made) in tries[j] ?? Tries(wanted[j]))
+                    if (!laidOut.TryGetValue(key, out layout))
+                        laidOut[key] = layout = made;
+                if (layout is not null)
+                    layouts.Add(layout);
             }
             return layouts;
         }
