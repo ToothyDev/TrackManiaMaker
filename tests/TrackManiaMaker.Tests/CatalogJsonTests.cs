@@ -88,11 +88,14 @@ public class CatalogJsonTests
 
     /// <summary>
     /// Task 10.2 (decision 141): an area's stunt parts are known blocks without road ends; the pipe,
-    /// walls and top one column each, corners the same height in every column, no part twice, no two
-    /// corners of one height, at least one wall.
+    /// walls, top and signs one column each, corners the same height in every column, no part twice, no two
+    /// walls or corners of one height (task 10.5b), at least one wall.
     /// </summary>
     [Theory]
     [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\"], \"top\": \"wall2\", \"corners\": [\"corner\"]", null, null)]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\", \"wall2\"], \"signs\": [\"sign\"]", null, null)]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\", \"sign\"]", "/walls", "each height once")]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\"], \"signs\": [\"corner\"]", "/signs/0", "one cell across")]
     [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\"]", null, null)]
     [InlineData("\"pipe\": \"no-such-block\", \"walls\": [\"wall\"]", "/pipe", "Unknown block")]
     [InlineData("\"pipe\": \"road-straight\", \"walls\": [\"wall\"]", "/pipe", "has no road ends")]
@@ -111,6 +114,7 @@ public class CatalogJsonTests
         var parts = Block("pipe", """{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 1, "z": 0 }, { "x": 0, "y": 2, "z": 0 }""")
             + Block("wall", """{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 1, "z": 0 }""")
             + Block("wall2", """{ "x": 0, "y": 0, "z": 0 }""")
+            + Block("sign", """{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 1, "z": 0 }""")
             + Block("floating", """{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 2, "z": 0 }""")
             + Block("corner", """{ "x": 0, "y": 0, "z": 0 }, { "x": 1, "y": 0, "z": 0 }, { "x": 1, "y": 0, "z": 1 }""")
             + Block("corner2", """{ "x": 0, "y": 0, "z": 0 }, { "x": 1, "y": 0, "z": 0 }""");
@@ -135,8 +139,8 @@ public class CatalogJsonTests
 
     /// <summary>
     /// Task 10.2 (decision 141): the Stadium platform area's stunt parts, as measured in the user's maps:
-    /// the circuit quarter pipe (5 high), walls 1/2/2/4 high and the loop end stacked on it, curved
-    /// corners 1/2/4 high over 5 of 3 × 3 cells.
+    /// the circuit quarter pipe (5 high), walls 1/2/4 high and the loop end stacked on it, curved
+    /// corners 1/2/4 high over 5 of 3 × 3 cells; the advert wall is a sign (task 10.5b, decision 144).
     /// </summary>
     [Fact]
     public void StadiumCatalog_HasThePlatformStuntParts()
@@ -145,7 +149,8 @@ public class CatalogJsonTests
 
         Assert.Equal("StadiumCircuitLoopStart", stunt.Pipe.GameName);
         Assert.Equal(5, stunt.WallLevel);
-        Assert.Equal([1, 2, 2, 4], stunt.Walls.Select(AreaStunt.Height));
+        Assert.Equal([1, 2, 4], stunt.Walls.Select(AreaStunt.Height));
+        Assert.Equal(["platform-wall-pub-h2"], stunt.Signs.Select(b => b.Id));
         Assert.Equal("StadiumPlatformLoopEnd", stunt.Top!.GameName);
         Assert.Equal(4, AreaStunt.Height(stunt.Top));
         Assert.Equal([1, 2, 4], stunt.Corners.Select(AreaStunt.Height));

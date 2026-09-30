@@ -6,7 +6,7 @@ and updates this file if something was learned. If the task changes what the too
 do or how it is used, it also updates `README.md` (task 0.4).
 
 **Next up:** Phase 10 (dynamic prefabs, user, session 42: a multi-session PR, one kind of
-stunt element per session, `docs/dynamic-prefabs.md`). 10.5 (wallrides) waits for the user's in-game test; next: 10.6.
+stunt element per session, `docs/dynamic-prefabs.md`). Next: **10.5c** (road-level wallrides for plain, tech and dirt tracks); 👤 in-game test of the 10.5b wallride demo pending.
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -986,6 +986,27 @@ physics data. Decisions 83–91.
   `dotnet test` now takes ~1 min 45 s (was ~55 s): the fullspeed test seeds (4, 23) are slower to find.
   *Open question: untyped (and tech/dirt) tracks have no areas, so they lost their wallrides with the
   old prefab; a road wallride would need the platform quarter pipe set (road level, decision 141).*
+- [x] **10.5b Wallrides, after the first in-game test** (user, session 42: "getting there, but
+  still a way to go"; feedback and tools in `docs/handoff/wallrides-10.5.md`). Done (session 43,
+  decision 144, generator 0.39.0), measured in the 82 corners of the user's maps with pipes on both sides:
+  1. forced: no square of floor; a lane (the band's width) along each pipe row, the corner's inside
+     and the diagonal of the lanes' crossing empty, so the lanes only touch at cell corners;
+  2. the wall is a height (`"wall": 4`), stacked from the area's walls and corners highest first
+     (Wall4 + Wall2 for 6, …); the loop end is no longer a wall;
+  3. at least 2 high; fullspeed picks the height as the maps build corners (4 high 62 of 82);
+  4. the advert wall is a stunt `sign` (catalog), not a wall: for 10.7.
+
+  User (session 43): the U-turn's size "felt okay" (unchanged). Fullspeed: 7 of seeds 0–15 find a
+  30 s track, 6 with walled turns (as before).
+  👤 In-game test: `testdata/specs/wallride-demo.spec.json` (the same path as before: a corner 6 high,
+  a corner 3 high, a U-turn of two 4-high corners), sent as `demo.Challenge.Gbx`. Check that no corner
+  can be skipped on the floor, that the stacked walls ride well, and whether the 3-high corner is thick enough.
+- [ ] **10.5c Road-level wallrides** (user, session 43: "definitely mandatory during this phase / PR"):
+  untyped, tech and dirt tracks have no platform areas, so they have had no wallrides since the old
+  fixed prefab went (decision 142). A road wallride would use the road-level `platform-quarter-pipe`
+  set (decision 141). Measure first how the user's maps build and drive them (the 10.1 survey: kind 1
+  wall bays next to roads; `docs/handoff/tools/`), then a layout rule and physics like 10.5, and bring
+  back a wallride test for untyped tracks (from 9.9, decision 126).
 - [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
   band the car rides up on a turn.
 - [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a

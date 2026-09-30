@@ -76,15 +76,16 @@ public sealed record SpecPiece
 /// cells along that row and <see cref="Across"/> rows across the bank (task 8.24, decision 123; both 1 by default). A straight step may lay its <see cref="Slope"/>
 /// sideways, on one <see cref="Side"/> (decision 110): <see cref="Rows"/> slope rows beside the
 /// band that the line crosses sideways to a band as wide on their far side, higher or lower.
-/// A turn may be <see cref="Wall"/>ed (task 10.5, decision 142): its outside is floor out to a square
-/// corner, lined with the area's quarter pipes carrying that wall block, the curved corner wall of the
-/// same height at the corner; the pipes run on <see cref="RunIn"/> cells beside the straight before
-/// the turn and <see cref="RunOut"/> cells beside the one after it (both 0 by default). The car rides
-/// the wall round the corner (a wallride).
+/// A turn may be <see cref="Wall"/>ed (task 10.5, decisions 142 and 144): its outside is lined with the
+/// area's quarter pipes carrying a wall of that many levels (stacked from the area's walls), the
+/// curved corner wall stacked as high at the corner; the pipes run on <see cref="RunIn"/> cells beside
+/// the straight before the turn and <see cref="RunOut"/> cells beside the one after it (both 0 by
+/// default). The floor is a lane along each row of pipes, the two lanes parted by an empty diagonal at
+/// the corner and nothing inside it: the car must ride the wall round the corner (a wallride).
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
     int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null,
-    string? Wall = null, int? RunIn = null, int? RunOut = null);
+    int? Wall = null, int? RunIn = null, int? RunOut = null);
 
 /// <summary>Which side of the driving line a sideways slope lies on.</summary>
 public enum AreaSide

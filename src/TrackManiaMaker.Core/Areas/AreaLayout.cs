@@ -69,6 +69,9 @@ public static class AreaLayouts
     /// <summary>Most cells a banked turbo may cover along its row (decision 123; real banks: 1–6, a few 7).</summary>
     public const int MaxBankAlong = 6;
 
+    /// <summary>The lowest wall of a walled turn, in levels (user, decisions 66 and 143: a 1-high corner is "much too precise").</summary>
+    public const int MinWallHeight = 2;
+
     /// <summary>
     /// The layout of an area of <paramref name="area"/>'s kind, or a message saying why the
     /// width or path can't be laid out.
@@ -148,17 +151,18 @@ public static class AreaLayouts
                 if (step.Along is { } cellsAlong && (cellsAlong < 1 || cellsAlong > MaxBankAlong))
                     return (null, $"Path step {i}: a banked turbo is 1 to {MaxBankAlong} cells along its row, not {cellsAlong}.");
             }
-            if (step.Wall is { } wallId)
+            if (step.Wall is { } wallHeight)
             {
                 if (area.Stunt is not { } stunt)
                     return (null, $"Path step {i}: area '{area.Id}' has no stunt parts for a walled turn.");
                 if (step.Turn == AreaTurn.Straight || step.Bank is not null || step.Slope is not null || step.Floor is not null || step.Checkpoint is not null || step.Side is not null)
                     return (null, $"Path step {i}: only a plain turn can be walled.");
-                var walls = stunt.Top is null ? stunt.Walls : [.. stunt.Walls, stunt.Top];
-                if (walls.FirstOrDefault(b => b.Id == wallId) is not { } wallBlock)
-                    return (null, $"Path step {i}: '{wallId}' is not a wall of area '{area.Id}' (walls: {string.Join(", ", walls.Select(b => b.Id))}).");
-                if (!stunt.Corners.Any(c => AreaStunt.Height(c) == AreaStunt.Height(wallBlock)))
-                    return (null, $"Path step {i}: area '{area.Id}' has no corner as high as '{wallId}' ({AreaStunt.Height(wallBlock)}).");
+                if (wallHeight < MinWallHeight)
+                    return (null, $"Path step {i}: a walled turn's wall is at least {MinWallHeight} levels high (1 high is too thin to ride), not {wallHeight}.");
+                if (AreaStunt.Stack(stunt.Walls, wallHeight) is null)
+                    return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {wallHeight} high (walls: {string.Join(", ", stunt.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
+                if (AreaStunt.Stack(stunt.Corners, wallHeight) is null)
+                    return (null, $"Path step {i}: area '{area.Id}' can't stack a corner {wallHeight} high (corners: {string.Join(", ", stunt.Corners.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
                 foreach (var (run, name, j) in new[] { (step.RunIn ?? 0, "runIn", i - 1), (step.RunOut ?? 0, "runOut", i + 1) })
                 {
                     if (run < 0)
@@ -297,9 +301,14 @@ public static class AreaLayouts
             var radius = step.Cells - 0.5;
             var (cx, cz) = (px + radius * sx, pz + radius * sz);
             var m = (int)Math.Ceiling(radius * Math.PI / 2 / Step);
-            if (step.Wall is { } wallName)
+            if (step.Wall is { } wallHeight)
+            {
                 walled.Add(new WalledTurn(px, pz, hx, hz, -sx, -sz, step.Cells, step.Turn == AreaTurn.Left ? right : left, step.Turn == AreaTurn.Left ? left : right,
-                    wallName, step.RunIn ?? 0, step.RunOut ?? 0, points.Count - 1, points.Count - 1 + m));
+                    wallHeight, step.RunIn ?? 0, step.RunOut ?? 0, points.Count - 1, points.Count - 1 + m, level));
+                // No band round the corner: the walled turn lays its own floor (decision 144).
+                for (var k = 1; k < m; k++)
+                    unbanded.Add(points.Count - 1 + k);
+            }
             if (step.Slope is { } tilt)
             {
                 // A sloped turn (task 8.16): going down, its rows run along the heading it starts
@@ -949,37 +958,50 @@ public static class AreaLayouts
             if (Wall(w) is { } wallError)
                 return (null, wallError);
 
-        // A walled turn (task 10.5, decision 142), as the user's maps build it: the turn's outside is
-        // floor out to a square corner; the ring along its two outer sides holds the area's quarter
-        // pipes (facing the floor, at its level) with the wall stacked on them, on from runIn cells
-        // beside the straight before to runOut cells beside the one after; at the corner the curved
-        // wall of the wall's height stands on the pipes' height over the last two ring cells of each
-        // side and the diagonal cell between them, with nothing below it (342 corners measured).
+        // A walled turn (task 10.5, decisions 142 and 144), as the user's maps build it: the ring
+        // along the outer sides of the turn's square holds the area's quarter pipes (facing the floor,
+        // at its level) with the wall stacked on them, on from runIn cells beside the straight before
+        // to runOut cells beside the one after; at the corner the curved wall, stacked as high, stands
+        // on the pipes' height over the last two ring cells of each side and the diagonal cell between
+        // them, with nothing below it (342 corners measured). The floor is a lane along each row of
+        // pipes, as wide as the band: the straight before runs on to the corner, the straight after
+        // starts back from it, and where the two lanes cross (a square as wide as the band) the
+        // diagonal from the turn's inside to the corner is left empty, so the lanes only touch at
+        // cell corners; the turn's inside is empty too. So the car can't turn on the floor: it rides
+        // the wall (the user's in-game test; in the 82 corners with pipes on both sides the floor
+        // runs 1-2 cells wide beside the pipes and the corner's inside and its diagonal are mostly empty).
         // Frame: a along the heading the turn starts with (row 0 = its first row), b outwards (the
         // line's column is 0).
         string? Wall(WalledTurn w)
         {
             var stunt = area.Stunt!;
             (int X, int Z) Cell(int a, int b) => ((int)Math.Floor(w.X + (a + 0.5) * w.Hx + b * w.Ox), (int)Math.Floor(w.Z + (a + 0.5) * w.Hz + b * w.Oz));
-            var radius = w.Size - 0.5;
             var side = w.Size + w.Out;
-            if (!levels.TryGetValue(Cell(0, 0), out var y))
-                return "A walled turn doesn't start on the area's floor.";
-            // The floor out to the square corner: every cell of the square not inside the band's inner edge.
+            var y = w.Level;
+            // u, v: across the crossing square, from the turn's inside (u along a, v along b).
+            var (u0, v0) = (w.Size - 1 - w.In, -w.In);
             for (var a = 0; a < side; a++)
                 for (var b = -(w.Size - 1); b <= w.Out; b++)
                 {
-                    var cell = Cell(a, b);
-                    if (Math.Sqrt((a + 0.5) * (a + 0.5) + (b + radius) * (b + radius)) < radius - w.In - 0.5)
+                    var (u, v) = (a - u0, b - v0);
+                    if (u < 0 && v < 0)
                         continue;
+                    var cell = Cell(a, b);
                     if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || empty.Contains(cell))
                         return $"A walled turn's floor runs into a slope or border at ({cell.X}, {cell.Z}).";
+                    if (u == v)
+                    {
+                        if (levels.ContainsKey(cell))
+                            return $"A walled turn's corner must stay empty, but the path's floor lies at ({cell.X}, {cell.Z}).";
+                        empty.Add(cell);
+                        continue;
+                    }
                     if (levels.TryGetValue(cell, out var at) && at != y)
                         return $"A walled turn's floor must lie at one level; ({cell.X}, {cell.Z}) is at {at}, not {y}.";
                     levels[cell] = y;
                 }
-            var wall = (stunt.Top is null ? stunt.Walls : [.. stunt.Walls, stunt.Top]).First(b => b.Id == w.Wall);
-            var corner = stunt.Corners.First(c => AreaStunt.Height(c) == AreaStunt.Height(wall));
+            var walls = AreaStunt.Stack(stunt.Walls, w.Wall)!;
+            var corners = AreaStunt.Stack(stunt.Corners, w.Wall)!;
             var up = stunt.WallLevel;
             string? Take((int X, int Z) cell, int top)
             {
@@ -988,16 +1010,21 @@ public static class AreaLayouts
                 stuntColumns[cell] = (y, top);
                 return null;
             }
-            // A quarter pipe with its wall on top, facing the floor cell beside it (which must be the floor at the turn's level).
+            // A quarter pipe with its wall stacked on top, facing the floor cell beside it (which must be the floor at the turn's level).
             string? Pipe((int X, int Z) cell, (int X, int Z) floor)
             {
                 if (!levels.TryGetValue(floor, out var at) || at != y)
                     return $"A walled turn's quarter pipe at ({cell.X}, {cell.Z}) has no floor at its level beside it (the straight before or after is too short or not flat).";
-                if (Take(cell, y + up + AreaStunt.Height(wall) - 1) is { } taken)
+                if (Take(cell, y + up + w.Wall - 1) is { } taken)
                     return taken;
                 var facing = Side(floor.X - cell.X, floor.Z - cell.Z);
                 stuntBlocks.Add(new PrefabBlock(stunt.Pipe, cell.X, y, cell.Z, facing));
-                stuntBlocks.Add(new PrefabBlock(wall, cell.X, y + up, cell.Z, facing));
+                var wallY = y + up;
+                foreach (var wall in walls)
+                {
+                    stuntBlocks.Add(new PrefabBlock(wall, cell.X, wallY, cell.Z, facing));
+                    wallY += AreaStunt.Height(wall);
+                }
                 return null;
             }
             // Side A beside the straight before and the turn's first rows; side B beside the turn's last rows and the straight after.
@@ -1009,14 +1036,19 @@ public static class AreaLayouts
                     return error;
             var cornerCells = new[] { Cell(side - 2, w.Out + 1), Cell(side - 1, w.Out + 1), Cell(side, w.Out + 1), Cell(side, w.Out), Cell(side, w.Out - 1) };
             var (cx, cz) = (cornerCells.Min(c => c.X), cornerCells.Min(c => c.Z));
-            var fits = Enum.GetValues<Direction>().Where(d => Placement.Transform(corner.Cells, cx, 0, cz, d) is var toWorld
-                && corner.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cornerCells)).ToList();
-            if (fits.Count != 1)
-                return $"The corner wall '{corner.Id}' doesn't fit the walled turn's corner at ({cx}, {cz}).";
             foreach (var cell in cornerCells)
-                if (Take(cell, y + up + AreaStunt.Height(corner) - 1) is { } taken)
+                if (Take(cell, y + up + w.Wall - 1) is { } taken)
                     return taken;
-            stuntBlocks.Add(new PrefabBlock(corner, cx, y + up, cz, fits[0]));
+            var cornerY = y + up;
+            foreach (var corner in corners)
+            {
+                var fits = Enum.GetValues<Direction>().Where(d => Placement.Transform(corner.Cells, cx, 0, cz, d) is var toWorld
+                    && corner.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cornerCells)).ToList();
+                if (fits.Count != 1)
+                    return $"The corner wall '{corner.Id}' doesn't fit the walled turn's corner at ({cx}, {cz}).";
+                stuntBlocks.Add(new PrefabBlock(corner, cx, cornerY, cz, fits[0]));
+                cornerY += AreaStunt.Height(corner);
+            }
             wallPoints.Add((w.From, w.To, stunt.Pipe.Id));
             return null;
         }
@@ -1311,10 +1343,10 @@ public static class AreaLayouts
     /// <summary>
     /// A walled turn being laid out (task 10.5): where it starts (<c>X</c>, <c>Z</c>, the middle of a
     /// cell side), the heading it starts with, its outside (<c>Ox</c>, <c>Oz</c>), its size, the extra
-    /// cells of the band on its outside and inside, the wall block, how far its pipes run on before
-    /// and after it, and its line points.
+    /// cells of the band on its outside and inside, the wall's height, how far its pipes run on before
+    /// and after it, its line points and its floor's level.
     /// </summary>
-    private sealed record WalledTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Size, int Out, int In, string Wall, int RunIn, int RunOut, int From, int To);
+    private sealed record WalledTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Size, int Out, int In, int Wall, int RunIn, int RunOut, int From, int To, int Level);
 
     /// <summary>The smallest range holding both (an empty range, Lo > Hi, holds nothing).</summary>
     private static (int Lo, int Hi) Cover((int Lo, int Hi) a, (int Lo, int Hi) b) =>

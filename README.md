@@ -115,15 +115,19 @@ for the roadmap.
   dirt type uses dirt. Fullspeed tracks take longer to generate (5 s to 2.5 min for 30 s
   of driving), and about half the seeds find none (after 1.5–2.5 minutes): try another seed or
   a shorter time.
-- ✅ **Wallrides** (task 10.5): a turn of a platform area can be **walled**
-  (`{"left": 3, "wall": "platform-wall-h4", "runIn": 6, "runOut": 6}` in the path): its outside
-  becomes a square corner lined with circuit quarter pipes, a wall stacked on them (the loop
-  end piece, a 1-, 2- or 4-high wall, as often as your maps use each), and the curved 3 × 3
-  corner wall at the corner, exactly as the 342 corners in your maps are built; the quarter pipes
-  run on beside the straights before and after the corner. Two walled turns the same way make a
-  walled U-turn. The car rides round on the wall: it needs 439 km/h or more (the slowest real run,
-  399, plus 10 %) and keeps 95 % of its speed. Fullspeed tracks lay them where a turn on the flat
-  floor would be far too wide at their speed.
+- ✅ **Wallrides** (tasks 10.5, 10.5b): a turn of a platform area can be **walled**
+  (`{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}` in the path, the wall's height in levels,
+  at least 2): circuit quarter pipes line the corner's outside, with straight walls stacked on
+  them to that height (e.g. 6 = a 4-high and a 2-high wall), and the curved 3 × 3 corner wall
+  stacked as high at the corner, as your maps build their corners; the quarter pipes run on
+  beside the straights before and after the corner. The floor is only a lane along each row of
+  pipes, and the two lanes don't meet: the corner's inside and its diagonal are empty, so the car
+  can't skip the wall by turning on the floor. Two walled turns the same way make a walled U-turn.
+  The car rides round on the wall: it needs 439 km/h or more (the slowest real run, 399, plus 10 %)
+  and keeps 95 % of its speed. Fullspeed tracks lay them where a turn on the flat floor would be far
+  too wide at their speed, mostly 4 high (as your maps), never 1 high, and never with the loop-end
+  piece or the advert walls (those are arrows for quarter-pipe loops, later). Plain, tech and dirt
+  tracks have no wallrides yet (they need the road-level quarter pipes, task 10.5c).
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).

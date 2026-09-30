@@ -159,15 +159,34 @@ public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock
 /// <see cref="Walls"/>: straight walls, one column each, stacked directly on top of a pipe and turned
 /// the same way, their riding face on the South edge. <see cref="Top"/> (optional): a piece stacked
 /// like a wall that curls forward over the top. <see cref="Corners"/>: curved walls, each the same
-/// height in every column it covers, in the wall layer. None has road ends.
+/// height in every column it covers, in the wall layer. <see cref="Signs"/> (task 10.5b, decision 144):
+/// walls stacked like the others that show a direction arrow, not laid as a plain wall. No two walls
+/// and no two corners are the same height, so a stack of a given height has one make-up. None has road ends.
 /// </summary>
-public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock? Top, IReadOnlyList<CatalogBlock> Corners)
+public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock? Top, IReadOnlyList<CatalogBlock> Corners, IReadOnlyList<CatalogBlock> Signs)
 {
     /// <summary>How many levels a stunt part stands tall (its cells' levels, from 0).</summary>
     public static int Height(CatalogBlock block) => block.Cells.Max(c => c.Y) + 1;
 
     /// <summary>The level above the floor that walls, the top and corners stand at: on top of the pipe.</summary>
     public int WallLevel => Height(Pipe);
+
+    /// <summary>
+    /// The parts stacked to <paramref name="height"/> levels, bottom first: the highest that still
+    /// fits first (as the user's maps stack them: Wall4 + Wall2, Wall2 + Wall1; decision 144), or
+    /// null when they don't add up to it.
+    /// </summary>
+    public static IReadOnlyList<CatalogBlock>? Stack(IReadOnlyList<CatalogBlock> parts, int height)
+    {
+        var stack = new List<CatalogBlock>();
+        foreach (var part in parts.OrderByDescending(Height))
+            while (Height(part) <= height)
+            {
+                stack.Add(part);
+                height -= Height(part);
+            }
+        return height == 0 && stack.Count > 0 ? stack : null;
+    }
 }
 
 /// <summary>
