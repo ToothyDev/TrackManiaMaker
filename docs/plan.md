@@ -5,8 +5,8 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
-**Next up:** Phase 10 (dynamic prefabs, user, session 42: a multi-session PR), starting
-with the 10.1 design doc.
+**Next up:** Phase 10 (dynamic prefabs, user, session 42: a multi-session PR, one kind of
+stunt element per session). 10.1's doc (`docs/dynamic-prefabs.md`) waits for the user's review.
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -916,7 +916,12 @@ physics data. Decisions 83–91.
 > wallride's quarter-pipe run-up and exit are too short, and there is no way to make them
 > longer without a new hand-built layout per case.
 
-- [ ] **10.1 📝👤 Dynamic prefabs.** (User, session 9: a wallride from the platform, via
+- [ ] **10.1 📝👤 Dynamic prefabs.** *Doc drafted (session 42): `docs/dynamic-prefabs.md`,
+  waiting for the user's review. It maps every common kind of element in the user's
+  453 Stadium maps and replays (wall U-turns, quarter pipes, pipe to pipe with gaps /
+  rings / tubes, loops, tubes, …) and proposes one framework (parts as catalog data, one
+  layout rule per kind, stunts as area path steps, measured physics) with one task per kind
+  (10.2, 10.5–10.8 below; user: one prefab per session, all in this PR).* (User, session 9: a wallride from the platform, via
   quarter pipes and a wall, back onto the platform is not a transition; the fixed
   layouts start and end on road.) Let the generator build a prefab from parts as needed
   instead of copying fixed layouts: e.g. for the wallride, several configurations (entry
@@ -954,11 +959,20 @@ physics data. Decisions 83–91.
   judged (decision 126). With the rework: bring back a wallride test and judge the entry speed
   after a turbo against the wallride's real (measured) top entry speed.*
 
-- [ ] **10.2 Prefabs from the user's maps** (user, session 10): grab suitable
-  multi-block arrangements (wallrides, loops, stunt sections, jumps) from the user's
-  maps (`Challenges.7z`, `Autosaves.7z` in the private repository ToothyDev/TrackManiaMakerData) to populate
-  the prefab library properly; replays give their entry speed. Widens decision 63
-  ("prefabs from hand-built maps") — the user asked for it.
+- [ ] **10.2 Stunt parts in the catalog** (proposed in 10.1; was "prefabs from the user's
+  maps", user, session 10, which every kind task below now does for its own kind): the
+  catalog area's `stunt` section (quarter pipes of both sets, walls by height, curved corner
+  walls, wall offset over its pipe), reader and checks. No generation yet.
+- [ ] **10.5 Wall bay (wallride U-turn / 90°)** (proposed in 10.1, kind 1): exact corners from
+  the user's maps (or a reference map), layout, builder, validator, measured physics
+  (exit ÷ entry, minimum entry speed), generator (fullspeed), in-game test. Brings back a
+  wallride test and judging a turbo into a wallride (decision 126). May take two sessions.
+- [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
+  band the car rides up on a turn.
+- [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a
+  gap, "a huge variety": switching pipes mid-loop, gaining or losing a level, …). Measure
+  the variants first (gap widths, flights, pipe switches, level changes, through a ring or
+  tube). Likely two or three sessions.
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
@@ -968,6 +982,8 @@ physics data. Decisions 83–91.
 - [ ] **10.4 Stadium tubes** (was 9.15, from 9.14; user, session 35: part of the prefab
   rework): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`, `TubeRoadLightSystem/SoundSystem`, `StadiumTube` —
   drivable (cars cross them in 8–25 replays). (`StadiumPlatformRoad`, which joins them, is excluded: decision 130.)
+- [ ] **10.8 Stunt combos** (proposed in 10.1, kind 6): pipe + tube / ramp / ring combinations
+  that 10.5–10.7 and 10.3–10.4 leave uncovered. Review with the user first.
 
 ## Phase 11 — Generation speed (user, session 10: "it really really eats time")
 
