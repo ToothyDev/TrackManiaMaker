@@ -481,6 +481,20 @@
         "note": "and at most this far above them: 90 % of the passes were 20.7 m or less above the ring's floor (p90); the highest 5 % above 22.5 (decision 132)"
       }
     },
+    "circuit-quarter-pipe": {
+      "minEntrySpeed": {
+        "value": 399,
+        "source": "measured",
+        "ref": "decision 142",
+        "note": "walled turn (wallride corner): the slowest of the user's 76 replay runs round a walled corner (circuit quarter pipes in an L, the radius-3 corner wall on them) that made it; the next slowest 448"
+      },
+      "wallExit": {
+        "value": 0.95,
+        "source": "measured",
+        "ref": "decision 142",
+        "note": "walled turn: the typical (median) share of its entry speed the car keeps round the corner, 76 replay runs (p10 0.90, p90 0.99; 0.93 at 700+ km/h); the user: typical driving is the baseline, not bad driving"
+      }
+    },
     "circuit-turbo": {
       "turbo": {
         "value": 1,

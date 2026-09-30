@@ -98,7 +98,7 @@ public class RandomGeneratorTests
     [Fact]
     public void Phase9TestMap_IsTooSlowForTheWallrideAndTheLoop()
     {
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
         var spec = ReadSpec("phase9-test.spec.json");
         var variants = spec.Pieces.Select(p => p.Prefab is null ? null : prefabs.Find(p.Prefab)!.Resolve(p.Params).Variant).ToList();
         var blocks = spec.Pieces.Select((p, i) => variants[i]?.Shape ?? Stadium.Find(p.Block!)).ToList();

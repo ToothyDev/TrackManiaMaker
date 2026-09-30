@@ -14,10 +14,12 @@ namespace TrackManiaMaker.Core.Physics;
 /// <see cref="Gap"/>: there is no road here, the car jumps over it (task 9.5); the point belongs to
 /// the piece it jumps from, its height and grade run straight from that piece's exit to the next
 /// piece's entry, and at the first point of a gap the grade is the one the car takes off at.
-/// <see cref="X"/>, <see cref="Z"/>: where the point is (m, on the racing line).
+/// <see cref="X"/>, <see cref="Z"/>: where the point is (m, on the racing line). <see cref="Wall"/>: the
+/// point is on a walled turn (a wallride, task 10.5): the car rides the wall round the corner, and
+/// this block's physics (the area's quarter pipe) says how.
 /// </summary>
 public readonly record struct LinePoint(int Piece, double S, double Height, double Grade, double Curvature, double TurnRadius, string? Effect = null,
-    bool Gap = false, double X = 0, double Z = 0);
+    bool Gap = false, double X = 0, double Z = 0, string? Wall = null);
 
 /// <summary>What a piece means for driving: a curve, a gate (checkpoint, finish) or plain road.</summary>
 public enum PieceKind
@@ -128,14 +130,15 @@ public sealed class DrivingLine
         IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? effects = null,
         IReadOnlyList<IReadOnlyList<(int Point, int Level, Incline Incline)>?>? knots = null,
         IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? gates = null,
-        IReadOnlyList<IReadOnlyList<LineRow>?>? rows = null)
+        IReadOnlyList<IReadOnlyList<LineRow>?>? rows = null,
+        IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? walls = null)
     {
         if (blocks.Count < 2 || links.Count != blocks.Count - 1)
             throw new ArgumentException("A driving line needs a start, a finish and a link between each two pieces.");
         var ends = new List<(WorldConnector?, WorldConnector?)>();
         for (var i = 0; i < blocks.Count; i++)
             ends.Add((i > 0 ? links[i - 1].Entry : null, i + 1 < blocks.Count ? links[i].Exit : null));
-        return FromEnds(blocks, ends, physics, lines, effects, knots, gates, rows);
+        return FromEnds(blocks, ends, physics, lines, effects, knots, gates, rows, walls);
     }
 
     /// <summary>
@@ -150,7 +153,9 @@ public sealed class DrivingLine
     /// where that line climbs or falls (index of the line point, level above the entry, incline);
     /// <paramref name="gates"/>: per piece, checkpoints along that line (indices of the line points
     /// entering and leaving the checkpoint's cell, block id); <paramref name="rows"/>: per piece, the
-    /// road under each point of that line where it crosses slopes at an angle (decision 110).
+    /// road under each point of that line where it crosses slopes at an angle (decision 110);
+    /// <paramref name="walls"/>: per piece, walled turns along that line (indices of the line points
+    /// where they start and end, the block whose physics applies; task 10.5).
     /// </summary>
     public static DrivingLine FromEnds(
         IReadOnlyList<CatalogBlock> blocks,
@@ -160,7 +165,8 @@ public sealed class DrivingLine
         IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? effects = null,
         IReadOnlyList<IReadOnlyList<(int Point, int Level, Incline Incline)>?>? knots = null,
         IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? gates = null,
-        IReadOnlyList<IReadOnlyList<LineRow>?>? rows = null)
+        IReadOnlyList<IReadOnlyList<LineRow>?>? rows = null,
+        IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? walls = null)
     {
         if (blocks.Count < 2 || ends.Count != blocks.Count)
             throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
@@ -219,8 +225,19 @@ public sealed class DrivingLine
                 rings.Add((i, centre.Count, centre.Count + n - (last ? 0 : 1), ringPhysics!.RingBelow!.Value, ringPhysics.RingAbove!.Value));
             else if (kinds[i] == PieceKind.Gate)
                 gatePoints.Add((i, centre.Count, centre.Count + n - (last ? 0 : 1)));
+            var wallFrom = new List<(int From, int To, string Block)>();
+            if (walls?[i] is { } pieceWalls && segment.Poly is { } wallPoly)
+                foreach (var (from, to, block) in pieceWalls)
+                    wallFrom.Add((Math.Clamp((int)Math.Ceiling(wallPoly.Along(from) / segment.Length * n - 1e-9), 0, n),
+                        Math.Clamp((int)Math.Floor(wallPoly.Along(to) / segment.Length * n + 1e-9), 0, n), block));
             for (var k = 0; k < n + (last ? 1 : 0); k++)
-                centre.Add(segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k), Gap = ring });
+            {
+                string? wall = null;
+                foreach (var w in wallFrom)
+                    if (k >= w.From && k <= w.To)
+                        wall = w.Block;
+                centre.Add(segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k), Gap = ring, Wall = wall });
+            }
 
             if (!last && ends[i].Exit is { } exit && ends[i + 1].Entry is { } entry && IsGap(exit, entry, physics))
             {
@@ -263,7 +280,7 @@ public sealed class DrivingLine
     [ThreadStatic] private static List<CentrePoint>? ScratchCentre;
 
     /// <summary>A point of the road's centre line: position (m) and height profile.</summary>
-    private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature, string? Effect = null, bool Gap = false);
+    private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature, string? Effect = null, bool Gap = false, string? Wall = null);
 
     /// <summary>Smooths the centre line into the racing line and measures distances and turn radii along it.</summary>
     private static List<LinePoint> Race(List<CentrePoint> centre, PhysicsTable physics)
@@ -330,7 +347,7 @@ public sealed class DrivingLine
             var (a, b) = (Math.Max(0, i - RadiusSpan), Math.Min(n - 1, i + RadiusSpan));
             var radius = Circumradius(x[a], z[a], x[i], z[i], x[b], z[b]);
             var c = centre[i];
-            points.Add(new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect, c.Gap, x[i], z[i]));
+            points.Add(new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect, c.Gap, x[i], z[i], c.Wall));
         }
         return points;
     }

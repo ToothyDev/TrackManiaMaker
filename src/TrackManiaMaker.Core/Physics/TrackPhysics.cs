@@ -42,7 +42,7 @@ public static class TrackPhysics
         var entries = new WorldConnector?[blocks.Count];
         for (var i = 1; i < blocks.Count; i++)
             entries[i] = links[i - 1].Entry;
-        return SpeedSimulation.Run(DrivingLine.Build(blocks, links, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants)), blocks, physics,
+        return SpeedSimulation.Run(DrivingLine.Build(blocks, links, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants), Walls(variants)), blocks, physics,
             entryBlocks: EntryBlocks(blocks, variants, entries), solid: Solid(placed!),
             walls: walls, prefabs: Prefabs(variants));
     }
@@ -80,7 +80,7 @@ public static class TrackPhysics
     /// <param name="solid">Which piece fills each grid cell (<see cref="Solid"/>); null = jumps aren't checked for pieces in their way.</param>
     public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0, IReadOnlyList<PrefabVariant?>? variants = null,
         IReadOnlyDictionary<GridCell, int>? solid = null, IReadOnlyDictionary<GridCell, int>? walls = null) =>
-        SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants)), blocks, physics, startKmh,
+        SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants), Walls(variants)), blocks, physics, startKmh,
             EntryBlocks(blocks, variants, [.. ends.Select(e => e.Entry)]), solid, walls, Prefabs(variants));
 
     /// <summary>Per piece, whether it is a prefab simulated as one piece (a loop or wallride, decision 79; not an area), or null.</summary>
@@ -102,6 +102,10 @@ public static class TrackPhysics
     /// <summary>Per piece, the road under an area's line where it crosses slopes at an angle (decision 110), or null.</summary>
     private static IReadOnlyList<IReadOnlyList<LineRow>?>? Rows(IReadOnlyList<PrefabVariant?>? variants) =>
         variants?.Select(v => v?.LineRows).ToList();
+
+    /// <summary>Per piece, the walled turns along an area's line (task 10.5), or null.</summary>
+    private static IReadOnlyList<IReadOnlyList<(int From, int To, string Wall)>?>? Walls(IReadOnlyList<PrefabVariant?>? variants) =>
+        variants?.Select(v => v?.LineWalls).ToList();
 
     /// <summary>Per piece, the checkpoints along an area's line (decision 104), or null.</summary>
     private static IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? Gates(IReadOnlyList<PrefabVariant?>? variants) =>

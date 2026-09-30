@@ -675,6 +675,7 @@ public class AreaTests
 
 internal static class TrackTypeTestsData
 {
+    // With the old fixed wallride (testdata/prefabs, task 10.5): the older test specs use it.
     public static Core.Prefabs.PrefabLibrary Prefabs { get; } =
-        Core.Prefabs.PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        Core.Prefabs.PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
 }

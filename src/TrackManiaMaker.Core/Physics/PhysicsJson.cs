@@ -29,7 +29,7 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
 
@@ -109,7 +109,8 @@ public static class PhysicsJson
                     OptionalValue(bf, "launch", path, v => v > 0, "positive"),
                     OptionalValue(bf, "ringBelow", path, v => v > 0, "positive"),
                     OptionalValue(bf, "ringAbove", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "dip", path, v => v > 0, "positive"));
+                    OptionalValue(bf, "dip", path, v => v > 0, "positive"),
+                    OptionalValue(bf, "wallExit", path, v => v > 0 && v <= 1, "above 0 and at most 1"));
                 if ((block.RingBelow is null) != (block.RingAbove is null))
                     throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' needs both 'ringBelow' and 'ringAbove' (a ring's opening), or neither.");
                 if (block.Turbo is not null && !f.ContainsKey("turbo"))

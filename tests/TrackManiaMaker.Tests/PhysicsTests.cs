@@ -199,7 +199,7 @@ public class PhysicsTests
     public void CrestFlight_TheDriverBrakesBeforeIt()
     {
         var spec = ReadSpec("min-speed-test.spec.json");
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
 
         var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
 
@@ -219,7 +219,7 @@ public class PhysicsTests
     public void TurboRightBeforeATightTurn_IsACurveSpeedError()
     {
         var spec = ReadSpec("min-speed-test.spec.json");
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
 
         var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
 
@@ -240,7 +240,7 @@ public class PhysicsTests
         var spec = ReadSpec("min-speed-test.spec.json");
         Assert.Equal("road-turbo-right", spec.Pieces[18].Block);
         var roulette = spec with { Pieces = [.. spec.Pieces.Select((p, i) => i == 18 ? p with { Block = "road-turbo-roulette-right" } : p)] };
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
         var physics = PhysicsTestData.Table;
 
         var turbo = TrackValidator.Validate(spec, Stadium, prefabs, physics);
@@ -264,7 +264,7 @@ public class PhysicsTests
     public void RoadBeforeABankedCorner_GetsTheCornersTopSpeed()
     {
         var spec = ReadSpec("min-speed-test.spec.json");
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
 
         var pieces = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table).Profile!.Pieces;
 

@@ -123,6 +123,14 @@ public sealed record PrefabVariant
     public IReadOnlyList<(int From, int To, string Block)>? LineGates { get; init; }
 
     /// <summary>
+    /// Walled turns along an area's line (a wallride, task 10.5, decision 142): the indices in
+    /// <see cref="Line"/> of the points where the turn starts and ends, and a block. The car
+    /// rides the wall round the corner there instead of turning on the floor; the block is the area's
+    /// quarter pipe, whose physics says how (its measured entry speed and speed kept). Null = none.
+    /// </summary>
+    public IReadOnlyList<(int From, int To, string Block)>? LineWalls { get; init; }
+
+    /// <summary>
     /// The prefab's approach rule for this variant (null = any way): <c>StraightCells</c> of
     /// straight road before it, unless the curve before it turns <c>CurveTurn</c> ("left" or
     /// "right"; null = no curve is enough).
