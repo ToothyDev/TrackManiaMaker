@@ -2430,7 +2430,8 @@ Stadium) and asked for every drivable block in the generator.
     - **Stacking:** walls and the loop end stand directly on the pipe, at its height (+5; +4 on the
       4-high platform pipe), turned the same way (`LoopEnd` 2,294, `Wall4` 1,159, `Wall1` / `Wall2` /
       `WallPub2` 627–663 times; other offsets under 100). So the wall level is not a field: it is the
-      pipe's height. GTCurve3 corners stand at that level too (decision 139's corner check).
+      pipe's height. GTCurve3 corners stand at that level too (a `GTCurve3Wall4`'s bottom is 5 levels above the
+      `CircuitLoopStart` beside it, 84 of 97 such corners with one; 4 above a `PlatformLoopStart`).
     - **Not in the data yet:** how corners are turned and joined to the pipe rows is the wall bay's
       own layout (10.5), measured there. `WallPub2` is listed as a 2-high wall beside `Wall2` (the same
       shape, an advert face); the layout may pick either.
