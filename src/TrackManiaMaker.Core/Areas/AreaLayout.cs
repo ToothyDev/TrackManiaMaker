@@ -148,6 +148,27 @@ public static class AreaLayouts
                 if (step.Along is { } cellsAlong && (cellsAlong < 1 || cellsAlong > MaxBankAlong))
                     return (null, $"Path step {i}: a banked turbo is 1 to {MaxBankAlong} cells along its row, not {cellsAlong}.");
             }
+            if (step.Wall is { } wallId)
+            {
+                if (area.Stunt is not { } stunt)
+                    return (null, $"Path step {i}: area '{area.Id}' has no stunt parts for a walled turn.");
+                if (step.Turn == AreaTurn.Straight || step.Bank is not null || step.Slope is not null || step.Floor is not null || step.Checkpoint is not null || step.Side is not null)
+                    return (null, $"Path step {i}: only a plain turn can be walled.");
+                var walls = stunt.Top is null ? stunt.Walls : [.. stunt.Walls, stunt.Top];
+                if (walls.FirstOrDefault(b => b.Id == wallId) is not { } wallBlock)
+                    return (null, $"Path step {i}: '{wallId}' is not a wall of area '{area.Id}' (walls: {string.Join(", ", walls.Select(b => b.Id))}).");
+                if (!stunt.Corners.Any(c => AreaStunt.Height(c) == AreaStunt.Height(wallBlock)))
+                    return (null, $"Path step {i}: area '{area.Id}' has no corner as high as '{wallId}' ({AreaStunt.Height(wallBlock)}).");
+                foreach (var (run, name, j) in new[] { (step.RunIn ?? 0, "runIn", i - 1), (step.RunOut ?? 0, "runOut", i + 1) })
+                {
+                    if (run < 0)
+                        return (null, $"Path step {i}: {name} is 0 or more cells, not {run}.");
+                    if (run > 0 && (j < 0 || j >= path.Count || path[j] is not { Turn: AreaTurn.Straight, Slope: null, Side: null } plain || plain.Cells < run))
+                        return (null, $"Path step {i}: {name} {run} needs a flat straight step of at least {run} cells {(name == "runIn" ? "before" : "after")} the walled turn.");
+                }
+            }
+            else if (step.RunIn is not null || step.RunOut is not null)
+                return (null, $"Path step {i}: runIn and runOut go with a walled turn (wall).");
             if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
                 return (null, $"Path step {i}: a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
                     $"{inside} extra cell(s) on its inside; use size {inside + 2} or more.");
@@ -186,6 +207,11 @@ public static class AreaLayouts
         var banked = new List<(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows, string? Turbo, string? Gate, int Across, int Along)>();
         // Sloped turns (task 8.16): their frames, rows and line points.
         var slopedTurns = new List<SlopedTurn>();
+        // Walled turns (task 10.5): where each starts, its frame and wall; their stunt blocks and cells.
+        var walled = new List<WalledTurn>();
+        var stuntBlocks = new List<PrefabBlock>();
+        var stuntColumns = new Dictionary<(int X, int Z), (int Lo, int Hi)>();
+        var wallPoints = new List<(int From, int To, string Wall)>();
         foreach (var step in path)
         {
             if (step.Side is not null)
@@ -271,6 +297,9 @@ public static class AreaLayouts
             var radius = step.Cells - 0.5;
             var (cx, cz) = (px + radius * sx, pz + radius * sz);
             var m = (int)Math.Ceiling(radius * Math.PI / 2 / Step);
+            if (step.Wall is { } wallName)
+                walled.Add(new WalledTurn(px, pz, hx, hz, -sx, -sz, step.Cells, step.Turn == AreaTurn.Left ? right : left, step.Turn == AreaTurn.Left ? left : right,
+                    wallName, step.RunIn ?? 0, step.RunOut ?? 0, points.Count - 1, points.Count - 1 + m));
             if (step.Slope is { } tilt)
             {
                 // A sloped turn (task 8.16): going down, its rows run along the heading it starts
@@ -916,6 +945,82 @@ public static class AreaLayouts
             return null;
         }
 
+        foreach (var w in walled)
+            if (Wall(w) is { } wallError)
+                return (null, wallError);
+
+        // A walled turn (task 10.5, decision 142), as the user's maps build it: the turn's outside is
+        // floor out to a square corner; the ring along its two outer sides holds the area's quarter
+        // pipes (facing the floor, at its level) with the wall stacked on them, on from runIn cells
+        // beside the straight before to runOut cells beside the one after; at the corner the curved
+        // wall of the wall's height stands on the pipes' height over the last two ring cells of each
+        // side and the diagonal cell between them, with nothing below it (342 corners measured).
+        // Frame: a along the heading the turn starts with (row 0 = its first row), b outwards (the
+        // line's column is 0).
+        string? Wall(WalledTurn w)
+        {
+            var stunt = area.Stunt!;
+            (int X, int Z) Cell(int a, int b) => ((int)Math.Floor(w.X + (a + 0.5) * w.Hx + b * w.Ox), (int)Math.Floor(w.Z + (a + 0.5) * w.Hz + b * w.Oz));
+            var radius = w.Size - 0.5;
+            var side = w.Size + w.Out;
+            if (!levels.TryGetValue(Cell(0, 0), out var y))
+                return "A walled turn doesn't start on the area's floor.";
+            // The floor out to the square corner: every cell of the square not inside the band's inner edge.
+            for (var a = 0; a < side; a++)
+                for (var b = -(w.Size - 1); b <= w.Out; b++)
+                {
+                    var cell = Cell(a, b);
+                    if (Math.Sqrt((a + 0.5) * (a + 0.5) + (b + radius) * (b + radius)) < radius - w.In - 0.5)
+                        continue;
+                    if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || empty.Contains(cell))
+                        return $"A walled turn's floor runs into a slope or border at ({cell.X}, {cell.Z}).";
+                    if (levels.TryGetValue(cell, out var at) && at != y)
+                        return $"A walled turn's floor must lie at one level; ({cell.X}, {cell.Z}) is at {at}, not {y}.";
+                    levels[cell] = y;
+                }
+            var wall = (stunt.Top is null ? stunt.Walls : [.. stunt.Walls, stunt.Top]).First(b => b.Id == w.Wall);
+            var corner = stunt.Corners.First(c => AreaStunt.Height(c) == AreaStunt.Height(wall));
+            var up = stunt.WallLevel;
+            string? Take((int X, int Z) cell, int top)
+            {
+                if (levels.ContainsKey(cell) || slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || empty.Contains(cell) || stuntColumns.ContainsKey(cell))
+                    return $"A walled turn's quarter pipes or wall run into the area at ({cell.X}, {cell.Z}).";
+                stuntColumns[cell] = (y, top);
+                return null;
+            }
+            // A quarter pipe with its wall on top, facing the floor cell beside it (which must be the floor at the turn's level).
+            string? Pipe((int X, int Z) cell, (int X, int Z) floor)
+            {
+                if (!levels.TryGetValue(floor, out var at) || at != y)
+                    return $"A walled turn's quarter pipe at ({cell.X}, {cell.Z}) has no floor at its level beside it (the straight before or after is too short or not flat).";
+                if (Take(cell, y + up + AreaStunt.Height(wall) - 1) is { } taken)
+                    return taken;
+                var facing = Side(floor.X - cell.X, floor.Z - cell.Z);
+                stuntBlocks.Add(new PrefabBlock(stunt.Pipe, cell.X, y, cell.Z, facing));
+                stuntBlocks.Add(new PrefabBlock(wall, cell.X, y + up, cell.Z, facing));
+                return null;
+            }
+            // Side A beside the straight before and the turn's first rows; side B beside the turn's last rows and the straight after.
+            for (var a = -w.RunIn; a <= side - 3; a++)
+                if (Pipe(Cell(a, w.Out + 1), Cell(a, w.Out)) is { } error)
+                    return error;
+            for (var b = w.Out - 2; b >= -(w.Size - 1) - w.RunOut; b--)
+                if (Pipe(Cell(side, b), Cell(side - 1, b)) is { } error)
+                    return error;
+            var cornerCells = new[] { Cell(side - 2, w.Out + 1), Cell(side - 1, w.Out + 1), Cell(side, w.Out + 1), Cell(side, w.Out), Cell(side, w.Out - 1) };
+            var (cx, cz) = (cornerCells.Min(c => c.X), cornerCells.Min(c => c.Z));
+            var fits = Enum.GetValues<Direction>().Where(d => Placement.Transform(corner.Cells, cx, 0, cz, d) is var toWorld
+                && corner.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cornerCells)).ToList();
+            if (fits.Count != 1)
+                return $"The corner wall '{corner.Id}' doesn't fit the walled turn's corner at ({cx}, {cz}).";
+            foreach (var cell in cornerCells)
+                if (Take(cell, y + up + AreaStunt.Height(corner) - 1) is { } taken)
+                    return taken;
+            stuntBlocks.Add(new PrefabBlock(corner, cx, y + up, cz, fits[0]));
+            wallPoints.Add((w.From, w.To, w.Wall));
+            return null;
+        }
+
         var exitCell = ((int)Math.Floor(px - 0.5 * hx), (int)Math.Floor(pz - 0.5 * hz));
         var exitSide = Side(hx, hz);
         if (bankCells.Contains((0, 0)) || bankCells.Contains(exitCell))
@@ -930,6 +1035,9 @@ public static class AreaLayouts
         flatLevel.EnsureCapacity(flatLevel.Count + levels.Count);
         foreach (var (c, y) in levels)
             flatLevel[c] = y;
+        // The stunt cells take no border piece (they stand in the ring themselves).
+        foreach (var cell in stuntColumns.Keys)
+            empty.Add(cell);
         var (ring, entryEnd, exitEnd, error) = area.Border is not null ? Ring(levels, flatLevel, slopes, slopeRing, empty, ringLevels, left, right, exitCell, level, hx, hz) : ([], [], [], null);
         if (error is not null)
             return (null, error);
@@ -945,7 +1053,7 @@ public static class AreaLayouts
         var slopeBorders = new List<KeyValuePair<(int X, int Z), (PrefabBlock Border, int Top)>>(slopeRing);
         slopeBorders.Sort((a, b) => ByRow(a.Key, b.Key));
         // Each floor cell's column (its block and the clearance above it), then the border ring's and the slope borders'.
-        var columns = new List<((int X, int Z) Cell, int From, int To)>(ordered.Count + ring.Count + slopeBorders.Count);
+        var columns = new List<((int X, int Z) Cell, int From, int To)>(ordered.Count + ring.Count + slopeBorders.Count + stuntColumns.Count);
         foreach (var c in ordered)
             columns.Add(slopes.TryGetValue(c, out var b)
                 ? (c, b.Y, b.Y + b.Block.Cells.Max(k => k.Y) + area.Clearance)
@@ -954,6 +1062,8 @@ public static class AreaLayouts
             columns.Add(((c.X, c.Z), c.Y, c.Y + area.Clearance));
         foreach (var r in slopeBorders)
             columns.Add((r.Key, r.Value.Border.Y, r.Value.Top));
+        foreach (var (c, (lo, hi)) in stuntColumns.OrderBy(k => k.Key.Z).ThenBy(k => k.Key.X))
+            columns.Add((c, lo, hi));
         var cellCount = 0;
         foreach (var (_, lo, hi) in columns)
             cellCount += Math.Max(0, hi - lo + 1);
@@ -976,16 +1086,17 @@ public static class AreaLayouts
             Sources = area.Sources,
             Description = area.Description,
         };
-        var blocks = new List<PrefabBlock>(ordered.Count + slopeBorders.Count);
+        var blocks = new List<PrefabBlock>(ordered.Count + slopeBorders.Count + stuntBlocks.Count);
         foreach (var c in ordered)
             blocks.Add(slopes.TryGetValue(c, out var slopeBlock) ? slopeBlock
                 : gates.TryGetValue(c, out var gate) ? new PrefabBlock(gate.Block, c.X, levels[c], c.Z, gate.Direction)
                 : strips.TryGetValue(c, out var strip) ? new PrefabBlock(strip.Block, c.X, levels[c], c.Z, strip.Direction)
                 : new PrefabBlock(area.Floor, c.X, levels[c], c.Z, Direction.North));
         blocks.AddRange(slopeBorders.Select(r => r.Value.Border).Distinct()); // a curved step piece stands in three cells
+        blocks.AddRange(stuntBlocks);
 
         // The line keeps every LineEvery-th point, the last one, the slopes' row boundaries and the checkpoints' cell sides.
-        var marks = knots.Select(k => k.Point).Concat(gatePoints.SelectMany(g => new[] { g.From, g.To })).ToHashSet();
+        var marks = knots.Select(k => k.Point).Concat(gatePoints.SelectMany(g => new[] { g.From, g.To })).Concat(wallPoints.SelectMany(g => new[] { g.From, g.To })).ToHashSet();
         var kept = Enumerable.Range(0, points.Count)
             .Where(i => i % LineEvery == 0 || i == points.Count - 1 || marks.Contains(i)).ToList();
         // The first kept point at or after a raw one.
@@ -1005,6 +1116,7 @@ public static class AreaLayouts
             LineKnots = sideways || knots.Count == 0 ? null : [.. knots.Select(k => (KeptAt(k.Point), k.Level, k.Incline))],
             LineRows = sideways ? [.. kept.Select(i => surfaces[i])] : null,
             LineGates = gatePoints.Count == 0 ? null : [.. gatePoints.OrderBy(g => g.From).Select(g => (KeptAt(g.From), KeptAt(g.To), g.Block))],
+            LineWalls = wallPoints.Count == 0 ? null : [.. wallPoints.OrderBy(g => g.From).Select(g => (KeptAt(g.From), KeptAt(g.To), g.Wall))],
         };
         return (new AreaLayout(area, width, shift, path, shape, variant,
             [.. flatLevel.OrderBy(f => f.Key.Z).ThenBy(f => f.Key.X).Select(f => new GridCell(f.Key.X, f.Value, f.Key.Z))], ring, entryEnd, exitEnd), null);
@@ -1195,6 +1307,14 @@ public static class AreaLayouts
 
         public (int X, int Z) Cell(int a, int w) => ((int)Math.Floor(Ox + (a + 0.5) * Ax + w * Nx), (int)Math.Floor(Oz + (a + 0.5) * Az + w * Nz));
     }
+
+    /// <summary>
+    /// A walled turn being laid out (task 10.5): where it starts (<c>X</c>, <c>Z</c>, the middle of a
+    /// cell side), the heading it starts with, its outside (<c>Ox</c>, <c>Oz</c>), its size, the extra
+    /// cells of the band on its outside and inside, the wall block, how far its pipes run on before
+    /// and after it, and its line points.
+    /// </summary>
+    private sealed record WalledTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Size, int Out, int In, string Wall, int RunIn, int RunOut, int From, int To);
 
     /// <summary>The smallest range holding both (an empty range, Lo > Hi, holds nothing).</summary>
     private static (int Lo, int Hi) Cover((int Lo, int Hi) a, (int Lo, int Hi) b) =>

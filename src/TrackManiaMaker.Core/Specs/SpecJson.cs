@@ -107,6 +107,12 @@ public static class SpecJson
                             w.WriteString("side", side.ToString().ToLowerInvariant());
                         if (step.Rows is { } rows)
                             w.WriteNumber("rows", rows);
+                        if (step.Wall is { } wall)
+                            w.WriteString("wall", wall);
+                        if (step.RunIn is { } runIn)
+                            w.WriteNumber("runIn", runIn);
+                        if (step.RunOut is { } runOut)
+                            w.WriteNumber("runOut", runOut);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -267,7 +273,9 @@ public static class SpecJson
     /// <c>{"left": 9, "bank": 3, "checkpoint": "platform-checkpoint-left"}</c> (task 8.15), a banked
     /// turbo so many cells <c>along</c> its row and rows <c>across</c> the bank, e.g.
     /// <c>{"left": 9, "bank": 4, "floor": "circuit-turbo-right", "along": 3, "across": 2}</c> (task 8.24), or a turn
-    /// sloped over so many rows, e.g. <c>{"right": 30, "slope": "down", "rows": 2}</c> (task 8.16).
+    /// sloped over so many rows, e.g. <c>{"right": 30, "slope": "down", "rows": 2}</c> (task 8.16), or a
+    /// walled turn (a wallride, task 10.5) with its quarter pipes running on beside the straights
+    /// before and after it, e.g. <c>{"left": 3, "wall": "platform-wall-h4", "runIn": 6, "runOut": 6}</c>.
     /// </summary>
     private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
     {
@@ -281,7 +289,7 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows"];
+            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut"];
             var f = Fields(item, stepPath, [.. names, .. extras]);
             var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
             if (turns.Count != 1)
@@ -346,7 +354,27 @@ public static class SpecJson
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/side", "side goes with a slope (\"up\" or \"down\"): the slope laid sideways.");
             if ((side is not null || (turn != AreaTurn.Straight && slope is not null)) != rows.HasValue)
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/rows", "rows goes with a slope laid sideways (side) or a sloped turn, and they need them.");
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along));
+            string? wall = null;
+            if (f.TryGetValue("wall", out var wallElement))
+            {
+                if (turn == AreaTurn.Straight)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/wall", "Only a turn can be walled (a wallride).");
+                if (floor is not null || slope is not null || checkpoint is not null || bank is not null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/wall", "A walled turn has no floor, slope, checkpoint or bank of its own.");
+                wall = wallElement.ValueKind == JsonValueKind.String && wallElement.GetString() is { Length: > 0 } text
+                    ? text
+                    : throw WrongType(stepPath + "/wall", "a block id (text)", wallElement);
+            }
+            int? Run(string field)
+            {
+                if (!f.TryGetValue(field, out var runElement))
+                    return null;
+                if (wall is null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/" + field, $"{field} goes with a walled turn (wall): how many cells its quarter pipes run on beside the straight.");
+                return Int(runElement, stepPath + "/" + field);
+            }
+            var (runIn, runOut) = (Run("runIn"), Run("runOut"));
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut));
         }
         return steps;
     }
