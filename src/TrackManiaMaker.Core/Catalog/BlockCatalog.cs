@@ -159,7 +159,7 @@ public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock
 /// <see cref="Walls"/>: straight walls, one column each, stacked directly on top of a pipe and turned
 /// the same way, their riding face on the South edge. <see cref="Top"/> (optional): a piece stacked
 /// like a wall that curls forward over the top. <see cref="Corners"/>: curved walls, each the same
-/// height in every column it covers, at the walls' level. None has road ends.
+/// height in every column it covers, in the wall layer. None has road ends.
 /// </summary>
 public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock? Top, IReadOnlyList<CatalogBlock> Corners)
 {
