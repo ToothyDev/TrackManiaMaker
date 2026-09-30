@@ -5,8 +5,8 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
-**Next up:** the 8.x/9.x tasks are done. The task order is to be sorted out with the user
-(user, session 27); Phase 10 (dynamic prefabs) is next in the file.
+**Next up:** Phase 10 (dynamic prefabs, user, session 42: a multi-session PR), starting
+with the 10.1 design doc.
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
