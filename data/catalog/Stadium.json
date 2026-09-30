@@ -1115,6 +1115,44 @@
       "unconfirmed": ["connectors"]
     },
     {
+      "id": "road-turbo-roulette-left",
+      "gameName": "StadiumRoadMainTurboRouletteLeft",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipRight", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipLeft", "flow": "out"}
+      ],
+      "weight": 1,
+      "description": "Turbo roulette on banked road.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "not in the user's maps; driving direction from the banked turbo of the same shape; weight 1: flat roulettes are ~1/7 as likely as flat turbos (weights 5 and 34), which would round to 0 here (decision 134)"}
+      ]
+    },
+    {
+      "id": "road-turbo-roulette-right",
+      "gameName": "StadiumRoadMainTurboRouletteRight",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0},
+        {"x": 0, "y": 1, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadTiltClipLeft", "flow": "in"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadTiltClipRight", "flow": "out"}
+      ],
+      "weight": 1,
+      "description": "Turbo roulette on banked road (banked the other way).",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "not in the user's maps; driving direction from the banked turbo of the same shape; weight 1: flat roulettes are ~1/7 as likely as flat turbos (weights 5 and 34), which would round to 0 here (decision 134)"}
+      ]
+    },
+    {
       "id": "road-checkpoint-up",
       "gameName": "StadiumRoadMainCheckpointUp",
       "role": "checkpoint",

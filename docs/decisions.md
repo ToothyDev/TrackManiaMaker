@@ -2270,3 +2270,45 @@ Stadium) and asked for every drivable block in the generator.
       seed), 0.36.0 (the sloped bump fits mid-slope instead of after flat road).
     - **Platform bumps** (`StadiumCircuitBumpUp`, `-2`): moved from pending to excluded (reason `user`)
       in `Stadium.coverage.json`, not catalogued. The measured humps stay in decision 132.
+
+## Session 40 — the blocks not yet generated; task 9.22: banked roulettes (2026-09-30)
+
+134. **The banked roulettes are generated like the banked turbos, at weight 1** (task 9.22; user,
+    session 40, after a showroom map of the blocks the generator doesn't use yet: "definitely want
+    those to be possible. They work the same as the regular roulette turbos apart from being
+    banked"). `StadiumRoadMainTurboRouletteLeft`/`Right` are in the game data but in none of the
+    user's 358 maps (the survey has nothing on them).
+    - **Shape**: the game data gives them exactly the cells and clips of `StadiumRoadMainTurboLeft`/
+      `Right`. The driving direction (the arrow) is taken from those banked turbos' survey data:
+      new catalog-script option `directionFrom` (South in, North out, as the banked turbos).
+    - **Physics**: turbo 1.1, an estimate "as the flat roulette" (decision 89).
+    - **Weight**: the user: "copy how often flat roulette turbos appear compared to flat regular
+      turbos". The flat weights are 5 and 34 (~1/7; placed 57 vs 1812 times), which on the banked
+      turbos' 3 and 4 gives 0.4 and 0.6; catalog weights are whole numbers and 0 means never, so
+      both get 1, the least that is ever picked (about twice the flat ratio). Not in any track
+      type (like the banked turbos). Generator 0.37.0 (new weights: other untyped tracks for the
+      same seed).
+    - Roulette strength: in the game a roulette boosts at 100, 150 or 200 % (user); the model uses
+      one median (1.1, measured). Under Later, not this PR.
+
+135. **The other not-yet-generated blocks go to Later; the dirt terrain pieces to "Dirt track
+    generation"** (user, session 40, on the showroom map and their replay of it,
+    `testdata/replays/unused-blocks.Replay.Gbx`, 24.64 s, slow):
+    - `StadiumRoadMainStartFinishLine` (multilap): "might be possible later" → Later.
+    - `StadiumGrassCheckpoint`: "might be rough to do. Later, if ever" → Later.
+    - **Wavy dirt** (`StadiumRoadDirtWave_x1`, `_x2`, `StadiumRoadDirtHillWave`) and
+      `StadiumRoadDirtToRoadGrass`: the user has no issue adding them, but they only work on **dirt
+      terrain**. Placed on bare grass (the showroom map) they clip into the ground and can't be
+      deleted in the editor; the user rebuilt them in a dirt area: a patch of `StadiumDirt` (y 0)
+      ringed by `StadiumDirtBorder` pieces (many variants and sub-variants), a 2-cell-wide ridge of
+      `StadiumDirtHill` (y 2) under the hill wave, fenced dirt road
+      (`StadiumRoadDirtFenceStraight`/`Corner`) on the dirt, and `StadiumRoadDirtToRoadGrass` where
+      the road enters and leaves the patch (the right way round in the showroom map). The generator
+      lays no terrain, so this needs terrain generation; the user (same session) wants dirt track
+      generation looked at as a whole later ("lots of icky rules, like that one bridge piece having
+      to go over a very particular type of hill"). Measured in the replay (car centre, 1.36 m above
+      the road; slow, 30–60 km/h): the dirt area's road lies ~2.2 m below the grass road (car 7.45 m
+      vs 9.4 m), the drop taken in the `StadiumRoadDirtToRoad` cell next to the patch;
+      `Wave_x1`: one hump ~4.3 m high, peak mid-cell; `Wave_x2`: two humps ~0.8 m high at ~0.28 and
+      ~0.72 of the cell; `HillWave` (2 cells): one hump ~12.9 m high, peak at the middle of its two
+      cells. They stay in the catalog at weight 0.

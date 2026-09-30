@@ -230,6 +230,31 @@ public class PhysicsTests
     }
 
     /// <summary>
+    /// Task 9.22, decision 134: a banked roulette fits wherever the banked turbo of the same shape
+    /// does and boosts like the flat roulette. `min-speed-test` with its banked turbo (piece 18)
+    /// swapped for the roulette: the same checks fail, and the car leaves piece 18 faster.
+    /// </summary>
+    [Fact]
+    public void BankedRoulette_FitsLikeTheBankedTurboAndBoostsMore()
+    {
+        var spec = ReadSpec("min-speed-test.spec.json");
+        Assert.Equal("road-turbo-right", spec.Pieces[18].Block);
+        var roulette = spec with { Pieces = [.. spec.Pieces.Select((p, i) => i == 18 ? p with { Block = "road-turbo-roulette-right" } : p)] };
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var physics = PhysicsTestData.Table;
+
+        var turbo = TrackValidator.Validate(spec, Stadium, prefabs, physics);
+        var result = TrackValidator.Validate(roulette, Stadium, prefabs, physics);
+
+        Assert.Equal(turbo.Errors.Where(e => !e.CheckId.StartsWith("physics.")).Select(e => (e.CheckId, e.PieceIndex)),
+            result.Errors.Where(e => !e.CheckId.StartsWith("physics.")).Select(e => (e.CheckId, e.PieceIndex)));
+        Assert.True(result.Profile!.Pieces[18].ExitKmh > turbo.Profile!.Pieces[18].ExitKmh,
+            $"{result.Profile.Pieces[18].ExitKmh} vs {turbo.Profile.Pieces[18].ExitKmh}");
+        Assert.Equal(1.1, physics.Blocks["road-turbo-roulette-right"].Turbo!.Value);
+        Assert.Equal(1.1, physics.Blocks["road-turbo-roulette-left"].Turbo!.Value);
+    }
+
+    /// <summary>
     /// Task 7.9: the racing line bends on the road before a banked corner already; there the
     /// corner's measured top speed applies, not the flat grip formula (in the replays drivers are
     /// as fast on the block before a banked corner as in it). In `min-speed-test` the car used to

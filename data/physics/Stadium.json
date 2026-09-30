@@ -687,6 +687,20 @@
         "note": "as the flat roulette; too few runs to measure"
       }
     },
+    "road-turbo-roulette-left": {
+      "turbo": {
+        "value": 1.1,
+        "source": "estimate",
+        "note": "as the flat roulette (the user: works the same, only banked); not in the user's maps (task 9.22)"
+      }
+    },
+    "road-turbo-roulette-right": {
+      "turbo": {
+        "value": 1.1,
+        "source": "estimate",
+        "note": "as the flat roulette (the user: works the same, only banked); not in the user's maps (task 9.22)"
+      }
+    },
     "road-turbo-roulette-up": {
       "turbo": {
         "value": 1.1,

@@ -874,6 +874,13 @@ physics data. Decisions 83–91.
 - [x] **9.7 Docs:** README (survey, import --replay, new blocks), catalog-format.md
   (connectorPairs, weight, survey source, platform-surface), physics-format.md (surfaces,
   turbo, freeWheel, maxSpeed), prefab-format.md (weight).
+- [x] **9.22 Banked roulette turbos** (user, session 40, from a showroom map of the blocks not yet
+  generated): `StadiumRoadMainTurboRouletteLeft`/`Right`, in none of the user's maps. Catalogued like
+  the banked turbos (same cells and clips; driving direction from them, catalog-script option
+  `directionFrom`), physics turbo 1.1 like the flat roulette, weight 1 (the flat roulette/turbo
+  ratio would round to 0). Generator 0.37.0. Decision 134.
+  *Session 40, same map (decision 135): multilap start, grass checkpoint → Later; wavy dirt and the
+  dirt-terrain road transition only work on dirt terrain → Later, "Dirt track generation".*
 - [ ] **9.14 Every block in the user's maps is covered** (user, session 11: final check of
   this PR). Every Stadium block in the survey (the user's maps) is either in the catalog
   or listed as excluded with a reason (decoration, water, not drivable, …); a test fails
@@ -886,6 +893,10 @@ physics data. Decisions 83–91.
   *Session 35 (user): the last task of this PR. The tubes (now 10.4) stay pending past this PR,
   so "pending is empty" can't hold at the end; decide then how the test treats blocks moved to
   a later task (ask the user).*
+  *Session 40 (user): blocks the user explicitly excluded are exempt, and more will join them this
+  session: some blocks can't reasonably be placed by the generator the way the game expects them
+  to be used. 👤 Second showroom map (every block deliberately not generated, decoration aside) sent
+  so the user can check nothing is on that list by accident.*
 - Later (new phase, user: mostly for the AI mode): decorations — signs, pillars
   (platform border walls: 8.6); the generator can't place them smartly yet.
 
@@ -1012,6 +1023,20 @@ physics data. Decisions 83–91.
   it can turn. The physics has no drift yet; above ~500 km/h the smallest turn it allows
   (curve speed, `TurnFit`) should be more conservative. Measure from replays (grip against
   speed above 500 km/h, slope entries while turning).
+- Dirt track generation (user, session 40): dirt tracks as a whole, with "lots of icky rules, like
+  that one bridge piece having to go over a very particular type of hill" (the hill wave over a
+  2-cell `StadiumDirtHill` ridge). Includes laying dirt terrain (a `StadiumDirt` patch ringed by
+  `StadiumDirtBorder`, hills), which the wavy dirt blocks (`dirt-wave1`, `dirt-wave2`,
+  `dirt-hill-wave`) and `StadiumRoadDirtToRoadGrass` need: on bare grass they clip into the ground.
+  Their shapes and the terrain found in the user's replay of the showroom map are in decision 135
+  (`testdata/replays/unused-blocks.Replay.Gbx`).
+- Multilap start/finish (`StadiumRoadMainStartFinishLine`; user, session 40: "might be possible
+  later, maybe we can make it work"). The tool makes point-to-point tracks today.
+- Grass checkpoint (`StadiumGrassCheckpoint`; user, session 40: "might be rough to do. Later, if
+  ever"): a checkpoint driven on grass terrain, no road ends.
+- Roulette turbo strength (user, session 40, not in this PR): in the game a roulette boosts at
+  100, 150 or 200 %; the physics uses one median (1.1, decision 89). Explore modelling the
+  range (e.g. the weakest case for what must be reached, the strongest for landings).
 - X crossings (was 9.12; user, session 10; session 35: "way later", not in the 8.x/9.x PR):
   the track may cross itself — the same crossing block driven twice, or one piece passing over/under another at a crossing.
   Today every cell belongs to one piece (the overlap check) and junction/crossing blocks

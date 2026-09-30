@@ -7,3 +7,4 @@
 | `maps/trackmaster-014.Challenge.Gbx` | "TrackMaster's 014" by tutur, a certified map from the user's collection (author time 22.92 s), committed with the user's permission as a real-map test case. |
 | `replays/physics-test.Replay.Gbx` | The user's run of "TMMaker physics test" (27.39 s, keyboard): the source of the measured braking and gear accelerations (decision 78). |
 | `replays/trackmaster-014.Replay.Gbx` | The user's run of TrackMaster's 014 (23.64 s). |
+| `replays/unused-blocks.Replay.Gbx` | The user's slow run (24.64 s) of a showroom map of blocks not yet generated, rebuilt by the user with a dirt terrain patch: the wavy dirt blocks' shapes (decision 135). |

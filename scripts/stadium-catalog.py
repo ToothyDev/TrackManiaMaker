@@ -43,6 +43,12 @@ BELOW = ['StadiumPlatformSlope2Straight', 'StadiumPlatformBiSlope2End']
 THIN = ['StadiumPlatformTurbo', 'StadiumPlatformTurboUp', 'StadiumPlatformTurboDown', 'StadiumPlatformTurboLeft',
         'StadiumPlatformTurboRight', 'StadiumPlatformBiSlope2Start', 'StadiumPlatformSlope2Straight', 'StadiumPlatformBiSlope2End']
 
+# The banked roulettes (task 9.22, decision 134): not in the survey, so their driving direction is taken from
+# the banked turbo with the same cells and clips (option `directionFrom`) and their weight is set by hand.
+ROULETTE_BANKED = ('not in the user\'s maps; driving direction from the banked turbo of the same shape; weight 1: '
+                   'flat roulettes are ~1/7 as likely as flat turbos (weights 5 and 34), which would round to 0 here '
+                   '(decision 134)')
+
 # Our own connector types for the side ends of a banked platform (a platform slope driven across,
 # task 9.13, decision 99): the surface rises BANK_RISE levels across the cell. Looking out of the
 # block through the end, the high side is on the left or on the right; a left end always meets a
@@ -132,6 +138,13 @@ BLOCKS = [
     ('StadiumRoadMainTurboRoulette', 0, 'road-turbo-roulette', 'Turbo roulette (a stronger boost) on straight road.', {'directional': True}),
     ('StadiumRoadMainTurboRouletteUp', 0, 'road-turbo-roulette-up', 'Turbo roulette on a straight slope, driven uphill.', {'directional': True}),
     ('StadiumRoadMainTurboRouletteDown', 0, 'road-turbo-roulette-down', 'Turbo roulette on a straight slope, driven downhill.', {'directional': True}),
+    # Banked roulettes: in the game data but in none of the user's maps (task 9.22). Same cells and clips as
+    # the banked turbos; the user: they work like the flat roulette, only banked. Driving direction from the
+    # banked turbo of the same shape; weight 1, the least that is ever picked (decision 134).
+    ('StadiumRoadMainTurboRouletteLeft', 0, 'road-turbo-roulette-left', 'Turbo roulette on banked road.',
+     {'directional': True, 'directionFrom': 'StadiumRoadMainTurboLeft', 'weight': 1, 'note': ROULETTE_BANKED}),
+    ('StadiumRoadMainTurboRouletteRight', 0, 'road-turbo-roulette-right', 'Turbo roulette on banked road (banked the other way).',
+     {'directional': True, 'directionFrom': 'StadiumRoadMainTurboRight', 'weight': 1, 'note': ROULETTE_BANKED}),
     ('StadiumRoadMainCheckpointUp', 0, 'road-checkpoint-up', 'Checkpoint on a straight slope.', {}),
     ('StadiumRoadMainCheckpointDown', 0, 'road-checkpoint-down', 'Checkpoint on a straight slope (the other way).', {}),
     ('StadiumRoadMainCheckpointLeft', 0, 'road-checkpoint-left', 'Checkpoint on banked road.', {}),
@@ -516,7 +529,7 @@ def main():
         for key in wanted:
             if key not in clips:
                 sys.exit(f'{bid}: {key} is not a clip of {game}')
-            ends.append((key, clips[key], measured.get(game, {}).get(key), None))
+            ends.append((key, clips[key], measured.get(opts.get('directionFrom', game), {}).get(key), None))
         user = 'user' in opts
         needed = 0 if user else MIN_SURFACE_CROSSINGS
         for text in opts.get('surface', []):

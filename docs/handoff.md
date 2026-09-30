@@ -1,16 +1,48 @@
-# Handoff — after session 39 (9.21 done: street bumps; platform bumps never generated)
+# Handoff — after session 40 (9.22 banked roulettes; review of the blocks not generated)
 
 For the next session: where things stand, how to reproduce the data work, what is next.
-Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 133 in
+Branch `claude/gallant-cerf-x1cfcl` (open PR). Decisions up to 135 in
 [decisions.md](decisions.md), tasks in [plan.md](plan.md). All tests pass (`dotnet test`, several minutes here: the fullspeed seed tests generate 30 s tracks, ~1–2.5 min each).
 
 **Scope of this PR (user, session 19, trimmed in session 35): 8.x and 9.x.** Open: **only 9.14,
-the very last task** (9.21 done, session 39). Moved out (session 35): loops
+the very last task** (9.22 added and done, session 40). Moved out (session 35): loops
 (→ 10.3) and tubes (→ 10.4) to the prefab rework, X crossings and landing angles to Later. User, session 24: the PR
 should add **all drivable blocks, all wall pieces included** (pending in
 `data/catalog/Stadium.coverage.json`: 9 — tubes and the tube-road ring 10.4, `PlatformToRoad` 10.1).
 The thin platform set is knowingly excluded (decision 130), the platform bumps too (decision 133).
 User, session 27: the task order is "a mess", fine for now; sorted out after this PR.
+
+## Session 40
+
+- Start: shallow clone again; `git fetch --unshallow origin` + `git merge --ff-only`.
+- User: the bump demo (session 39) was fine.
+- 9.14 prep (user): blocks the user explicitly excluded are exempt; more join them this session
+  ("blocks that cannot reasonably be placed by the generator the way the game expects").
+- **Showroom map 1** (scratch, `MapWriter` with raw blocks; not kept): the blocks neither generated
+  nor excluded/deferred, decoration aside: wavy dirt ×3, `RoadDirtToRoadGrass`, grass checkpoint,
+  banked roulettes ×2, multilap start. User's answers (decisions 134, 135): banked roulettes → 9.22
+  (done: catalogued like the banked turbos, script option `directionFrom`, turbo 1.1, weight 1,
+  generator 0.37.0); multilap, grass checkpoint, roulette strength (100/150/200 %) → Later; wavy
+  dirt needs dirt terrain → Later "Dirt track generation" (user: dirt tracks as a whole later, "icky
+  rules"). The user's replay of their rebuilt map: `testdata/replays/unused-blocks.Replay.Gbx`
+  (dirt patch + hill; shapes in decision 135).
+- **Showroom map 2 sent** (`demo.Challenge.Gbx`, scratch, not kept): every block deliberately not
+  generated (weight 0 or none, excluded by the user, pending), decoration, terrain, supports, the
+  auto-placed border walls, the ring checkpoint and map 1's already-decided blocks aside; 50 blocks
+  in rows by group, legend sent alongside. 👤 The user checks nothing is on the "don't generate"
+  list by accident. User: "looks very much how I expected it to".
+- **Showroom maps 3 sent** (scratch, not kept; the user's corrected request): every block of the
+  game data that was in neither map 1 nor 2 and that the generator never places (catalog blocks
+  dropped, by variant for smart roads). `demo` (131: decoration 64, other variants of map 2's
+  tube/platform-road/ring blocks 40, supports 12, terrain 9, smart road variants 0 and 1 of road,
+  dirt, high dirt 6) and `demo2` (12 in none of the user's maps: the pylon, the clip pieces,
+  `FabricStraight1x1Air`). Maps 1–3 plus the generated blocks cover all 308 game blocks.
+  👤 Pending.
+
+### Next steps (session 41)
+
+1. The user's findings on showroom map 3 (all remaining blocks). Then **9.14** last: how the test treats deferred
+   blocks (user-excluded exempt; pending for later tasks; Later topics).
 
 ## Session 39
 
