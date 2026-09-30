@@ -6,7 +6,7 @@ and updates this file if something was learned. If the task changes what the too
 do or how it is used, it also updates `README.md` (task 0.4).
 
 **Next up:** Phase 10 (dynamic prefabs, user, session 42: a multi-session PR, one kind of
-stunt element per session). 10.1's doc (`docs/dynamic-prefabs.md`) waits for the user's review.
+stunt element per session, `docs/dynamic-prefabs.md`). Next: 10.2.
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -916,7 +916,7 @@ physics data. Decisions 83–91.
 > wallride's quarter-pipe run-up and exit are too short, and there is no way to make them
 > longer without a new hand-built layout per case.
 
-- [ ] **10.1 📝👤 Dynamic prefabs.** *Doc drafted (session 42): `docs/dynamic-prefabs.md`,
+- [x] **10.1 📝👤 Dynamic prefabs.** *Doc approved (session 42): `docs/dynamic-prefabs.md`,
   waiting for the user's review. It maps every common kind of element in the user's
   453 Stadium maps and replays (wall U-turns, quarter pipes, pipe to pipe with gaps /
   rings / tubes, loops, tubes, …) and proposes one framework (parts as catalog data, one
@@ -924,8 +924,7 @@ physics data. Decisions 83–91.
   (10.2, 10.5–10.9 below; user: one prefab per session, all in this PR).
   Reviewed (session 42, decision 140): arrangements and driving measured from the replay data
   (no reference maps), typical speed loss, the old wallride removed and remade, a final check
-  of all kinds (10.9). **Open: stunts as area path steps or as pieces of their own** (the
-  doc's "Review" section).* (User, session 9: a wallride from the platform, via
+  of all kinds (10.9), stunts as steps on an area's path (option A).* (User, session 9: a wallride from the platform, via
   quarter pipes and a wall, back onto the platform is not a transition; the fixed
   layouts start and end on road.) Let the generator build a prefab from parts as needed
   instead of copying fixed layouts: e.g. for the wallride, several configurations (entry

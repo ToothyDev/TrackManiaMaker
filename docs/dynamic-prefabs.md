@@ -1,7 +1,6 @@
 # Dynamic prefabs (task 10.1)
 
-**Status: draft, reviewed by the user (session 42) except question 1** (steps or pieces,
-see the end). Nothing here is built yet. The answers are in decision 140, and the tasks in
+**Status: approved by the user (session 42).** Nothing here is built yet. The answers are in decision 140, and the tasks in
 `docs/plan.md` (10.2, 10.5–10.9).
 
 ## The problem
@@ -242,7 +241,7 @@ In file order in `docs/plan.md`. Task numbers already in use keep their meaning 
 
 ## Review (user, session 42)
 
-1. **Open: steps or pieces?** How a stunt appears in a track spec:
+1. **Steps or pieces? A, steps** (user: "sounds better"). How a stunt appears in a track spec:
    - **A, a step on an area's path (proposed):**
      `"path": [{"straight": 3}, {"wallride": "left", "angle": 180, "width": 8, "height": 4}, {"straight": 5}]`.
      The stunt is part of the area, and the floor goes on after it. It shares the area's

@@ -2409,4 +2409,6 @@ Stadium) and asked for every drivable block in the generator.
       stopgap"), with its layouts, tests and the approach/departure rules made for it.
     - **Kinds:** the survey's list is enough to start; the user checks every kind at the end
       (task 10.9).
-    - Open: stunts as area path steps or as pieces of their own (doc, "Review").
+    - **Stunts are steps on a platform area's path** (option A, "sounds better"), not pieces
+      of their own: they share the area's floor, width and border, and join without new
+      rules; road tracks reach them through a platform-to-road piece and a short area.
