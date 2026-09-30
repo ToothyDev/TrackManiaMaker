@@ -1017,7 +1017,7 @@ public static class AreaLayouts
                 if (Take(cell, y + up + AreaStunt.Height(corner) - 1) is { } taken)
                     return taken;
             stuntBlocks.Add(new PrefabBlock(corner, cx, y + up, cz, fits[0]));
-            wallPoints.Add((w.From, w.To, w.Wall));
+            wallPoints.Add((w.From, w.To, stunt.Pipe.Id));
             return null;
         }
 

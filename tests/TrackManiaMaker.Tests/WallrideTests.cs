@@ -1,5 +1,7 @@
 using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using static TrackManiaMaker.Tests.ValidatorTestData;
@@ -62,8 +64,10 @@ public class WallrideTests
         // Nothing is built under the corner or on the pipes: the shape holds their columns up to the wall's top.
         Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (-1, 0, 6));
         Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (-1, 8, 2));
-        Assert.Equal([(layout.Variant.Line!.Count > 0 ? layout.Variant.LineWalls![0].From : -1, "platform-wall-h4")],
-            layout.Variant.LineWalls!.Select(w => (w.From, w.Wall)));
+        // The line knows where the car rides the wall, and whose physics applies (the quarter pipe's).
+        var wall = Assert.Single(layout.Variant.LineWalls!);
+        Assert.Equal("circuit-quarter-pipe", wall.Block);
+        Assert.True(wall.From < wall.To);
     }
 
     /// <summary>A right walled turn is the left one mirrored (its extra cell on the right): the pipes stand beside the band on its left (West, x = 1), then North.</summary>
@@ -99,6 +103,49 @@ public class WallrideTests
         }
         Assert.Null(layout);
         Assert.Contains(error, message);
+    }
+
+    /// <summary>
+    /// The run through an area (straight 8, a left turn of size 3, straight 8) and a short area after
+    /// it, entered at <paramref name="startKmh"/>; the turn walled or not.
+    /// </summary>
+    private static SpeedProfile Run(bool walled, double startKmh)
+    {
+        var a = Lay(2, new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Left, 3, Wall: walled ? "platform-wall-h4" : null), new AreaStep(AreaTurn.Straight, 8));
+        var b = Lay(2, new AreaStep(AreaTurn.Straight, 4));
+        var first = new SpecPiece { Area = Platform.Id, Width = 2, Path = a.Path, X = 20, Y = 3, Z = 20, Direction = Direction.North };
+        var placedA = Placement.Place(a.Shape, first);
+        var exit = placedA.Connectors[1];
+        // The second area where its entry meets the first one's exit.
+        var (second, placedB) = (from x in Enumerable.Range(0, 60) from z in Enumerable.Range(0, 60) from d in Enum.GetValues<Direction>()
+                                 let piece = new SpecPiece { Area = Platform.Id, Width = 2, Path = b.Path, X = x, Y = 3, Z = z, Direction = d }
+                                 let placed = Placement.Place(b.Shape, piece)
+                                 where placed.Connectors[0].Cell == exit.Target && placed.Connectors[0].Side == Placement.Opposite(exit.Side)
+                                 select (piece, placed)).First();
+        return TrackPhysics.Simulate([a.Shape, b.Shape], [(placedA.Connectors[0], exit), (placedB.Connectors[0], placedB.Connectors[1])], PhysicsTestData.Table,
+            startKmh, [AreaLayouts.Place(a, first), AreaLayouts.Place(b, second)]);
+    }
+
+    /// <summary>
+    /// Task 10.5 (decision 142): round a walled corner the car keeps the typical 95 % of its speed (no
+    /// grip limit, the wall holds it); the same turn unwalled needs braking to the flat corner's speed.
+    /// Entered slower than the measured minimum (399 km/h and the margin) the corner is a min-speed problem.
+    /// </summary>
+    [Fact]
+    public void WalledTurn_KeepsTheMeasuredShareOfItsSpeed()
+    {
+        var walled = Run(true, 550);
+        Assert.Empty(walled.Problems);
+        Assert.InRange(walled.Pieces[0].MinKmh, 0.94 * 550, 550);
+
+        var flat = Run(false, 550);
+        Assert.True(flat.Pieces[0].MinKmh < 300, $"flat corner at {flat.Pieces[0].MinKmh:F0} km/h");
+        Assert.True(walled.Seconds < flat.Seconds);
+
+        var slow = Run(true, 300);
+        var problem = Assert.Single(slow.Problems);
+        Assert.Equal(("min-speed", 0), (problem.Kind, problem.PieceIndex));
+        Assert.Equal(399 * PhysicsTestData.Table.Margins.MinSpeed.Value, problem.LimitKmh, 3);
     }
 
     /// <summary>The spec reads and writes a walled turn; wall only on a turn, runIn/runOut only with a wall.</summary>
