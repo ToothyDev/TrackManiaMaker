@@ -87,6 +87,72 @@ public class CatalogJsonTests
     }
 
     /// <summary>
+    /// Task 10.2 (decision 141): an area's stunt parts are known blocks without road ends; the pipe,
+    /// walls and top one column each, corners the same height in every column, no part twice, no two
+    /// corners of one height, at least one wall.
+    /// </summary>
+    [Theory]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\"], \"top\": \"wall2\", \"corners\": [\"corner\"]", null, null)]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\"]", null, null)]
+    [InlineData("\"pipe\": \"no-such-block\", \"walls\": [\"wall\"]", "/pipe", "Unknown block")]
+    [InlineData("\"pipe\": \"road-straight\", \"walls\": [\"wall\"]", "/pipe", "has no road ends")]
+    [InlineData("\"pipe\": \"corner\", \"walls\": [\"wall\"]", "/pipe", "one cell across")]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": [\"floating\"]", "/walls/0", "from level 0 to its top")]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": []", "/walls", null)]
+    [InlineData("\"pipe\": \"pipe\"", "/walls", null)]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\", \"wall\"]", "/walls/1", "listed twice")]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\"], \"top\": \"pipe\"", "/top", "listed twice")]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\"], \"corners\": [\"corner\", \"corner2\"]", "/corners", "each height once")]
+    [InlineData("\"pipe\": \"pipe\", \"walls\": [\"wall\"], \"ramp\": \"wall\"", "/ramp", null)]
+    public void AreaStunt_IsChecked(string fields, string? path, string? error)
+    {
+        static string Block(string id, string cells) =>
+            $$"""{ "id": "{{id}}", "gameName": "{{id}}", "role": "normal", "cells": [{{cells}}], "connectors": [], "sources": [{ "type": "user", "ref": "test" }] },""";
+        var parts = Block("pipe", """{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 1, "z": 0 }, { "x": 0, "y": 2, "z": 0 }""")
+            + Block("wall", """{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 1, "z": 0 }""")
+            + Block("wall2", """{ "x": 0, "y": 0, "z": 0 }""")
+            + Block("floating", """{ "x": 0, "y": 0, "z": 0 }, { "x": 0, "y": 2, "z": 0 }""")
+            + Block("corner", """{ "x": 0, "y": 0, "z": 0 }, { "x": 1, "y": 0, "z": 0 }, { "x": 1, "y": 0, "z": 1 }""")
+            + Block("corner2", """{ "x": 0, "y": 0, "z": 0 }, { "x": 1, "y": 0, "z": 0 }""");
+        var areas = $$"""
+            , "areas": [{ "id": "floor", "floor": "road-straight", "connectorType": "road",
+                          "stunt": { {{fields}} },
+                          "widthWeights": { "3": 1 }, "sources": [{ "type": "user", "ref": "test" }] }] }
+            """;
+        var json = Minimal.Replace("\"blocks\": [", "\"blocks\": [" + parts).TrimEnd()[..^1] + areas;
+        if (path is null)
+        {
+            var stunt = CatalogJson.Read(json).FindArea("floor")!.Stunt!;
+            Assert.Equal("pipe", stunt.Pipe.Id);
+            Assert.Equal(3, stunt.WallLevel);
+            return;
+        }
+        var e = Assert.Throws<CatalogFormatException>(() => CatalogJson.Read(json));
+        Assert.Equal("/areas/0/stunt" + path, e.Path);
+        if (error is not null)
+            Assert.Contains(error, e.Message);
+    }
+
+    /// <summary>
+    /// Task 10.2 (decision 141): the Stadium platform area's stunt parts, as measured in the user's maps:
+    /// the circuit quarter pipe (5 high), walls 1/2/2/4 high and the loop end stacked on it, curved
+    /// corners 1/2/4 high over 5 of 3 × 3 cells.
+    /// </summary>
+    [Fact]
+    public void StadiumCatalog_HasThePlatformStuntParts()
+    {
+        var stunt = CatalogJson.LoadForEnvironment(CatalogDir, "Stadium").FindArea("platform-area")!.Stunt!;
+
+        Assert.Equal("StadiumCircuitLoopStart", stunt.Pipe.GameName);
+        Assert.Equal(5, stunt.WallLevel);
+        Assert.Equal([1, 2, 2, 4], stunt.Walls.Select(AreaStunt.Height));
+        Assert.Equal("StadiumPlatformLoopEnd", stunt.Top!.GameName);
+        Assert.Equal(4, AreaStunt.Height(stunt.Top));
+        Assert.Equal([1, 2, 4], stunt.Corners.Select(AreaStunt.Height));
+        Assert.All(stunt.Corners, c => Assert.Equal(5, c.Cells.Select(u => (u.X, u.Z)).Distinct().Count()));
+    }
+
+    /// <summary>
     /// Task 9.14 (user, decision 137): every Stadium block of the game data is in the catalog,
     /// excluded with a reason (decoration, terrain, …), or pending with the task that adds it —
     /// and no block is two of those. Of the smart road blocks the catalog has, every variant is

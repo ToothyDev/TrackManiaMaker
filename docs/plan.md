@@ -6,7 +6,7 @@ and updates this file if something was learned. If the task changes what the too
 do or how it is used, it also updates `README.md` (task 0.4).
 
 **Next up:** Phase 10 (dynamic prefabs, user, session 42: a multi-session PR, one kind of
-stunt element per session, `docs/dynamic-prefabs.md`). Next: 10.2.
+stunt element per session, `docs/dynamic-prefabs.md`). Next: 10.5 (wall bay).
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -962,10 +962,13 @@ physics data. Decisions 83–91.
   judged (decision 126). With the rework: bring back a wallride test and judge the entry speed
   after a turbo against the wallride's real (measured) top entry speed.*
 
-- [ ] **10.2 Stunt parts in the catalog** (proposed in 10.1; was "prefabs from the user's
-  maps", user, session 10, which every kind task below now does for its own kind): the
-  catalog area's `stunt` section (quarter pipes of both sets, walls by height, curved corner
-  walls, wall offset over its pipe), reader and checks. No generation yet.
+- [x] **10.2 Stunt parts in the catalog** (proposed in 10.1; was "prefabs from the user's
+  maps", user, session 10, which every kind task below now does for its own kind). Done
+  (session 42, decision 141): the platform area's `stunt` section (catalog-format.md): the
+  circuit quarter pipe, walls 1/2/2/4 high and the loop end stacked on it, curved corners
+  1/2/4 high; reader, checks, tests. No generation yet. Measured in the user's maps and
+  replays: which way each part faces, and that walls stand directly on the pipe. The
+  platform quarter pipe is a road-level part, not an area part.
 - [ ] **10.5 Wall bay (wallride U-turn / 90°)** (proposed in 10.1, kind 1): how they are built
   and driven, per speed, from the user's maps and replays (no reference map), layout, builder, validator, measured physics
   (typical exit ÷ entry, minimum entry speed), generator (fullspeed), in-game test. Removes

@@ -2412,3 +2412,25 @@ Stadium) and asked for every drivable block in the generator.
     - **Stunts are steps on a platform area's path** (option A, "sounds better"), not pieces
       of their own: they share the area's floor, width and border, and join without new
       rules; road tracks reach them through a platform-to-road piece and a short area.
+
+## Session 42b — task 10.2: stunt parts in the catalog (2026-09-30)
+
+141. **The platform area's stunt parts, and which way they face, come from the user's maps and
+    replays** (task 10.2) — measured over the 358 Stadium maps and 321 replays with the throw-away
+    dump of 10.1:
+    - **Only the circuit quarter pipe belongs to the area.** `CircuitLoopStart` has `CircuitBase` at its
+      own y in front (4,882 of its quarter pipes). `PlatformLoopStart` stands beside roads,
+      `PlatformToRoad(2)` ramps or open ground instead: a road-level part. It is left out of the area's
+      parts (the doc's "both quarter-pipe sets" was wrong), and it stays in the catalog for road stunts.
+    - **Facing:** in the replays the car in a quarter pipe's cell moves to the cell's South edge as it
+      climbs (block's own frame; median −0.24 / −0.39 / −0.45 cell at levels 2 / 3 / 4). So the ramp
+      faces North, the floor side, and the walls on top are ridden on their South edge (−0.45 at
+      every level). `PlatformLoopEnd` runs the other way: South edge low down, the front (+0.19) at its
+      top level. It curls over, so it is the `top` piece, not a wall.
+    - **Stacking:** walls and the loop end stand directly on the pipe, at its height (+5; +4 on the
+      4-high platform pipe), turned the same way (`LoopEnd` 2,294, `Wall4` 1,159, `Wall1` / `Wall2` /
+      `WallPub2` 627–663 times; other offsets under 100). So the wall level is not a field: it is the
+      pipe's height. GTCurve3 corners stand at that level too (decision 139's corner check).
+    - **Not in the data yet:** how corners are turned and joined to the pipe rows is the wall bay's
+      own layout (10.5), measured there. `WallPub2` is listed as a 2-high wall beside `Wall2` (the same
+      shape, an advert face); the layout may pick either.

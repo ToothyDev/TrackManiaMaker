@@ -128,18 +128,22 @@ Platform areas are already "dynamic prefabs". The spec says "3 wide, straight 4,
 banked" and code lays the blocks from rules and catalog data (decisions 94–123). Every
 new kind works the same way:
 
-1. **Parts are data.** A new `stunt` section in the catalog area lists the blocks by role,
-   for each of the two quarter-pipe sets (circuit: `circuit-quarter-pipe`, 5 high;
-   platform: `platform-quarter-pipe`, 4 high):
-   - the quarter pipe;
-   - the straight walls stacked on it, by height (`platform-wall-h1/h2/h4`,
-     `platform-loop-end`, `platform-wall-pub-h2`);
-   - the curved corner walls, by height (`platform-wall-curve3-h1/h2/h4`, and
-     `-curve2-` for small layouts);
-   - how high a wall stands over its quarter pipe (+5 / +4, table 1).
+1. **Parts are data.** A new `stunt` section in the catalog area lists the blocks by role
+   (catalog-format.md, "Areas"; done in task 10.2, decision 141):
+   - the quarter pipe: `circuit-quarter-pipe`, 5 high, standing on the floor's level with
+     its North side facing the floor;
+   - the straight walls stacked directly on top of it, turned the same way
+     (`platform-wall-h1/h2/h4`, `platform-wall-pub-h2`);
+   - the top piece, stacked like a wall, that curls forward over the top
+     (`platform-loop-end`, the most common piece on a quarter pipe: the top half of the
+     quarter-pipe "loops" of kind 3);
+   - the curved corner walls, by height (`platform-wall-curve3-h1/h2/h4`).
 
-   Every kind shares these parts. A kind that needs more (a ring, a tube, a loop half)
-   names catalog blocks the same way.
+   The platform quarter pipe (`platform-quarter-pipe`, 4 high) is not one of the area's
+   parts. In the user's maps it stands beside roads and road-to-platform ramps, at road
+   level, never beside the circuit floor. So it only matters for stunts on road (later, if
+   a kind needs it). Every kind shares these parts. A kind that needs more (a ring, a tube,
+   a loop half) names catalog blocks the same way.
 2. **One layout rule per kind, in code** (one small module each, like slopes and banks),
    turning a few parameters into blocks. The alternative, a general rule language in the
    data files, would be a speculative abstraction, so this proposal doesn't do it. Where a
