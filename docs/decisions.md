@@ -2397,3 +2397,16 @@ Stadium) and asked for every drivable block in the generator.
     as catalog data, one layout rule per kind in code, stunts as area path steps, measured
     table physics) and the new tasks (10.2, 10.5–10.8) wait for the user's review; nothing is
     built yet.
+140. **The user's review of the dynamic-prefabs doc** (task 10.1, session 42) —
+    - **Arrangements and driving come from the replay data, not reference maps:** "how they
+      are built (i.e. wallrides) is mostly the same, and depends on speed too a bit"; each
+      kind's task measures how it is built and driven per speed in the user's collection
+      (decision 63 still holds: facts from the user's maps, not worked out by Claude).
+    - **Physics uses the typical (median) speed loss**, not the 10th percentile: "how much
+      speed you lose depends on how you drive it, and bad driving should not be the
+      baseline." A deliberate exception to the safe-side margins elsewhere (e.g. decision 91).
+    - **The fixed `wallride` prefab is removed and remade** from the new parts ("a really bad
+      stopgap"), with its layouts, tests and the approach/departure rules made for it.
+    - **Kinds:** the survey's list is enough to start; the user checks every kind at the end
+      (task 10.9).
+    - Open: stunts as area path steps or as pieces of their own (doc, "Review").

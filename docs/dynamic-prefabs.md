@@ -1,7 +1,8 @@
 # Dynamic prefabs (task 10.1)
 
-**Status: draft for the user's review.** Nothing here is built yet. When it is approved, the
-answers go into `docs/decisions.md` and the work is split into tasks in `docs/plan.md`.
+**Status: draft, reviewed by the user (session 42) except question 1** (steps or pieces,
+see the end). Nothing here is built yet. The answers are in decision 140, and the tasks in
+`docs/plan.md` (10.2, 10.5–10.9).
 
 ## The problem
 
@@ -158,10 +159,12 @@ new kind works the same way:
 5. **The validator and the generator** use the same layout module. Each kind gets its
    checks (overlap, footprint in bounds, straight run-in and run-out lanes, entry speed),
    and the generator picks kinds by track type weights, as with blocks and areas.
-6. **Arrangements stay facts from your maps** (decision 63). For each kind, the exact way
-   the blocks sit (corners, gaps, how a wall joins a pipe) is taken from real maps in your
-   collection. Where the collection is ambiguous, a small hand-built reference map is
-   needed, and the task asks you first.
+6. **Arrangements come from the user's maps and replays** (decision 63, answered by the user
+   in session 42). How a kind is built is mostly the same everywhere and depends somewhat on
+   the speed, so each kind's task measures it in the user's collection: how the blocks sit
+   (corners, gaps, how a wall joins a pipe) and, from the replays, how it is driven (line,
+   height, speed) at each speed. No hand-built reference maps are needed. The task asks
+   the user only if the collection really disagrees with itself.
 
 ### B. The kinds, one task each
 
@@ -202,16 +205,19 @@ bends all the way round.
 | `height` | wall levels on top of the quarter pipes (0, 1, 2, 4, 4 + 2) | the speed (climb 35–60 m) |
 | `runIn`, `runOut` | quarter-pipe cells along the side before and after the corners | random within limits (the longer run-ups you asked for) |
 
-**Physics:** exit = entry × 0.80 at 400+ km/h (the 10th percentile), and the below-400
-figures for slow entries (table 2). About 3 s in the bay. The straight `runIn` / `runOut`
+**Physics:** exit = entry × the **typical** (median) factor, about 0.93 at 400+ km/h, and
+the below-400 figures for slow entries (table 2). User (session 42): the speed lost depends
+on how the car is driven, and bad driving shouldn't be the baseline. The same goes for every
+kind. About 3 s in the bay. The straight `runIn` / `runOut`
 lanes replace the wallride's `approach` / `departure` guess of 2 cells (decisions 81, 82).
 
 **Generator:** in fullspeed, when a turn on the platform would need a very wide area (or
 the car should lose speed), it can lay a wall bay instead.
 
-**Road wallride (`wallride` prefab):** the proposal is to rebuild it from the same parts
-(road → `platform-to-road2` → a short platform floor → wall bay → back to road) and drop
-the four fixed layouts. Or keep them as they are, with a measured maximum entry speed.
+**Road wallride (`wallride` prefab):** removed and remade from the same parts (user, session
+42: "a really bad stopgap"): road → a platform-to-road piece → a short platform area with a
+wall bay → back to road. Its four fixed layouts, their reference-map tests and the
+`approach` / `departure` rules made for them (decisions 66, 81, 82) go with it.
 
 ## Proposed tasks (all in this PR, one per session)
 
@@ -231,16 +237,28 @@ In file order in `docs/plan.md`. Task numbers already in use keep their meaning 
 - **10.3** loops again: the run-up, and maybe loop → quarter pipe (kind 4).
 - **10.4** tubes (kind 5).
 - **10.8** combos (kind 6), only what the others leave uncovered (review with you first).
+- **10.9 👤** the user checks every kind at the end for any that are missing (user,
+  session 42: "wallrides alone make up a huge chunk").
 
-## What I need from you
+## Review (user, session 42)
 
-1. **The framework (A):** parts as catalog data, one layout rule per kind in code, stunts
-   as steps on an area's path, measured table physics. OK?
-2. **The kinds and their order (B, the task list):** anything missing, or in the wrong
-   order? Are there pipe-to-pipe variants you know of that the table doesn't name?
-3. **Reference maps:** for each kind, should I copy the exact arrangement (corners, gaps)
-   from maps in your collection, and ask you only where they disagree, or would you
-   rather build a small reference map per kind?
-4. **Road wallride:** rebuild it from the parts, or keep the four layouts (C)?
-5. **Speed loss:** is the 10th percentile (lose 20 % at 400+ km/h) fine as the safe side,
-   or should it use the median (7 %)?
+1. **Open: steps or pieces?** How a stunt appears in a track spec:
+   - **A, a step on an area's path (proposed):**
+     `"path": [{"straight": 3}, {"wallride": "left", "angle": 180, "width": 8, "height": 4}, {"straight": 5}]`.
+     The stunt is part of the area, and the floor goes on after it. It shares the area's
+     floor, width and border, and the join is automatic. The generator already grows areas
+     step by step. The cost: the area code, already the biggest part, grows further.
+   - **B, a piece of its own** (like a block or prefab): the area ends where the stunt
+     begins, the stunt has its own floor, entry and exit, and a new area or road follows.
+     Each kind is self-contained. But each kind needs its own floor and edge handling
+     where it meets an area, and joining wide floor to wide floor through a separate
+     piece is new (areas join other pieces through a one-cell road end today). What the
+     driver sees as one stretch of platform becomes up to three pieces.
+
+   Road tracks get stunts either way (road → platform-to-road → short area → back to road).
+2. **Kinds:** fine. Wallrides are a large share on their own. The user checks every kind
+   at the end for missing ones (task 10.9).
+3. **Arrangements:** from the replay and map data, speed-dependent, physics included
+   (A.6). No reference maps.
+4. **Road wallride:** remove and remake it (C).
+5. **Speed loss:** the typical (median) run, not the worst (C).

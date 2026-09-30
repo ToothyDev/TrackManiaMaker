@@ -921,7 +921,11 @@ physics data. Decisions 83–91.
   453 Stadium maps and replays (wall U-turns, quarter pipes, pipe to pipe with gaps /
   rings / tubes, loops, tubes, …) and proposes one framework (parts as catalog data, one
   layout rule per kind, stunts as area path steps, measured physics) with one task per kind
-  (10.2, 10.5–10.8 below; user: one prefab per session, all in this PR).* (User, session 9: a wallride from the platform, via
+  (10.2, 10.5–10.9 below; user: one prefab per session, all in this PR).
+  Reviewed (session 42, decision 140): arrangements and driving measured from the replay data
+  (no reference maps), typical speed loss, the old wallride removed and remade, a final check
+  of all kinds (10.9). **Open: stunts as area path steps or as pieces of their own** (the
+  doc's "Review" section).* (User, session 9: a wallride from the platform, via
   quarter pipes and a wall, back onto the platform is not a transition; the fixed
   layouts start and end on road.) Let the generator build a prefab from parts as needed
   instead of copying fixed layouts: e.g. for the wallride, several configurations (entry
@@ -963,9 +967,10 @@ physics data. Decisions 83–91.
   maps", user, session 10, which every kind task below now does for its own kind): the
   catalog area's `stunt` section (quarter pipes of both sets, walls by height, curved corner
   walls, wall offset over its pipe), reader and checks. No generation yet.
-- [ ] **10.5 Wall bay (wallride U-turn / 90°)** (proposed in 10.1, kind 1): exact corners from
-  the user's maps (or a reference map), layout, builder, validator, measured physics
-  (exit ÷ entry, minimum entry speed), generator (fullspeed), in-game test. Brings back a
+- [ ] **10.5 Wall bay (wallride U-turn / 90°)** (proposed in 10.1, kind 1): how they are built
+  and driven, per speed, from the user's maps and replays (no reference map), layout, builder, validator, measured physics
+  (typical exit ÷ entry, minimum entry speed), generator (fullspeed), in-game test. Removes
+  and remakes the old `wallride` prefab from the new parts (user: "a really bad stopgap"). Brings back a
   wallride test and judging a turbo into a wallride (decision 126). May take two sessions.
 - [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
   band the car rides up on a turn.
@@ -984,6 +989,8 @@ physics data. Decisions 83–91.
   drivable (cars cross them in 8–25 replays). (`StadiumPlatformRoad`, which joins them, is excluded: decision 130.)
 - [ ] **10.8 Stunt combos** (proposed in 10.1, kind 6): pipe + tube / ramp / ring combinations
   that 10.5–10.7 and 10.3–10.4 leave uncovered. Review with the user first.
+- [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
+  real maps for any that are missing.
 
 ## Phase 11 — Generation speed (user, session 10: "it really really eats time")
 
