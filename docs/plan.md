@@ -5,9 +5,8 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
-**Next up (user, session 35): the rest of the 8.x/9.x PR in this order — 9.13 (done, session 36), 9.16, 9.17,
-9.21 (bumps, done session 39), then 9.14 as the very last task (done session 40: the PR's scope is complete). Loops (10.3) and tubes (10.4) moved to the prefab rework;
-X crossings and landing angles to Later.**
+**Next up:** the 8.x/9.x tasks are done. The task order is to be sorted out with the user
+(user, session 27); Phase 10 (dynamic prefabs) is next in the file.
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -381,7 +380,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
 - [x] **8.7 Platform checkpoints on the racing line inside areas** (user, session 13: the
   one-cell checkpoint necks between areas are still there — not a seed's bad luck, the
   generator only knows `platform-checkpoint` as a one-cell piece; user, session 11: bonus,
-  part of this PR later). Today `platform-checkpoint` is a one-cell piece between two
+  part of the 8.x/9.x PR later). Today `platform-checkpoint` is a one-cell piece between two
   areas (a neck, like the turbos were before decision 97). Idea: an area step that puts the
   checkpoint gate on the cell the racing line passes (the gate is 3 levels tall: the area
   needs clearance there), counted by the checkpoint checks and the physics' gates.
@@ -538,7 +537,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   — the user's wish; the flat corner stays only where something is in the way. Demo
   `stepped-slope-test` rebuilt 👤: in-game re-check (no gaps at the row ends? the side border at
   the top row's start?).*
-- [x] **8.20 Curved slope border pieces** (from 8.19; user, session 24: "this PR adds all
+- [x] **8.20 Curved slope border pieces** (from 8.19; user, session 24: "the 8.x/9.x PR adds all
   drivable blocks, including all the wall pieces"): `CircuitBorderSlopeGTCurve2In/Out`
   (`Left/Right` × `Top/Bottom`, 8 pieces, 4–42 placements each) are still pending in the
   coverage file. They round off the steps of slope rows along a curve (2-cell pieces). Measure
@@ -668,7 +667,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   launch "feels nice, maybe a bit dragged out with not much happening". Both wallrides are
   "impossible" at the speed the car arrives (340 / 308 km/h) → 10.1 (prefab work).*
 - [x] **7.9 The road before a banked corner gets a flat-road speed limit** (found in 8.14;
-  user, session 20: check it, part of this PR): the racing line is smoothed, so a banked
+  user, session 20: check it, part of the 8.x/9.x PR): the racing line is smoothed, so a banked
   corner's bend starts on the piece before it, where the flat grip formula applies instead
   of the corner's measured top speed (e.g. 154 km/h on the slope before
   `tilt-corner-down-right`, whose own limit is 375). The model then brakes hard for nothing
@@ -694,7 +693,7 @@ roulettes (`StadiumRoadMainTurboRoulette`) before the wallrides to make them wor
   applies), at 60–80 km/h. *Fixed by 9.8 (loops need ~306 km/h); now loops are never
   generated (10.3).*
 
-## Phase 9 — More blocks (session 9; handoff notes in [handoff.md](handoff.md))
+## Phase 9 — More blocks (session 9)
 
 The catalog had 13 road blocks; the game has ~300. Each new block needs its shape (game
 data), how it is used (the user's maps and replays) and, if it launches or boosts the car,
@@ -715,13 +714,14 @@ physics data. Decisions 83–91.
   their transitions; platform surface as our own connector type `platform-surface`
   (decision 87); per-surface road height and slope grade (decision 88).
   Importer: breadth-first, and `import --replay` follows a real run (decision 86).
-- [x] **9.4b Real-map check.** 13 of 321 replays import fully, 10 validate (see
-  handoff.md). Fixed: diagonals counted as curves (hazards) in the physics. Open: the
+- [x] **9.4b Real-map check.** 13 of 321 replays import fully, 10 validate
+  (simulated vs driven, e.g. TrackMaster's 014 23.7/23.6 s, C01 30.6/28.7 s; the others stop
+  where the car leaves the block chain: wallrides, terrain, tubes, ring checkpoints). Fixed: diagonals counted as curves (hazards) in the physics. Open: the
   model is too slow through zig-zags of banked 1 × 1 corners (C10), the safe side.
 - [x] **9.5 Ramps / jumps** (needs gaps in specs, Phase 6's "cells kept empty").
   User (session 10): there must be **disconnected jumps** — over nothing, with no track
   connection between takeoff and landing — that work.
-  Proposal in handoff.md: jumps as prefabs copied from real maps (ramp + landing), since
+  Proposal: jumps as prefabs copied from real maps (ramp + landing), since
   replays show which ramp/landing pairs work at which speed.
   *Done (decision 124, generator 0.31.0; user, session 31: no jump prefabs yet, the generator
   just allows jumps, with the ramp blocks, and without them; clean landings; as rare as real
@@ -784,7 +784,7 @@ physics data. Decisions 83–91.
   `PlatformSlope2Straight`, `PlatformBiSlope2End`, `CircuitLoopStart`, `PlatformLoopEnd`,
   `PlatformRoad`, `PlatformGTCurve3Wall1/2/4`, `PlatformWallPub2`, `PlatformWall1/2/4`,
   and 36 of 42 circuit border pieces (the sloped ones). Needs a way to describe a tilted
-  platform surface (today only the flat `platform-surface`). See handoff.md "Block coverage".
+  platform surface (today only the flat `platform-surface`).
   *Session 12, part 1 done (decision 99): turbos and checkpoints up/down/left/right of both
   platform sets; banked platform = a platform slope driven across (connector pair
   `platform-bank-left/right`, checked against the user's maps), its straight and four
@@ -802,7 +802,7 @@ physics data. Decisions 83–91.
   Then (decision 130, user): the whole thin platform set is knowingly left out of generation (it
   drives like the thick set; checkpoints and `platform-to-road` kept); `PlatformRoad` excluded.*
 - [x] **9.16 Make the curved slope step pieces work** (user, session 26: "those blocks clearly
-  can be used somewhere"; do near the end of the PR, before 9.14's final check).
+  can be used somewhere"; do near the end of the 8.x/9.x PR, before 9.14's final check).
   `CircuitBorderSlopeGTCurve2In/Out` (`Left/Right` × `Top/Bottom`, 8 pieces) are in the catalog
   (decision 117) but never laid: the only step they fitted was over the slope start, where the
   in-game test showed a clash (decision 119), and 2,820 layouts with 4–6 rows have no other spot.
@@ -867,7 +867,7 @@ physics data. Decisions 83–91.
   - Not jumps, but seen: the GT5 curve (piece 9) — model brakes to its 391 km/h limit, the user
     went 441 → 492 km/h through it; the banked area (piece 14) — model reaches 644 km/h
     (limit 645), the user 475 → 493 km/h.
-  *User, session 32: air resistance "should 100 % be a thing, but not in this PR" → under Later
+  *User, session 32: air resistance "should 100 % be a thing, but not in the 8.x/9.x PR" → under Later
   ("Air resistance in flights"). Gravity is modelled already (24 m/s², decision 71); the ~25 seen
   here gets re-measured with it. User on the other two: piece 9 (GT5 curve) was flat out → Later
   ("GT5 road curve too slow"); piece 14 was their own driving, not a model error.*
@@ -882,7 +882,7 @@ physics data. Decisions 83–91.
   *Session 40, same map (decision 135): multilap start, grass checkpoint → Later; wavy dirt and the
   dirt-terrain road transition only work on dirt terrain → Later, "Dirt track generation".*
 - [x] **9.14 Every block in the user's maps is covered** (user, session 11: final check of
-  this PR). Every Stadium block in the survey (the user's maps) is either in the catalog
+  the 8.x/9.x PR). Every Stadium block in the survey (the user's maps) is either in the catalog
   or listed as excluded with a reason (decoration, water, not drivable, …); a test fails
   on any block that is neither. *Session 11: the check exists
   (`data/catalog/Stadium.coverage.json`, test `EveryBlockInTheUsersMaps_IsCatalogued_…`,
@@ -890,7 +890,7 @@ physics data. Decisions 83–91.
   multilap 1), **74 pending** (9.13: 60, 9.5: 7, 9.15: 7). Session 12: 157 catalogued,
   63 pending (9.13: 49). Done when pending is empty (then
   the test should forbid pending entries).*
-  *Session 35 (user): the last task of this PR. The tubes (now 10.4) stay pending past this PR,
+  *Session 35 (user): the last task of the 8.x/9.x PR. The tubes (now 10.4) stay pending past the 8.x/9.x PR,
   so "pending is empty" can't hold at the end; decide then how the test treats blocks moved to
   a later task (ask the user).*
   *Session 40 (user): blocks the user explicitly excluded are exempt, and more will join them this
@@ -1012,7 +1012,7 @@ physics data. Decisions 83–91.
   the turbos) sit lower on the bank, e.g. from replays of banked hairpins at speed.
 - Street bumps in the track types (from 9.21, decision 133): the types' smallest weight (1) gave
   tech ~2 bumps per 30 s track, ~40× real maps, so no type lists them. Needs finer type weights
-  (e.g. every weight of a type scaled up) — part of sorting out the type weights after this PR.
+  (e.g. every weight of a type scaled up) — part of sorting out the type weights after the 8.x/9.x PR.
 - Air resistance in flights (user, session 32, from 9.19; not in the 8.x/9.x PR): the model flies
   without drag (decision 76, "the longest flight"), so jumps come out 12–16 % long against the
   user's replay of `jump-test` (low ramp at 514 km/h: 308 m vs 276 m; the car loses ~6 m/s²
@@ -1048,7 +1048,7 @@ physics data. Decisions 83–91.
   `StadiumRoadDirtHigh`: road ending onto grass, grass → road → grass) and the grass checkpoint
   (`StadiumGrassCheckpoint`; "might be rough to do. Later, if ever"), a checkpoint driven on grass,
   no road ends.
-- Roulette turbo strength (user, session 40, not in this PR): in the game a roulette boosts at
+- Roulette turbo strength (user, session 40, not in the 8.x/9.x PR): in the game a roulette boosts at
   100, 150 or 200 %; the physics uses one median (1.1, decision 89). Explore modelling the
   range (e.g. the weakest case for what must be reached, the strongest for landings).
 - X crossings (was 9.12; user, session 10; session 35: "way later", not in the 8.x/9.x PR):

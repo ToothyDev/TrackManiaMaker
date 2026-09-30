@@ -48,7 +48,8 @@ for the roadmap.
   the platform wallride (90° or 180°, left or right). Loops and wallrides need speed:
   the car must enter a loop at 312 km/h or more and a wallride at 275 km/h or more
   (the slowest real runs that made it), plus a 10 % safety margin, so the generator
-  only places them after a long enough run-up. **Very early stage:** a
+  only places them after a long enough run-up (in practice no generated track reaches
+  loop speed yet, task 10.3). **Very early stage:** a
   foundation only, far from the intended variety.
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using

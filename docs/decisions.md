@@ -1591,7 +1591,7 @@ Stadium) and asked for every drivable block in the generator.
       neighbour.
 
 117. **Curved slope step pieces: catalogued; only the inner Bottom one is laid, where real maps
-    prefer it** (task 8.20; the user, session 24: the PR adds all wall pieces).
+    prefer it** (task 8.20; the user, session 24: the 8.x/9.x PR adds all wall pieces).
     - **Measured** (walled maps, as decision 116; each `CircuitBorderSlopeGTCurve2…` placement's
       cells from the game's block data, in the frame of the slope rows around it; all face uphill
       like the slope). Each covers three cells of a 2 × 2 square:
@@ -1668,7 +1668,7 @@ Stadium) and asked for every drivable block in the generator.
       turns, always over the slope start; 2,820 layouts with 4–6 rows (sizes up to 30, both turn
       ways, up and down, widths 1–4, all shifts) have none. So its layout code is removed; the 8
       curved pieces stay in the catalog (decision 117). The user wants them used: task 9.16 looks
-      again near the end of the PR (after 8.21's tighter sloped turns).
+      again near the end of the 8.x/9.x PR (after 8.21's tighter sloped turns).
     - **Generator 0.27.0** (tight 3-row turns get other pieces); the test seeds are unchanged.
 
 ## Session 27 — task 8.10 (2026-09-28)
@@ -2026,9 +2026,9 @@ Stadium) and asked for every drivable block in the generator.
     (one wallride, untyped seed 20; tech is capped at 250 km/h and has no loop weight). Loops
     (was 9.11) → 10.3 and Stadium tubes (was 9.15) → 10.4, both with the prefab rework (Phase 10);
     X crossings (was 9.12) and the landing angle for every flight (was 9.18) → Later. Old numbers
-    in earlier decisions and handoff notes keep their meaning via the "was" notes in the plan.
-    The tube blocks' `task` in `Stadium.coverage.json` is now `10.4`; they stay pending past this
-    PR, so 9.14's "pending is empty" needs a rule for deferred blocks (ask the user at 9.14).
+    in earlier decisions keep their meaning via the "was" notes in the plan.
+    The tube blocks' `task` in `Stadium.coverage.json` is now `10.4`; they stay pending past the
+    8.x/9.x PR, so 9.14's "pending is empty" needs a rule for deferred blocks (ask the user at 9.14).
 
 ## Session 36 — task 9.13: the rest of the platform blocks (2026-09-29)
 
@@ -2060,7 +2060,7 @@ Stadium) and asked for every drivable block in the generator.
       validator follows (`TrackPath.Joint`). **Generator 0.32.0.**
 
 130. **The thin platform set is knowingly left out of generation** (user, session 36, after the survey
-    of thick vs thin in the 358 Stadium maps, handoff session 36). The thin pieces
+    of thick vs thin in the 358 Stadium maps, session 36). The thin pieces
     (`StadiumPlatformRoad`, `PlatformTurbo` flat/up/down/left/right, `PlatformBiSlope2Start`,
     `PlatformSlope2Straight`, `PlatformBiSlope2End`) drive exactly like the thick (circuit) set, which
     the areas, banks, slopes and walls already use; the survey found no rule for when real maps use
@@ -2266,7 +2266,7 @@ Stadium) and asked for every drivable block in the generator.
       rarest pieces' weight) gave 0–5 bumps per 30 s track (seeds 0–15, 12 of 16 with bumps, ~2 on
       average), ~40× the real rate; the types' integer weights can't go lower without scaling
       every weight of the type. Left for when the type weights are reworked (user, session 27:
-      sorted out after this PR). Generator 0.35.0 (new weights: other untyped tracks for the same
+      sorted out after the 8.x/9.x PR). Generator 0.35.0 (new weights: other untyped tracks for the same
       seed), 0.36.0 (the sloped bump fits mid-slope instead of after flat road).
     - **Platform bumps** (`StadiumCircuitBumpUp`, `-2`): moved from pending to excluded (reason `user`)
       in `Stadium.coverage.json`, not catalogued. The measured humps stay in decision 132.
@@ -2289,7 +2289,7 @@ Stadium) and asked for every drivable block in the generator.
       type (like the banked turbos). Generator 0.37.0 (new weights: other untyped tracks for the
       same seed).
     - Roulette strength: in the game a roulette boosts at 100, 150 or 200 % (user); the model uses
-      one median (1.1, measured). Under Later, not this PR.
+      one median (1.1, measured). Under Later, not the 8.x/9.x PR.
 
 135. **The other not-yet-generated blocks go to Later; the dirt terrain pieces to "Dirt track
     generation"** (user, session 40, on the showroom map and their replay of it,
