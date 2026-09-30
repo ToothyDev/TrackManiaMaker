@@ -2474,3 +2474,14 @@ Stadium) and asked for every drivable block in the generator.
       from fullspeed's weights and `minShare` parts (walled turns count as area). The approach/departure
       rules made for it stay as a prefab feature (a loop's run-up, 10.3, may want them); the old prefab
       is kept in `testdata/prefabs/` for their tests and the older test specs that hold it.
+143. **In-game test of the wallride demo: forced, no loop-end or 1-high corners, advert walls are signs**
+    (user, session 42; the fixes are task 10.5b, details in `docs/handoff/wallrides-10.5.md`) —
+    - a wallride must not be avoidable on the floor ("you are typically forced to take the wallride");
+      the square-corner fill of decision 142 lets the car turn flat;
+    - `platform-loop-end` on the pipes ("upper quarter pipes") is wrong for corners: the car can't get
+      from its curl onto the corner wall ("misplaced and very hard to get on"), which needs straight
+      walls reaching up to it. The loop end belongs to quarter-pipe loops (10.7);
+    - a 1-high corner wall alone is "much too precise" (as in decision 66: only as an extension or 2–3×);
+    - `WallPub2` is not a random wall: in real maps the advert walls are almost always arrows showing
+      where to go, mainly in double-thick quarter-pipe loops (left or right?), so 10.7;
+    - the U-turn with 4-high walls was "the best one so far".

@@ -123,7 +123,8 @@ for the roadmap.
   run on beside the straights before and after the corner. Two walled turns the same way make a
   walled U-turn. The car rides round on the wall: it needs 439 km/h or more (the slowest real run,
   399, plus 10 %) and keeps 95 % of its speed. Fullspeed tracks lay them where a turn on the flat
-  floor would be far too wide at their speed.
+  floor would be far too wide at their speed. **Work in progress:** the first in-game test found
+  that the corners can still be skipped on the floor and some wall choices don't ride well (task 10.5b).
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).

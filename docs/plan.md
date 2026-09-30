@@ -6,7 +6,7 @@ and updates this file if something was learned. If the task changes what the too
 do or how it is used, it also updates `README.md` (task 0.4).
 
 **Next up:** Phase 10 (dynamic prefabs, user, session 42: a multi-session PR, one kind of
-stunt element per session, `docs/dynamic-prefabs.md`). 10.5 (wallrides) waits for the user's in-game test; next: 10.6.
+stunt element per session, `docs/dynamic-prefabs.md`). Next: **10.5b** (wallride fixes after the in-game test; handoff in `docs/handoff/wallrides-10.5.md`).
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -986,6 +986,18 @@ physics data. Decisions 83–91.
   `dotnet test` now takes ~1 min 45 s (was ~55 s): the fullspeed test seeds (4, 23) are slower to find.
   *Open question: untyped (and tech/dirt) tracks have no areas, so they lost their wallrides with the
   old prefab; a road wallride would need the platform quarter pipe set (road level, decision 141).*
+- [ ] **10.5b Wallrides, after the first in-game test** (user, session 42: "getting there, but
+  still a way to go"). **Read `docs/handoff/wallrides-10.5.md` first**: the feedback, the screenshots,
+  the proposed changes and the measuring tools. In short:
+  1. every wallride can be bypassed on the floor (the square-corner fill), but the car must be forced up the wall;
+  2. no loop end on corners: its curl ("upper quarter pipes") keeps the car from the corner wall,
+     which needs straight walls up to it;
+  3. no 1-high corner on its own ("much too precise"): 2+ levels, or stacked;
+  4. advert walls (`WallPub2`) are direction arrows (for double-thick quarter-pipe loops, 10.7), not a random wall.
+
+  The U-turn with 4-high walls was "the best one so far". Measure the corners' floor and wall
+  stacks in the user's maps first, then change the layout and generator, then a new demo.
+
 - [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
   band the car rides up on a turn.
 - [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a
