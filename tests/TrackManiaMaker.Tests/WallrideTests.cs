@@ -10,7 +10,7 @@ using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
 
-/// <summary>Walled turns (wallrides) in platform areas (task 10.5, decision 142).</summary>
+/// <summary>Walled turns (wallrides) in platform areas (task 10.5, decisions 142 and 144).</summary>
 public class WallrideTests
 {
     private static CatalogArea Platform => Stadium.FindArea("platform-area")!;
@@ -27,16 +27,17 @@ public class WallrideTests
     private static readonly AreaStep[] LeftCorner =
     [
         new(AreaTurn.Straight, 4),
-        new(AreaTurn.Left, 3, Wall: "platform-wall-h4", RunIn: 3, RunOut: 3),
+        new(AreaTurn.Left, 3, Wall: 4, RunIn: 3, RunOut: 3),
         new(AreaTurn.Straight, 4),
     ];
 
     /// <summary>
     /// A left walled turn of size 3 on a 2-wide band (the extra cell on the left): the line turns at
-    /// (3, 4); its outside (the right, East = −X, then North) is floor out to the square corner, the
-    /// ring along it quarter pipes facing the floor with a 4-high wall on each, from 3 cells beside
-    /// the straight before to 3 beside the one after; the radius-3 corner wall on the pipes' height
-    /// (5) over the last two ring cells of each side and the diagonal one, as in the user's maps.
+    /// (3, 4); along its outside (the right, East = −X, then North) quarter pipes facing the floor
+    /// with a 4-high wall on each, from 3 cells beside the straight before to 3 beside the one after;
+    /// the radius-3 corner wall on the pipes' height (5) over the last two ring cells of each side and
+    /// the diagonal one, as in the user's maps. The floor is two lanes along the pipes that don't
+    /// meet: the diagonal of their crossing and the turn's inside are empty (task 10.5b).
     /// </summary>
     [Fact]
     public void WalledTurn_LinesItsOutsideWithQuarterPipesAndACorner()
@@ -61,8 +62,11 @@ public class WallrideTests
             .Select(c => (c.X, c.Z)).Distinct().Order();
         Assert.Equal([(-1, 5), (-1, 6), (-1, 7), (0, 7), (1, 7)], cells);
 
-        // The square corner is floor (the band alone would leave its outer corner cell (0, 6) open).
-        Assert.Contains(layout.Floor, c => (c.X, c.Z) == (0, 6));
+        // The lanes: x 0–1 up to z 5 beside side A, z 5–6 from x 1 on beside side B; their crossing's
+        // diagonal (0, 6)–(1, 5) and the turn's inside (2, 4) are empty, and get no border.
+        var floor = layout.Floor.Where(c => c.Z >= 4 && c.X <= 2).Select(c => (c.X, c.Z)).Order();
+        Assert.Equal([(0, 4), (0, 5), (1, 4), (1, 6), (2, 5), (2, 6)], floor);
+        Assert.DoesNotContain(layout.Ring, c => (c.X, c.Z) is (0, 6) or (1, 5));
         // Nothing is built under the corner or on the pipes: the shape holds their columns up to the wall's top.
         Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (-1, 0, 6));
         Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (-1, 8, 2));
@@ -76,7 +80,7 @@ public class WallrideTests
     [Fact]
     public void WalledRightTurn_IsTheMirrorImage()
     {
-        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 4), new AreaStep(AreaTurn.Right, 3, Wall: "platform-wall-h4", RunIn: 3, RunOut: 3), new AreaStep(AreaTurn.Straight, 4));
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 4), new AreaStep(AreaTurn.Right, 3, Wall: 4, RunIn: 3, RunOut: 3), new AreaStep(AreaTurn.Straight, 4));
 
         var pipes = Blocks(layout, "circuit-quarter-pipe");
         Assert.All(pipes.Where(b => b.Z < 7), b => Assert.Equal((1, Direction.East), (b.X, b.Direction)));
@@ -85,16 +89,19 @@ public class WallrideTests
         Assert.Single(Blocks(layout, "platform-wall-curve3-h4"));
     }
 
-    /// <summary>What a walled turn needs: the area's stunt parts, a wall with a corner as high, a flat straight long enough for its run.</summary>
+    /// <summary>
+    /// What a walled turn needs: the area's stunt parts, a wall at least 2 high that its walls and
+    /// corners stack to, a flat straight long enough for its run.
+    /// </summary>
     [Theory]
-    [InlineData("platform-wall-h1", 3, 0, null)]
-    [InlineData("platform-loop-end", 3, 0, null)]
-    [InlineData("no-such-wall", 0, 0, "is not a wall")]
-    [InlineData("platform-wall-pub-h2", 0, 0, null)]
-    [InlineData("platform-wall-h4", 5, 0, "runIn 5 needs a flat straight step of at least 5 cells")]
-    [InlineData("platform-wall-h4", 0, 5, "runOut 5 needs a flat straight step of at least 5 cells")]
-    [InlineData("platform-wall-h4", -1, 0, "runIn is 0 or more")]
-    public void WalledTurn_IsChecked(string wall, int runIn, int runOut, string? error)
+    [InlineData(2, 3, 0, null)]
+    [InlineData(3, 3, 0, null)]
+    [InlineData(8, 0, 0, null)]
+    [InlineData(1, 0, 0, "at least 2 levels high")]
+    [InlineData(4, 5, 0, "runIn 5 needs a flat straight step of at least 5 cells")]
+    [InlineData(4, 0, 5, "runOut 5 needs a flat straight step of at least 5 cells")]
+    [InlineData(4, -1, 0, "runIn is 0 or more")]
+    public void WalledTurn_IsChecked(int wall, int runIn, int runOut, string? error)
     {
         var (layout, message) = AreaLayouts.Lay(Platform, 2,
             [new AreaStep(AreaTurn.Straight, 4), new AreaStep(AreaTurn.Left, 3, Wall: wall, RunIn: runIn, RunOut: runOut), new AreaStep(AreaTurn.Straight, 4)]);
@@ -113,7 +120,7 @@ public class WallrideTests
     /// </summary>
     private static SpeedProfile Run(bool walled, double startKmh)
     {
-        var a = Lay(2, new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Left, 3, Wall: walled ? "platform-wall-h4" : null), new AreaStep(AreaTurn.Straight, 8));
+        var a = Lay(2, new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Left, 3, Wall: walled ? 4 : null), new AreaStep(AreaTurn.Straight, 8));
         var b = Lay(2, new AreaStep(AreaTurn.Straight, 4));
         var first = new SpecPiece { Area = Platform.Id, Width = 2, Path = a.Path, X = 20, Y = 3, Z = 20, Direction = Direction.North };
         var placedA = Placement.Place(a.Shape, first);
@@ -164,17 +171,41 @@ public class WallrideTests
         Assert.True(result.Valid, ValidationJson.WriteString(result));
         Assert.Equal(4, spec.Pieces.Sum(p => p.Path?.Count(s => s.Wall is not null) ?? 0));
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
-        Assert.Equal(4, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
+        Assert.Equal(6, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
         Assert.Equal(34, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
     }
 
-    /// <summary>The spec reads and writes a walled turn; wall only on a turn, runIn/runOut only with a wall.</summary>
+    /// <summary>
+    /// A wall is stacked from the area's walls, the highest first, the corner the same (task 10.5b,
+    /// as in the user's maps: Wall4 + Wall2, Wall2 + Wall1); the shape holds the columns to the top.
+    /// </summary>
     [Theory]
-    [InlineData("""{"left":3,"wall":"platform-wall-h4","runIn":6,"runOut":2}""", null)]
-    [InlineData("""{"straight":3,"wall":"platform-wall-h4"}""", "/wall")]
-    [InlineData("""{"left":9,"bank":3,"wall":"platform-wall-h4"}""", "/wall")]
+    [InlineData(3, new[] { "platform-wall-h2", "platform-wall-h1" }, new[] { "platform-wall-curve3-h2", "platform-wall-curve3-h1" })]
+    [InlineData(6, new[] { "platform-wall-h4", "platform-wall-h2" }, new[] { "platform-wall-curve3-h4", "platform-wall-curve3-h2" })]
+    [InlineData(8, new[] { "platform-wall-h4", "platform-wall-h4" }, new[] { "platform-wall-curve3-h4", "platform-wall-curve3-h4" })]
+    public void WalledTurn_StacksItsWall(int height, string[] walls, string[] corners)
+    {
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 4), new AreaStep(AreaTurn.Left, 3, Wall: height, RunIn: 3, RunOut: 3), new AreaStep(AreaTurn.Straight, 4));
+
+        var stunt = layout.Variant.Blocks.Where(b => b.X == -1 && b.Z == 2).OrderBy(b => b.Y).ToList();
+        Assert.Equal(["circuit-quarter-pipe", .. walls], stunt.Select(b => b.Block.Id));
+        Assert.Equal(5, stunt[1].Y);
+        Assert.Equal(5 + AreaStunt.Height(stunt[1].Block), stunt[2].Y);
+        var corner = layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("platform-wall-curve3", StringComparison.Ordinal)).OrderBy(b => b.Y).ToList();
+        Assert.Equal(corners, corner.Select(b => b.Block.Id));
+        Assert.Equal(5 + AreaStunt.Height(corner[0].Block), corner[1].Y);
+        Assert.Single(corner.Select(b => (b.X, b.Z, b.Direction)).Distinct());
+        Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (-1, 4 + height, 2));
+        Assert.DoesNotContain(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (-1, 5 + height, 2));
+    }
+
+    /// <summary>The spec reads and writes a walled turn (the wall's height); wall only on a turn, runIn/runOut only with a wall.</summary>
+    [Theory]
+    [InlineData("""{"left":3,"wall":4,"runIn":6,"runOut":2}""", null)]
+    [InlineData("""{"straight":3,"wall":4}""", "/wall")]
+    [InlineData("""{"left":9,"bank":3,"wall":4}""", "/wall")]
     [InlineData("""{"left":3,"runIn":2}""", "/runIn")]
-    [InlineData("""{"left":3,"wall":4}""", "/wall")]
+    [InlineData("""{"left":3,"wall":"platform-wall-h4"}""", "/wall")]
     public void WalledTurn_InTheSpec(string step, string? errorPath)
     {
         var json = $$"""
@@ -184,8 +215,8 @@ public class WallrideTests
         if (errorPath is null)
         {
             var spec = SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(json));
-            Assert.Equal(new AreaStep(AreaTurn.Left, 3, Wall: "platform-wall-h4", RunIn: 6, RunOut: 2), spec.Pieces[0].Path![0]);
-            Assert.Contains("\"wall\": \"platform-wall-h4\"", System.Text.Encoding.UTF8.GetString(SpecJson.Write(spec)));
+            Assert.Equal(new AreaStep(AreaTurn.Left, 3, Wall: 4, RunIn: 6, RunOut: 2), spec.Pieces[0].Path![0]);
+            Assert.Contains("\"wall\": 4", System.Text.Encoding.UTF8.GetString(SpecJson.Write(spec)));
             return;
         }
         var e = Assert.Throws<SpecFormatException>(() => SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(json)));

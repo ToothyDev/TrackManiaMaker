@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.38.0";
+    public const string Version = "0.39.0";
 
     public const int MinSeconds = 1;
 
@@ -106,9 +106,12 @@ public static class RandomGenerator
     /// </summary>
     private const int MinWallRun = 3, MaxWallRun = 8, MinWallBetween = 1, MaxWallBetween = 4;
 
-    /// <summary>How often each wall stands on the quarter pipes in the user's maps (decision 141): the loop end, Wall4, Wall1, WallPub2, Wall2.</summary>
-    private static readonly (string Wall, int Weight)[] WallWeights =
-        [("platform-loop-end", 2294), ("platform-wall-h4", 1159), ("platform-wall-h1", 663), ("platform-wall-pub-h2", 660), ("platform-wall-h2", 627)];
+    /// <summary>
+    /// How high the walls of walled turns are (levels), weighted by how often the user's maps build
+    /// their corners so (decision 144: the 82 corners with pipes on both sides; 4 high 62 times, the
+    /// straight walls beside them as high in 70). Never 1 high: too thin to ride (decision 143).
+    /// </summary>
+    private static readonly (int Height, int Weight)[] WallHeights = [(2, 2), (3, 7), (4, 62), (5, 6), (6, 4), (8, 1)];
 
     /// <summary>Speed (km/h) an area's turn is sized for beyond the car's speed at its entry: the car keeps accelerating.</summary>
     private const double AreaSpeedHeadroomKmh = 60;
@@ -743,7 +746,7 @@ public static class RandomGenerator
                 var wall = kind != 0 ? PickWall(area, kmh) : null;
                 var straightArea = wall is null && (kind == 0 || fit is null);
                 if (wall is not null)
-                    WalledSteps(steps, wall, width, kind == 1 ? AreaTurn.Left : AreaTurn.Right);
+                    WalledSteps(steps, wall.Value, width, kind == 1 ? AreaTurn.Left : AreaTurn.Right);
                 else if (straightArea)
                     steps.Add(new AreaStep(AreaTurn.Straight, random.Next(2, 7)));
                 else
@@ -941,19 +944,22 @@ public static class RandomGenerator
         /// <summary>
         /// The wall of a walled turn (task 10.5, decision 142) for a car arriving at <paramref name="kmh"/>,
         /// or null (most turns): the type's weight of the area's quarter pipe against the area's own, and
-        /// only for a car fast enough for it (the pipe's minimum entry speed); the wall by how often the
-        /// user's maps stand each on the pipes. No random number is drawn for a type without the pipe.
+        /// only for a car fast enough for it (the pipe's minimum entry speed); the wall's height by how
+        /// often the user's maps build corners that high (of those the area's walls and corners can stack).
+        /// No random number is drawn for a type without the pipe.
         /// </summary>
-        private string? PickWall(CatalogArea area, double kmh)
+        private int? PickWall(CatalogArea area, double kmh)
         {
             if (area.Stunt is not { } stunt)
                 return null;
             var weight = type?.Weight(stunt.Pipe.Id) ?? 0;
             if (weight <= 0 || random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
                 return null;
-            var walls = WallWeights.Where(w => stunt.Walls.Any(b => b.Id == w.Wall) || stunt.Top?.Id == w.Wall).ToList();
+            var walls = WallHeights.Where(w => AreaStunt.Stack(stunt.Walls, w.Height) is not null && AreaStunt.Stack(stunt.Corners, w.Height) is not null).ToList();
+            if (walls.Count == 0)
+                return null;
             var pick = random.Next(walls.Sum(w => w.Weight));
-            var wall = walls.First(w => (pick -= w.Weight) < 0).Wall;
+            var wall = walls.First(w => (pick -= w.Weight) < 0).Height;
             var min = physics.Blocks.GetValueOrDefault(stunt.Pipe.Id)?.MinEntrySpeed is { } entry ? entry * physics.Margins.MinSpeed.Value : 0;
             return kmh >= min ? wall : null;
         }
@@ -963,7 +969,7 @@ public static class RandomGenerator
         /// and after it, or (half the time) a walled U-turn: two such corners with a short wall between them,
         /// like the three-sided bays of the user's maps. The turns are as tight as the band allows.
         /// </summary>
-        private void WalledSteps(List<AreaStep> steps, string wall, int width, AreaTurn turn)
+        private void WalledSteps(List<AreaStep> steps, int wall, int width, AreaTurn turn)
         {
             var size = width + 1;
             var runIn = random.Next(MinWallRun, MaxWallRun + 1);

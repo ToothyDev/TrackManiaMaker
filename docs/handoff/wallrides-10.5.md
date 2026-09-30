@@ -1,5 +1,13 @@
 # Handoff: wallrides after the first in-game test (task 10.5 → 10.5b)
 
+> **Done in session 43 (task 10.5b, decision 144).** Items 1–4 below are fixed: lanes along the pipe
+> rows with the corner's inside and diagonal empty, the wall as a stacked height (`"wall": 4`), no loop
+> end, no 1-high, the advert wall a stunt `sign`. The user's answers: the U-turn's size felt okay; road
+> wallrides for plain/tech/dirt tracks are a must in this PR (task 10.5c). New tools for the corners:
+> `tools/corner-floor.py` (floor and blocks around the 82 corners with pipes on both sides),
+> `tools/corner-ascii.py N` (top views of the first N corners), `tools/corner-stacks.py` (wall and
+> corner stacks and heights). The rest of this file is the session-42 state, kept for reference.
+
 **For the next session.** Session 42 built wallrides as walled turns of platform areas (task
 10.5, decisions 139–142) and sent a demo map. The user tested it in-game: "this is getting
 there, but still a way to go". This file holds their feedback, what it means for the code, what

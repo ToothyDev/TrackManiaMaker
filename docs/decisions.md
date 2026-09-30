@@ -2485,3 +2485,36 @@ Stadium) and asked for every drivable block in the generator.
     - `WallPub2` is not a random wall: in real maps the advert walls are almost always arrows showing
       where to go, mainly in double-thick quarter-pipe loops (left or right?), so 10.7;
     - the U-turn with 4-high walls was "the best one so far".
+
+## Session 43 — task 10.5b: wallrides after the first in-game test (2026-09-30)
+
+144. **Walled turns are forced, stacked to a height, and use plain walls only** (task 10.5b, generator
+    0.39.0; the fixes for the in-game test of decision 143). Measured again over the user's 358 Stadium
+    maps, in the 82 `GTCurve3Wall*` corners with circuit quarter pipes on both sides, in the corner's
+    own frame:
+    - **Floor:** a lane along each pipe row, 1–2 cells wide (the cell next to the row is occupied in
+      97 %, the next one in 87 %, often a border, then 45 %); the corner's inside is empty, and where
+      the two lanes would cross, the cell next to the corner (74 %) and the one diagonally inside it
+      (69 %) are empty, the two beside them floor (~70 %): the lanes touch only at cell corners. So
+      the layout no longer fills the turn's square: the straight before runs on as a lane to the
+      corner, the straight after starts back from it, both as wide as the band; in their crossing
+      square the diagonal from the turn's inside to the corner is left empty (no floor, and no border
+      piece, else the border's notch rule would fill it again), and so is the turn's inside (its line
+      points lay no band). With a 2-wide band that is exactly the measured shape. The car can't turn
+      on the floor; it must ride the wall. The racing line and physics are unchanged (the line still
+      runs the floor's quarter arc, now over the void: the car is on the wall there).
+    - **Walls:** 62 of the 82 corners are 4 high (2: 2, 3: 7, 5: 6, 6: 4, 8: 1), stacked from the
+      1/2/4-high pieces highest first (Wall4 + Wall2, Wall2 + Wall1, GTCurve3Wall4 + GTCurve3Wall2);
+      the straight walls beside a corner are as high as it in 70; none of the pipes next to a corner
+      carries the loop end. So the spec's `wall` is now the wall's **height in levels** (was a block
+      id), at least 2 (a 1-high corner is too thin to ride, decisions 66 and 143); the layout stacks
+      the area's walls and corners to it, highest first, which is why no two walls or corners of an
+      area may be the same height. Fullspeed picks the height by the counts above.
+    - **The loop end is no wall:** `platform-loop-end` stays the area's `top` for quarter-pipe loops
+      (10.7), but a walled turn can't use it (its curl kept the car off the corner wall).
+    - **The advert wall is a sign:** `platform-wall-pub-h2` moves from the area's stunt `walls` to a
+      new `signs` list (catalog schema, task 10.5b): in real maps it is an arrow showing which way to
+      go, mostly in double-thick quarter-pipe loops (10.7), not a plain wall.
+    - **User (session 43):** the U-turn's size "felt okay" (kept as tight as the band allows); plain,
+      tech and dirt tracks must get wallrides again in this phase (task 10.5c, with the road-level
+      `platform-quarter-pipe` set), this task staying on platform wallrides.

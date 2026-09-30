@@ -30,7 +30,7 @@ public static partial class CatalogJson
     private static readonly string[] BorderCurveFields = ["block", "floor", "open"];
     private static readonly string[] CurveCellFields = ["x", "z"];
     private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "stunt", "widthWeights", "description", "sources"];
-    private static readonly string[] StuntFields = ["pipe", "walls", "top", "corners"];
+    private static readonly string[] StuntFields = ["pipe", "walls", "top", "corners", "signs"];
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
     private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
     private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top", "topLeft", "topRight", "steps", "curves"];
@@ -318,7 +318,7 @@ public static partial class CatalogJson
     /// An area's stunt parts (task 10.2, decision 141): the quarter pipe, walls and the top piece
     /// are one column each (one cell across, standing on level 0), the corners the same height in
     /// every column they cover; none has road ends; walls are listed at least once, no part twice,
-    /// and no two corners are the same height.
+    /// and no two walls or corners are the same height; signs (task 10.5b) are one column each.
     /// </summary>
     private static AreaStunt ReadStunt(JsonElement element, string path, List<CatalogBlock> blocks)
     {
@@ -354,10 +354,12 @@ public static partial class CatalogJson
         var walls = List("walls", column: true, allowEmpty: false);
         var top = f.OptionalText("top") is { } topId ? Part(topId, path + "/top", column: true) : null;
         var corners = List("corners", column: false, allowEmpty: true);
-        foreach (var same in corners.GroupBy(AreaStunt.Height).Where(g => g.Count() > 1))
-            throw new CatalogFormatException("catalog.duplicate-value", path + "/corners",
-                $"Two corners are {same.Key} high ({string.Join(", ", same.Select(b => b.Id))}); each height once.");
-        return new AreaStunt(pipe, walls, top, corners);
+        var signs = List("signs", column: true, allowEmpty: true);
+        foreach (var (name, list) in new[] { ("walls", walls), ("corners", corners) })
+            foreach (var same in list.GroupBy(AreaStunt.Height).Where(g => g.Count() > 1))
+                throw new CatalogFormatException("catalog.duplicate-value", path + "/" + name,
+                    $"Two {name} are {same.Key} high ({string.Join(", ", same.Select(b => b.Id))}); each height once.");
+        return new AreaStunt(pipe, walls, top, corners, signs);
     }
 
     /// <summary>
