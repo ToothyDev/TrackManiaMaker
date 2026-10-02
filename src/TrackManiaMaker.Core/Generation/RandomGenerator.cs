@@ -102,10 +102,9 @@ public static class RandomGenerator
     /// <summary>
     /// Walled turns (task 10.5, decision 142): the cells of full-height wall a free row of quarter pipes
     /// has beside the corner before it steps down to a bare pipe (task 10.5d, decision 146; the user's
-    /// maps: 2–9, so the rows are 6–11 pipes long), and the cells of wall between the two corners of a
-    /// walled U-turn.
+    /// maps: 2–9, so the rows are 6–11 pipes long).
     /// </summary>
-    private const int MinFullWall = 2, MaxFullWall = 6, MinWallBetween = 1, MaxWallBetween = 4;
+    private const int MinFullWall = 2, MaxFullWall = 6;
 
     /// <summary>
     /// How high the corners of walled turns are (levels), weighted by how often the user's maps build
@@ -972,30 +971,22 @@ public static class RandomGenerator
 
         /// <summary>
         /// A walled corner turning <paramref name="turn"/> with its quarter pipes along the straights before
-        /// and after it, or (half the time) a walled U-turn: two such corners with a short wall between them,
-        /// like the three-sided bays of the user's maps. The turns are as tight as the band allows.
+        /// and after it, or (half the time) a smooth 180° wallride turning that way: two corner walls side by
+        /// side, no wall between them (task 10.5d; the user: "this is better" than two corners joined by a wall,
+        /// which the generator no longer lays). The corner is as tight as the band allows.
         /// </summary>
         private void WalledSteps(List<AreaStep> steps, int wall, int width, AreaTurn turn)
         {
-            var size = width + 1;
             // A free row steps down one level per pipe to a bare one (task 10.5d): its run reaches that far
-            // past its full-height part (the row also holds the 1–2 pipes beside the turn itself).
-            int Run() => wall + random.Next(MinFullWall, MaxFullWall + 1) - 1;
-            var runIn = Run();
+            // past its full-height part (a corner's row also holds the 1–2 pipes beside the turn itself).
+            var uturn = random.Next(2) == 1;
+            int Run() => wall + random.Next(MinFullWall, MaxFullWall + 1) - (uturn ? 0 : 1);
+            var (runIn, runOut) = (Run(), Run());
             steps.Add(new AreaStep(AreaTurn.Straight, runIn));
-            if (random.Next(2) == 0)
-            {
-                var runOut = Run();
-                steps.Add(new AreaStep(turn, size, Wall: wall, RunIn: runIn, RunOut: runOut));
-                steps.Add(new AreaStep(AreaTurn.Straight, runOut));
-                return;
-            }
-            var between = random.Next(MinWallBetween, MaxWallBetween + 1);
-            var after = Run();
-            steps.Add(new AreaStep(turn, size, Wall: wall, RunIn: runIn, RunOut: between));
-            steps.Add(new AreaStep(AreaTurn.Straight, between));
-            steps.Add(new AreaStep(turn, size, Wall: wall, RunOut: after));
-            steps.Add(new AreaStep(AreaTurn.Straight, after));
+            steps.Add(uturn
+                ? new AreaStep(turn, Areas.AreaLayouts.UTurnSize, Wall: wall, RunIn: runIn, RunOut: runOut, UTurn: true)
+                : new AreaStep(turn, width + 1, Wall: wall, RunIn: runIn, RunOut: runOut));
+            steps.Add(new AreaStep(AreaTurn.Straight, runOut));
         }
 
         /// <summary>

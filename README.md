@@ -115,7 +115,7 @@ for the roadmap.
   dirt type uses dirt. Fullspeed tracks take longer to generate (5 s to 2.5 min for 30 s
   of driving), and about half the seeds find none (after 1.5–2.5 minutes): try another seed or
   a shorter time.
-- ✅ **Wallrides** (tasks 10.5, 10.5b): a turn of a platform area can be **walled**
+- ✅ **Wallrides** (tasks 10.5, 10.5b, 10.5d): a turn of a platform area can be **walled**
   (`{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}` in the path, the wall's height in levels,
   at least 2): circuit quarter pipes line the corner's outside, with straight walls stacked on
   them to that height (e.g. 6 = a 4-high and a 2-high wall), and the curved 3 × 3 corner wall
@@ -123,7 +123,7 @@ for the roadmap.
   beside the straights before and after the corner. The platform there is 2 cells wide and is only a
   lane along each row of pipes: the first lane ends at its last quarter pipe, the second starts after
   the corner, and nothing lies between them (the floor just runs into the air), so the car can't skip
-  the wall by turning on the floor (a first try at the corner floor, still being worked out with you). Two walled turns the same way make a walled U-turn.
+  the wall by turning on the floor (a first try at the corner floor, still being worked out with you). The walls step down one level per pipe away from the corner to a bare pipe, as in real maps; corners are 2–4 high. A walled turn can also be a **smooth 180°** (`"uturn": true`): two corner walls side by side, the car coming back on a lane right beside the one it went in on.
   The car rides round on the wall: it needs 439 km/h or more (the slowest real run, 399, plus 10 %)
   and keeps 95 % of its speed. Fullspeed tracks lay them where a turn on the flat floor would be far
   too wide at their speed, mostly 4 high (as your maps), never 1 high, and never with the loop-end

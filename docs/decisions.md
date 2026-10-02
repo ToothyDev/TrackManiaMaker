@@ -2535,3 +2535,31 @@ Stadium) and asked for every drivable block in the generator.
       the user's judgement and further elaboration: don't treat this rule (nor the 2-wide band it forces)
       as fixed, don't build further features on the assumption that it stays, and ask the user before
       changing the corner floor again or declaring it final.
+
+## Session 44 — task 10.5d: wallrides after the second in-game test (2026-10-02)
+
+146. **Walls step down away from the corner; corners are 2–4 high** (task 10.5d, generator 0.41.0; the
+    user on demo 2: "much too high" for the 6-high corner, and walls "should 'go down' as the run-out /
+    run-in progresses away from the actual wallride"). Measured in the 82 corners with pipes on both
+    sides (`docs/handoff/tools/wall-taper.py`): the 0–2 pipes next to the corner are mostly as high as
+    it, then the wall drops one level per pipe to a bare pipe (`4 4 4 4 3 2 1 0`), rows 6–11 pipes long.
+    So the pipe j cells from a row's far end carries a wall min(h, j) high, and a row needs h + 1 pipes
+    (validated). The corner itself stays at h ≥ 2 (decision 143). A row shared by two walled turns (a
+    U-turn joined by a straight wall) stays full height. In the replay the car used only 1–1.5 levels of
+    wall at 520–575 km/h, so the generator picks corners 2, 3 or 4 high (by the maps' counts, 4 mostly),
+    no longer 5, 6 or 8 (the spec still allows them), and sizes each free row to 2–6 full-height pipes
+    before the taper. The user (demo 1 of this session): "Wall tapering looks really good! That demo is
+    actually properly drivable now".
+147. **A U-turn is a smooth 180°: two corner walls side by side, no wall between** (task 10.5d; user:
+    the joined U-turn is "still just a huge monstrosity", cut out the middle; after demo 2: "drop the old
+    U-turn, use only the smooth 180°, this is better"). Of 104 pairs of corner walls forming a U in the
+    user's maps, 70 touch (`bays.py`). The band model can't bring two quarter turns that close (a 2-wide
+    band needs turns of size 2+, so the corners end up 6+ cells apart), so it is its own option of a
+    walled turn, `"uturn": true` (spec format changed for it), size 3 (the corner walls'). The line comes
+    back on a lane right beside the entry lane: it shifts 2·(band cells on the turn's side) + 1 cells, so
+    the exit lane's band lies exactly beside the entry lane's whatever the band's offset, together the 4
+    cells inside the U. Both lanes stop at the U's end (as at corners, decision 145, provisional), the
+    2 × 4 cells inside the two corner walls are empty, and the line runs a half ellipse reaching 2.5 cells
+    past the lanes' end (the car on the walls; a stand-in until the wall path is modelled, 10.5d step 3).
+    The whole half turn is on the wall (no grip limit, the pipe's `wallExit`). The generator lays it for
+    half its walled layouts instead of the joined U-turn, which it no longer lays (the spec still reads it).

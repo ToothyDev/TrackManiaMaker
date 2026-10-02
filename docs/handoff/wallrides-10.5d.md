@@ -11,7 +11,12 @@ do next. The follow-up task is **10.5d** in `docs/plan.md`.
 > step in it, up to the user's judgement and further elaboration. Don't treat it as final or build on it
 > staying; ask the user before changing it or calling it settled.
 
-## State now (generator 0.40.0)
+> **Session 44 update (generator 0.41.0):** steps 1 and 2 of the proposed order below are done:
+> tapered rows and 2–4-high corners (decision 146), the smooth 180° as `"uturn": true` (decision 147;
+> the generator lays only that U-turn now). The demo spec is the smooth-U demo. Next: steps 3 (wall
+> path) and 4 (exit drift), then a new demo. The rest of this file is the state before session 44.
+
+## State before session 44 (generator 0.40.0)
 
 - Spec: `{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}`. `wall` is the height in levels (at least 2),
   stacked from the area's stunt `walls` and `corners`, highest first (decision 144).

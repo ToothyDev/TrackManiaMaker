@@ -1007,11 +1007,14 @@ physics data. Decisions 83–91.
 - [ ] **10.5d Wallrides, after the second in-game test** (user, session 43: "definitely an
   improvement! However, still a few things to fix"). **Read `docs/handoff/wallrides-10.5d.md` first**
   (feedback, replay analysis, measurements, proposed order). Done so far, **provisionally**: the corner
-  floor (decision 145, lanes stop early, 2-wide bands); the user decides how it evolves (not final). To do:
-  1. walls step down one level per pipe away from the corner to a bare pipe (the maps: `4 4 4 4 3 2 1 0`);
-     corners 2–4 high, not 6 ("much too high": the car uses 1–1.5 levels);
-  2. a smooth 180° wallride: two corner walls side by side, no wall between (70 of 104 real U pairs);
-     needs its own path step (the band model can't bring the corners together);
+  floor (decision 145, lanes stop early, 2-wide bands); the user decides how it evolves (not final).
+  Done (session 44, generator 0.41.0):
+  1. ✅ walls step down one level per pipe away from the corner to a bare pipe; corners 2–4 high
+     (decision 146; user: "Wall tapering looks really good!");
+  2. ✅ a smooth 180° wallride, `"uturn": true` (decision 147; user: "this is better"); the generator
+     no longer lays the joined U-turn. Demo maps `demos/taper/`, `demos/uturn/` (the U's routing in the
+     demo "a bit awkward, but the general design works"). The fullspeed test seeds changed.
+  To do:
   3. model the wall ride: the car's path on the wall (radius ~2.5–3 cells round the corner, up ~45–60 m);
   4. the exit drift: the car lands heading 20–35° towards the turn's inside; the next wall must not come
      too soon on that side (demo 2's second-to-third wallride was "basically impossible");

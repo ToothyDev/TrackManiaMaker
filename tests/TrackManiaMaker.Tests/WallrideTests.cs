@@ -178,8 +178,8 @@ public class WallrideTests
     }
 
     /// <summary>
-    /// The wallride demo (task 10.5d, not sent yet): a 4-high corner, a 3-high corner and a U-turn of two
-    /// 4-high corners, their free rows stepping down to bare pipes, all fast enough; valid, and built with their blocks.
+    /// The wallride demo (task 10.5d): a 4-high corner, a 3-high corner and a smooth 180° of two 4-high
+    /// corner walls side by side, their rows stepping down to bare pipes, all fast enough; valid, and built with their blocks.
     /// </summary>
     [Fact]
     public void WallrideDemo_IsValid_AndBuildsItsWalls()
@@ -189,13 +189,11 @@ public class WallrideTests
 
         var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
         Assert.True(result.Valid, ValidationJson.WriteString(result));
-        Assert.Equal(4, spec.Pieces.Sum(p => p.Path?.Count(s => s.Wall is not null) ?? 0));
+        Assert.Equal(3, spec.Pieces.Sum(p => p.Path?.Count(s => s.Wall is not null) ?? 0));
+        Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.UTurn == true) == true);
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
         Assert.Equal(5, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
-        Assert.Equal(39, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
-        // The six free rows step down to a bare pipe (task 10.5d): a 4-high row's 3 and 1 each hold a Wall1 (8 in four rows),
-        // the 3-high corner's rows one in their 1 and one in each full-height 3 (Wall2 + Wall1; rows of 6 and 5 pipes: 4 + 3).
-        Assert.Equal(15, blocks.Count(b => b.Name == "StadiumPlatformWall1"));
+        Assert.Equal(36, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
     }
 
     /// <summary>
@@ -242,6 +240,47 @@ public class WallrideTests
         Assert.All(heights.Values.Where(h => h != middle), h => Assert.Equal([0, 1, 2, 3, 4], h));
     }
 
+    /// <summary>
+    /// A smooth 180° (task 10.5d; the user: "this is better"): the line comes back on a lane right beside
+    /// the one it went in on; each lane's outside lined with pipes stepping down away from the U; past the
+    /// lanes' end two corner walls side by side (no wall between), the 2 × 4 cells inside them empty.
+    /// </summary>
+    [Fact]
+    public void SmoothUTurn_TwoCornerWallsSideBySide()
+    {
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Right, 3, Wall: 4, RunIn: 5, RunOut: 5, UTurn: true), new AreaStep(AreaTurn.Straight, 8));
+
+        // The lanes: x 0 and -1 north (the line in x 0), x -2 and -3 back south, up to z 7.
+        Assert.Equal([-3, -2, -1, 0], layout.Floor.Where(c => c.Z == 7).Select(c => c.X).Order());
+        Assert.DoesNotContain(layout.Floor, c => c.Z >= 8);
+        Assert.DoesNotContain(layout.Ring, c => c.Z >= 8);
+        // Pipes on both outsides, z 3–7, stepping down from 4 beside the U to a bare pipe.
+        int Height(int x, int z) => layout.Variant.Blocks.Where(b => (b.X, b.Z) == (x, z) && b.Block.Id.StartsWith("platform-wall-h", StringComparison.Ordinal)).Sum(b => AreaStunt.Height(b.Block));
+        foreach (var x in new[] { 1, -4 })
+        {
+            Assert.Equal([3, 4, 5, 6, 7], Blocks(layout, "circuit-quarter-pipe").Where(b => b.X == x).Select(b => b.Z).Order());
+            Assert.Equal([0, 1, 2, 3, 4], Enumerable.Range(3, 5).Select(z => Height(x, z)));
+        }
+        var corners = Blocks(layout, "platform-wall-curve3-h4");
+        Assert.Equal(2, corners.Count);
+        var cells = corners.SelectMany(c => c.Block.Cells.Select(Core.Geometry.Placement.Transform(c.Block.Cells, c.X, c.Y, c.Z, c.Direction)).Select(k => (k.X, k.Z))).Distinct().Order();
+        Assert.Equal([(-4, 8), (-4, 9), (-4, 10), (-3, 10), (-2, 10), (-1, 10), (0, 10), (1, 8), (1, 9), (1, 10)], cells);
+        // The car rides the walls all the way round; the line ends heading back south.
+        Assert.Single(layout.Variant.LineWalls!);
+        Assert.True(layout.Variant.Line![^1].Z < layout.Variant.Line[^2].Z);
+    }
+
+    [Theory]
+    [InlineData(4, 5, 3, "needs 5 pipes for a wall 4 high, not 4")]
+    [InlineData(5, 5, 4, "a U-turn's size is its corner walls' size, 3, not 4")]
+    public void SmoothUTurn_IsChecked(int runIn, int runOut, int size, string error)
+    {
+        var (layout, message) = AreaLayouts.Lay(Platform, 2,
+            [new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Left, size, Wall: 4, RunIn: runIn, RunOut: runOut, UTurn: true), new AreaStep(AreaTurn.Straight, 8)]);
+        Assert.Null(layout);
+        Assert.Contains(error, message);
+    }
+
     /// <summary>The spec reads and writes a walled turn (the wall's height); wall only on a turn, runIn/runOut only with a wall.</summary>
     [Theory]
     [InlineData("""{"left":3,"wall":4,"runIn":6,"runOut":2}""", null)]
@@ -249,6 +288,7 @@ public class WallrideTests
     [InlineData("""{"left":9,"bank":3,"wall":4}""", "/wall")]
     [InlineData("""{"left":3,"runIn":2}""", "/runIn")]
     [InlineData("""{"left":3,"wall":"platform-wall-h4"}""", "/wall")]
+    [InlineData("""{"left":3,"uturn":true}""", "/uturn")]
     public void WalledTurn_InTheSpec(string step, string? errorPath)
     {
         var json = $$"""
