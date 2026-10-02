@@ -82,10 +82,13 @@ public sealed record SpecPiece
 /// the straight before the turn and <see cref="RunOut"/> cells beside the one after it (both 0 by
 /// default). The floor is a lane along each row of pipes, the two lanes parted by an empty diagonal at
 /// the corner and nothing inside it: the car must ride the wall round the corner (a wallride).
+/// A walled turn may be a <see cref="UTurn"/> (task 10.5d): a smooth 180° wallride, two corner walls side by
+/// side at its far end with no wall between them; <see cref="Cells"/> is then the corner walls' size (3),
+/// and the line comes back on a lane right beside the one it came in on.
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
     int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null,
-    int? Wall = null, int? RunIn = null, int? RunOut = null);
+    int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null);
 
 /// <summary>Which side of the driving line a sideways slope lies on.</summary>
 public enum AreaSide
