@@ -1013,7 +1013,11 @@ physics data. Decisions 83–91.
      (decision 146; user: "Wall tapering looks really good!");
   2. ✅ a smooth 180° wallride, `"uturn": true` (decision 147; user: "this is better"); the generator
      no longer lays the joined U-turn. Demo maps `demos/taper/`, `demos/uturn/` (the U's routing in the
-     demo "a bit awkward, but the general design works"). The fullspeed test seeds changed.
+     demo "a bit awkward, but the general design works"). Fullspeed test seeds now **17 and 33** (33 has a
+     smooth 180°). Fullspeed 0.41.0, seeds 0–39: 16 find a 30 s track (0.40.0: 21 of 32), 11 with walled
+     turns, 2 with a smooth 180°: the longer pipe rows make walled layouts harder to fit. Worth a look
+     when the generator gets walled turns right (step 4).
+  Steps 3–5 are for another session (user, session 44).
   To do:
   3. model the wall ride: the car's path on the wall (radius ~2.5–3 cells round the corner, up ~45–60 m);
   4. the exit drift: the car lands heading 20–35° towards the turn's inside; the next wall must not come

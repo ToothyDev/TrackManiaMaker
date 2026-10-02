@@ -11,10 +11,30 @@ do next. The follow-up task is **10.5d** in `docs/plan.md`.
 > step in it, up to the user's judgement and further elaboration. Don't treat it as final or build on it
 > staying; ask the user before changing it or calling it settled.
 
-> **Session 44 update (generator 0.41.0):** steps 1 and 2 of the proposed order below are done:
-> tapered rows and 2–4-high corners (decision 146), the smooth 180° as `"uturn": true` (decision 147;
-> the generator lays only that U-turn now). The demo spec is the smooth-U demo. Next: steps 3 (wall
-> path) and 4 (exit drift), then a new demo. The rest of this file is the state before session 44.
+> **Session 44 update (generator 0.41.0). Read this first.** Steps 1 and 2 of the proposed order
+> below are done; steps 3–5 are for the next session (user).
+> - **Taper (decision 146):** each free row of pipes steps down `min(h, j)` to a bare pipe at its far end
+>   (needs h + 1 pipes, validated); corners 2–4 high in the generator. User on demo 1
+>   (`demos/taper/`): "Wall tapering looks really good! That demo is actually properly drivable now too
+>   (altho the corners are still an issue but thats for later)". The corner floor (decision 145) is
+>   still provisional: ask the user.
+> - **Smooth 180° (decision 147):** `{"left": 3, "wall": 4, "runIn": a, "runOut": b, "uturn": true}`:
+>   lanes side by side, two corner walls touching past their end, the 2 × 4 cells inside empty; the line a
+>   half ellipse 2.5 cells past the lanes (a stand-in for step 3). Code: `UWall` in `AreaLayout.cs`.
+>   User on demo 2 (`demos/uturn/`): "drop the old U-turn, use only the smooth 180°, this is better. The
+>   routing makes this one in particular a bit awkward, but the general design works." The generator now
+>   lays a corner or a smooth 180° (half each), never the joined U-turn (the spec still reads it).
+> - **Demo spec** `testdata/specs/wallride-demo.spec.json`: right corner 4 high, left corner 3 high
+>   (area shifted −1 so the lanes line up at the join), left smooth 180° → finish on the return lane.
+>   The U returns right beside its entry, so routes after a U need room (the old demo route collided).
+> - **Generation:** fullspeed test seeds are 17 and 33. Seeds 0–39: 16 find a 30 s track (0.40.0: 21 of
+>   32), 11 with walled turns, 2 with a smooth 180°. The longer rows make walled layouts harder to fit.
+> - **Iteration tools** (scratch, not in the repo; quick to rewrite): a top-view printer of one area's
+>   layout (`AreaLayouts.Lay` → floor, ring, pipes with wall height, corner cells) and of a whole spec
+>   (`TrackBuilder.ToBlocks`); `tools/chain` re-places a demo's pieces.
+> - **Next:** step 3 (the line follows the car's wall path; also the smooth 180°'s line), step 4 (exit
+>   drift: measure, then a spacing rule, and lane alignment at area joins via `shift`), step 5 (new demo,
+>   in-game test, ask about the corner floor). Then 10.5c.
 
 ## State before session 44 (generator 0.40.0)
 
