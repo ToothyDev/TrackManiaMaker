@@ -97,6 +97,12 @@ public static class AreaLayouts
     private const double WallRadius = 3, WallHug = 0.04, WallOn = 1.5, WallOff = 1.8, WallBlend = 7;
 
     /// <summary>
+    /// The straight cells after a walled turn that always give the car room to drift back into its lane (task 10.5d
+    /// step 4): the straight line needed after the curved wall, WallOff + WallBlend, which ends at or before the turn's end.
+    /// </summary>
+    public static readonly int WalledRoom = (int)Math.Ceiling(WallOff + WallBlend);
+
+    /// <summary>
     /// The layout of an area of <paramref name="area"/>'s kind, or a message saying why the
     /// width or path can't be laid out.
     /// </summary>
@@ -1300,7 +1306,12 @@ public static class AreaLayouts
         // or the wall are the walled turn's (no grip limit, the speed kept by wallExit, the measured entry speed); the
         // whole move from the lane and back is its ride (no grip limit: the car drifts across). Where two walled turns'
         // moves overlap (a U-turn of two corners joined by a wall), the car keeps to the wall: one wallride.
-        (double X, double Z)[] RideLine()
+        // A walled turn's exit needs room (task 10.5d step 4): the car leaves the wall heading into the turn's inside
+        // (~16° in the user's run of the smooth 180°, steering neutral) and needs WallOff + WallBlend cells of straight
+        // line after the curved wall to drift back into its lane, as in the replays (~9 cells). The line used to be
+        // squeezed into what was left of the area; now it must have the room (a U-turn of two corners joined by a
+        // wall keeps to the wall between them).
+        ((double X, double Z)[] Line, string? Error) RideLine()
         {
             var ridden = new (double X, double Z)[points.Count];
             var off = new double[points.Count];
@@ -1361,6 +1372,12 @@ public static class AreaLayouts
                     head += Length(i - 1, i);
                 for (var i = w.To; i + 1 < points.Count && tail < WallOff + WallBlend; i++)
                     tail += Length(i, i + 1);
+                var straight = sTo - end;
+                for (var i = w.To; i + 1 < points.Count && Dot((points[i + 1].X - points[i].X, points[i + 1].Z - points[i].Z), endHeading) > (1 - 1e-6) * Length(i, i + 1); i++)
+                    straight += Length(i, i + 1);
+                if (!w.JoinedOut && straight < WallOff + WallBlend - 1e-6)
+                    return ([], $"A walled turn needs {WallOff + WallBlend:0.#} cells of straight line after its curved wall for the car to drift back into its lane " +
+                        $"(it leaves the wall heading into the turn's inside, the user's replays), not {straight:0.#} (a longer straight after it).");
                 var squeezeIn = Math.Clamp(head / (WallOn + WallBlend), 1e-3, 1);
                 var squeezeOut = Math.Clamp(tail / (WallOff + WallBlend), 1e-3, 1);
                 double Off(double s)
@@ -1414,7 +1431,7 @@ public static class AreaLayouts
                     wallPoints[k - 1] = (wallPoints[k - 1].From, Math.Max(wallPoints[k - 1].To, wallPoints[k].To), wallPoints[k - 1].Wall);
                     wallPoints.RemoveAt(k);
                 }
-            return ridden;
+            return (ridden, null);
         }
 
         if (gates.Keys.Where(slopes.ContainsKey).ToList() is [var sloped, ..])
@@ -1470,7 +1487,9 @@ public static class AreaLayouts
         blocks.AddRange(slopeBorders.Select(r => r.Value.Border).Distinct()); // a curved step piece stands in three cells
         blocks.AddRange(stuntBlocks);
 
-        var line = RideLine();
+        var (line, rideError) = RideLine();
+        if (rideError is not null)
+            return (null, rideError);
 
         // The line keeps every LineEvery-th point, the last one, the slopes' row boundaries and the checkpoints' cell sides.
         var marks = knots.Select(k => k.Point).Concat(gatePoints.SelectMany(g => new[] { g.From, g.To })).Concat(wallPoints.SelectMany(g => new[] { g.From, g.To }))

@@ -28,7 +28,7 @@ public class WallrideTests
     [
         new(AreaTurn.Straight, 4),
         new(AreaTurn.Left, 3, Wall: 4, RunIn: 4, RunOut: 4),
-        new(AreaTurn.Straight, 4),
+        new(AreaTurn.Straight, 8),
     ];
 
     /// <summary>
@@ -116,7 +116,7 @@ public class WallrideTests
     [Fact]
     public void WalledRightTurn_IsTheMirrorImage()
     {
-        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 4), new AreaStep(AreaTurn.Right, 3, Wall: 4, RunIn: 4, RunOut: 4), new AreaStep(AreaTurn.Straight, 4));
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 4), new AreaStep(AreaTurn.Right, 3, Wall: 4, RunIn: 4, RunOut: 4), new AreaStep(AreaTurn.Straight, 8));
 
         var pipes = Blocks(layout, "circuit-quarter-pipe");
         Assert.All(pipes.Where(b => b.Z < 7), b => Assert.Equal((1, Direction.East), (b.X, b.Direction)));
@@ -280,7 +280,7 @@ public class WallrideTests
     [Fact]
     public void SmoothUTurn_TwoCornerWallsSideBySide()
     {
-        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Right, 3, Wall: 4, RunIn: 5, RunOut: 5, UTurn: true), new AreaStep(AreaTurn.Straight, 8));
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Right, 3, Wall: 4, RunIn: 5, RunOut: 5, UTurn: true), new AreaStep(AreaTurn.Straight, 9));
 
         // The lanes: x 0 north (the line), x -3 back south, up to z 7; x -1 and -2 between them border walls.
         Assert.All(Enumerable.Range(0, 8), z => Assert.Equal([-3, 0], layout.Floor.Where(c => c.Z == z).Select(c => c.X).Order()));
@@ -316,14 +316,14 @@ public class WallrideTests
     [Fact]
     public void Wallride_CantBeDrivenRound()
     {
-        AreaStep[] uturn = [new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Left, 3, Wall: 4, RunIn: 5, RunOut: 5, UTurn: true), new AreaStep(AreaTurn.Straight, 8)];
+        AreaStep[] uturn = [new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Left, 3, Wall: 4, RunIn: 5, RunOut: 5, UTurn: true), new AreaStep(AreaTurn.Straight, 9)];
         var (min, max) = AreaLayouts.ShiftRange(2, uturn);
         var tries = new[] { min, max }.Select(shift => AreaLayouts.Lay(Platform, 2, uturn, shift)).ToList();
         Assert.Single(tries, t => t.Layout is not null);
         Assert.Contains("second cell on the side it turns to", Assert.Single(tries, t => t.Layout is null).Error);
 
         var (layout, message) = AreaLayouts.Lay(Platform, 2,
-            [new AreaStep(AreaTurn.Straight, 10), new AreaStep(AreaTurn.Right, 3, Wall: 2, RunIn: 3, RunOut: 3, UTurn: true), new AreaStep(AreaTurn.Straight, 3),
+            [new AreaStep(AreaTurn.Straight, 14), new AreaStep(AreaTurn.Right, 3, Wall: 2, RunIn: 3, RunOut: 3, UTurn: true), new AreaStep(AreaTurn.Straight, 9),
              new AreaStep(AreaTurn.Right, 3), new AreaStep(AreaTurn.Straight, 5)]);
         Assert.Null(layout);
         Assert.Contains("can be driven round", message);

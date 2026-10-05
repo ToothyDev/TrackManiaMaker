@@ -986,7 +986,8 @@ public static class RandomGenerator
             steps.Add(uturn
                 ? new AreaStep(turn, Areas.AreaLayouts.UTurnSize, Wall: wall, RunIn: runIn, RunOut: runOut, UTurn: true)
                 : new AreaStep(turn, width + 1, Wall: wall, RunIn: runIn, RunOut: runOut));
-            steps.Add(new AreaStep(AreaTurn.Straight, runOut));
+            // The car drifts back into its lane after the wall (task 10.5d step 4): the straight after it gives it room.
+            steps.Add(new AreaStep(AreaTurn.Straight, Math.Max(runOut, Areas.AreaLayouts.WalledRoom)));
         }
 
         /// <summary>
