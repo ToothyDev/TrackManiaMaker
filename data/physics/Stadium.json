@@ -486,13 +486,13 @@
         "value": 292,
         "source": "measured",
         "ref": "decision 152",
-        "note": "road wallride round a radius-2 corner wall (the wall physics of a road wallride are its corner's, keyed by its lowest corner part): the slowest of the 30 replay runs round a radius-2 corner wall on the road-level quarter pipes (90° and 180°) that made it, Nadeo's C13-Race; next 311 (D06-Obstacle), then 407; most runs 400-700 km/h"
+        "note": "road wallride round a radius-2 corner wall (the wall physics of a road wallride are its corner's, keyed by its lowest corner part): the slowest of the 30 replay runs round a radius-2 corner wall on the road-level quarter pipes (90° and 180°) that made it, Nadeo's C13-Race; next 311 (D06-Obstacle), then 407; most runs 400-700 km/h. Platform walled corners of radius 2 use it too (decision 153): the 31 runs round radius-2 corner walls on the circuit quarter pipes agree (slowest 306, next 374)"
       },
       "wallExit": {
         "value": 0.94,
         "source": "measured",
         "ref": "decision 152",
-        "note": "radius-2 road wallride: the typical (median) share of its entry speed the car keeps, the same 30 runs (p10 0.85, p90 1.05)"
+        "note": "radius-2 road wallride: the typical (median) share of its entry speed the car keeps, the same 30 runs (p10 0.85, p90 1.05); radius-2 platform walled corners use it too (decision 153; their 31 runs on the circuit quarter pipes keep 0.965 median, so 0.94 is a little cautious)"
       }
     },
     "platform-wall-curve3-h1": {

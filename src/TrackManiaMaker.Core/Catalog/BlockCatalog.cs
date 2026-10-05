@@ -160,13 +160,20 @@ public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock
 /// the same way, their riding face on the South edge. <see cref="Top"/> (optional): a piece stacked
 /// like a wall that curls forward over the top. <see cref="Corners"/>: curved walls, each the same
 /// height in every column it covers, in the wall layer. <see cref="Signs"/> (task 10.5b, decision 144):
-/// walls stacked like the others that show a direction arrow, not laid as a plain wall. No two walls
-/// and no two corners are the same height, so a stack of a given height has one make-up. None has road ends.
+/// walls stacked like the others that show a direction arrow, not laid as a plain wall. No two walls,
+/// and no two corners of the same <see cref="Radius"/> (task 10.5f), are the same height, so a stack of a
+/// given height has one make-up. None has road ends.
 /// </summary>
 public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock? Top, IReadOnlyList<CatalogBlock> Corners, IReadOnlyList<CatalogBlock> Signs)
 {
     /// <summary>How many levels a stunt part stands tall (its cells' levels, from 0).</summary>
     public static int Height(CatalogBlock block) => block.Cells.Max(c => c.Y) + 1;
+
+    /// <summary>A corner part's radius: the size of the square its curved wall goes round (TMNF: 2 or 3).</summary>
+    public static int Radius(CatalogBlock corner) => corner.Cells.Max(c => Math.Max(c.X, c.Z)) + 1;
+
+    /// <summary>The corner parts of one radius (task 10.5f): a corner wall is stacked from these.</summary>
+    public IReadOnlyList<CatalogBlock> CornersOf(int radius) => [.. Corners.Where(c => Radius(c) == radius)];
 
     /// <summary>The level above the floor that walls, the top and corners stand at: on top of the pipe.</summary>
     public int WallLevel => Height(Pipe);

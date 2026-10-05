@@ -85,10 +85,12 @@ public sealed record SpecPiece
 /// A walled turn may be a <see cref="UTurn"/> (task 10.5d): a smooth 180° wallride, two corner walls side by
 /// side at its far end with no wall between them; <see cref="Cells"/> is then the corner walls' size (3),
 /// and the line comes back on a lane right beside the one it came in on.
+/// A walled corner's curved wall has a <see cref="Radius"/> (task 10.5f, decision 153): 3 (the default) or 2, the
+/// size of the area's corner parts it is stacked from; a smooth 180° is radius 3.
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
     int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null,
-    int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null);
+    int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null, int? Radius = null);
 
 /// <summary>Which side of the driving line a sideways slope lies on.</summary>
 public enum AreaSide
