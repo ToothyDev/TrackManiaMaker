@@ -16,7 +16,7 @@ do next. The follow-up task is **10.5d** in `docs/plan.md`.
 > (`DrivenRound` in `AreaLayout.cs`): corner lanes stop one cell earlier with the cell between their ends
 > empty; a smooth 180°'s lanes are split by two border walls back to back (`P#||#P`, the user's maps), so
 > its band's second cell must be on the turn's side. Tools: `tools/conn.py` (corner floors joined or
-> not), `tools/ucon.py` (smooth 180°s' lanes). Fullspeed test seeds changed (see `TrackTypeTests`).
+> not), `tools/ucon.py` (smooth 180°s' lanes). Fullspeed test seeds are now 17 and 29 (seeds 0–39: 17 find a 30 s track).
 > Steps 3–5 below are unchanged.
 
 > **Session 44 update (generator 0.41.0). Read this first.** Steps 1 and 2 of the proposed order

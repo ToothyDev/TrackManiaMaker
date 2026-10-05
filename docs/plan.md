@@ -1024,7 +1024,9 @@ physics data. Decisions 83–91.
     turn): corner lanes stop one cell earlier, the cell between their ends stays empty; a smooth 180°'s
     lanes are split by border walls back to back (`P#||#P`, as in the user's maps), its band's second
     cell on the turn's side. Demo spec rebuilt the same way (`testdata/specs/wallride-demo.spec.json`,
-    still valid). 👤 Not tested in-game yet: it goes with step 5's demo.
+    still valid; map `demos/no-bypass/demo.Challenge.Gbx`). Fullspeed test seeds now **17 and 29**;
+    0.42.0, seeds 0–39: 17 find a 30 s track (0.41.0: 16), 16 with walled turns, 9 with a smooth 180°.
+    👤 In-game check of the demo welcome; otherwise it goes with step 5's demo.
   To do:
   3. model the wall ride: the car's path on the wall (radius ~2.5–3 cells round the corner, up ~45–60 m);
   4. the exit drift: the car lands heading 20–35° towards the turn's inside; the next wall must not come
