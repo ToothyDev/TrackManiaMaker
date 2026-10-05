@@ -2767,7 +2767,7 @@ Stadium) and asked for every drivable block in the generator.
 153. **A platform walled corner may use the radius-2 corner wall (`"radius": 2`); the smooth 180° stays radius 3**
     (task 10.5f, generator 0.47.0; the user, session 48: "add a 2-radius platform wallride", wallrides "in all possible
     radii, probably depends on the speed which one is best"). Measured over the user's maps and replays (dump of
-    `docs/handoff/tools/dump/`; the decision-142 scripts with radius 2 and the circuit pipe, `py = y0 − 5`):
+    `docs/handoff/tools/dump/`; scripts `docs/handoff/tools/circ-r2-*.py`, `circ-corner-heights.py`):
     - **How common:** corner walls standing on circuit quarter pipes: 357 radius 3 in 158 maps, 139 radius 2 in 58. Their
       heights (radius 2): 1: 41, 2: 9, 3: 18, 4: 31, more: 32. The rows of pipes end right beside the curved wall's two
       ends, as at radius 3 (decision 142) and on road pipes (decision 152), one cell closer to the corner.
@@ -2785,7 +2785,12 @@ Stadium) and asked for every drivable block in the generator.
       replays measured 1.96).
     - **Generator:** fullspeed picks the radius among those the car is fast enough for (radius 2 from ~321 km/h, 3 from
       ~439), weighted 357 : 139, then the height by that radius's counts (radius 2: 2: 9, 3: 18, 4: 31). A radius-2 wall
-      is always a corner. The extra draw changes every fullspeed track.
+      is always a corner. The extra draw changes every fullspeed track. Fullspeed 0.47.0, 41 of seeds 0–47 tried: 30 find
+      a 30 s track (0.44.0: 23 of 40), all with walled turns; 39 of their 59 walled corners are radius 2 (in 24 tracks),
+      more than the 139 : 357 weight, since the car is often between ~321 and ~439 km/h where only radius 2 fits (before,
+      no walled turn there); 7 tracks have a smooth 180°. Fullspeed test seeds now **44** (single and deeper turbos, two
+      radius-2 corners, a smooth 180°) **and 47** (single, full-width and deeper turbos, a banked hairpin, a sloped turn, a
+      corner); the checkpoints-inside-areas test uses seed **12**.
     - **Smooth 180° (open, task 10.5g):** of the "U pairs" of radius-2 walls, only 9 are real smooth 180°s on circuit pipes
       (4 maps; radius 3: 16 in 15). Two radius-2 walls side by side leave 2 cells between the pipe rows: two 1-cell lanes
       that touch (CCP#21) or two border pieces back to back (Sinn – Wah), both against decision 148 or the lane model. The
