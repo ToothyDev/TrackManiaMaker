@@ -61,9 +61,16 @@ public static class RoadWallrides
         if (Math.Min(runIn, runOut) < Math.Max(wall + 1, ToRoadCells))
             return (null, $"A road wallride's rows need at least {Math.Max(wall + 1, ToRoadCells)} quarter pipes for a wall {wall} high, not {Math.Min(runIn, runOut)}.");
 
+        // The corner wall's radius: its footprint's size (the same for every corner part; radius-3 and radius-2 corners
+        // stand on the pipes alike, the rows ending beside the curved wall's two ends).
+        var sizes = parts.Corners.Select(c => c.Cells.Max(k => Math.Max(k.X, k.Z)) + 1).Distinct().ToList();
+        if (sizes.Count != 1)
+            return (null, "A road wallride's corner parts must all be the same size.");
+        var size = sizes[0];
+
         // Laid out for a right turn: row A's pipes at x = 1 beside the lane x = 0 (z = 0 … runIn − 1); the corner wall's
-        // square is x −1 … 1, z runIn … runIn + 2; row B's pipes at z = runIn + 2 beside the lane z = runIn + 1, from
-        // x = −2 to −(runOut + 1). A left turn is its mirror image (x → −x).
+        // square is x 2 − size … 1, z runIn … runIn + size − 1; row B's pipes at z = runIn + size − 1 beside the lane
+        // z = runIn + size − 2, from x = 1 − size down. A left turn is its mirror image.
         var (a, b) = (runIn, runOut);
         var flip = right.Value ? 1 : -1;
         (int X, int Z) Cell(int x, int z) => (flip * x, z);
@@ -86,7 +93,8 @@ public static class RoadWallrides
         blocks.Add(new PrefabBlock(right.Value ? parts.ToRoad : parts.ToRoadMirror, 0, 0, 0, Direction.North));
         for (var z = 0; z < a; z++)
             Column((1, z), (0, z), Math.Min(wall, z));
-        var cornerCells = new[] { (1, a), (1, a + 1), (1, a + 2), (0, a + 2), (-1, a + 2) }.Select(c => Cell(c.Item1, c.Item2)).ToHashSet();
+        var cornerCells = Enumerable.Range(0, size).Select(k => (1, a + k)).Concat(Enumerable.Range(1, size - 1).Select(k => (1 - k, a + size - 1)))
+            .Select(c => Cell(c.Item1, c.Item2)).ToHashSet();
         var (cx, cz) = (cornerCells.Min(c => c.X), cornerCells.Min(c => c.Z));
         var cornerY = level;
         foreach (var corner in AreaStunt.Stack(parts.Corners, wall)!)
@@ -99,23 +107,24 @@ public static class RoadWallrides
             cornerY += AreaStunt.Height(corner);
         }
         for (var k = 1; k <= b; k++)
-            Column((-1 - k, a + 2), (-1 - k, a + 1), Math.Min(wall, b - k));
+            Column((2 - size - k, a + size - 1), (2 - size - k, a + size - 2), Math.Min(wall, b - k));
         // The exit road-to-platform piece, its road end at the row's far end: driven out of, so the pipes are on the other side looking from it.
-        var exitCell = Cell(-1 - b, a + 1);
+        var exitCell = Cell(2 - size - b, a + size - 2);
         var exitSide = right.Value ? Direction.East : Direction.West;
-        blocks.Add(new PrefabBlock(right.Value ? parts.ToRoadMirror : parts.ToRoad, Math.Min(exitCell.X, Cell(-b, a + 1).X), 0, a + 1, Placement.Turn(Direction.North, ((int)exitSide + 2) % 4)));
+        blocks.Add(new PrefabBlock(right.Value ? parts.ToRoadMirror : parts.ToRoad, Math.Min(exitCell.X, Cell(3 - size - b, a + size - 2).X), 0, a + size - 2, Placement.Turn(Direction.North, ((int)exitSide + 2) % 4)));
 
         // The car's line (decision 149): WallHug off the face from WallOn before the curved wall to WallOff after it, round
         // it at its radius about the corner square's inner corner, and a smooth step from and back to the lane (squeezed
         // where a row is shorter than the move: the road-to-platform pieces and the straight road before and after give the car its room).
-        var quarter = AreaLayouts.WallRadius * Math.PI / 2;
+        // (the car rides radius-2 corners 0.04 cells off the wall as well: 1.96 cells about the centre in the replays)
+        var quarter = size * Math.PI / 2;
         var squeezeIn = Math.Min(1, a / (AreaLayouts.WallOn + AreaLayouts.WallBlend));
         var squeezeOut = Math.Min(1, b / (AreaLayouts.WallOff + AreaLayouts.WallBlend));
         static double Smooth(double t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (6 * t - 15) + 10);
         double Off(double s) => AreaLayouts.WallHug + (Lane - AreaLayouts.WallHug) * (s < -AreaLayouts.WallOn * squeezeIn
             ? Smooth((-AreaLayouts.WallOn * squeezeIn - s) / (AreaLayouts.WallBlend * squeezeIn))
             : s > quarter + AreaLayouts.WallOff * squeezeOut ? Smooth((s - quarter - AreaLayouts.WallOff * squeezeOut) / (AreaLayouts.WallBlend * squeezeOut)) : 0);
-        // The face: row A's outer side x = 2 (z from 0 to a), the curved wall about (−1, a), row B's outer side z = a + 3.
+        // The face: row A's outer side x = 2 (z from 0 to a), the curved wall about (2 − size, a), row B's outer side z = a + size.
         (double X, double Z) Point(double s)
         {
             var d = Off(s);
@@ -123,11 +132,11 @@ public static class RoadWallrides
                 return (2 - d, a + s);
             if (s <= quarter)
             {
-                var angle = s / AreaLayouts.WallRadius;
-                var r = AreaLayouts.WallRadius - d;
-                return (-1 + r * Math.Cos(angle), a + r * Math.Sin(angle));
+                var angle = s / size;
+                var r = size - d;
+                return (2 - size + r * Math.Cos(angle), a + r * Math.Sin(angle));
             }
-            return (-1 - (s - quarter), a + 3 - d);
+            return (2 - size - (s - quarter), a + size - d);
         }
         var (from, to) = (-(double)a, quarter + b);
         var count = (int)Math.Ceiling((to - from) / Step);
