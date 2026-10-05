@@ -2645,3 +2645,38 @@ Stadium) and asked for every drivable block in the generator.
       U-turn, took 22.5 s): the car mounts the pipes earlier, so it accelerates less before each wall, and rides
       further round. The built map is unchanged. Fullspeed 0.43.0, seeds 0–39: 26 find a 30 s track (0.42.0:
       17), all with walled turns, 12 with a smooth 180°; fullspeed test seeds now **2 and 29**.
+
+## Session 47 — task 10.5d step 4: room after a wallride (2026-10-05)
+
+150. **A wallride needs room after its curved wall: the line must run straight 8.8 cells there** (task 10.5d
+    step 4, generator 0.44.0).
+    - **Measured:** the user's run of the demo's smooth 180° (session 47 upload, "only look at the 180°, …
+      a rough baseline"; the same run decision 149 checked): the car leaves the wall ~1.3 cells after the
+      curve heading 16.3° into the U's inside, steering neutral, and keeps that heading (−163.7° from 20.6 to
+      21.6 s) across the 5 cells left to the finish, 0.75 cells over in 2.5 cells. It doesn't straighten up by
+      itself. The 31 clean corner runs of decision 149 are back in their lane ~9 cells after the curve (the
+      driver steers it back). Demo 2's "basically impossible" second-to-third wallride was the same drift
+      with the next area's pipes 2 cells on.
+    - **Rule** (`RideLine` in `AreaLayout.cs`): after a walled turn's curved wall (a corner: the corner square's
+      edge; a smooth 180°: the lanes' end) the line must be straight for at least `WallOff + WallBlend` = 8.8
+      cells (the modelled move off the wall and back into the lane, which matches the replays' ~9) before the area
+      ends or turns, else `spec.invalid-area`. The move back is no longer squeezed into what is left. So a
+      next wall, turn or area comes no sooner than that on either side. Not checked: the first corner of a walled
+      U-turn joined by a wall (the car stays on the wall). The move onto the wall before it is still squeezed
+      where the area starts close to it (no report of trouble there; the car can come over on the piece before).
+    - **Why straight, not carried on:** carrying the drift into the next piece's line would make every piece
+      after an area depend on it; room inside the area is what the user suggested ("give a walled turn room
+      after it") and what real maps do (the drivers have the lane to straighten up).
+    - **Join between areas** (demo 2's 1-cell lane offset): the model's line is continuous across a join and
+      always on floor in both areas; with the car back on the line by the area's end the offset only narrows
+      the lane, so no extra check.
+    - **Generator:** the straight after a walled turn is at least 9 cells (`AreaLayouts.WalledRoom`, ≥ 8.8 for
+      both corners and smooth 180°s). Fullspeed 0.44.0, seeds 0–39: 23 find a 30 s track (0.43.0: 26), 21 with
+      walled turns, 6 with a smooth 180°. No two seeds have every feature the tests check: fullspeed test
+      seeds now **28** (banked hairpin, two corners, a smooth 180°) **and 30** (single, full-width and deep
+      turbos, a sloped turn, two corners, a smooth 180°); the checkpoints-inside-areas test uses seed **11**.
+    - **Demo** (`testdata/specs/wallride-demo.spec.json`, map `demos/drift-room/demo.Challenge.Gbx`): the old
+      route no longer fits on the map with the longer straights, and a corner straight after a smooth 180°
+      always runs into the U's own entry lane (its outside walls face it), so the 180° comes last: a 14-cell
+      run-up north, a 4-high right corner, west over a turbo, a 3-high right corner, south into the smooth
+      180° (left) and back north to the finish; 9+ straight cells after each wall; valid, estimated 22.2 s.

@@ -11,6 +11,13 @@ do next. The follow-up task is **10.5d** in `docs/plan.md`.
 > step in it, up to the user's judgement and further elaboration. Don't treat it as final or build on it
 > staying; ask the user before changing it or calling it settled.
 
+> **Session 47 update (generator 0.44.0, decision 150).** Step 4 is done: a walled turn needs 8.8 cells of
+> straight line after its curved wall (`RideLine` refuses less; the generator leaves 9), measured on the user's
+> 180° run (heading 16° into the inside, no correction) and the corners' ~9 cells back to the lane. The demo is
+> re-routed (`demos/drift-room/`): corner, corner, smooth 180° last (a corner right after a U hits the U's entry
+> lane). Fullspeed test seeds **28 and 30** (+ 11). Next: step 5, the user's in-game test and the corner floor.
+> Tools: `tools/chain` now caches each area's layout (fast enough to try many routes).
+>
 > **Session 46 update (generator 0.43.0, decision 149).** Step 3 is done: the area's line follows the car's
 > measured wall path (`RideLine` in `AreaLayout.cs`; tools `wallpath.py`, `wallpath-stats.py`). When the area
 > ends soon after a wall, the move back to the lane is squeezed to fit: step 4 (exit drift) should look at

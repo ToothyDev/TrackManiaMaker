@@ -14,8 +14,16 @@ var physics = PhysicsJson.LoadForEnvironment(Path.Combine(root, "data/physics"),
 // input: JSON list of pieces without positions, first one with position
 var input = SpecJson.Read(File.ReadAllBytes(args[0]));
 var pieces = new List<SpecPiece> { input.Pieces[0] };
+var shapes = new Dictionary<string, CatalogBlock>();
+CatalogBlock ShapeOf(SpecPiece p)
+{
+    var key = System.Text.Json.JsonSerializer.Serialize(new { p.Area, p.Width, p.Shift, Path = p.Path!.Select(s => s.ToString()) });
+    if (!shapes.TryGetValue(key, out var shape))
+        shapes[key] = shape = AreaLayouts.Resolve(p with { X = 0, Y = 0, Z = 0, Direction = Direction.North }, catalog).Layout!.Shape;
+    return shape;
+}
 PlacedBlock PlaceOf(SpecPiece p) => p.Area is not null
-    ? Placement.Place(AreaLayouts.Resolve(p, catalog).Layout!.Shape, p)
+    ? Placement.Place(ShapeOf(p), p)
     : Placement.Place(catalog.Find(p.Block!)!, p);
 WorldConnector? exit = null;
 {

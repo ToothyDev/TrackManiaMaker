@@ -1036,10 +1036,17 @@ physics data. Decisions 83–91.
      was ~13 % short). Demo estimate 14.9 → 18.6 s (map unchanged, no new demo needed). Fullspeed test
      seeds now **2 and 29**; 0.43.0, seeds 0–39: 26 find a 30 s track, all with walled turns, 12 with a
      smooth 180°.
+  Done (session 47, generator 0.44.0, decision 150):
+  4. ✅ room after a wallride: the user's run of the smooth 180° leaves the wall heading 16° into the U's
+     inside and doesn't straighten up by itself; the line must now run straight 8.8 cells after the curved
+     wall (the modelled move back into the lane, the replays' ~9) before the area ends or turns, no longer
+     squeezed; the generator leaves 9. Demo re-routed (the old one ran off the map): 4-high corner, 3-high
+     corner, smooth 180° last; map `demos/drift-room/demo.Challenge.Gbx`. Fullspeed 0.44.0, seeds 0–39: 23 find
+     a 30 s track, 21 with walled turns, 6 with a smooth 180°; test seeds now **28 and 30** (+ 11 for checkpoints).
   To do:
-  4. the exit drift: the car lands heading 20–35° towards the turn's inside; the next wall must not come
-     too soon on that side (demo 2's second-to-third wallride was "basically impossible");
-  5. new demo and in-game test; ask the user how the corner floor should evolve (decision 145 is temporary).
+  5. 👤 in-game test of `demos/drift-room/demo.Challenge.Gbx` (sent as `demo.Challenge.Gbx`): room after each
+     wallride, the 3-high corner, the smooth 180°; ask the user how the corner floor should evolve (decision 145
+     is temporary).
 - [ ] **10.5c Road-level wallrides** (user, session 43: "definitely mandatory during this phase / PR"):
   untyped, tech and dirt tracks have no platform areas, so they have had no wallrides since the old
   fixed prefab went (decision 142). A road wallride would use the road-level `platform-quarter-pipe`
