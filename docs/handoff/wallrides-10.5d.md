@@ -11,6 +11,10 @@ do next. The follow-up task is **10.5d** in `docs/plan.md`.
 > step in it, up to the user's judgement and further elaboration. Don't treat it as final or build on it
 > staying; ask the user before changing it or calling it settled.
 
+> **10.5d is done (session 47).** The user tested the step-4 demo: "Looks good"; the 3-high corner "a lil slim but
+> definitely doable"; corner floor "leave it as is for now" (still provisional). Next task: **10.5c** (road-level
+> wallrides). This file stays as background for wallrides.
+>
 > **Session 47 update (generator 0.44.0, decision 150).** Step 4 is done: a walled turn needs 8.8 cells of
 > straight line after its curved wall (`RideLine` refuses less; the generator leaves 9), measured on the user's
 > 180° run (heading 16° into the inside, no correction) and the corners' ~9 cells back to the lane. The demo is

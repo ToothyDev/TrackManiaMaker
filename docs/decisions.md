@@ -2680,3 +2680,10 @@ Stadium) and asked for every drivable block in the generator.
       always runs into the U's own entry lane (its outside walls face it), so the 180° comes last: a 14-cell
       run-up north, a 4-high right corner, west over a turbo, a 3-high right corner, south into the smooth
       180° (left) and back north to the finish; 9+ straight cells after each wall; valid, estimated 22.2 s.
+    - **Checked afterwards** on the user's clean run of this demo (session 47, 22.94 s; "a human run, … just to
+      cross-check any major inconsistencies"): the model estimates 22.2 s (−3 %). Speeds where the areas end: 495
+      km/h (model 490), 546 (544), 557 at the finish (544). On the walls the car keeps 0.89–0.91 of its entry speed at
+      the lowest (443 of 492, 506 of 557, 506 of 566) and is back to 0.97 on landing, as decision 142's runs. After
+      each wall it lands heading 16–19° into the turn's inside and is straight again within ~3–5 cells, inside the
+      9 cells of room. Peaks 64, 59 and 72 m (the 180° highest, as in decision 149's check). No change needed.
+      User: "Looks good"; the 3-high corner "a lil slim but definitely doable"; the corner floor stays as it is.

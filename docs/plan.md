@@ -1004,7 +1004,7 @@ physics data. Decisions 83–91.
   👤 In-game test: `testdata/specs/wallride-demo.spec.json` (the same path as before: a corner 6 high,
   a corner 3 high, a U-turn of two 4-high corners), sent as `demo.Challenge.Gbx`. Check that no corner
   can be skipped on the floor (the lanes now stop before the corner square: is that best?), that the stacked walls ride well, and whether the 3-high corner is thick enough.
-- [ ] **10.5d Wallrides, after the second in-game test** (user, session 43: "definitely an
+- [x] **10.5d Wallrides, after the second in-game test** (user, session 43: "definitely an
   improvement! However, still a few things to fix"). **Read `docs/handoff/wallrides-10.5d.md` first**
   (feedback, replay analysis, measurements, proposed order). Done so far, **provisionally**: the corner
   floor (decision 145, lanes stop early, 2-wide bands); the user decides how it evolves (not final).
@@ -1043,10 +1043,10 @@ physics data. Decisions 83–91.
      squeezed; the generator leaves 9. Demo re-routed (the old one ran off the map): 4-high corner, 3-high
      corner, smooth 180° last; map `demos/drift-room/demo.Challenge.Gbx`. Fullspeed 0.44.0, seeds 0–39: 23 find
      a 30 s track, 21 with walled turns, 6 with a smooth 180°; test seeds now **28 and 30** (+ 11 for checkpoints).
-  To do:
-  5. 👤 in-game test of `demos/drift-room/demo.Challenge.Gbx` (sent as `demo.Challenge.Gbx`): room after each
-     wallride, the 3-high corner, the smooth 180°; ask the user how the corner floor should evolve (decision 145
-     is temporary).
+  5. ✅ in-game test of `demos/drift-room/demo.Challenge.Gbx` (session 47; user: "Looks good", "all looks good"; the
+     3-high corner "a lil slim but definitely doable"); the user's clean run (22.94 s) matches the model (22.2 s,
+     piece speeds within ~1 %, decision 150 "Checked afterwards"). Corner floor: the user didn't look at it this time,
+     "leave it as is for now" (decision 145 stays provisional; ask again when it comes up).
 - [ ] **10.5c Road-level wallrides** (user, session 43: "definitely mandatory during this phase / PR"):
   untyped, tech and dirt tracks have no platform areas, so they have had no wallrides since the old
   fixed prefab went (decision 142). A road wallride would use the road-level `platform-quarter-pipe`
