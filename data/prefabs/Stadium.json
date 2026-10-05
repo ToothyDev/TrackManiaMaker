@@ -115,8 +115,8 @@
     },
     {
       "id": "road-wallride",
-      "description": "Road wallride (task 10.5c, decision 151): the road runs straight into a flat road-to-platform piece, turned sideways, in front of the first two road-level quarter pipes of a row; past it there is no floor, the car rides the pipes and the walls on them round the radius-3 corner wall on the pipes' top onto the second row, and back onto the road over the exit road-to-platform piece in front of that row's last two pipes. The walls step down one level per pipe away from the corner. Built by the road-wallride layout rule from the parts below, one variant per choice.",
-      "weight": 17,
+      "description": "Road wallride round a radius-3 corner (task 10.5c, decision 151): the road runs straight into a flat road-to-platform piece, turned sideways, in front of the first two road-level quarter pipes of a row; past it there is no floor, the car rides the pipes and the walls on them round the radius-3 corner wall on the pipes' top onto the second row, and back onto the road over the exit road-to-platform piece in front of that row's last two pipes. The walls step down one level per pipe away from the corner. Built by the road-wallride layout rule from the parts below, one variant per choice.",
+      "weight": 34,
       "layout": {
         "kind": "road-wallride",
         "pipe": "platform-quarter-pipe",
@@ -179,6 +179,145 @@
           "type": "user",
           "ref": "docs/decisions.md",
           "note": "decision 151: road wallrides in the user's 358 Stadium maps and 321 replays (Nadeo's campaign maps among them): rows of StadiumPlatformLoopStart with StadiumPlatformToRoad2/Mirror in front of the row's two far pipes (178 of 196 rows), no floor beyond, the GTCurve3 corner wall on the pipes' top (+4), rows of 5-9 pipes; 41 runs round such corners: 374 km/h the slowest, 0.98 of the speed kept (median), on the wall as decision 149's line"
+        }
+      ]
+    },
+    {
+      "id": "road-wallride-r2",
+      "description": "Road wallride round a radius-2 corner (decision 152): as road-wallride, with the 2 × 2 corner wall; taken from about 320 km/h (Nadeo's C13-Race: 292), but mostly as fast as radius 3. Built by the road-wallride layout rule.",
+      "weight": 16,
+      "layout": {
+        "kind": "road-wallride",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "corners": [
+          "platform-wall-curve2-h1",
+          "platform-wall-curve2-h2",
+          "platform-wall-curve2-h4"
+        ],
+        "toRoad": "platform-to-road2",
+        "toRoadMirror": "platform-to-road2-mirror"
+      },
+      "params": [
+        {
+          "name": "turn",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "wall",
+          "options": [
+            2,
+            3,
+            4
+          ],
+          "default": 4
+        },
+        {
+          "name": "run-in",
+          "options": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "default": 7
+        },
+        {
+          "name": "run-out",
+          "options": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "default": 7
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 152: 66 radius-2 corner walls on road-level quarter pipes with road-to-platform pieces in the user's maps (of 229), laid out as the radius-3 ones; 30 replay runs, the car 1.96 cells about the corner's centre"
+        }
+      ]
+    },
+    {
+      "id": "road-wallride-uturn",
+      "description": "Road wallride round a smooth 180° (decision 152): as road-wallride, with two radius-3 corner walls side by side at the end of the U; the car comes back on a lane 2 cells beside the one it went in on (no floor between) and leaves over the exit road-to-platform piece. Built by the road-wallride layout rule.",
+      "weight": 3,
+      "layout": {
+        "kind": "road-wallride",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "corners": [
+          "platform-wall-curve3-h1",
+          "platform-wall-curve3-h2",
+          "platform-wall-curve3-h4"
+        ],
+        "toRoad": "platform-to-road2",
+        "toRoadMirror": "platform-to-road2-mirror",
+        "uturn": true
+      },
+      "params": [
+        {
+          "name": "turn",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "wall",
+          "options": [
+            2,
+            3,
+            4
+          ],
+          "default": 4
+        },
+        {
+          "name": "run-in",
+          "options": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "default": 7
+        },
+        {
+          "name": "run-out",
+          "options": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "default": 7
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 152: road U-turns are rare in the user's maps (2 radius-3 smooth 180°s, 2 joined by 1-2 cells, of 229 road wallride corners); the radius-2 pairs are one map's cluster"
         }
       ]
     }

@@ -508,7 +508,7 @@
         {"x": 1, "y": 0, "z": 1}
       ],
       "connectors": [],
-      "description": "Curved platform wall (a quarter circle of radius 2), 1 high, no road ends. Air only. Not generated: the fixed wallride prefab it was part of was removed (decision 142); kept for hand-written specs and later road-level stunts.",
+      "description": "Curved platform wall (a quarter circle of radius 2), 1 high, no road ends. Air only. The radius-2 road wallride's corner (prefab road-wallride-r2, decision 152).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "same footprint as the 4-high wall in the reference map"}
@@ -529,7 +529,7 @@
         {"x": 1, "y": 1, "z": 1}
       ],
       "connectors": [],
-      "description": "Curved platform wall (a quarter circle of radius 2), 2 high, no road ends. Air only. Not generated: the fixed wallride prefab it was part of was removed (decision 142); kept for hand-written specs and later road-level stunts.",
+      "description": "Curved platform wall (a quarter circle of radius 2), 2 high, no road ends. Air only. The radius-2 road wallride's corner (prefab road-wallride-r2, decision 152).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "same footprint as the 4-high wall in the reference map"}
@@ -556,7 +556,7 @@
         {"x": 1, "y": 3, "z": 1}
       ],
       "connectors": [],
-      "description": "Curved platform wall (a quarter circle of radius 2), 4 high, no road ends. Air only. Not generated: the fixed wallride prefab it was part of was removed (decision 142); kept for hand-written specs and later road-level stunts.",
+      "description": "Curved platform wall (a quarter circle of radius 2), 4 high, no road ends. Air only. The radius-2 road wallride's corner (prefab road-wallride-r2, decision 152).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, the 4-high version, on top of the quarter pipes"}

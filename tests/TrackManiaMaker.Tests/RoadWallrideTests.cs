@@ -13,8 +13,8 @@ public class RoadWallrideTests
 {
     private static PrefabLibrary Prefabs => PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
 
-    private static PrefabVariant Variant(string turn, int wall = 4, int runIn = 7, int runOut = 7) =>
-        Prefabs.Find("road-wallride")!.Resolve(new Dictionary<string, ParamValue> { ["turn"] = turn, ["wall"] = wall, ["run-in"] = runIn, ["run-out"] = runOut }).Variant!;
+    private static PrefabVariant Variant(string turn, int wall = 4, int runIn = 7, int runOut = 7, string id = "road-wallride") =>
+        Prefabs.Find(id)!.Resolve(new Dictionary<string, ParamValue> { ["turn"] = turn, ["wall"] = wall, ["run-in"] = runIn, ["run-out"] = runOut }).Variant!;
 
     private static List<PrefabBlock> Blocks(PrefabVariant v, string id) => [.. v.Blocks.Where(b => b.Block.Id == id)];
 
@@ -83,11 +83,69 @@ public class RoadWallrideTests
         var mid = line.Where(p => p.X > 7 && p.Z > 7).MinBy(p => Math.Abs(Math.Atan2(p.Z - 7, p.X - 7) - Math.PI / 4))!;
         Assert.Equal(2.96, Math.Sqrt((mid.X - 7) * (mid.X - 7) + (mid.Z - 7) * (mid.Z - 7)), 2);
         var (from, to, block) = Assert.Single(v.LineWalls!);
-        Assert.Equal("platform-quarter-pipe", block);
+        Assert.Equal("platform-wall-curve3-h1", block); // the corner's physics (decision 152)
         Assert.InRange(line[from].Z, 1, 6); // up the pipe a few cells before the curved wall (z 7)
         Assert.InRange(line[to].X, 1, 6);
         Assert.Equal((2, (string?)null), v.Departure);
         Assert.Null(Variant("right", runOut: 9).Departure);
+    }
+
+    /// <summary>
+    /// A radius-2 road wallride (decision 152) is laid out the same way, one cell tighter: the 2 × 2 corner on the pipes'
+    /// top right after row A (x 8, z 7–8, and x 7, z 8), row B's pipes at z 8, and the car rides round 1.96 cells about
+    /// (7, 7), as in the replays; its wall physics are the radius-2 corner's.
+    /// </summary>
+    [Fact]
+    public void RadiusTwoWallride_IsOneCellTighter()
+    {
+        var v = Variant("right", id: "road-wallride-r2");
+
+        var corner = Assert.Single(v.Blocks, b => b.Block.Id.StartsWith("platform-wall-curve2", StringComparison.Ordinal));
+        Assert.Equal(new[] { (7, 8), (8, 7), (8, 8) }, corner.Cells.Select(c => (c.X, c.Z)).Distinct().Order());
+        Assert.Equal(Enumerable.Range(0, 7), Blocks(v, "platform-quarter-pipe").Where(b => b.Z == 8).Select(b => b.X).Order());
+        Assert.Equal((new GridCell(0, 0, 7), Direction.East), (v.Shape.Connectors[1].Cell, v.Shape.Connectors[1].Side));
+        var mid = v.Line!.Where(p => p.X > 7 && p.Z > 7).MinBy(p => Math.Abs(Math.Atan2(p.Z - 7, p.X - 7) - Math.PI / 4))!;
+        Assert.Equal(1.96, Math.Sqrt((mid.X - 7) * (mid.X - 7) + (mid.Z - 7) * (mid.Z - 7)), 2);
+        Assert.Equal("platform-wall-curve2-h1", Assert.Single(v.LineWalls!).Block);
+    }
+
+    /// <summary>
+    /// A right smooth 180° (decision 152; 7 pipes in, 6 out): two radius-3 corner walls side by side at the U's end
+    /// (x 0–5, z 7–9), row A's pipes at x 5, row B's at x 0 from z 6 down to 1, the lanes x 4 and x 1 with nothing
+    /// between them, the mirror piece in front of row B's last two pipes and its road end South at (1, 1); the car
+    /// rides one half circle 2.96 cells about (3, 7).
+    /// </summary>
+    [Fact]
+    public void SmoothUTurn_TwoCornerWallsSideBySide()
+    {
+        var v = Variant("right", runOut: 6, id: "road-wallride-uturn");
+
+        var corners = v.Blocks.Where(b => b.Block.Id == "platform-wall-curve3-h4").ToList();
+        Assert.Equal(2, corners.Count);
+        Assert.Equal(Enumerable.Range(0, 6).SelectMany(x => new[] { (x, 9) }).Concat([(0, 7), (0, 8), (5, 7), (5, 8)]).Order(),
+            corners.SelectMany(b => b.Cells).Select(c => (c.X, c.Z)).Distinct().Order());
+        var pipes = Blocks(v, "platform-quarter-pipe");
+        Assert.Equal(Enumerable.Range(0, 7), pipes.Where(b => b.X == 5).Select(b => b.Z).Order());
+        Assert.Equal(Enumerable.Range(1, 6), pipes.Where(b => b.X == 0).Select(b => b.Z).Order());
+        Assert.Equal(new PrefabBlock(Stadium.Find("platform-to-road2-mirror")!, 1, 0, 1, Direction.North), v.Blocks[^1]);
+        Assert.Equal((new GridCell(1, 0, 1), Direction.South), (v.Shape.Connectors[1].Cell, v.Shape.Connectors[1].Side));
+        Assert.DoesNotContain(v.Blocks, b => b.Y == 0 && b.Cells.Any(c => c.X is 2 or 3));
+        var top = v.Line!.MaxBy(p => p.Z);
+        Assert.Equal((3, 7 + 2.96), (Math.Round(top.X, 1), Math.Round(top.Z, 2)));
+        Assert.Equal((1.5, 1), (Math.Round(v.Line![^1].X, 6), Math.Round(v.Line![^1].Z, 6)));
+    }
+
+    /// <summary>The U-turn demo (a left smooth 180°, then a right radius-2 corner) is valid and builds its corner walls.</summary>
+    [Fact]
+    public void UTurnDemo_IsValid()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-wallride-uturn-demo.spec.json")));
+
+        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
+        Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformGTCurve3Wall4"));
+        Assert.Equal(2, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve2Wall", StringComparison.Ordinal)));
     }
 
     /// <summary>The road-to-quarter-pipe demo (both turns) (a 4-high right corner, a 3-high left one: Wall2 + Wall1 corner pieces) is valid, fast enough for its walls, and builds its blocks.</summary>
@@ -115,15 +173,18 @@ public class RoadWallrideTests
     }
 
     /// <summary>
-    /// A 60 s untyped track still gets a wallride where the car is fast enough (task 10.5c, from 9.9): seed 5
-    /// (generator 0.45.0; 3 of seeds 0–79 have one: the walls need ~411 km/h, which road tracks seldom reach).
+    /// 60 s untyped tracks get road wallrides about as often as the user's maps (task 10.5e, decision 152; generator
+    /// 0.46.0: 21 in seeds 0–79, one per ~3.8 minutes; the replays: ~3.7): seed 21 a radius-2 and a radius-3 one,
+    /// seed 26 a smooth 180° and a radius-3 one.
     /// </summary>
-    [Fact]
-    public void UntypedTrack_GetsARoadWallride()
+    [Theory]
+    [InlineData(21, new[] { "road-wallride-r2", "road-wallride" })]
+    [InlineData(26, new[] { "road-wallride-uturn", "road-wallride" })]
+    public void UntypedTrack_GetsRoadWallrides(int seed, string[] prefabs)
     {
-        var spec = RandomGenerator.Generate(Stadium, PhysicsTestData.Table, 5, 60, Prefabs);
+        var spec = RandomGenerator.Generate(Stadium, PhysicsTestData.Table, seed, 60, Prefabs);
 
-        Assert.Contains(spec.Pieces, p => p.Prefab == "road-wallride");
+        Assert.Equal(prefabs, spec.Pieces.Where(p => p.Prefab?.StartsWith("road-wallride", StringComparison.Ordinal) == true).Select(p => p.Prefab));
         var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
         Assert.True(result.Valid, ValidationJson.WriteString(result));
     }

@@ -46,7 +46,7 @@
       "direction": "North"
     },
     {
-      "prefab": "road-wallride",
+      "prefab": "road-wallride-r2",
       "x": 18,
       "y": 1,
       "z": 7,
@@ -94,7 +94,7 @@
       "direction": "East"
     },
     {
-      "prefab": "road-wallride",
+      "prefab": "road-wallride-r2",
       "x": 5,
       "y": 1,
       "z": 12,

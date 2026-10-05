@@ -133,7 +133,7 @@ for the roadmap.
   its curved wall before the area ends or turns again (fullspeed tracks leave 9 straight cells). Fullspeed tracks lay them where a turn on the flat floor would be far
   too wide at their speed, mostly 4 high (as your maps), never 1 high, and never with the loop-end
   piece or the advert walls (those are arrows for quarter-pipe loops, later).
-- ✅ **Road wallrides** (task 10.5c): a wallride beside roads, as your maps (and Nadeo's) build
+- ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two
   road-level quarter pipes, then there is no floor; the car rides the pipes and walls round the
@@ -141,8 +141,11 @@ for the roadmap.
   the other row's last two pipes. Walls 2–4 high, stepping down away from the corner; rows of 5–9
   pipes. It drives like a platform wallride: it needs 411 km/h or more (the slowest real run, 374,
   plus 10 %), keeps 98 % of its speed, and needs ~9 cells of straight after the wall (its row plus
-  straight road). Plain tracks lay them where the car is fast enough, which is rare on roads (3 of
-  80 60-second tracks); tech tracks (250 km/h at most) and dirt tracks never do yet.
+  straight road). `road-wallride-r2` is the same round the tighter 2 × 2 corner wall: it needs only
+  321 km/h (Nadeo's slowest, 292, plus 10 %) and keeps 94 %; `road-wallride-uturn` is a smooth 180°,
+  two radius-3 corner walls side by side, the car coming back on a lane 2 cells beside the one it went
+  in on. Plain tracks lay them about as often as your maps have them (one every ~4 minutes of
+  driving), the speed choosing which fits; tech tracks (250 km/h at most) and dirt tracks never do yet.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).
