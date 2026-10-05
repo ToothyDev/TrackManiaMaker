@@ -481,6 +481,20 @@
         "note": "and at most this far above them: 90 % of the passes were 20.7 m or less above the ring's floor (p90); the highest 5 % above 22.5 (decision 132)"
       }
     },
+    "platform-quarter-pipe": {
+      "minEntrySpeed": {
+        "value": 374,
+        "source": "measured",
+        "ref": "decision 151",
+        "note": "road wallride (walled turn on the road-level quarter pipes): the slowest of the 41 replay runs round a radius-3 corner wall standing on these pipes (90° turns, 34 maps, Nadeo's D02-Race) that made it; the next slowest 435"
+      },
+      "wallExit": {
+        "value": 0.98,
+        "source": "measured",
+        "ref": "decision 151",
+        "note": "road wallride: the typical (median) share of its entry speed the car keeps round the corner, the same 41 runs (p10 0.90, p90 1.02); as the platform wallride's 0.95 (decision 142), the user: they drive the same"
+      }
+    },
     "circuit-quarter-pipe": {
       "minEntrySpeed": {
         "value": 399,

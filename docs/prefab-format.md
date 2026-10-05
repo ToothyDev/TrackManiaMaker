@@ -63,7 +63,8 @@ of the same environment. The spec's `environment` picks both files.
 | `approach` | no | object | How the car must arrive (decision 81): `straightCells` (1 or more) cells of straight road right before the entry, or, if `curveParam` names a `left`/`right` parameter, a curve turning that way (straight road may lie between it and the prefab). Checked as `track.approach`; the generator follows it. |
 | `departure` | no | object | The same for the road after the exit (decision 82): `straightCells` of straight road, or a curve turning the `curveParam` way, before anything else; the finish ends it. Checked as `track.departure`. |
 | `params` | no | array | The parameters (below). None = the prefab has exactly one variant. |
-| `variants` | yes | array | One arrangement per combination of parameter values (below). |
+| `variants` | yes, unless `layout` | array | One arrangement per combination of parameter values (below). |
+| `layout` | no | object | Instead of `variants` (task 10.5c, decision 151): the variants are **built by a rule in code** from the parts named here, one for every combination of the parameters' options; the prefab then has no `variants`. `kind` names the rule. The only kind is `road-wallride`: fields `pipe` (the road-level quarter pipe), `walls` and `corners` (straight and curved walls stacked on it, as an area's stunt parts, [catalog-format.md](catalog-format.md)), `toRoad` and `toRoadMirror` (the flat road-to-platform piece with one road end that the road runs into beside the pipes: the pipes on its left looking from its road end, or on its right); parameters exactly `turn` (`left`/`right`), `wall` (the height, at least 2), `run-in` and `run-out` (the quarter pipes before and after the corner, each at least wall + 1). How it is laid out: [Road wallride](#road-wallride). A built variant also carries a driving line (on the wall) and, where its second row is short, a `departure` of straight road (room to drift back, decision 150) unless the prefab names its own. |
 | `sources` | yes | array | Where the arrangement comes from, same fields as in the catalog ([Provenance](catalog-format.md#provenance)). Usually a reference map built by the user. |
 | `unconfirmed` | no | array of strings | As in the catalog: informational. |
 
@@ -219,8 +220,33 @@ guessed (hard rule).
 | Prefab | What we know from the game data | Needed from the user |
 |---|---|---|
 | `loop` ✅ | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | Done from the user's loop map (decision 64): parameter `side` (left/right). |
+| `road-wallride` ✅ | `StadiumPlatformLoopStart`, `StadiumPlatformToRoad2`/`Mirror`, the platform walls (catalog). | Done from the user's maps and replays (task 10.5c, decision 151), built by a `layout` (below). |
 | `wallride` (removed) | The four fixed layouts of decision 66. | Removed in task 10.5 (decision 142, user: "a really bad stopgap"): wallrides are now walled turns of platform areas, built by rules from the area's stunt parts (spec-format.md, "Areas"; dynamic-prefabs.md). The old prefab stays in `testdata/prefabs/` for the tests of the approach/departure rules. |
 | ramp / jump | `StadiumRamp` (one road end), `StadiumRampLow`, `StadiumCircuitRampBig`, `StadiumCircuitRampSmall1x05/1x1` (no road ends). | Later, see "Gaps" below. |
+
+## Road wallride
+
+A `road-wallride` layout (task 10.5c, decision 151) lays a walled corner beside roads, as the user's
+maps build them, in the prefab's grid (entered from the South into its entry cell, driving North;
+a right turn's pipes on the left, a left turn is the mirror image):
+
+- the road runs straight into the `toRoad` piece (`toRoadMirror` on a left turn), two cells long, in
+  front of the first two pipes of row A; past it there is **no floor**: the car rides the pipes;
+- row A: `run-in` pipes facing the lane; the curved 3 × 3 corner wall stands on the pipes' top
+  (their height, 4) right after the row's last pipe, stacked to `wall` levels; row B: `run-out` pipes
+  after it, facing the lane the car leaves on;
+- each pipe carries a straight wall min(`wall`, j) high, j = pipes from its row's far end (the far
+  pipe bare, decision 146);
+- the exit piece (`toRoadMirror` on a right turn, `toRoad` on a left) lies in front of row B's last
+  two pipes, its road end the prefab's exit;
+- the line is the platform wallride's (decision 149): from the lane's middle (1.5 cells off the pipes'
+  outer side) onto the wall, 0.04 cells off it round the corner at radius 2.96, and back; where a row
+  is shorter than that move (8.5 cells before, 8.8 after) it is squeezed in, and the straight road
+  after the exit (`departure`) makes up the room after the wall (decision 150). The wall stretch is
+  the pipe's (its `minEntrySpeed` and `wallExit`, physics table); the move to and from the lane has
+  no grip limit;
+- the shape holds the blocks and the air the car drives through (every cell under its line, up to
+  the wall's top), so nothing else is placed there.
 
 ## Not covered (on purpose)
 

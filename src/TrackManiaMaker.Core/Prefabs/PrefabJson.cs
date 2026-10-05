@@ -30,7 +30,8 @@ public static partial class PrefabJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
     private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
-    private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "sources", "unconfirmed"];
+    private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "layout", "sources", "unconfirmed"];
+    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror"];
     private static readonly string[] ParamFields = ["name", "options", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
@@ -129,6 +130,12 @@ public static partial class PrefabJson
             }
 
         var variants = new List<PrefabVariant>();
+        var layout = f.Optional("layout");
+        if (layout is not null && f.Optional("variants") is not null)
+            throw new PrefabFormatException("prefab.invalid-value", path + "/variants", "A prefab with a layout has no variants: the layout builds them.", id);
+        if (layout is { } layoutElement)
+            variants.AddRange(LayoutVariants(layoutElement, path + "/layout", id, parameters, catalog));
+        else
         foreach (var (v, vPath) in Array(f.Required("variants"), path + "/variants", id, allowEmpty: false))
         {
             var variant = ReadVariant(v, vPath, id, parameters, catalog);
@@ -170,12 +177,12 @@ public static partial class PrefabJson
         var approach = ReadApproach(f.Optional("approach"), path + "/approach", id, parameters);
         var departure = ReadApproach(f.Optional("departure"), path + "/departure", id, parameters);
 
-        // The shape of each variant carries the prefab's sources.
+        // The shape of each variant carries the prefab's sources; a layout's own rules (a road wallride's room after it) hold where the prefab names none.
         variants = [.. variants.Select(v => v with
         {
             Shape = v.Shape with { Sources = sources },
-            Approach = approach is null ? null : (approach.StraightCells, approach.CurveParam is { } cp ? v.When[cp].Text : null),
-            Departure = departure is null ? null : (departure.StraightCells, departure.CurveParam is { } dp ? v.When[dp].Text : null),
+            Approach = approach is null ? v.Approach : (approach.StraightCells, approach.CurveParam is { } cp ? v.When[cp].Text : null),
+            Departure = departure is null ? v.Departure : (departure.StraightCells, departure.CurveParam is { } dp ? v.When[dp].Text : null),
         })];
 
         return new Prefab
@@ -190,6 +197,47 @@ public static partial class PrefabJson
             Approach = approach,
             Departure = departure,
         };
+    }
+
+    /// <summary>
+    /// The variants a <c>layout</c> builds (task 10.5c, decision 151): one for every combination of the
+    /// parameters' options, by the layout kind's rule in code from the parts it names.
+    /// </summary>
+    private static IEnumerable<PrefabVariant> LayoutVariants(JsonElement element, string path, string id, List<PrefabParam> parameters, BlockCatalog catalog)
+    {
+        var f = new Reader(Fields(element, path, LayoutFields, id), path, id);
+        var kind = f.RequiredText("kind");
+        if (kind != RoadWallrides.Kind)
+            throw new PrefabFormatException("prefab.invalid-value", path + "/kind", $"Unknown layout kind '{kind}'. Known: {RoadWallrides.Kind}.", id);
+        CatalogBlock Part(JsonElement value, string partPath)
+        {
+            var name = Text(value, partPath, id);
+            var block = catalog.Find(name)
+                ?? throw new PrefabFormatException("prefab.unknown-block", partPath, $"Block '{name}' is not in the {catalog.Environment} catalog.", id);
+            if (block.Role != BlockRole.Normal)
+                throw new PrefabFormatException("prefab.invalid-value", partPath, $"'{name}' is a {block.Role.ToString().ToLowerInvariant()} block, not a stunt part.", id);
+            return block;
+        }
+        List<CatalogBlock> Parts(string field) => [.. Array(f.Required(field), path + "/" + field, id, allowEmpty: false).Select(p => Part(p.Element, p.Path))];
+        var toRoad = Part(f.Required("toRoad"), path + "/toRoad");
+        var toRoadMirror = Part(f.Required("toRoadMirror"), path + "/toRoadMirror");
+        foreach (var (r, rPath) in new[] { (toRoad, path + "/toRoad"), (toRoadMirror, path + "/toRoadMirror") })
+            if (r.Connectors.Count != 1)
+                throw new PrefabFormatException("prefab.invalid-value", rPath, $"A road-to-platform piece has one road end; '{r.Id}' has {r.Connectors.Count}.", id);
+        var parts = new RoadWallrideParts(Part(f.Required("pipe"), path + "/pipe"), Parts("walls"), Parts("corners"), toRoad, toRoadMirror);
+        if (parameters.Select(p => p.Name).Order(StringComparer.Ordinal).SequenceEqual(RoadWallrides.Params.Order(StringComparer.Ordinal)) is false)
+            throw new PrefabFormatException("prefab.invalid-value", path.Replace("/layout", "/params"),
+                $"A {kind} layout takes the parameters {string.Join(", ", RoadWallrides.Params)}.", id);
+        IEnumerable<SortedDictionary<string, ParamValue>> combinations = [new(StringComparer.Ordinal)];
+        foreach (var p in parameters)
+            combinations = combinations.SelectMany(c => p.Options.Select(o => new SortedDictionary<string, ParamValue>(c, StringComparer.Ordinal) { [p.Name] = o }));
+        foreach (var when in combinations)
+        {
+            var (variant, error) = RoadWallrides.Build(id, parts, when);
+            if (variant is null)
+                throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(when)}: {error}", id);
+            yield return variant;
+        }
     }
 
     /// <summary>An <c>approach</c> or <c>departure</c> rule (decisions 81, 82), or null when absent.</summary>

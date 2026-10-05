@@ -112,6 +112,75 @@
           "note": "loop halves touch at the top without a road end; both directions work"
         }
       ]
+    },
+    {
+      "id": "road-wallride",
+      "description": "Road wallride (task 10.5c, decision 151): the road runs straight into a flat road-to-platform piece, turned sideways, in front of the first two road-level quarter pipes of a row; past it there is no floor, the car rides the pipes and the walls on them round the radius-3 corner wall on the pipes' top onto the second row, and back onto the road over the exit road-to-platform piece in front of that row's last two pipes. The walls step down one level per pipe away from the corner. Built by the road-wallride layout rule from the parts below, one variant per choice.",
+      "weight": 17,
+      "layout": {
+        "kind": "road-wallride",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "corners": [
+          "platform-wall-curve3-h1",
+          "platform-wall-curve3-h2",
+          "platform-wall-curve3-h4"
+        ],
+        "toRoad": "platform-to-road2",
+        "toRoadMirror": "platform-to-road2-mirror"
+      },
+      "params": [
+        {
+          "name": "turn",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "wall",
+          "options": [
+            2,
+            3,
+            4
+          ],
+          "default": 4
+        },
+        {
+          "name": "run-in",
+          "options": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "default": 7
+        },
+        {
+          "name": "run-out",
+          "options": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "default": 7
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 151: road wallrides in the user's 358 Stadium maps and 321 replays (Nadeo's campaign maps among them): rows of StadiumPlatformLoopStart with StadiumPlatformToRoad2/Mirror in front of the row's two far pipes (178 of 196 rows), no floor beyond, the GTCurve3 corner wall on the pipes' top (+4), rows of 5-9 pipes; 41 runs round such corners: 374 km/h the slowest, 0.98 of the speed kept (median), on the wall as decision 149's line"
+        }
+      ]
     }
   ]
 }

@@ -118,7 +118,7 @@ public static class TrackValidator
                     errors.Add(new ValidationIssue("spec.invalid-param", $"Piece {i}: {error}", i,
                         path + "/params/" + param!.Replace("~", "~0").Replace("/", "~1")));
                 else
-                    (blocks[i], variants[i]) = (variant.Shape, variant);
+                    (blocks[i], variants[i]) = (variant.Shape, variant.Placed(piece));
             }
         }
 

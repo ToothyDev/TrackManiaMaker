@@ -48,7 +48,8 @@ for the roadmap.
   need speed: the car must enter one at 278 km/h or more (the bare minimum you drove),
   plus a 10 % safety margin, so the generator only places them after a long enough
   run-up (in practice no generated track reaches loop speed yet, task 10.3). The old
-  fixed wallride prefab is gone: wallrides are now walled turns of platform areas (below).
+  fixed wallride prefab is gone: wallrides are now walled turns of platform areas (below), and
+  on plain road tracks **road wallrides** (below).
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built
@@ -131,8 +132,17 @@ for the roadmap.
   about 9 cells to drift back into its lane, so a wallride needs at least that much straight after
   its curved wall before the area ends or turns again (fullspeed tracks leave 9 straight cells). Fullspeed tracks lay them where a turn on the flat floor would be far
   too wide at their speed, mostly 4 high (as your maps), never 1 high, and never with the loop-end
-  piece or the advert walls (those are arrows for quarter-pipe loops, later). Plain, tech and dirt
-  tracks have no wallrides yet (they need the road-level quarter pipes, task 10.5c).
+  piece or the advert walls (those are arrows for quarter-pipe loops, later).
+- ✅ **Road wallrides** (task 10.5c): a wallride beside roads, as your maps (and Nadeo's) build
+  them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
+  "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two
+  road-level quarter pipes, then there is no floor; the car rides the pipes and walls round the
+  curved 3 × 3 corner wall on the pipes' top and back onto the road over the same piece in front of
+  the other row's last two pipes. Walls 2–4 high, stepping down away from the corner; rows of 5–9
+  pipes. It drives like a platform wallride: it needs 411 km/h or more (the slowest real run, 374,
+  plus 10 %), keeps 98 % of its speed, and needs ~9 cells of straight after the wall (its row plus
+  straight road). Plain tracks lay them where the car is fast enough, which is rare on roads (3 of
+  80 60-second tracks); tech tracks (250 km/h at most) and dirt tracks never do yet.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).

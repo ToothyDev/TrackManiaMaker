@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.44.0";
+    public const string Version = "0.45.0";
 
     public const int MinSeconds = 1;
 
@@ -486,7 +486,7 @@ public static class RandomGenerator
                                     Direction = direction,
                                 };
                                 var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
-                                options.Add(new Candidate(block, layout is null ? variant : Areas.AreaLayouts.Place(layout, piece), piece, placed, placed.Connectors[entry.Index], Jump: true, Layout: layout));
+                                options.Add(new Candidate(block, layout is null ? variant?.Placed(piece) : Areas.AreaLayouts.Place(layout, piece), piece, placed, placed.Connectors[entry.Index], Jump: true, Layout: layout));
                             }
                         }
                     }
@@ -692,7 +692,7 @@ public static class RandomGenerator
                             if (catalog.Fits(exit.Type, placedEntry.Type) && Placement.Reverse(placedEntry.Incline) == exit.Incline
                                 && TrackPath.Joint(last.Placed, last.Entry, placed, catalog.IntoAir) is { Jump: false } joint
                                 && joint.Exit.Index == exit.Index && joint.Entry.Index == placedEntry.Index)
-                                options.Add(new Candidate(block, layout is null ? variant : Areas.AreaLayouts.Place(layout, piece), piece, placed, placedEntry, Layout: layout));
+                                options.Add(new Candidate(block, layout is null ? variant?.Placed(piece) : Areas.AreaLayouts.Place(layout, piece), piece, placed, placedEntry, Layout: layout));
                         }
                     }
                 random.Shuffle(options);
