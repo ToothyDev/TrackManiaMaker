@@ -38,8 +38,9 @@ public class WallrideTests
     /// beside the corner and stepping down one level per pipe to a bare pipe at each row's end (task 10.5d);
     /// the radius-3 corner wall on the pipes' height (5) over the last two ring cells of each side and
     /// the diagonal one, as in the user's maps. The floor is two lanes along the pipes that don't
-    /// meet: lane A ends at its last pipe, lane B starts after the corner, and their whole crossing
-    /// square and the turn's inside are empty, without a border (user, session 43, decision 145).
+    /// meet: lane A ends a row before its last pipe, lane B starts a row after the corner, and their whole
+    /// crossing square and the inside cell between their ends are empty, without a border (user, session 43,
+    /// decision 145; task 10.5d: no floor or border joins the lanes).
     /// </summary>
     [Fact]
     public void WalledTurn_LinesItsOutsideWithQuarterPipesAndACorner()
@@ -67,11 +68,12 @@ public class WallrideTests
             .Select(c => (c.X, c.Z)).Distinct().Order();
         Assert.Equal([(-1, 5), (-1, 6), (-1, 7), (0, 7), (1, 7)], cells);
 
-        // The lanes: x 0–1 up to z 4 (side A's last pipe) beside side A, z 5–6 from x 2 on beside side B;
-        // their crossing square x 0–1, z 5–6 and the turn's inside (2, 4) are empty, and get no border.
-        var floor = layout.Floor.Where(c => c.Z >= 4 && c.X <= 2).Select(c => (c.X, c.Z)).Order();
-        Assert.Equal([(0, 4), (1, 4), (2, 5), (2, 6)], floor);
-        Assert.DoesNotContain(layout.Ring, c => (c.X, c.Z) is (0, 5) or (0, 6) or (1, 5) or (1, 6));
+        // The lanes: x 0–1 up to z 3 (a row before side A's last pipe) beside side A, z 5–6 from x 3 on beside
+        // side B; the rows and columns between them (x 0–2, z 4–6) are empty and get no border, so neither the
+        // floor nor a border piece joins the lanes (task 10.5d).
+        var floor = layout.Floor.Where(c => c.Z >= 3 && c.X <= 3).Select(c => (c.X, c.Z)).Order();
+        Assert.Equal([(0, 3), (1, 3), (3, 5), (3, 6)], floor);
+        Assert.DoesNotContain(layout.Ring, c => c.X >= 0 && c.X <= 2 && c.Z >= 4 && c.Z <= 6);
         // Nothing is built under the corner or on the pipes: the shape holds their columns up to the wall's top.
         Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (-1, 0, 6));
         Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (-1, 8, 4));
@@ -243,15 +245,18 @@ public class WallrideTests
     /// <summary>
     /// A smooth 180° (task 10.5d; the user: "this is better"): the line comes back on a lane right beside
     /// the one it went in on; each lane's outside lined with pipes stepping down away from the U; past the
-    /// lanes' end two corner walls side by side (no wall between), the 2 × 4 cells inside them empty.
+    /// lanes' end two corner walls side by side (no wall between), the 2 × 4 cells inside them empty. The
+    /// lanes' inner cells are border walls back to back, so the floor is one cell beside each row of pipes
+    /// (task 10.5d; the user's maps: pipe, floor, border, border, floor, pipe).
     /// </summary>
     [Fact]
     public void SmoothUTurn_TwoCornerWallsSideBySide()
     {
         var layout = Lay(2, new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Right, 3, Wall: 4, RunIn: 5, RunOut: 5, UTurn: true), new AreaStep(AreaTurn.Straight, 8));
 
-        // The lanes: x 0 and -1 north (the line in x 0), x -2 and -3 back south, up to z 7.
-        Assert.Equal([-3, -2, -1, 0], layout.Floor.Where(c => c.Z == 7).Select(c => c.X).Order());
+        // The lanes: x 0 north (the line), x -3 back south, up to z 7; x -1 and -2 between them border walls.
+        Assert.All(Enumerable.Range(0, 8), z => Assert.Equal([-3, 0], layout.Floor.Where(c => c.Z == z).Select(c => c.X).Order()));
+        Assert.All(Enumerable.Range(0, 8), z => Assert.Equal([-2, -1], layout.Ring.Where(c => c.Z == z && c.X is > -3 and < 0).Select(c => c.X).Order()));
         Assert.DoesNotContain(layout.Floor, c => c.Z >= 8);
         Assert.DoesNotContain(layout.Ring, c => c.Z >= 8);
         // Pipes on both outsides, z 3–7, stepping down from 4 beside the U to a bare pipe.
@@ -268,6 +273,28 @@ public class WallrideTests
         // The car rides the walls all the way round; the line ends heading back south.
         Assert.Single(layout.Variant.LineWalls!);
         Assert.True(layout.Variant.Line![^1].Z < layout.Variant.Line[^2].Z);
+    }
+
+    /// <summary>
+    /// A wallride can't be driven round on the floor (task 10.5d; the user: no platform area may connect the
+    /// entry and exit, and the border pieces are drivable too): a smooth 180° whose band's extra cell lies on
+    /// the other side (the line would run on the border walls between the lanes), and a path that comes back
+    /// over its own entry lane after the wallride, are refused.
+    /// </summary>
+    [Fact]
+    public void Wallride_CantBeDrivenRound()
+    {
+        AreaStep[] uturn = [new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Left, 3, Wall: 4, RunIn: 5, RunOut: 5, UTurn: true), new AreaStep(AreaTurn.Straight, 8)];
+        var (min, max) = AreaLayouts.ShiftRange(2, uturn);
+        var tries = new[] { min, max }.Select(shift => AreaLayouts.Lay(Platform, 2, uturn, shift)).ToList();
+        Assert.Single(tries, t => t.Layout is not null);
+        Assert.Contains("second cell on the side it turns to", Assert.Single(tries, t => t.Layout is null).Error);
+
+        var (layout, message) = AreaLayouts.Lay(Platform, 2,
+            [new AreaStep(AreaTurn.Straight, 10), new AreaStep(AreaTurn.Right, 3, Wall: 2, RunIn: 3, RunOut: 3, UTurn: true), new AreaStep(AreaTurn.Straight, 3),
+             new AreaStep(AreaTurn.Right, 3), new AreaStep(AreaTurn.Straight, 5)]);
+        Assert.Null(layout);
+        Assert.Contains("can be driven round", message);
     }
 
     [Theory]

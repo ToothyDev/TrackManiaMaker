@@ -2563,3 +2563,38 @@ Stadium) and asked for every drivable block in the generator.
     past the lanes' end (the car on the walls; a stand-in until the wall path is modelled, 10.5d step 3).
     The whole half turn is on the wall (no grip limit, the pipe's `wallExit`). The generator lays it for
     half its walled layouts instead of the joined U-turn, which it no longer lays (the spec still reads it).
+
+## Session 45 — task 10.5d: a wallride can't be driven round (2026-10-05)
+
+148. **No floor, border piece or quarter pipe joins a wallride's entry and exit** (task 10.5d, generator
+    0.42.0; user: "the wallride shouldn't be circumventable, i.e. there shouldn't be any platform area
+    connecting the exit and entry platforms … keep in mind that wall pieces also offer (very slim)
+    drivable area … I know there are also cases where the ground IS connected, but I want it not to be
+    since it's a prefab anyway"). In demo 2's layout the lanes of a corner touched at a cell corner and
+    the border ring put one piece (an inner corner) against both lanes; the smooth 180°'s lanes lay
+    side by side, 4 cells of floor.
+    - **The user's maps** (`docs/handoff/tools/conn.py`, `ucon.py`, run on the extracted maps): of 78
+      corners with both lanes, the floors join somewhere in the 19 × 18 cells round the corner in 42
+      (often far round, through other parts of the map), touch only at a cell corner in 23, and are apart
+      in 13. The separate ones stop one lane (or both) short with its own border, so no border piece
+      touches both floors (e.g. a lane ending 2 cells before the corner, the other running on to it). Of
+      the 17 smooth 180°s with pipes on both sides, the clearest pattern (5, and 3 more with border walls
+      between the lanes) is floor, border, border, floor between the pipes (`P#||#P`): each lane's inner
+      cell a border wall, two back to back; the rest vary (one lane only, roads, open floor).
+    - **The rule** (checked for every walled turn, `DrivenRound` in `AreaLayout.cs`): from the floor
+      before the turn (the line's last floor cell before it), the floor after it (the first after it)
+      must not be reachable through the area's floor and slopes, its border ring (the border pieces are
+      banked walls the car rides 5–8 m up, decision 95) and its quarter-pipe columns, cells joining side
+      by side or at a corner. Only two border pieces next to each other don't join: back to back they are
+      two walls (the maps' 180°s). The corner walls themselves are the ride.
+    - **Corners**: each lane stops one cell earlier than in decision 145 (the first lane a row before its
+      last pipe, the second a column after the corner wall's), and the turn's inside cell between the two
+      lane ends is empty too, so the lanes' border pieces only meet back to back. The pipes beside the two
+      new empty cells face air. The turn's start and end points are no longer banded (their band slanted
+      into the turn's inside).
+    - **Smooth 180°**: the band's second cell must lie on the side the U turns to; the lanes' inner cells
+      become border walls back to back for as long as both lanes run side by side, and one row on where
+      one ends first, so each lane's floor is the cell beside its pipes and the line runs on it (on the
+      other side the line would run on the borders, refused). The generator already tries both band
+      offsets, so it finds the one that fits.
+    - Decision 145 (the corner floor) stays provisional; this only makes sure no floor joins the lanes.

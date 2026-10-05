@@ -1018,6 +1018,13 @@ physics data. Decisions 83–91.
      turns, 2 with a smooth 180°: the longer pipe rows make walled layouts harder to fit. Worth a look
      when the generator gets walled turns right (step 4).
   Steps 3–5 are for another session (user, session 44).
+  Done (session 45, generator 0.42.0, decision 148; user: "the wallride shouldn't be circumventable …
+  do that right now before step 3"):
+  - ✅ no floor, border piece or quarter pipe joins a wallride's entry and exit (checked for every walled
+    turn): corner lanes stop one cell earlier, the cell between their ends stays empty; a smooth 180°'s
+    lanes are split by border walls back to back (`P#||#P`, as in the user's maps), its band's second
+    cell on the turn's side. Demo spec rebuilt the same way (`testdata/specs/wallride-demo.spec.json`,
+    still valid). 👤 Not tested in-game yet: it goes with step 5's demo.
   To do:
   3. model the wall ride: the car's path on the wall (radius ~2.5–3 cells round the corner, up ~45–60 m);
   4. the exit drift: the car lands heading 20–35° towards the turn's inside; the next wall must not come

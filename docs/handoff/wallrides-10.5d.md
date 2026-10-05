@@ -11,6 +11,14 @@ do next. The follow-up task is **10.5d** in `docs/plan.md`.
 > step in it, up to the user's judgement and further elaboration. Don't treat it as final or build on it
 > staying; ask the user before changing it or calling it settled.
 
+> **Session 45 update (generator 0.42.0, decision 148).** Before step 3 the user asked that no wallride can
+> be driven round on the floor (border pieces count as drivable). Every walled turn is now checked
+> (`DrivenRound` in `AreaLayout.cs`): corner lanes stop one cell earlier with the cell between their ends
+> empty; a smooth 180°'s lanes are split by two border walls back to back (`P#||#P`, the user's maps), so
+> its band's second cell must be on the turn's side. Tools: `tools/conn.py` (corner floors joined or
+> not), `tools/ucon.py` (smooth 180°s' lanes). Fullspeed test seeds changed (see `TrackTypeTests`).
+> Steps 3–5 below are unchanged.
+
 > **Session 44 update (generator 0.41.0). Read this first.** Steps 1 and 2 of the proposed order
 > below are done; steps 3–5 are for the next session (user).
 > - **Taper (decision 146):** each free row of pipes steps down `min(h, j)` to a bare pipe at its far end

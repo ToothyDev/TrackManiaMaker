@@ -123,7 +123,7 @@ for the roadmap.
   beside the straights before and after the corner. The platform there is 2 cells wide and is only a
   lane along each row of pipes: the first lane ends at its last quarter pipe, the second starts after
   the corner, and nothing lies between them (the floor just runs into the air), so the car can't skip
-  the wall by turning on the floor (a first try at the corner floor, still being worked out with you). The walls step down one level per pipe away from the corner to a bare pipe, as in real maps; corners are 2–4 high. A walled turn can also be a **smooth 180°** (`"uturn": true`): two corner walls side by side, the car coming back on a lane right beside the one it went in on.
+  the wall by turning on the floor (a first try at the corner floor, still being worked out with you). The walls step down one level per pipe away from the corner to a bare pipe, as in real maps; corners are 2–4 high. A walled turn can also be a **smooth 180°** (`"uturn": true`): two corner walls side by side, the car coming back on a lane right beside the one it went in on, the two lanes split by border walls back to back. **A wallride can't be driven round**: no floor, border piece or quarter pipe joins the floor before it to the floor after it (checked for every walled turn).
   The car rides round on the wall: it needs 439 km/h or more (the slowest real run, 399, plus 10 %)
   and keeps 95 % of its speed. Fullspeed tracks lay them where a turn on the flat floor would be far
   too wide at their speed, mostly 4 high (as your maps), never 1 high, and never with the loop-end
