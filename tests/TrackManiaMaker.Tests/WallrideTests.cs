@@ -209,7 +209,8 @@ public class WallrideTests
 
     /// <summary>
     /// The wallride demo (task 10.5d): a 4-high corner, a 3-high corner and a smooth 180° of two 4-high
-    /// corner walls side by side, their rows stepping down to bare pipes, all fast enough; valid, and built with their blocks.
+    /// corner walls side by side, their rows stepping down to bare pipes, all fast enough, each with room after it
+    /// to drift back into its lane (step 4); valid, and built with their blocks.
     /// </summary>
     [Fact]
     public void WallrideDemo_IsValid_AndBuildsItsWalls()
@@ -223,7 +224,7 @@ public class WallrideTests
         Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.UTurn == true) == true);
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
         Assert.Equal(5, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
-        Assert.Equal(36, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
+        Assert.Equal(34, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
     }
 
     /// <summary>
