@@ -31,7 +31,7 @@ public static partial class PrefabJson
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
     private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
     private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "layout", "sources", "unconfirmed"];
-    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror"];
+    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn"];
     private static readonly string[] ParamFields = ["name", "options", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
@@ -224,7 +224,10 @@ public static partial class PrefabJson
         foreach (var (r, rPath) in new[] { (toRoad, path + "/toRoad"), (toRoadMirror, path + "/toRoadMirror") })
             if (r.Connectors.Count != 1)
                 throw new PrefabFormatException("prefab.invalid-value", rPath, $"A road-to-platform piece has one road end; '{r.Id}' has {r.Connectors.Count}.", id);
-        var parts = new RoadWallrideParts(Part(f.Required("pipe"), path + "/pipe"), Parts("walls"), Parts("corners"), toRoad, toRoadMirror);
+        var uturn = f.Optional("uturn") is { } u
+            ? u.ValueKind is JsonValueKind.True or JsonValueKind.False ? u.GetBoolean() : throw WrongType(path + "/uturn", "true or false", u, id)
+            : false;
+        var parts = new RoadWallrideParts(Part(f.Required("pipe"), path + "/pipe"), Parts("walls"), Parts("corners"), toRoad, toRoadMirror, uturn);
         if (parameters.Select(p => p.Name).Order(StringComparer.Ordinal).SequenceEqual(RoadWallrides.Params.Order(StringComparer.Ordinal)) is false)
             throw new PrefabFormatException("prefab.invalid-value", path.Replace("/layout", "/params"),
                 $"A {kind} layout takes the parameters {string.Join(", ", RoadWallrides.Params)}.", id);

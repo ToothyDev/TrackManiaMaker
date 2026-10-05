@@ -481,18 +481,32 @@
         "note": "and at most this far above them: 90 % of the passes were 20.7 m or less above the ring's floor (p90); the highest 5 % above 22.5 (decision 132)"
       }
     },
-    "platform-quarter-pipe": {
+    "platform-wall-curve2-h1": {
+      "minEntrySpeed": {
+        "value": 292,
+        "source": "measured",
+        "ref": "decision 152",
+        "note": "road wallride round a radius-2 corner wall (the wall physics of a road wallride are its corner's, keyed by its lowest corner part): the slowest of the 30 replay runs round a radius-2 corner wall on the road-level quarter pipes (90° and 180°) that made it, Nadeo's C13-Race; next 311 (D06-Obstacle), then 407; most runs 400-700 km/h"
+      },
+      "wallExit": {
+        "value": 0.94,
+        "source": "measured",
+        "ref": "decision 152",
+        "note": "radius-2 road wallride: the typical (median) share of its entry speed the car keeps, the same 30 runs (p10 0.85, p90 1.05)"
+      }
+    },
+    "platform-wall-curve3-h1": {
       "minEntrySpeed": {
         "value": 374,
         "source": "measured",
         "ref": "decision 151",
-        "note": "road wallride (walled turn on the road-level quarter pipes): the slowest of the 41 replay runs round a radius-3 corner wall standing on these pipes (90° turns, 34 maps, Nadeo's D02-Race) that made it; the next slowest 435"
+        "note": "road wallride round a radius-3 corner wall: the slowest of the 41 replay runs round a radius-3 corner wall on the road-level quarter pipes (90° turns, 34 maps, Nadeo's D02-Race) that made it; the next slowest 435 (the 46 180° runs: 416 the slowest)"
       },
       "wallExit": {
         "value": 0.98,
         "source": "measured",
         "ref": "decision 151",
-        "note": "road wallride: the typical (median) share of its entry speed the car keeps round the corner, the same 41 runs (p10 0.90, p90 1.02); as the platform wallride's 0.95 (decision 142), the user: they drive the same"
+        "note": "radius-3 road wallride: the typical (median) share of its entry speed the car keeps round the corner, the same 41 runs (p10 0.90, p90 1.02; 180° runs 0.97); as the platform wallride's 0.95 (decision 142), the user: they drive the same"
       }
     },
     "circuit-quarter-pipe": {

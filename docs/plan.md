@@ -1063,20 +1063,19 @@ physics data. Decisions 83–91.
   a right wallride (4 high) and a left one (3 high). Check the pieces sit right, that the car gets onto the pipes
   from the road-to-platform piece, rides round and lands back on the road.
   In-game test (session 48): "Works, no notes".
-- [ ] **10.5e Road wallrides: how often, U-turns, radius 2** (user, session 48, after 10.5c). The user's answers:
-  - **how often:** "roughly as often as they appear in real maps". Measured (session 48, `road-*.py`): 111 of the
-    user's 358 Stadium maps have a road wallride corner (229 corners; 1–2 per map mostly); the replays pass one
-    every ~3.7 minutes of driving (85 runs in 313 min); generated plain tracks one every ~27 min (3 in 80 × 60 s):
-    ~7× too rare;
-  - **U-turns:** "really rare, but if it does exist in real maps, yes". Measured: of the 229 corners, ~15 pairs form a
-    U (radius-2 side by side 9, four of them in one map; radius-3 side by side 2, joined by 1–2 cells 2);
-  - **radius-2 corners:** 66 of the 229 corners (29 %). In the replays the car rides them 1.96 cells about the
-    corner's centre (0.04 off the wall, as radius 3), mostly at 400–700 km/h; slow only in Nadeo's C13-Race (292) and
-    D06-Obstacle (311). 👤 **Waiting on the user:** demo `demos/road-wallride-r2/demo.Challenge.Gbx` (a radius-2
-    right wallride at ~305 km/h, Nadeo-like, then a left one at ~430; built with the radius-2 corner walls and the
-    pipe's entry speed set to 292 in a scratch copy of the data; `spec.json` beside it, not valid with the repo's data).
-    The user decides whether to have this turn at all; then work on all three. (The layout already takes its
-    radius from the corner parts: `RoadWallrides`, no data or test for radius 2 yet.)
+- [x] **10.5e Road wallrides: how often, U-turns, radius 2** (user, session 48, after 10.5c: as often as in real maps;
+  U-turns "if it does exist in real maps, yes"; radius 2 "works great", keep it; "wallrides should be able to come in
+  all possible radii (probably depends on the speed which one is best)"). Done (session 48, decision 152, generator
+  0.46.0): TMNF has curved platform walls of radius 2 and 3 only; road wallrides now come in both (`road-wallride`,
+  `road-wallride-r2`; the speed picks: radius 2 from ~321 km/h, radius 3 from ~411) and as a radius-3 smooth 180°
+  (`road-wallride-uturn`); plain 60 s tracks get one every ~3.8 minutes of driving (the user's replays: ~3.7).
+  👤 In-game test: `demos/road-wallride-uturn/demo.Challenge.Gbx` (a left smooth 180°, then a right radius-2 corner):
+  check the U-turn's two corner walls and lanes, and that the car makes it round.
+- [ ] **10.5f Radius-2 platform wallrides** (user, session 48: "add a 2-radius platform wallride if that doesn't exist
+  yet"; wallrides in "all possible radii", the best one depending on the speed). Platform areas' walled turns use only
+  the radius-3 corner wall (decision 142; `UTurnSize` 3, `WallRadius` 3). Measure the radius-2 corners on circuit
+  quarter pipes in the user's maps (decision 142 found 90 `GTCurve2Wall*` beside circuit pipes: layout, floor, how
+  fast they are driven), then let a walled turn (and the smooth 180°) use either radius, the speed choosing.
 - [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
   band the car rides up on a turn.
 - [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a

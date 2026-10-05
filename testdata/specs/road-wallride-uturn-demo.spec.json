@@ -1,0 +1,145 @@
+{
+  "formatVersion": 1,
+  "name": "Road wallride U-turn demo",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 8,
+      "y": 1,
+      "z": 1,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 8,
+      "y": 1,
+      "z": 2,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 8,
+      "y": 1,
+      "z": 3,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 8,
+      "y": 1,
+      "z": 4,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 8,
+      "y": 1,
+      "z": 5,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 8,
+      "y": 1,
+      "z": 6,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 8,
+      "y": 1,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 8,
+      "y": 1,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 8,
+      "y": 1,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 8,
+      "y": 1,
+      "z": 10,
+      "direction": "North"
+    },
+    {
+      "prefab": "road-wallride-uturn",
+      "x": 7,
+      "y": 1,
+      "z": 11,
+      "direction": "North",
+      "params": {
+        "run-in": 7,
+        "run-out": 7,
+        "turn": "left",
+        "wall": 4
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 11,
+      "y": 1,
+      "z": 10,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 11,
+      "y": 1,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "prefab": "road-wallride-r2",
+      "x": 10,
+      "y": 1,
+      "z": 1,
+      "direction": "South",
+      "params": {
+        "run-in": 6,
+        "run-out": 6,
+        "turn": "right",
+        "wall": 3
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 18,
+      "y": 1,
+      "z": 2,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 19,
+      "y": 1,
+      "z": 2,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 20,
+      "y": 1,
+      "z": 2,
+      "direction": "East"
+    },
+    {
+      "block": "road-finish",
+      "x": 21,
+      "y": 1,
+      "z": 2,
+      "direction": "West"
+    }
+  ]
+}

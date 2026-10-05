@@ -2732,3 +2732,32 @@ Stadium) and asked for every drivable block in the generator.
     - **Demo** (`testdata/specs/road-wallride-demo.spec.json`, `demos/road-wallride/demo.Challenge.Gbx`): a straight
       run-up with three turbos, a 4-high right wallride (7 / 6 pipes), three straights, a 3-high left one (6 / 6),
       three straights, finish; valid, ~485 and ~510 km/h into the walls, estimated 15.2 s.
+
+152. **Road wallrides come in both radii TMNF has (2 and 3), as a smooth 180° too, and as often as the user's maps
+    have them** (task 10.5e, generator 0.46.0; the user, session 48: radius 2 "works great"; "wallrides should be able
+    to come in all possible radii (probably depends on the speed which one is best)"; U-turns: "really rare, but if
+    it does exist in real maps, yes"; how often: "roughly as often as they appear in real maps").
+    - **Radii:** the game has curved platform walls of radius 2 and 3 only (`StadiumPlatformGTCurve2/3Wall1/2/4`).
+      Radius-2 corners stand on the road-level pipes like radius-3 ones, one cell tighter (rows ending beside the
+      curved wall's two ends); 66 of the 229 road wallride corners in the user's maps. The car rides them 1.96 cells
+      about the corner's centre in 30 replay runs (0.04 off the wall, as radius 3). The layout takes its radius from its
+      corner parts; the prefab `road-wallride-r2` names the radius-2 ones.
+    - **Physics by radius:** a road wallride's wall physics are its corner's, keyed by the lowest corner part (the
+      radius-3 numbers move from `platform-quarter-pipe` to `platform-wall-curve3-h1`); radius 2: `minEntrySpeed` 292
+      (Nadeo's C13-Race; next 311, then 407), `wallExit` 0.94 (median of 30 runs, 90° and 180°). So the speed picks
+      the radius: from ~321 km/h radius 2 fits, from ~411 both.
+    - **Smooth 180°** (`road-wallride-uturn`, layout `"uturn": true`): of the few road U-turns in the user's maps
+      (`docs/handoff/tools/road-uturns.py`), the clear ones are two radius-3 corner walls side by side (FSR Prism,
+      Nightmare Hawk), the lanes 2 cells apart with nothing between; the radius-2 pairs are one map's cluster (Wings of
+      Speed), so radius 3 only. The second corner wall is the first's mirror image beside it; the car rides one half
+      circle (2.96 cells about the middle of the U's end, as the platform's smooth 180°, decision 149) and comes back
+      on the lane beside row B, leaving over the exit piece in front of its last two pipes. Physics as radius 3 (the
+      46 road 180° runs: 416 km/h the slowest, 0.97 kept).
+    - **How often:** the user's maps have 229 road wallride corners in 111 of 358 maps; the replays pass one every
+      ~3.7 minutes of driving (85 runs in 313 min). Weight barely changes how often the generator lays them (the speed
+      does: plain tracks seldom reach 411 km/h); radius 2 opens them to road speeds. Weights radius 3 34, radius 2 16,
+      U-turn 3: 21 road wallrides in 80 plain 60 s tracks (seeds 0–79; 11 radius 3, 8 radius 2, 2 U-turns), one every
+      ~3.8 minutes.
+    - **Demos:** `demos/road-wallride-r2/` (a radius-2 corner at ~305 km/h, then one at ~430; spec beside it) and
+      `demos/road-wallride-uturn/` (`testdata/specs/road-wallride-uturn-demo.spec.json`: a left smooth 180°, then a
+      right radius-2 corner).
