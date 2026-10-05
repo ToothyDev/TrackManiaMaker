@@ -1081,12 +1081,17 @@ physics data. Decisions 83–91.
   👤 In-game test: `demos/wallride-r2/demo.Challenge.Gbx` (spec `testdata/specs/wallride-r2-demo.spec.json`, the
   wallride demo with radius-2 corners): a 4-high and a 3-high radius-2 corner, then the radius-3 smooth 180°. Check the
   corner walls sit on the pipes (the pipe beside each corner end now faces air, as at radius 3), and that the car rides round.
-- [ ] **10.5g 👤 Radius-2 smooth 180°?** (user, session 49: "check how it's usually done in the real maps and copy it").
+  In-game test (session 49): "track works. Bit slower (23.8) despite trying my best, but good enough" (estimate 22.3 s).
+- [x] **10.5g Radius-2 smooth 180°** (user, session 49: "check how it's usually done in the real maps and copy it").
   Measured (decision 153): only 9 radius-2 smooth 180°s on circuit pipes, in 4 maps (radius 3: 16 in 15). Two radius-2
   walls side by side leave 2 cells between the pipe rows: the maps fill them with two 1-cell lanes of floor that touch
-  (CCP#21, twice) or two border pieces back to back with no floor (Sinn – Wah, twice); the other 5 vary. Both break a
-  rule we have (decision 148: no floor joins entry and exit; the line runs on floor, 2-wide lanes). Waiting for the user:
-  build it as CCP#21 (an exception to decision 148), as Sinn – Wah, or leave radius 2 to corners.
+  (CCP#21, twice) or two border pieces back to back with no floor (Sinn – Wah, twice); the other 5 vary. The user: "do
+  build them but with the appropriate rarity factor … touching floor tiles are okay, since taking a 180 via a wallride
+  is much faster than doing it on the ground anyway". Done (session 49, decision 154, generator 0.48.0): `"uturn": true,
+  "radius": 2`, size 2, on a 1-wide band, lanes touching; fullspeed lays smooth 180°s radius 3 : 2 as 16 : 9.
+  👤 In-game test: `demos/wallride-r2-uturn/demo.Challenge.Gbx` (spec `testdata/specs/wallride-r2-uturn-demo.spec.json`):
+  a run-up with three turbos, a left radius-2 smooth 180° (4 high), a right turn away and the finish. Check the two
+  corner walls and the touching lanes, and that the car makes it round.
 - [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
   band the car rides up on a turn.
 - [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a

@@ -1,0 +1,83 @@
+{
+  "formatVersion": 1,
+  "name": "Radius-2 smooth 180 demo",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 20,
+      "y": 3,
+      "z": 0,
+      "direction": "North"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 20,
+      "y": 2,
+      "z": 1,
+      "direction": "South"
+    },
+    {
+      "area": "platform-area",
+      "x": 19,
+      "y": 2,
+      "z": 2,
+      "direction": "North",
+      "width": 1,
+      "path": [
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 14
+        },
+        {
+          "left": 2,
+          "wall": 4,
+          "runIn": 6,
+          "runOut": 6,
+          "uturn": true,
+          "radius": 2
+        },
+        {
+          "straight": 9
+        },
+        {
+          "right": 3
+        },
+        {
+          "straight": 3
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 27,
+      "y": 2,
+      "z": 9,
+      "direction": "West"
+    },
+    {
+      "block": "road-finish",
+      "x": 28,
+      "y": 3,
+      "z": 9,
+      "direction": "West"
+    }
+  ]
+}

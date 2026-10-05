@@ -137,7 +137,9 @@ for the roadmap.
   about a quarter of your maps' platform corners do: the quarter pipes run one cell closer to the
   corner on each side, the lanes stay where they are. It needs only 321 km/h (292 plus 10 %) and keeps
   94 % of its speed; fullspeed tracks pick the radius by the car's speed (radius 2 only below 439 km/h,
-  above that mostly radius 3, as your maps). The smooth 180° stays radius 3 (see the plan).
+  above that mostly radius 3, as your maps). A smooth 180° can be radius 2 too (`"uturn": true,
+  "radius": 2`, size 2, task 10.5g) on a 1-cell-wide area: two 1-cell lanes side by side that touch, as
+  your maps build it; fullspeed tracks lay it about 9 times for every 16 radius-3 ones, as your maps.
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two
