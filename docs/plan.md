@@ -1047,12 +1047,24 @@ physics data. Decisions 83–91.
      3-high corner "a lil slim but definitely doable"); the user's clean run (22.94 s) matches the model (22.2 s,
      piece speeds within ~1 %, decision 150 "Checked afterwards"). Corner floor: the user didn't look at it this time,
      "leave it as is for now" (decision 145 stays provisional; ask again when it comes up).
-- [ ] **10.5c Road-level wallrides** (user, session 43: "definitely mandatory during this phase / PR"):
+- [x] **10.5c Road-level wallrides** (user, session 43: "definitely mandatory during this phase / PR"):
   untyped, tech and dirt tracks have no platform areas, so they have had no wallrides since the old
   fixed prefab went (decision 142). A road wallride would use the road-level `platform-quarter-pipe`
   set (decision 141). Measure first how the user's maps build and drive them (the 10.1 survey: kind 1
   wall bays next to roads; `docs/handoff/tools/`), then a layout rule and physics like 10.5, and bring
   back a wallride test for untyped tracks (from 9.9, decision 126).
+  Done (session 48, decision 151, generator 0.45.0): the prefab `road-wallride`, built by a layout rule
+  (prefab format: `layout`) as the user's and Nadeo's maps build them: road → flat road-to-platform piece
+  in front of the first two road-level quarter pipes → no floor → radius-3 corner wall on the pipes' top →
+  second row → road-to-platform piece → road; walls 2–4 high stepping down; rows 5–9 pipes; the platform
+  wallride's line and physics (411 km/h in, 98 % kept). Plain 60 s tracks get one in 3 of 80 seeds (the test
+  uses seed 5): roads seldom reach the speed.
+  👤 In-game test: `demos/road-wallride/demo.Challenge.Gbx` (spec `testdata/specs/road-wallride-demo.spec.json`):
+  a right wallride (4 high) and a left one (3 high). Check the pieces sit right, that the car gets onto the pipes
+  from the road-to-platform piece, rides round and lands back on the road.
+  *Open questions for the user: should plain road tracks get road wallrides more often (a run-up on purpose, as
+  10.3 asks for loops)? Road U-turns (two corners, a smooth 180°) and the slower radius-2 corners of Nadeo's maps
+  (~300 km/h): wanted, and in this phase?*
 - [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
   band the car rides up on a turn.
 - [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a

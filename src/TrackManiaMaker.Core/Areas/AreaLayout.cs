@@ -94,7 +94,7 @@ public static class AreaLayouts
     /// how far before the curved wall it is on the wall and how far after it it leaves (cells along the face), and
     /// over how many cells it comes over from its lane and goes back.
     /// </summary>
-    private const double WallRadius = 3, WallHug = 0.04, WallOn = 1.5, WallOff = 1.8, WallBlend = 7;
+    internal const double WallRadius = 3, WallHug = 0.04, WallOn = 1.5, WallOff = 1.8, WallBlend = 7;
 
     /// <summary>
     /// The straight cells after a walled turn that always give the car room to drift back into its lane (task 10.5d

@@ -5,7 +5,7 @@ using TrackManiaMaker.Core.GameData;
 var shapes = BlockShapes.Load("/home/user/TrackManiaMaker/data/raw/tmnf-blocks.json");
 var dir = args[0]; var outDir = args[1];
 object Blocks(MapInfo m) => m.Blocks.Select(b => new { n = b.Name, d = b.Direction, x = b.X, y = b.Y, z = b.Z, g = b.IsGround, v = b.Variant,
-    c = (shapes.Place(b) ?? []).Select(u => new[] { u.World.X, u.World.Y, u.World.Z }).ToList() }).ToList();
+    c = (shapes.Place(b) ?? []).Select(u => new[] { u.World.X, u.World.Y, u.World.Z }).ToList(), k = (shapes.Place(b) ?? []).Select(u => string.Join(",", u.WorldClips.Select(x => x is null ? "" : "R"))).ToList() }).ToList();
 int i = 0;
 foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal))
 {

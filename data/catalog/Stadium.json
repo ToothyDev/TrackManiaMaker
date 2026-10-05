@@ -457,7 +457,7 @@
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "description": "Road to platform, 2 blocks long; road end on the first cell. Used at the start of a wallride with the quarter pipes on the left. Not generated: the fixed wallride prefab it was part of was removed (decision 142); kept for hand-written specs and later road-level stunts.",
+      "description": "Road to platform, 2 blocks long, flat; road end on the first cell. The road wallride's entry or exit piece beside road-level quarter pipes, with the pipes on its left looking from its road end (prefab road-wallride, decision 151).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, entry of the wallride"}
@@ -474,7 +474,7 @@
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"}
       ],
-      "description": "Mirror image of platform-to-road2; used where the quarter pipes are on the right. Not generated: the fixed wallride prefab it was part of was removed (decision 142); kept for hand-written specs and later road-level stunts.",
+      "description": "Mirror image of platform-to-road2: the quarter pipes on the right looking from its road end (prefab road-wallride, decision 151).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, exit of the wallride"}
@@ -491,7 +491,7 @@
         {"x": 0, "y": 3, "z": 0}
       ],
       "connectors": [],
-      "description": "Platform quarter pipe, 4 high, no road ends; faces the lane it lifts the car from. Not generated: the fixed wallride prefab it was part of was removed (decision 142); kept for hand-written specs and later road-level stunts.",
+      "description": "Platform quarter pipe, 4 high, no road ends; faces the lane it lifts the car from. The road wallride's quarter pipe (prefab road-wallride, decision 151).",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "reference-map", "ref": "testdata/reference-stadium-wallride.Challenge.Gbx", "note": "variant 0, rows of 3 beside the lanes"}

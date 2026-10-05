@@ -147,6 +147,13 @@ public sealed record PrefabVariant
     /// <summary>The same for the road after the exit (decision 82).</summary>
     public (int StraightCells, string? CurveTurn)? Departure { get; init; }
 
+    /// <summary>
+    /// The variant as placed by a spec piece: its <see cref="Line"/>, in the prefab's own grid, moved to
+    /// the world (a layout's line, a road wallride's, task 10.5c); unchanged when it has none.
+    /// </summary>
+    public PrefabVariant Placed(SpecPiece piece) => Line is null ? this
+        : this with { Line = [.. Line.Select(Placement.TransformPoint(Shape.Cells, piece.X, piece.Z, piece.Direction))] };
+
     public bool Matches(IReadOnlyDictionary<string, ParamValue> values) =>
         When.Count == values.Count && When.All(w => values.TryGetValue(w.Key, out var v) && v == w.Value);
 }
