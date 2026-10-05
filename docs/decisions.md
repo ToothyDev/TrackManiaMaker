@@ -2813,7 +2813,11 @@ Stadium) and asked for every drivable block in the generator.
       or smooth 180°" first (half each, as before), then the radius among those the car is fast enough for: corners 357 : 139
       (decision 153), smooth 180°s 16 : 9. A radius-2 smooth 180° makes its area 1 cell wide.
     - **Exit:** the exit lane lies right beside the entry lane, so a path must turn away before the area ends (the next piece
-      would hit the entry lane's border); the demo turns right after the 9-cell straight.
+      would hit the entry lane's border); the demo turns right after the 9-cell straight. The generator does the same: after
+      the 9+ cells of room a flat turn away from the entry lane (sized for the car's speed, as its other area turns), and a
+      run-up long enough that the exit and that turn stay beside it (they would otherwise reach back onto the piece before
+      the area). It lays one only where the car can take that flat turn. Such areas are long (often 20+ cells), so many
+      don't fit on the map: radius-2 smooth 180°s come out rarer than the 16 : 9 weight (fitting the user's "rare").
     - **Demo:** `testdata/specs/wallride-r2-uturn-demo.spec.json` (`demos/wallride-r2-uturn/`): three turbos, a 19-cell run-up,
       a left radius-2 smooth 180° 4 high, 9 straight, a right turn, finish; valid, estimated 15.1 s.
 
