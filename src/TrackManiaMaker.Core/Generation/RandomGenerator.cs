@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.39.0";
+    public const string Version = "0.44.0";
 
     public const int MinSeconds = 1;
 
@@ -100,18 +100,19 @@ public static class RandomGenerator
     private const int MinSlopedTurnRows = 2, MaxSlopedTurnRows = 3;
 
     /// <summary>
-    /// Walled turns (task 10.5, decision 142): cells the quarter pipes run along the straight before
-    /// and after a walled corner (the car hugs the wall 8–14 cells before the corner in the user's
-    /// replays), and the cells of wall between the two corners of a walled U-turn.
+    /// Walled turns (task 10.5, decision 142): the cells of full-height wall a free row of quarter pipes
+    /// has beside the corner before it steps down to a bare pipe (task 10.5d, decision 146; the user's
+    /// maps: 2–9, so the rows are 6–11 pipes long).
     /// </summary>
-    private const int MinWallRun = 3, MaxWallRun = 8, MinWallBetween = 1, MaxWallBetween = 4;
+    private const int MinFullWall = 2, MaxFullWall = 6;
 
     /// <summary>
-    /// How high the walls of walled turns are (levels), weighted by how often the user's maps build
-    /// their corners so (decision 144: the 82 corners with pipes on both sides; 4 high 62 times, the
-    /// straight walls beside them as high in 70). Never 1 high: too thin to ride (decision 143).
+    /// How high the corners of walled turns are (levels), weighted by how often the user's maps build
+    /// them so (decision 144: the 82 corners with pipes on both sides). Never 1 high: too thin to ride
+    /// (decision 143); not above 4: the car uses 1–1.5 levels and the user found 6 "much too high"
+    /// (task 10.5d, decision 146).
     /// </summary>
-    private static readonly (int Height, int Weight)[] WallHeights = [(2, 2), (3, 7), (4, 62), (5, 6), (6, 4), (8, 1)];
+    private static readonly (int Height, int Weight)[] WallHeights = [(2, 2), (3, 7), (4, 62)];
 
     /// <summary>Speed (km/h) an area's turn is sized for beyond the car's speed at its entry: the car keeps accelerating.</summary>
     private const double AreaSpeedHeadroomKmh = 60;
@@ -746,7 +747,11 @@ public static class RandomGenerator
                 var wall = kind != 0 ? PickWall(area, kmh) : null;
                 var straightArea = wall is null && (kind == 0 || fit is null);
                 if (wall is not null)
+                {
+                    // Walled turns run along lanes 2 cells wide (decision 145).
+                    width = Areas.AreaLayouts.WalledWidth;
                     WalledSteps(steps, wall.Value, width, kind == 1 ? AreaTurn.Left : AreaTurn.Right);
+                }
                 else if (straightArea)
                     steps.Add(new AreaStep(AreaTurn.Straight, random.Next(2, 7)));
                 else
@@ -955,7 +960,7 @@ public static class RandomGenerator
             var weight = type?.Weight(stunt.Pipe.Id) ?? 0;
             if (weight <= 0 || random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
                 return null;
-            var walls = WallHeights.Where(w => AreaStunt.Stack(stunt.Walls, w.Height) is not null && AreaStunt.Stack(stunt.Corners, w.Height) is not null).ToList();
+            var walls = WallHeights.Where(w => Enumerable.Range(1, w.Height).All(h => AreaStunt.Stack(stunt.Walls, h) is not null) && AreaStunt.Stack(stunt.Corners, w.Height) is not null).ToList();
             if (walls.Count == 0)
                 return null;
             var pick = random.Next(walls.Sum(w => w.Weight));
@@ -966,27 +971,23 @@ public static class RandomGenerator
 
         /// <summary>
         /// A walled corner turning <paramref name="turn"/> with its quarter pipes along the straights before
-        /// and after it, or (half the time) a walled U-turn: two such corners with a short wall between them,
-        /// like the three-sided bays of the user's maps. The turns are as tight as the band allows.
+        /// and after it, or (half the time) a smooth 180° wallride turning that way: two corner walls side by
+        /// side, no wall between them (task 10.5d; the user: "this is better" than two corners joined by a wall,
+        /// which the generator no longer lays). The corner is as tight as the band allows.
         /// </summary>
         private void WalledSteps(List<AreaStep> steps, int wall, int width, AreaTurn turn)
         {
-            var size = width + 1;
-            var runIn = random.Next(MinWallRun, MaxWallRun + 1);
+            // A free row steps down one level per pipe to a bare one (task 10.5d): its run reaches that far
+            // past its full-height part (a corner's row also holds the 1–2 pipes beside the turn itself).
+            var uturn = random.Next(2) == 1;
+            int Run() => wall + random.Next(MinFullWall, MaxFullWall + 1) - (uturn ? 0 : 1);
+            var (runIn, runOut) = (Run(), Run());
             steps.Add(new AreaStep(AreaTurn.Straight, runIn));
-            if (random.Next(2) == 0)
-            {
-                var runOut = random.Next(MinWallRun, MaxWallRun + 1);
-                steps.Add(new AreaStep(turn, size, Wall: wall, RunIn: runIn, RunOut: runOut));
-                steps.Add(new AreaStep(AreaTurn.Straight, runOut));
-                return;
-            }
-            var between = random.Next(MinWallBetween, MaxWallBetween + 1);
-            var after = random.Next(MinWallRun, MaxWallRun + 1);
-            steps.Add(new AreaStep(turn, size, Wall: wall, RunIn: runIn, RunOut: between));
-            steps.Add(new AreaStep(AreaTurn.Straight, between));
-            steps.Add(new AreaStep(turn, size, Wall: wall, RunOut: after));
-            steps.Add(new AreaStep(AreaTurn.Straight, after));
+            steps.Add(uturn
+                ? new AreaStep(turn, Areas.AreaLayouts.UTurnSize, Wall: wall, RunIn: runIn, RunOut: runOut, UTurn: true)
+                : new AreaStep(turn, width + 1, Wall: wall, RunIn: runIn, RunOut: runOut));
+            // The car drifts back into its lane after the wall (task 10.5d step 4): the straight after it gives it room.
+            steps.Add(new AreaStep(AreaTurn.Straight, Math.Max(runOut, Areas.AreaLayouts.WalledRoom)));
         }
 
         /// <summary>

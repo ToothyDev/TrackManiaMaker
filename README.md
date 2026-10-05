@@ -73,7 +73,9 @@ for the roadmap.
   banked curve uses its own measured top speed, not a formula, also on the road just
   before it where the car already swings into it), enter a loop or
   wallride too slowly, or fail to climb. On a wallride the car keeps 95 % of its speed
-  round the corner (the typical run in your replays), with no grip limit (the wall holds it). **Jumps over gaps:** a piece may lie straight
+  round the corner (the typical run in your replays), with no grip limit (the wall holds it); its
+  line is the path your replays drive: over to the pipes well before the corner, round the curved
+  wall just off its face, and back to the lane after it. **Jumps over gaps:** a piece may lie straight
   ahead of the previous one with a gap between (further on, higher or lower), and the car
   flies over it, e.g. off a ramp; the physics checks that the car reaches the road
   beyond the gap with speed to spare, lands on it cleanly (not too steeply) and doesn't
@@ -115,16 +117,19 @@ for the roadmap.
   dirt type uses dirt. Fullspeed tracks take longer to generate (5 s to 2.5 min for 30 s
   of driving), and about half the seeds find none (after 1.5–2.5 minutes): try another seed or
   a shorter time.
-- ✅ **Wallrides** (tasks 10.5, 10.5b): a turn of a platform area can be **walled**
+- ✅ **Wallrides** (tasks 10.5, 10.5b, 10.5d): a turn of a platform area can be **walled**
   (`{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}` in the path, the wall's height in levels,
   at least 2): circuit quarter pipes line the corner's outside, with straight walls stacked on
   them to that height (e.g. 6 = a 4-high and a 2-high wall), and the curved 3 × 3 corner wall
   stacked as high at the corner, as your maps build their corners; the quarter pipes run on
-  beside the straights before and after the corner. The floor is only a lane along each row of
-  pipes, and the two lanes don't meet: the corner's inside and its diagonal are empty, so the car
-  can't skip the wall by turning on the floor. Two walled turns the same way make a walled U-turn.
+  beside the straights before and after the corner. The platform there is 2 cells wide and is only a
+  lane along each row of pipes: the first lane ends at its last quarter pipe, the second starts after
+  the corner, and nothing lies between them (the floor just runs into the air), so the car can't skip
+  the wall by turning on the floor (a first try at the corner floor, still being worked out with you). The walls step down one level per pipe away from the corner to a bare pipe, as in real maps; corners are 2–4 high. A walled turn can also be a **smooth 180°** (`"uturn": true`): two corner walls side by side, the car coming back on a lane right beside the one it went in on, the two lanes split by border walls back to back. **A wallride can't be driven round**: no floor, border piece or quarter pipe joins the floor before it to the floor after it (checked for every walled turn).
   The car rides round on the wall: it needs 439 km/h or more (the slowest real run, 399, plus 10 %)
-  and keeps 95 % of its speed. Fullspeed tracks lay them where a turn on the flat floor would be far
+  and keeps 95 % of its speed. After the wall it lands heading into the turn's inside and needs
+  about 9 cells to drift back into its lane, so a wallride needs at least that much straight after
+  its curved wall before the area ends or turns again (fullspeed tracks leave 9 straight cells). Fullspeed tracks lay them where a turn on the flat floor would be far
   too wide at their speed, mostly 4 high (as your maps), never 1 high, and never with the loop-end
   piece or the advert walls (those are arrows for quarter-pipe loops, later). Plain, tech and dirt
   tracks have no wallrides yet (they need the road-level quarter pipes, task 10.5c).

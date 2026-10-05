@@ -2463,7 +2463,7 @@ Stadium) and asked for every drivable block in the generator.
       user, "bad driving should not be the baseline"), losing it evenly in v²; it must enter at
       `minEntrySpeed` 399 × the 1.1 margin. Both sit on `circuit-quarter-pipe` in the physics table. The
       car's climb up the wall isn't modelled (the line stays flat): the timing uses the floor's quarter
-      arc, a little short of the real path.
+      arc, a little short of the real path. (The line now rides the wall: decision 149.)
     - **Generator:** fullspeed weighs `circuit-quarter-pipe` 10 against the area's 30: a third of the
       turning layouts drawn are walled, when the car is fast enough (439 km/h), also where a flat turn
       would be too wide to lay at all. Half are a corner, half a U-turn of two corners with 1–4 cells of
@@ -2518,3 +2518,172 @@ Stadium) and asked for every drivable block in the generator.
     - **User (session 43):** the U-turn's size "felt okay" (kept as tight as the band allows); plain,
       tech and dirt tracks must get wallrides again in this phase (task 10.5c, with the road-level
       `platform-quarter-pipe` set), this task staying on platform wallrides.
+145. **PROVISIONAL — at a walled turn the lanes stop before the corner square; walled turns need a 2-wide band** (user,
+    session 43, generator 0.40.0; "option 2 … I'll have to verify if that's what's truly best later, but
+    the way it is now isn't great") — decision 144's floor (the lanes running on to the corner, only the
+    crossing's diagonal empty) is the most common real shape, but in-game it still reads as floor to
+    turn on. The user, from downloaded maps: "many just have no floor at all past the last quarter pipe,
+    and basically let the last platform piece run into air with no wall". So the lane beside the first
+    pipe row ends at its last pipe, the lane beside the second row starts after the corner wall, and the
+    whole square where they would cross is empty, without border pieces. That leaves no gap in the wall
+    only for a 2-wide band (wider, a lane would end short of its pipes; a 1-wide band's straight before
+    reaches beside the corner wall), so a walled turn needs a band 2 cells wide (the maps' lanes at
+    corners: 1–2 cells), and the generator lays walled layouts 2 wide. The user may still change the
+    shape after the next in-game test.
+    - **This is temporary, not settled.** The corner floor is being worked out step by step with the user
+      (user, session 43: "this is a process and not a get-it-right-instantly kinda thing"). It stays up to
+      the user's judgement and further elaboration: don't treat this rule (nor the 2-wide band it forces)
+      as fixed, don't build further features on the assumption that it stays, and ask the user before
+      changing the corner floor again or declaring it final.
+
+## Session 44 — task 10.5d: wallrides after the second in-game test (2026-10-02)
+
+146. **Walls step down away from the corner; corners are 2–4 high** (task 10.5d, generator 0.41.0; the
+    user on demo 2: "much too high" for the 6-high corner, and walls "should 'go down' as the run-out /
+    run-in progresses away from the actual wallride"). Measured in the 82 corners with pipes on both
+    sides (`docs/handoff/tools/wall-taper.py`): the 0–2 pipes next to the corner are mostly as high as
+    it, then the wall drops one level per pipe to a bare pipe (`4 4 4 4 3 2 1 0`), rows 6–11 pipes long.
+    So the pipe j cells from a row's far end carries a wall min(h, j) high, and a row needs h + 1 pipes
+    (validated). The corner itself stays at h ≥ 2 (decision 143). A row shared by two walled turns (a
+    U-turn joined by a straight wall) stays full height. In the replay the car used only 1–1.5 levels of
+    wall at 520–575 km/h, so the generator picks corners 2, 3 or 4 high (by the maps' counts, 4 mostly),
+    no longer 5, 6 or 8 (the spec still allows them), and sizes each free row to 2–6 full-height pipes
+    before the taper. The user (demo 1 of this session): "Wall tapering looks really good! That demo is
+    actually properly drivable now".
+147. **A U-turn is a smooth 180°: two corner walls side by side, no wall between** (task 10.5d; user:
+    the joined U-turn is "still just a huge monstrosity", cut out the middle; after demo 2: "drop the old
+    U-turn, use only the smooth 180°, this is better"). Of 104 pairs of corner walls forming a U in the
+    user's maps, 70 touch (`bays.py`). The band model can't bring two quarter turns that close (a 2-wide
+    band needs turns of size 2+, so the corners end up 6+ cells apart), so it is its own option of a
+    walled turn, `"uturn": true` (spec format changed for it), size 3 (the corner walls'). The line comes
+    back on a lane right beside the entry lane: it shifts 2·(band cells on the turn's side) + 1 cells, so
+    the exit lane's band lies exactly beside the entry lane's whatever the band's offset, together the 4
+    cells inside the U. Both lanes stop at the U's end (as at corners, decision 145, provisional), the
+    2 × 4 cells inside the two corner walls are empty, and the line runs a half ellipse reaching 2.5 cells
+    past the lanes' end (the car on the walls; a stand-in until the wall path is modelled, 10.5d step 3).
+    The whole half turn is on the wall (no grip limit, the pipe's `wallExit`). The generator lays it for
+    half its walled layouts instead of the joined U-turn, which it no longer lays (the spec still reads it).
+
+## Session 45 — task 10.5d: a wallride can't be driven round (2026-10-05)
+
+148. **No floor, border piece or quarter pipe joins a wallride's entry and exit** (task 10.5d, generator
+    0.42.0; user: "the wallride shouldn't be circumventable, i.e. there shouldn't be any platform area
+    connecting the exit and entry platforms … keep in mind that wall pieces also offer (very slim)
+    drivable area … I know there are also cases where the ground IS connected, but I want it not to be
+    since it's a prefab anyway"). In demo 2's layout the lanes of a corner touched at a cell corner and
+    the border ring put one piece (an inner corner) against both lanes; the smooth 180°'s lanes lay
+    side by side, 4 cells of floor.
+    - **The user's maps** (`docs/handoff/tools/conn.py`, `ucon.py`, run on the extracted maps): of 78
+      corners with both lanes, the floors join somewhere in the 19 × 18 cells round the corner in 42
+      (often far round, through other parts of the map), touch only at a cell corner in 23, and are apart
+      in 13. The separate ones stop one lane (or both) short with its own border, so no border piece
+      touches both floors (e.g. a lane ending 2 cells before the corner, the other running on to it). Of
+      the 17 smooth 180°s with pipes on both sides, the clearest pattern (5, and 3 more with border walls
+      between the lanes) is floor, border, border, floor between the pipes (`P#||#P`): each lane's inner
+      cell a border wall, two back to back; the rest vary (one lane only, roads, open floor).
+    - **The rule** (checked for every walled turn, `DrivenRound` in `AreaLayout.cs`): from the floor
+      before the turn (the line's last floor cell before it), the floor after it (the first after it)
+      must not be reachable through the area's floor and slopes, its border ring (the border pieces are
+      banked walls the car rides 5–8 m up, decision 95) and its quarter-pipe columns, cells joining side
+      by side or at a corner. Only two border pieces next to each other don't join: back to back they are
+      two walls (the maps' 180°s). The corner walls themselves are the ride.
+    - **Corners**: each lane stops one cell earlier than in decision 145 (the first lane a row before its
+      last pipe, the second a column after the corner wall's), and the turn's inside cell between the two
+      lane ends is empty too, so the lanes' border pieces only meet back to back. The pipes beside the two
+      new empty cells face air. The turn's start and end points are no longer banded (their band slanted
+      into the turn's inside).
+    - **Smooth 180°**: the band's second cell must lie on the side the U turns to; the lanes' inner cells
+      become border walls back to back for as long as both lanes run side by side, and one row on where
+      one ends first, so each lane's floor is the cell beside its pipes and the line runs on it (on the
+      other side the line would run on the borders, refused). The generator already tries both band
+      offsets, so it finds the one that fits.
+    - Decision 145 (the corner floor) stays provisional; this only makes sure no floor joins the lanes.
+
+## Session 46 — task 10.5d step 3: the line rides the wall (2026-10-05)
+
+149. **A walled turn's line is the car's measured path on the wall** (task 10.5d step 3, generator 0.43.0).
+    Measured in the user's replays (`docs/handoff/tools/wallpath.py` + `wallpath-stats.py`, on `eps.json`
+    from `ride.py`): the 79 runs round radius-3 corner walls of decision 142, 31 of them cleanly from one
+    row of pipes round to the other. In the corner's frame, with s = cells along the wall's face (0 where the
+    curved wall starts) and the car's distance off the face:
+    - far before the corner the drivers keep ~1.4 cells off the face (the middle of the floor cell beside
+      the pipe), start up the pipe at s ≈ −5.5 (off 0.9), are on the wall (off 0.05) from s ≈ −1.5, ride the
+      curve **0.04 cells (~1.3 m) off the face, at radius 2.96 about the corner square's inner corner**,
+      peak at 47 m (p10–p90 42–53) half way round, leave the wall ~2 cells after the curve, are off the pipe
+      ~5.5 cells after it and back at ~1.3 cells ~9 cells after it;
+    - from 9 cells before the curve to 10 after it the path is 23.4 cells horizontally (median), 23.7 with
+      the climb (+1.4 %), in 4.9 s. The old line (the floor's quarter arc about the turn's inside) was 20.9
+      cells there, ~13 % short.
+    - **The model** (`RideLine` in `AreaLayout.cs`): the band and floor are still laid from the floor's line;
+      the line the physics drives leaves it: the wall's face runs along the pipes' outer side and round the
+      curved wall (a corner: one quarter about the corner square's inner corner; a smooth 180°: two quarters
+      about the middle of the U's end, the 3 × 3 corner walls side by side, with 2 × `out` cells of wall
+      between them if the band is wider on the outside). The car is `WallHug` 0.04 cells off it from
+      `WallOn` 1.5 cells before the curve to `WallOff` 1.8 cells after it, and moves over from its lane
+      (`out` + 1.5 cells off the face) and back with a smooth step (no slope or curvature at its ends) over
+      `WallBlend` 7 cells. With the line in the lane beside the pipes (1.5 off) that is the replays' path:
+      24.1 cells over the same stretch (+1.4 % on their 3D path). Where the area ends closer than that, the
+      moves are squeezed to fit (the line must meet the next piece's on the lane); step 4 (the exit drift)
+      may change that.
+    - **Physics:** the walled turn (no grip limit, `wallExit` kept evenly in v², the 439 km/h entry check) is
+      where the car is over the pipes or the wall (less than a cell off the face): from where it starts up
+      the pipe to where it is off it, as in the replays. The move from the lane and back is the turn's
+      **ride** (`LineRides`): no grip limit there either, but the engine pulls as on the floor. The car
+      drifts across there at full speed in the replays; the curve formula would have braked it to ~300 km/h
+      for the move's bend. Two walled turns whose moves overlap (a U-turn of two corners joined by a wall)
+      are one wallride (the car never leaves the wall).
+    - The climb (+1.4 %) isn't added: the line stays flat. The smooth 180° had no clean runs in the replays;
+      its path is the corners' path on its two quarters. **Checked afterwards** on the user's run of the demo's
+      180° (session 46, 471 km/h in; "a rough baseline, not a perfect run"): round both quarters 2.96 cells from
+      the U's centre throughout (the model exactly), on the wall from ~1.5 cells before the curve to ~1.3 after,
+      peak 58.9 m (slower than the corners' runs: higher), 393 km/h at the top and 441 back on the floor (0.94 of
+      the entry; `wallExit` 0.95). After the wall the car drifts diagonally across (~17°: off the face 0.5 at
+      3 cells after the curve, 1.0 at 4.4, 1.5 at 6.4) and runs on across the lane. The model squeezed its return
+      into the 5 cells before the area ended, a sharp S back to the lane: the exit drift and the room it needs
+      are step 4.
+    - **Effect:** the wallride demo's estimate goes from 14.9 s to 18.6 s (the user's run, with the collapsed
+      U-turn, took 22.5 s): the car mounts the pipes earlier, so it accelerates less before each wall, and rides
+      further round. The built map is unchanged. Fullspeed 0.43.0, seeds 0–39: 26 find a 30 s track (0.42.0:
+      17), all with walled turns, 12 with a smooth 180°; fullspeed test seeds now **2 and 29**.
+
+## Session 47 — task 10.5d step 4: room after a wallride (2026-10-05)
+
+150. **A wallride needs room after its curved wall: the line must run straight 8.8 cells there** (task 10.5d
+    step 4, generator 0.44.0).
+    - **Measured:** the user's run of the demo's smooth 180° (session 47 upload, "only look at the 180°, …
+      a rough baseline"; the same run decision 149 checked): the car leaves the wall ~1.3 cells after the
+      curve heading 16.3° into the U's inside, steering neutral, and keeps that heading (−163.7° from 20.6 to
+      21.6 s) across the 5 cells left to the finish, 0.75 cells over in 2.5 cells. It doesn't straighten up by
+      itself. The 31 clean corner runs of decision 149 are back in their lane ~9 cells after the curve (the
+      driver steers it back). Demo 2's "basically impossible" second-to-third wallride was the same drift
+      with the next area's pipes 2 cells on.
+    - **Rule** (`RideLine` in `AreaLayout.cs`): after a walled turn's curved wall (a corner: the corner square's
+      edge; a smooth 180°: the lanes' end) the line must be straight for at least `WallOff + WallBlend` = 8.8
+      cells (the modelled move off the wall and back into the lane, which matches the replays' ~9) before the area
+      ends or turns, else `spec.invalid-area`. The move back is no longer squeezed into what is left. So a
+      next wall, turn or area comes no sooner than that on either side. Not checked: the first corner of a walled
+      U-turn joined by a wall (the car stays on the wall). The move onto the wall before it is still squeezed
+      where the area starts close to it (no report of trouble there; the car can come over on the piece before).
+    - **Why straight, not carried on:** carrying the drift into the next piece's line would make every piece
+      after an area depend on it; room inside the area is what the user suggested ("give a walled turn room
+      after it") and what real maps do (the drivers have the lane to straighten up).
+    - **Join between areas** (demo 2's 1-cell lane offset): the model's line is continuous across a join and
+      always on floor in both areas; with the car back on the line by the area's end the offset only narrows
+      the lane, so no extra check.
+    - **Generator:** the straight after a walled turn is at least 9 cells (`AreaLayouts.WalledRoom`, ≥ 8.8 for
+      both corners and smooth 180°s). Fullspeed 0.44.0, seeds 0–39: 23 find a 30 s track (0.43.0: 26), 21 with
+      walled turns, 6 with a smooth 180°. No two seeds have every feature the tests check: fullspeed test
+      seeds now **28** (banked hairpin, two corners, a smooth 180°) **and 30** (single, full-width and deep
+      turbos, a sloped turn, two corners, a smooth 180°); the checkpoints-inside-areas test uses seed **11**.
+    - **Demo** (`testdata/specs/wallride-demo.spec.json`, map `demos/drift-room/demo.Challenge.Gbx`): the old
+      route no longer fits on the map with the longer straights, and a corner straight after a smooth 180°
+      always runs into the U's own entry lane (its outside walls face it), so the 180° comes last: a 14-cell
+      run-up north, a 4-high right corner, west over a turbo, a 3-high right corner, south into the smooth
+      180° (left) and back north to the finish; 9+ straight cells after each wall; valid, estimated 22.2 s.
+    - **Checked afterwards** on the user's clean run of this demo (session 47, 22.94 s; "a human run, … just to
+      cross-check any major inconsistencies"): the model estimates 22.2 s (−3 %). Speeds where the areas end: 495
+      km/h (model 490), 546 (544), 557 at the finish (544). On the walls the car keeps 0.89–0.91 of its entry speed at
+      the lowest (443 of 492, 506 of 557, 506 of 566) and is back to 0.97 on landing, as decision 142's runs. After
+      each wall it lands heading 16–19° into the turn's inside and is straight again within ~3–5 cells, inside the
+      9 cells of room. Peaks 64, 59 and 72 m (the 180° highest, as in decision 149's check). No change needed.
+      User: "Looks good"; the 3-high corner "a lil slim but definitely doable"; the corner floor stays as it is.

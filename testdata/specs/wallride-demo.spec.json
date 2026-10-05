@@ -19,11 +19,11 @@
     },
     {
       "area": "platform-area",
-      "x": 22,
+      "x": 18,
       "y": 2,
       "z": 2,
       "direction": "North",
-      "width": 3,
+      "width": 2,
       "path": [
         {
           "straight": 1,
@@ -44,38 +44,24 @@
           "floor": "circuit-turbo"
         },
         {
-          "straight": 1
+          "straight": 14
         },
         {
-          "straight": 1,
-          "floor": "circuit-turbo"
+          "right": 3,
+          "wall": 4,
+          "runIn": 6,
+          "runOut": 5
         },
         {
-          "straight": 1
-        },
-        {
-          "straight": 1,
-          "floor": "circuit-turbo"
-        },
-        {
-          "straight": 4
-        },
-        {
-          "right": 4,
-          "wall": 6,
-          "runIn": 4,
-          "runOut": 3
-        },
-        {
-          "straight": 3
+          "straight": 8
         }
       ]
     },
     {
       "area": "platform-area",
-      "x": 11,
+      "x": 7,
       "y": 2,
-      "z": 17,
+      "z": 13,
       "direction": "East",
       "width": 2,
       "path": [
@@ -87,80 +73,52 @@
           "straight": 6
         },
         {
-          "left": 3,
+          "right": 3,
           "wall": 3,
           "runIn": 5,
-          "runOut": 3
-        },
-        {
-          "straight": 3
-        }
-      ]
-    },
-    {
-      "area": "platform-area",
-      "x": 5,
-      "y": 2,
-      "z": 23,
-      "direction": "North",
-      "width": 2,
-      "path": [
-        {
-          "straight": 1,
-          "floor": "circuit-turbo"
-        },
-        {
-          "straight": 2
-        },
-        {
-          "right": 3,
-          "wall": 4,
-          "runIn": 2,
-          "runOut": 1
-        },
-        {
-          "straight": 1
-        },
-        {
-          "right": 3,
-          "wall": 4,
           "runOut": 4
         },
         {
-          "straight": 4
+          "straight": 8
         }
       ]
     },
     {
       "area": "platform-area",
-      "x": 5,
+      "x": 4,
       "y": 2,
-      "z": 16,
+      "z": 1,
       "direction": "South",
       "width": 2,
       "path": [
         {
-          "straight": 1,
-          "floor": "circuit-turbo"
+          "straight": 9
         },
         {
-          "straight": 6
+          "left": 3,
+          "wall": 4,
+          "runIn": 5,
+          "runOut": 5,
+          "uturn": true
+        },
+        {
+          "straight": 9
         }
       ]
     },
     {
       "block": "platform-to-road",
-      "x": 6,
+      "x": 5,
       "y": 2,
-      "z": 15,
-      "direction": "South"
+      "z": 13,
+      "direction": "North"
     },
     {
       "block": "road-finish",
-      "x": 6,
+      "x": 5,
       "y": 3,
       "z": 14,
-      "direction": "South"
+      "direction": "North"
     }
   ]
 }

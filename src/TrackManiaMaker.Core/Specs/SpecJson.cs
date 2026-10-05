@@ -113,6 +113,8 @@ public static class SpecJson
                             w.WriteNumber("runIn", runIn);
                         if (step.RunOut is { } runOut)
                             w.WriteNumber("runOut", runOut);
+                        if (step.UTurn is { } uturn)
+                            w.WriteBoolean("uturn", uturn);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -290,7 +292,7 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut"];
+            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn"];
             var f = Fields(item, stepPath, [.. names, .. extras]);
             var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
             if (turns.Count != 1)
@@ -373,7 +375,14 @@ public static class SpecJson
                 return Int(runElement, stepPath + "/" + field);
             }
             var (runIn, runOut) = (Run("runIn"), Run("runOut"));
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut));
+            bool? uturn = null;
+            if (f.TryGetValue("uturn", out var uturnElement))
+            {
+                if (wall is null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/uturn", "uturn goes with a walled turn (wall): a smooth 180° wallride.");
+                uturn = uturnElement.ValueKind is JsonValueKind.True ? true : uturnElement.ValueKind is JsonValueKind.False ? false : throw WrongType(stepPath + "/uturn", "true or false", uturnElement);
+            }
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn));
         }
         return steps;
     }
