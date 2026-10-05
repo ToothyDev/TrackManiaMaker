@@ -2818,6 +2818,10 @@ Stadium) and asked for every drivable block in the generator.
       run-up long enough that the exit and that turn stay beside it (they would otherwise reach back onto the piece before
       the area). It lays one only where the car can take that flat turn. Such areas are long (often 20+ cells), so many
       don't fit on the map: radius-2 smooth 180°s come out rarer than the 16 : 9 weight (fitting the user's "rare").
+    - **Generator 0.48.0, seeds 0–95:** 64 find a 30 s track, 60 with walled turns: 94 corners (55 radius 2), 19 smooth 180°s
+      (5 radius 2, in seeds 6, 48, 69, 80). Fullspeed test seeds now **6** (full-width and deeper turbos, a radius-2 corner,
+      a radius-2 smooth 180° with its turn away) **and 68** (single, full-width and deeper turbos, a banked hairpin, a sloped
+      turn, a corner); the checkpoints-inside-areas test uses seed **82**.
     - **Demo:** `testdata/specs/wallride-r2-uturn-demo.spec.json` (`demos/wallride-r2-uturn/`): three turbos, a 19-cell run-up,
       a left radius-2 smooth 180° 4 high, 9 straight, a right turn, finish; valid, estimated 15.1 s.
 

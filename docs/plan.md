@@ -1088,7 +1088,8 @@ physics data. Decisions 83–91.
   (CCP#21, twice) or two border pieces back to back with no floor (Sinn – Wah, twice); the other 5 vary. The user: "do
   build them but with the appropriate rarity factor … touching floor tiles are okay, since taking a 180 via a wallride
   is much faster than doing it on the ground anyway". Done (session 49, decision 154, generator 0.48.0): `"uturn": true,
-  "radius": 2`, size 2, on a 1-wide band, lanes touching; fullspeed lays smooth 180°s radius 3 : 2 as 16 : 9.
+  "radius": 2`, size 2, on a 1-wide band, lanes touching; fullspeed lays smooth 180°s radius 3 : 2 as 16 : 9, and after a
+  radius-2 one turns the area away from its entry lane (the exit lane touches it); 5 in 64 fullspeed tracks (seeds 0–95).
   👤 In-game test: `demos/wallride-r2-uturn/demo.Challenge.Gbx` (spec `testdata/specs/wallride-r2-uturn-demo.spec.json`):
   a run-up with three turbos, a left radius-2 smooth 180° (4 high), a right turn away and the finish. Check the two
   corner walls and the touching lanes, and that the car makes it round.

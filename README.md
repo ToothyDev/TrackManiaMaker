@@ -116,7 +116,7 @@ for the roadmap.
   ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`): how
   often each block or prefab is picked, plus optional speed and surface rules. Only the
   dirt type uses dirt. Fullspeed tracks take longer to generate (5 s to 2.5 min for 30 s
-  of driving), and about half the seeds find none (after 1.5–2.5 minutes): try another seed or
+  of driving), and about a third of the seeds find none (after 1.5–2.5 minutes): try another seed or
   a shorter time.
 - ✅ **Wallrides** (tasks 10.5, 10.5b, 10.5d): a turn of a platform area can be **walled**
   (`{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}` in the path, the wall's height in levels,
@@ -139,7 +139,8 @@ for the roadmap.
   94 % of its speed; fullspeed tracks pick the radius by the car's speed (radius 2 only below 439 km/h,
   above that mostly radius 3, as your maps). A smooth 180° can be radius 2 too (`"uturn": true,
   "radius": 2`, size 2, task 10.5g) on a 1-cell-wide area: two 1-cell lanes side by side that touch, as
-  your maps build it; fullspeed tracks lay it about 9 times for every 16 radius-3 ones, as your maps.
+  your maps build it; the area then turns away from its entry lane on the floor. Fullspeed tracks weigh it
+  9 against 16 for radius 3, as your maps; the long areas it needs often don't fit, so it comes out rarer still.
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two
