@@ -11,6 +11,11 @@ do next. The follow-up task is **10.5d** in `docs/plan.md`.
 > step in it, up to the user's judgement and further elaboration. Don't treat it as final or build on it
 > staying; ask the user before changing it or calling it settled.
 
+> **Session 46 update (generator 0.43.0, decision 149).** Step 3 is done: the area's line follows the car's
+> measured wall path (`RideLine` in `AreaLayout.cs`; tools `wallpath.py`, `wallpath-stats.py`). When the area
+> ends soon after a wall, the move back to the lane is squeezed to fit: step 4 (exit drift) should look at
+> that too. Next: steps 4 and 5.
+>
 > **Session 45 update (generator 0.42.0, decision 148).** Before step 3 the user asked that no wallride can
 > be driven round on the floor (border pieces count as drivable). Every walled turn is now checked
 > (`DrivenRound` in `AreaLayout.cs`): corner lanes stop one cell earlier with the cell between their ends

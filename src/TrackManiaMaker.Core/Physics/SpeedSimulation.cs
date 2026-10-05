@@ -165,14 +165,15 @@ public static class SpeedSimulation
             pieceMax[k] = physics.Blocks.TryGetValue(blocks[k].Id, out var bp) && bp.MaxSpeed is { } m ? (double)m : null;
         var (lastRadius, lastCurveSpeed) = (double.NaN, 0.0);
         // A walled turn (task 10.5): the wall holds the car, so no grip limit on it, nor where the
-        // racing line bends into it and out of it on the same piece (the car rides the pipes' foot there).
+        // racing line bends into it and out of it on the same piece (the car rides the pipes' foot there), nor where
+        // it comes over from its lane and goes back (it drifts across, task 10.5d).
         var reach = physics.LineSmoothing.Value * DrivingLine.SmoothingPasses;
         var nearWall = new bool[n];
         for (int i = 0, lastWall = -1; i < n; i++)
         {
             if (pts[i].Wall is not null)
                 lastWall = i;
-            nearWall[i] = lastWall >= 0 && pts[lastWall].Piece == pts[i].Piece && pts[i].S - pts[lastWall].S <= reach;
+            nearWall[i] = pts[i].Ride || lastWall >= 0 && pts[lastWall].Piece == pts[i].Piece && pts[i].S - pts[lastWall].S <= reach;
         }
         for (int i = n - 1, nextWall = -1; i >= 0; i--)
         {

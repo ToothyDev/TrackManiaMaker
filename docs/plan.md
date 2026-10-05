@@ -1027,8 +1027,16 @@ physics data. Decisions 83–91.
     still valid; map `demos/no-bypass/demo.Challenge.Gbx`). Fullspeed test seeds now **17 and 29**;
     0.42.0, seeds 0–39: 17 find a 30 s track (0.41.0: 16), 16 with walled turns, 9 with a smooth 180°.
     👤 In-game check of the demo welcome; otherwise it goes with step 5's demo.
+  Done (session 46, generator 0.43.0, decision 149):
+  3. ✅ the line rides the wall as measured in the replays (31 clean runs): over to the pipes from ~8 cells
+     before the curve, 0.04 cells off the wall's face round it (radius 3 about the corner square's inner
+     corner; a smooth 180°: two quarters about the middle of the U's end), back in the lane ~9 cells after
+     it. The wall run (wallExit, entry speed) is where the car is over the pipes or the wall; the move from
+     the lane and back has no grip limit (`LineRides`). Corner path +1.4 % on the replays' (the old line
+     was ~13 % short). Demo estimate 14.9 → 18.6 s (map unchanged, no new demo needed). Fullspeed test
+     seeds now **2 and 29**; 0.43.0, seeds 0–39: 26 find a 30 s track, all with walled turns, 12 with a
+     smooth 180°.
   To do:
-  3. model the wall ride: the car's path on the wall (radius ~2.5–3 cells round the corner, up ~45–60 m);
   4. the exit drift: the car lands heading 20–35° towards the turn's inside; the next wall must not come
      too soon on that side (demo 2's second-to-third wallride was "basically impossible");
   5. new demo and in-game test; ask the user how the corner floor should evolve (decision 145 is temporary).

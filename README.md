@@ -73,7 +73,9 @@ for the roadmap.
   banked curve uses its own measured top speed, not a formula, also on the road just
   before it where the car already swings into it), enter a loop or
   wallride too slowly, or fail to climb. On a wallride the car keeps 95 % of its speed
-  round the corner (the typical run in your replays), with no grip limit (the wall holds it). **Jumps over gaps:** a piece may lie straight
+  round the corner (the typical run in your replays), with no grip limit (the wall holds it); its
+  line is the path your replays drive: over to the pipes well before the corner, round the curved
+  wall just off its face, and back to the lane after it. **Jumps over gaps:** a piece may lie straight
   ahead of the previous one with a gap between (further on, higher or lower), and the car
   flies over it, e.g. off a ramp; the physics checks that the car reaches the road
   beyond the gap with speed to spare, lands on it cleanly (not too steeply) and doesn't

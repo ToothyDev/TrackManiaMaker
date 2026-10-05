@@ -85,6 +85,34 @@ public class WallrideTests
     }
 
     /// <summary>A right walled turn is the left one mirrored (its extra cell on the right): the pipes stand beside the band on its left (West, x = 1), then North.</summary>
+    /// <summary>
+    /// The car's line round a walled corner (task 10.5d, decision 149): it comes over from its lane to the pipes,
+    /// rides the corner wall 0.04 cells off its face (radius 3 about the corner square's inner corner, here (2, 13);
+    /// the faces are x = -1 and z = 16) and goes back to its lane after it. The wall run lies over the pipes and the
+    /// wall, inside the ride; the line still starts and ends on its lane.
+    /// </summary>
+    [Fact]
+    public void WalledTurn_LineRidesTheWall()
+    {
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 12), new AreaStep(AreaTurn.Left, 3, Wall: 4, RunIn: 8, RunOut: 8), new AreaStep(AreaTurn.Straight, 12));
+        var line = layout.Variant.Line!;
+
+        var round = line.Where(p => p.X < 2 && p.Z > 13).ToList();
+        Assert.NotEmpty(round);
+        Assert.All(round, p => Assert.InRange(Math.Sqrt((p.X - 2) * (p.X - 2) + (p.Z - 13) * (p.Z - 13)), 2.95, 2.97));
+        Assert.Equal((0.5, 0.0), line[0]);
+        Assert.Equal(14.5, line[^1].Z, 9);
+
+        var (from, to, _) = Assert.Single(layout.Variant.LineWalls!);
+        var (rideFrom, rideTo) = Assert.Single(layout.Variant.LineRides!);
+        Assert.True(rideFrom < from && to < rideTo, $"ride {rideFrom}-{rideTo}, wall {from}-{to}");
+        // On the wall run the car is over the pipes or on the wall: within a cell of a face.
+        Assert.All(line.Skip(from).Take(to - from + 1), p => Assert.True(Math.Min(p.X + 1, 16 - p.Z) < 1.001, $"{p}"));
+        // Before and after the ride it keeps to its lane.
+        Assert.All(line.Take(rideFrom), p => Assert.Equal(0.5, p.X, 9));
+        Assert.All(line.Skip(rideTo + 1), p => Assert.Equal(14.5, p.Z, 9));
+    }
+
     [Fact]
     public void WalledRightTurn_IsTheMirrorImage()
     {
@@ -270,8 +298,12 @@ public class WallrideTests
         Assert.Equal(2, corners.Count);
         var cells = corners.SelectMany(c => c.Block.Cells.Select(Core.Geometry.Placement.Transform(c.Block.Cells, c.X, c.Y, c.Z, c.Direction)).Select(k => (k.X, k.Z))).Distinct().Order();
         Assert.Equal([(-4, 8), (-4, 9), (-4, 10), (-3, 10), (-2, 10), (-1, 10), (0, 10), (1, 8), (1, 9), (1, 10)], cells);
-        // The car rides the walls all the way round; the line ends heading back south.
+        // The car rides the walls all the way round, 0.04 cells off them (radius 3 about the middle of the U's end,
+        // (-1, 8), decision 149); the line ends heading back south.
         Assert.Single(layout.Variant.LineWalls!);
+        var round = layout.Variant.Line!.Where(p => p.Z > 8).ToList();
+        Assert.NotEmpty(round);
+        Assert.All(round, p => Assert.InRange(Math.Sqrt((p.X + 1) * (p.X + 1) + (p.Z - 8) * (p.Z - 8)), 2.95, 2.97));
         Assert.True(layout.Variant.Line![^1].Z < layout.Variant.Line[^2].Z);
     }
 
