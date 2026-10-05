@@ -131,10 +131,9 @@ public class WallrideTests
         Assert.Equal(14.5, line[^1].Z, 9);
     }
 
-    /// <summary>A radius the area has no corner walls of is refused, and a smooth 180° is radius 3 (task 10.5f).</summary>
+    /// <summary>A radius the area has no corner walls of is refused (task 10.5f).</summary>
     [Theory]
     [InlineData(4, false, "has no corner walls of radius 4")]
-    [InlineData(2, true, "a U-turn's corner walls are radius 3, not 2")]
     public void WalledTurn_Radius_IsChecked(int radius, bool uturn, string error)
     {
         var (layout, message) = AreaLayouts.Lay(Platform, 2,
@@ -318,6 +317,20 @@ public class WallrideTests
         Assert.Equal(38, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
     }
 
+    /// <summary>The radius-2 smooth 180° demo (task 10.5g): a run-up, the U-turn on a 1-wide band, a turn away from its entry lane; valid.</summary>
+    [Fact]
+    public void Radius2UTurnDemo_IsValid_AndBuildsItsWalls()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "wallride-r2-uturn-demo.spec.json")));
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+
+        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.UTurn == true && s.Radius == 2) == true);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
+        Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformGTCurve2Wall4"));
+    }
+
     /// <summary>
     /// A wall is stacked from the area's walls, the highest first, the corner the same (task 10.5b,
     /// as in the user's maps: Wall4 + Wall2, Wall2 + Wall1); the shape holds the columns to the top.
@@ -397,6 +410,43 @@ public class WallrideTests
         Assert.NotEmpty(round);
         Assert.All(round, p => Assert.InRange(Math.Sqrt((p.X + 1) * (p.X + 1) + (p.Z - 8) * (p.Z - 8)), 2.95, 2.97));
         Assert.True(layout.Variant.Line![^1].Z < layout.Variant.Line[^2].Z);
+    }
+
+    /// <summary>
+    /// A radius-2 smooth 180° (task 10.5g, as the user's maps CCP#21): a 1-wide band, the two 1-cell lanes side by side and
+    /// touching (the user: they're rare, and riding round is faster than turning on the floor), pipes on both outsides, two
+    /// radius-2 corner walls side by side past the lanes' end; the car rides round at 1.96 cells about the U's middle.
+    /// </summary>
+    [Fact]
+    public void SmoothUTurn_OfRadius2_HasTouchingLanes()
+    {
+        var layout = Lay(1, new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Right, 2, Wall: 4, RunIn: 5, RunOut: 5, UTurn: true, Radius: 2), new AreaStep(AreaTurn.Straight, 9));
+
+        Assert.All(Enumerable.Range(0, 8), z => Assert.Equal([-1, 0], layout.Floor.Where(c => c.Z == z).Select(c => c.X).Order()));
+        Assert.DoesNotContain(layout.Floor, c => c.Z >= 8);
+        foreach (var x in new[] { 1, -2 })
+            Assert.Equal([3, 4, 5, 6, 7], Blocks(layout, "circuit-quarter-pipe").Where(b => b.X == x).Select(b => b.Z).Order());
+        var corners = Blocks(layout, "platform-wall-curve2-h4");
+        Assert.Equal(2, corners.Count);
+        var cells = corners.SelectMany(c => c.Block.Cells.Select(Core.Geometry.Placement.Transform(c.Block.Cells, c.X, c.Y, c.Z, c.Direction)).Select(k => (k.X, k.Z))).Distinct().Order();
+        Assert.Equal([(-2, 8), (-2, 9), (-1, 9), (0, 9), (1, 8), (1, 9)], cells);
+        Assert.Equal("platform-wall-curve2-h1", Assert.Single(layout.Variant.LineWalls!).Block);
+        var round = layout.Variant.Line!.Where(p => p.Z > 8).ToList();
+        Assert.NotEmpty(round);
+        Assert.All(round, p => Assert.InRange(Math.Sqrt(p.X * p.X + (p.Z - 8) * (p.Z - 8)), 1.95, 1.97));
+    }
+
+    /// <summary>A radius-2 smooth 180° is size 2 on a 1-wide band; a radius-3 one keeps its 2-wide lanes (task 10.5g).</summary>
+    [Theory]
+    [InlineData(2, 2, 2, "lanes are 1 cell wide")]
+    [InlineData(1, 3, 2, "size is its corner walls' size, 2, not 3")]
+    [InlineData(1, 3, 3, "lanes are 2 cells wide")]
+    public void SmoothUTurn_Radius_IsChecked(int width, int size, int radius, string error)
+    {
+        var (layout, message) = AreaLayouts.Lay(Platform, width,
+            [new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Right, size, Wall: 4, RunIn: 5, RunOut: 5, UTurn: true, Radius: radius), new AreaStep(AreaTurn.Straight, 9)]);
+        Assert.Null(layout);
+        Assert.Contains(error, message);
     }
 
     /// <summary>

@@ -82,11 +82,11 @@ public static class AreaLayouts
 
     /// <summary>
     /// A smooth 180° wallride (task 10.5d): the size of its two corner walls (radius 3, side by side at
-    /// its far end; 70 of the 104 real U pairs touch), and how far beyond the lanes' end the floor's line reaches
-    /// round it (cells; it only carries the layout over the turn, the car's line rides the walls, decision 149).
+    /// its far end; 70 of the 104 real U pairs touch); a radius-2 one (task 10.5g) is size 2. The floor's line reaches
+    /// size − ½ cells beyond the lanes' end round it (it only carries the layout over the turn, the car's line rides the
+    /// walls, decision 149).
     /// </summary>
     public const int UTurnSize = 3;
-    private const double UTurnReach = 2.5;
 
     /// <summary>
     /// A walled turn's curved corner wall: radius 3 unless its step says 2 (task 10.5f, decision 153; the user's maps stand
@@ -198,8 +198,10 @@ public static class AreaLayouts
                     return (null, $"Path step {i}: area '{area.Id}' has no stunt parts for a walled turn.");
                 if (step.Turn == AreaTurn.Straight || step.Bank is not null || step.Slope is not null || step.Floor is not null || step.Checkpoint is not null || step.Side is not null)
                     return (null, $"Path step {i}: only a plain turn can be walled.");
-                if (left + right + 1 != WalledWidth)
-                    return (null, $"Path step {i}: a walled turn's lanes are {WalledWidth} cells wide (the user's maps: 1–2), not {left + right + 1}.");
+                // A radius-2 smooth 180° (task 10.5g): two 1-cell lanes side by side between its corner walls, as the user's maps.
+                var lanes = step.UTurn == true && (step.Radius ?? DefaultWallRadius) == 2 ? 1 : WalledWidth;
+                if (left + right + 1 != lanes)
+                    return (null, $"Path step {i}: a {(lanes == 1 ? "radius-2 U-turn's" : "walled turn's")} lanes are {lanes} cell{(lanes == 1 ? "" : "s")} wide (the user's maps: 1–2), not {left + right + 1}.");
                 if (wallHeight < MinWallHeight)
                     return (null, $"Path step {i}: a walled turn's wall is at least {MinWallHeight} levels high (1 high is too thin to ride), not {wallHeight}.");
                 // The rows step down to a bare pipe (task 10.5d), so every height up to the wall's must stack.
@@ -210,8 +212,6 @@ public static class AreaLayouts
                     return (null, $"Path step {i}: area '{area.Id}' has no corner walls of radius {wallRadius} (radii: {string.Join(", ", stunt.Corners.Select(AreaStunt.Radius).Distinct().Order())}).");
                 if (AreaStunt.Stack(stunt.CornersOf(wallRadius), wallHeight) is null)
                     return (null, $"Path step {i}: area '{area.Id}' can't stack a radius-{wallRadius} corner {wallHeight} high (corners: {string.Join(", ", stunt.CornersOf(wallRadius).Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
-                if (step.UTurn == true && wallRadius != UTurnSize)
-                    return (null, $"Path step {i}: a U-turn's corner walls are radius {UTurnSize}, not {wallRadius}.");
                 foreach (var (run, name, j) in new[] { (step.RunIn ?? 0, "runIn", i - 1), (step.RunOut ?? 0, "runOut", i + 1) })
                 {
                     if (run < 0)
@@ -224,8 +224,8 @@ public static class AreaLayouts
                 return (null, $"Path step {i}: runIn and runOut go with a walled turn (wall).");
             if (step.UTurn == true && step.Wall is null)
                 return (null, $"Path step {i}: a U-turn (uturn) is a walled turn (wall).");
-            if (step.UTurn == true && step.Cells != UTurnSize)
-                return (null, $"Path step {i}: a U-turn's size is its corner walls' size, {UTurnSize}, not {step.Cells}.");
+            if (step.UTurn == true && step.Cells != (step.Radius ?? DefaultWallRadius))
+                return (null, $"Path step {i}: a U-turn's size is its corner walls' size, {step.Radius ?? DefaultWallRadius}, not {step.Cells}.");
             if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
                 return (null, $"Path step {i}: a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
                     $"{inside} extra cell(s) on its inside; use size {inside + 2} or more.");
@@ -363,13 +363,13 @@ public static class AreaLayouts
             {
                 // A smooth 180° (task 10.5d): the line comes back on the lane right beside the one it came in
                 // on (the band's cells on the turn's side, one more, then as many as on its other side), round
-                // a half ellipse reaching UTurnReach cells beyond the lanes' end (the car's line rides the corner walls, RideLine).
+                // a half ellipse reaching size − ½ cells beyond the lanes' end (the car's line rides the corner walls, RideLine).
                 var (uOut, uIn) = step.Turn == AreaTurn.Left ? (right, left) : (left, right);
                 var d = 2 * uIn + 1;
                 walled.Add(new WalledTurn(px, pz, hx, hz, sx, sz, step.Cells, uOut, uIn, step.Wall!.Value, step.RunIn ?? 0, step.RunOut ?? 0,
-                    points.Count - 1, 0, level, false, false, UTurnSize, true));
+                    points.Count - 1, 0, level, false, false, step.Radius ?? DefaultWallRadius, true));
                 var (mx, mz) = (px + sx * d / 2.0, pz + sz * d / 2.0);
-                var (ra, rb) = (UTurnReach, d / 2.0);
+                var (ra, rb) = (step.Cells - 0.5, d / 2.0);
                 var arc = Math.PI * (3 * (ra + rb) - Math.Sqrt((3 * ra + rb) * (ra + 3 * rb))) / 2;
                 var n = (int)Math.Ceiling(arc / Step);
                 // Its ends lie on the lanes' end: banded, they would mark the row past it.
@@ -1116,7 +1116,7 @@ public static class AreaLayouts
             (int X, int Z) Cell(int a, int c) => ((int)Math.Floor(w.X + (a + 0.5) * w.Hx + c * w.Ox), (int)Math.Floor(w.Z + (a + 0.5) * w.Hz + c * w.Oz));
             var width = w.Out + w.In + 1;
             var (inner, outer) = (-w.Out, -w.Out + 2 * width - 1);
-            for (var a = 0; a < UTurnSize - 1; a++)
+            for (var a = 0; a < w.Radius - 1; a++)
                 for (var c = inner; c <= outer; c++)
                 {
                     var cell = Cell(a, c);
@@ -1130,6 +1130,10 @@ public static class AreaLayouts
             // the user: no floor may join the entry and the exit; their maps: floor, border, border, floor between the
             // pipes, the commonest of 17 smooth 180°s, decision 148). So each lane's floor is the cell beside its pipes, which the line must
             // run on: the band's extra cell lies on the turn's side.
+            // A radius-2 one (task 10.5g) has no room for them: its two 1-cell lanes touch, as in the user's maps (CCP#21; the
+            // user: rare, and riding the walls round is much faster than turning on the floor anyway).
+            if (w.Radius == 2)
+                return UPipes(w, inner, outer);
             if (w.In != 1)
                 return $"A U-turn's band has its second cell on the side it turns to (the lanes' inner cells become the border walls between them), not on the other.";
             // Where one lane ends, the other's inner cell one row on is a border too, so no border touches both floors.
@@ -1146,16 +1150,22 @@ public static class AreaLayouts
                 if (!both)
                     break;
             }
+            return UPipes(w, inner, outer);
+        }
+        // A smooth 180°'s two rows of pipes beside its lanes and its two corner walls side by side past their end.
+        string? UPipes(WalledTurn w, int inner, int outer)
+        {
+            (int X, int Z) Cell(int a, int c) => ((int)Math.Floor(w.X + (a + 0.5) * w.Hx + c * w.Ox), (int)Math.Floor(w.Z + (a + 0.5) * w.Hz + c * w.Oz));
             for (var a = -w.RunIn; a <= -1; a++)
                 if (Pipe(w, Cell(a, inner - 1), Cell(a, inner), Math.Min(w.Wall, a + w.RunIn)) is { } error)
                     return error;
             for (var a = -w.RunOut; a <= -1; a++)
                 if (Pipe(w, Cell(a, outer + 1), Cell(a, outer), Math.Min(w.Wall, a + w.RunOut)) is { } error)
                     return error;
-            var last = UTurnSize - 1;
-            if (Corner(w, [Cell(0, inner - 1), Cell(1, inner - 1), Cell(last, inner - 1), Cell(last, inner), Cell(last, inner + 1)]) is { } first)
+            var last = w.Radius - 1;
+            if (Corner(w, [.. Enumerable.Range(0, w.Radius).Select(a => Cell(a, inner - 1)), .. Enumerable.Range(1, w.Radius - 1).Select(c => Cell(last, inner - 1 + c))]) is { } first)
                 return first;
-            if (Corner(w, [Cell(0, outer + 1), Cell(1, outer + 1), Cell(last, outer + 1), Cell(last, outer), Cell(last, outer - 1)]) is { } second)
+            if (Corner(w, [.. Enumerable.Range(0, w.Radius).Select(a => Cell(a, outer + 1)), .. Enumerable.Range(1, w.Radius - 1).Select(c => Cell(last, outer + 1 - c))]) is { } second)
                 return second;
             return null;
         }
@@ -1287,7 +1297,8 @@ public static class AreaLayouts
                         return c;
                 return null;
             }
-            foreach (var w in walled)
+            // A radius-2 smooth 180°'s lanes touch (task 10.5g, the user's choice): not checked.
+            foreach (var w in walled.Where(w => !(w.UTurn && w.Radius == 2)))
             {
                 if (FloorNear(w.From, -1) is not { } start || FloorNear(w.To, 1) is not { } goal)
                     continue;

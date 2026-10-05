@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.47.0";
+    public const string Version = "0.48.0";
 
     public const int MinSeconds = 1;
 
@@ -117,9 +117,11 @@ public static class RandomGenerator
     /// <summary>
     /// The radius of a walled corner (task 10.5f, decision 153), weighted by how many of the user's maps' corner walls on
     /// the circuit quarter pipes have it (357 radius 3, 139 radius 2), among those the car is fast enough for; and the
-    /// radius-2 corners' heights (2–4) by their counts there. A smooth 180° is always radius 3.
+    /// radius-2 corners' heights (2–4) by their counts there. A smooth 180°'s radius by the maps' smooth 180°s on those pipes
+    /// (task 10.5g: 16 radius 3, 9 radius 2; the user: build them "with the appropriate rarity factor").
     /// </summary>
     private static readonly (int Radius, int Weight)[] WallRadii = [(3, 357), (2, 139)];
+    private static readonly (int Radius, int Weight)[] UTurnRadii = [(3, 16), (2, 9)];
     private static readonly (int Height, int Weight)[] WallHeights2 = [(2, 9), (3, 18), (4, 31)];
 
     /// <summary>Speed (km/h) an area's turn is sized for beyond the car's speed at its entry: the car keeps accelerating.</summary>
@@ -752,13 +754,23 @@ public static class RandomGenerator
                 var kind = random.Next(3);
                 // A walled turn (task 10.5): a corner ridden on the wall, or a U-turn of two; no grip
                 // limit there, so also when the car is too fast for a turn on the floor.
-                var wall = kind != 0 ? PickWall(area, kmh) : null;
+                var wall = kind != 0 ? PickWall(area, kmh, turnAway: fit is not null) : null;
                 var straightArea = wall is null && (kind == 0 || fit is null);
                 if (wall is not null)
                 {
-                    // Walled turns run along lanes 2 cells wide (decision 145).
-                    width = Areas.AreaLayouts.WalledWidth;
-                    WalledSteps(steps, wall.Value.Height, wall.Value.Radius, width, kind == 1 ? AreaTurn.Left : AreaTurn.Right);
+                    // Walled turns run along lanes 2 cells wide (decision 145); a radius-2 smooth 180°'s are 1 wide (task 10.5g).
+                    width = wall.Value.UTurn && wall.Value.Radius == 2 ? 1 : Areas.AreaLayouts.WalledWidth;
+                    WalledSteps(steps, wall.Value.Height, wall.Value.Radius, wall.Value.UTurn, width, kind == 1 ? AreaTurn.Left : AreaTurn.Right);
+                    // A radius-2 smooth 180°'s exit lane touches its entry lane (task 10.5g): the area turns away from it
+                    // after the room the car needs, else the next piece would run into the entry lane.
+                    // The run-up is long enough that the exit and the turn stay beside it, off the piece before the area.
+                    if (wall.Value.UTurn && wall.Value.Radius == 2)
+                    {
+                        var away = Math.Max(fit!.Value + TurnWidening[random.Next(TurnWidening.Length)], width + 1);
+                        steps[0] = steps[0] with { Cells = Math.Max(steps[0].Cells, steps[^1].Cells + away + 1) };
+                        steps.Add(new AreaStep(kind == 1 ? AreaTurn.Right : AreaTurn.Left, away));
+                        AddStraight(steps, random.Next(3));
+                    }
                 }
                 else if (straightArea)
                     steps.Add(new AreaStep(AreaTurn.Straight, random.Next(2, 7)));
@@ -960,9 +972,10 @@ public static class RandomGenerator
         /// only for a car fast enough for it (each radius's minimum entry speed, task 10.5f: radius 2 from ~321 km/h, 3 from
         /// ~439); the radius by how often the user's maps build each of those; the wall's height by how often they build
         /// corners of that radius that high (of those the area's walls and corners can stack).
-        /// No random number is drawn for a type without the pipe.
+        /// No random number is drawn for a type without the pipe. <paramref name="turnAway"/>: the car can take a turn on the
+        /// floor after it (a radius-2 smooth 180° needs one).
         /// </summary>
-        private (int Height, int Radius)? PickWall(CatalogArea area, double kmh)
+        private (int Height, int Radius, bool UTurn)? PickWall(CatalogArea area, double kmh, bool turnAway)
         {
             if (area.Stunt is not { } stunt)
                 return null;
@@ -971,7 +984,10 @@ public static class RandomGenerator
                 return null;
             bool Fast(int radius) => physics.Blocks.GetValueOrDefault(Areas.AreaLayouts.WallPhysicsBlock(stunt, radius))?.MinEntrySpeed is not { } entry
                 || kmh >= entry * physics.Margins.MinSpeed.Value;
-            var radii = WallRadii.Where(r => stunt.CornersOf(r.Radius).Count > 0 && Fast(r.Radius)).ToList();
+            // Half the walled turns are a smooth 180° (task 10.5d).
+            var uturn = random.Next(2) == 1;
+            // A radius-2 smooth 180° needs a turn on the floor after it (its exit lane touches its entry lane, task 10.5g).
+            var radii = (uturn ? UTurnRadii : WallRadii).Where(r => stunt.CornersOf(r.Radius).Count > 0 && Fast(r.Radius) && (!uturn || r.Radius != 2 || turnAway)).ToList();
             if (radii.Count == 0)
                 return null;
             var radiusPick = radii.Count == 1 ? 0 : random.Next(radii.Sum(r => r.Weight));
@@ -981,26 +997,24 @@ public static class RandomGenerator
             if (walls.Count == 0)
                 return null;
             var pick = random.Next(walls.Sum(w => w.Weight));
-            return (walls.First(w => (pick -= w.Weight) < 0).Height, radius);
+            return (walls.First(w => (pick -= w.Weight) < 0).Height, radius, uturn);
         }
 
         /// <summary>
         /// A walled corner turning <paramref name="turn"/> with its quarter pipes along the straights before
         /// and after it, or (half the time) a smooth 180° wallride turning that way: two corner walls side by
         /// side, no wall between them (task 10.5d; the user: "this is better" than two corners joined by a wall,
-        /// which the generator no longer lays). The corner is as tight as the band allows. A radius-2 wall is always a
-        /// corner (the smooth 180° is radius 3, task 10.5f).
+        /// which the generator no longer lays). The corner is as tight as the band allows; a smooth 180° is its corner walls' size.
         /// </summary>
-        private void WalledSteps(List<AreaStep> steps, int wall, int radius, int width, AreaTurn turn)
+        private void WalledSteps(List<AreaStep> steps, int wall, int radius, bool uturn, int width, AreaTurn turn)
         {
             // A free row steps down one level per pipe to a bare one (task 10.5d): its run reaches that far
             // past its full-height part (a corner's row also holds the 1–2 pipes beside the turn itself).
-            var uturn = random.Next(2) == 1 && radius == Areas.AreaLayouts.UTurnSize;
             int Run() => wall + random.Next(MinFullWall, MaxFullWall + 1) - (uturn ? 0 : 1);
             var (runIn, runOut) = (Run(), Run());
             steps.Add(new AreaStep(AreaTurn.Straight, runIn));
             steps.Add(uturn
-                ? new AreaStep(turn, Areas.AreaLayouts.UTurnSize, Wall: wall, RunIn: runIn, RunOut: runOut, UTurn: true)
+                ? new AreaStep(turn, radius, Wall: wall, RunIn: runIn, RunOut: runOut, UTurn: true, Radius: radius == Areas.AreaLayouts.DefaultWallRadius ? null : radius)
                 : new AreaStep(turn, width + 1, Wall: wall, RunIn: runIn, RunOut: runOut,
                     Radius: radius == Areas.AreaLayouts.DefaultWallRadius ? null : radius));
             // The car drifts back into its lane after the wall (task 10.5d step 4): the straight after it gives it room.
