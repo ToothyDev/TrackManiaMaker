@@ -15,6 +15,11 @@ do next. The follow-up task is **10.5d** in `docs/plan.md`.
 > measured wall path (`RideLine` in `AreaLayout.cs`; tools `wallpath.py`, `wallpath-stats.py`). When the area
 > ends soon after a wall, the move back to the lane is squeezed to fit: step 4 (exit drift) should look at
 > that too. Next: steps 4 and 5.
+> The user then sent a run of the demo's smooth 180° (decision 149, "Checked afterwards"): the curve is right;
+> after the wall the car drifts across at ~17° for ~6 cells and doesn't straighten up by itself, while the
+> model's return was squeezed into the 5 cells left in the area. For step 4: give a walled turn room after it
+> (or carry the line's drift on into the next piece) instead of squeezing. Replay dump: run
+> `tools/dump/` on the replay (the session-46 upload; ask the user again if needed), samples 15.4–22.6 s.
 >
 > **Session 45 update (generator 0.42.0, decision 148).** Before step 3 the user asked that no wallride can
 > be driven round on the floor (border pieces count as drivable). Every walled turn is now checked

@@ -2632,8 +2632,15 @@ Stadium) and asked for every drivable block in the generator.
       drifts across there at full speed in the replays; the curve formula would have braked it to ~300 km/h
       for the move's bend. Two walled turns whose moves overlap (a U-turn of two corners joined by a wall)
       are one wallride (the car never leaves the wall).
-    - The climb (+1.4 %) isn't added: the line stays flat. Not measured: the smooth 180° (no clean runs in
-      the replays); its path is the corners' path on its two quarters.
+    - The climb (+1.4 %) isn't added: the line stays flat. The smooth 180° had no clean runs in the replays;
+      its path is the corners' path on its two quarters. **Checked afterwards** on the user's run of the demo's
+      180° (session 46, 471 km/h in; "a rough baseline, not a perfect run"): round both quarters 2.96 cells from
+      the U's centre throughout (the model exactly), on the wall from ~1.5 cells before the curve to ~1.3 after,
+      peak 58.9 m (slower than the corners' runs: higher), 393 km/h at the top and 441 back on the floor (0.94 of
+      the entry; `wallExit` 0.95). After the wall the car drifts diagonally across (~17°: off the face 0.5 at
+      3 cells after the curve, 1.0 at 4.4, 1.5 at 6.4) and runs on across the lane. The model squeezed its return
+      into the 5 cells before the area ended, a sharp S back to the lane: the exit drift and the room it needs
+      are step 4.
     - **Effect:** the wallride demo's estimate goes from 14.9 s to 18.6 s (the user's run, with the collapsed
       U-turn, took 22.5 s): the car mounts the pipes earlier, so it accelerates less before each wall, and rides
       further round. The built map is unchanged. Fullspeed 0.43.0, seeds 0–39: 26 find a 30 s track (0.42.0:
