@@ -115,6 +115,8 @@ public static class SpecJson
                             w.WriteNumber("runOut", runOut);
                         if (step.UTurn is { } uturn)
                             w.WriteBoolean("uturn", uturn);
+                        if (step.Radius is { } radius)
+                            w.WriteNumber("radius", radius);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -292,7 +294,7 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn"];
+            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius"];
             var f = Fields(item, stepPath, [.. names, .. extras]);
             var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
             if (turns.Count != 1)
@@ -382,7 +384,14 @@ public static class SpecJson
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/uturn", "uturn goes with a walled turn (wall): a smooth 180° wallride.");
                 uturn = uturnElement.ValueKind is JsonValueKind.True ? true : uturnElement.ValueKind is JsonValueKind.False ? false : throw WrongType(stepPath + "/uturn", "true or false", uturnElement);
             }
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn));
+            int? radius = null;
+            if (f.TryGetValue("radius", out var radiusElement))
+            {
+                if (wall is null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/radius", "radius goes with a walled turn (wall): the radius of its curved corner wall.");
+                radius = Int(radiusElement, stepPath + "/radius");
+            }
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius));
         }
         return steps;
     }

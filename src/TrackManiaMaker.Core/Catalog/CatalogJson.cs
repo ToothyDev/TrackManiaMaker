@@ -318,7 +318,7 @@ public static partial class CatalogJson
     /// An area's stunt parts (task 10.2, decision 141): the quarter pipe, walls and the top piece
     /// are one column each (one cell across, standing on level 0), the corners the same height in
     /// every column they cover; none has road ends; walls are listed at least once, no part twice,
-    /// and no two walls or corners are the same height; signs (task 10.5b) are one column each.
+    /// and no two walls, nor two corners of one radius (task 10.5f), are the same height; signs (task 10.5b) are one column each.
     /// </summary>
     private static AreaStunt ReadStunt(JsonElement element, string path, List<CatalogBlock> blocks)
     {
@@ -355,10 +355,10 @@ public static partial class CatalogJson
         var top = f.OptionalText("top") is { } topId ? Part(topId, path + "/top", column: true) : null;
         var corners = List("corners", column: false, allowEmpty: true);
         var signs = List("signs", column: true, allowEmpty: true);
-        foreach (var (name, list) in new[] { ("walls", walls), ("corners", corners) })
-            foreach (var same in list.GroupBy(AreaStunt.Height).Where(g => g.Count() > 1))
+        foreach (var (name, list, radius) in new[] { ("walls", walls, (Func<CatalogBlock, int>)(_ => 0)), ("corners", corners, AreaStunt.Radius) })
+            foreach (var same in list.GroupBy(b => (radius(b), AreaStunt.Height(b))).Where(g => g.Count() > 1))
                 throw new CatalogFormatException("catalog.duplicate-value", path + "/" + name,
-                    $"Two {name} are {same.Key} high ({string.Join(", ", same.Select(b => b.Id))}); each height once.");
+                    $"Two {name} are {same.Key.Item2} high ({string.Join(", ", same.Select(b => b.Id))}); each height once{(name == "corners" ? " per radius" : "")}.");
         return new AreaStunt(pipe, walls, top, corners, signs);
     }
 

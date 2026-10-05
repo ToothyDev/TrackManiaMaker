@@ -153,8 +153,12 @@ public class CatalogJsonTests
         Assert.Equal(["platform-wall-pub-h2"], stunt.Signs.Select(b => b.Id));
         Assert.Equal("StadiumPlatformLoopEnd", stunt.Top!.GameName);
         Assert.Equal(4, AreaStunt.Height(stunt.Top));
-        Assert.Equal([1, 2, 4], stunt.Corners.Select(AreaStunt.Height));
-        Assert.All(stunt.Corners, c => Assert.Equal(5, c.Cells.Select(u => (u.X, u.Z)).Distinct().Count()));
+        // Corner walls of radius 3 and 2 (task 10.5f): an L of 5 and of 3 cells, 1, 2 and 4 high each.
+        Assert.Equal([1, 2, 4], stunt.CornersOf(3).Select(AreaStunt.Height));
+        Assert.All(stunt.CornersOf(3), c => Assert.Equal(5, c.Cells.Select(u => (u.X, u.Z)).Distinct().Count()));
+        Assert.Equal([1, 2, 4], stunt.CornersOf(2).Select(AreaStunt.Height));
+        Assert.All(stunt.CornersOf(2), c => Assert.Equal(3, c.Cells.Select(u => (u.X, u.Z)).Distinct().Count()));
+        Assert.Equal(stunt.Corners.Count, stunt.CornersOf(3).Count + stunt.CornersOf(2).Count);
     }
 
     /// <summary>

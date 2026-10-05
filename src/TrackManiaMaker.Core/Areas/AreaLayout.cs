@@ -89,12 +89,23 @@ public static class AreaLayouts
     private const double UTurnReach = 2.5;
 
     /// <summary>
+    /// A walled turn's curved corner wall: radius 3 unless its step says 2 (task 10.5f, decision 153; the user's maps stand
+    /// both on the circuit quarter pipes, 357 and 139 corners). Its wall physics are the pipe's for radius 3 (decision 142)
+    /// and its lowest corner part's for any other (radius 2 is taken slower, decision 152).
+    /// </summary>
+    public const int DefaultWallRadius = 3;
+
+    /// <summary>The block whose wall physics (minEntrySpeed, wallExit) a walled turn of <paramref name="radius"/> has (task 10.5f).</summary>
+    public static string WallPhysicsBlock(AreaStunt stunt, int radius) =>
+        radius == DefaultWallRadius ? stunt.Pipe.Id : stunt.CornersOf(radius).MinBy(AreaStunt.Height)!.Id;
+
+    /// <summary>
     /// How the car rides a walled turn (task 10.5d, decision 149; 31 replay runs round radius-3 corner walls, the
-    /// medians): the curved wall's radius (cells), how far from the wall's face the car's centre rides (cells, ~1.3 m),
+    /// medians; the curved wall's radius is the turn's, 3 or 2): how far from the wall's face the car's centre rides (cells, ~1.3 m),
     /// how far before the curved wall it is on the wall and how far after it it leaves (cells along the face), and
     /// over how many cells it comes over from its lane and goes back.
     /// </summary>
-    internal const double WallRadius = 3, WallHug = 0.04, WallOn = 1.5, WallOff = 1.8, WallBlend = 7;
+    internal const double WallHug = 0.04, WallOn = 1.5, WallOff = 1.8, WallBlend = 7;
 
     /// <summary>
     /// The straight cells after a walled turn that always give the car room to drift back into its lane (task 10.5d
@@ -194,8 +205,13 @@ public static class AreaLayouts
                 // The rows step down to a bare pipe (task 10.5d), so every height up to the wall's must stack.
                 if (Enumerable.Range(1, wallHeight).FirstOrDefault(h => AreaStunt.Stack(stunt.Walls, h) is null) is var missing and > 0)
                     return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {missing} high, which a wall {wallHeight} high steps down through (walls: {string.Join(", ", stunt.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
-                if (AreaStunt.Stack(stunt.Corners, wallHeight) is null)
-                    return (null, $"Path step {i}: area '{area.Id}' can't stack a corner {wallHeight} high (corners: {string.Join(", ", stunt.Corners.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
+                var wallRadius = step.Radius ?? DefaultWallRadius;
+                if (stunt.CornersOf(wallRadius).Count == 0)
+                    return (null, $"Path step {i}: area '{area.Id}' has no corner walls of radius {wallRadius} (radii: {string.Join(", ", stunt.Corners.Select(AreaStunt.Radius).Distinct().Order())}).");
+                if (AreaStunt.Stack(stunt.CornersOf(wallRadius), wallHeight) is null)
+                    return (null, $"Path step {i}: area '{area.Id}' can't stack a radius-{wallRadius} corner {wallHeight} high (corners: {string.Join(", ", stunt.CornersOf(wallRadius).Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
+                if (step.UTurn == true && wallRadius != UTurnSize)
+                    return (null, $"Path step {i}: a U-turn's corner walls are radius {UTurnSize}, not {wallRadius}.");
                 foreach (var (run, name, j) in new[] { (step.RunIn ?? 0, "runIn", i - 1), (step.RunOut ?? 0, "runOut", i + 1) })
                 {
                     if (run < 0)
@@ -351,7 +367,7 @@ public static class AreaLayouts
                 var (uOut, uIn) = step.Turn == AreaTurn.Left ? (right, left) : (left, right);
                 var d = 2 * uIn + 1;
                 walled.Add(new WalledTurn(px, pz, hx, hz, sx, sz, step.Cells, uOut, uIn, step.Wall!.Value, step.RunIn ?? 0, step.RunOut ?? 0,
-                    points.Count - 1, 0, level, false, false, true));
+                    points.Count - 1, 0, level, false, false, UTurnSize, true));
                 var (mx, mz) = (px + sx * d / 2.0, pz + sz * d / 2.0);
                 var (ra, rb) = (UTurnReach, d / 2.0);
                 var arc = Math.PI * (3 * (ra + rb) - Math.Sqrt((3 * ra + rb) * (ra + 3 * rb))) / 2;
@@ -378,7 +394,8 @@ public static class AreaLayouts
             if (step.Wall is { } wallHeight)
             {
                 walled.Add(new WalledTurn(px, pz, hx, hz, -sx, -sz, step.Cells, step.Turn == AreaTurn.Left ? right : left, step.Turn == AreaTurn.Left ? left : right,
-                    wallHeight, step.RunIn ?? 0, step.RunOut ?? 0, points.Count - 1, points.Count - 1 + m, level, Joined(stepIndex - 2), Joined(stepIndex)));
+                    wallHeight, step.RunIn ?? 0, step.RunOut ?? 0, points.Count - 1, points.Count - 1 + m, level, Joined(stepIndex - 2), Joined(stepIndex),
+                    step.Radius ?? DefaultWallRadius));
                 // No band round the corner, nor at its ends (their band would slant into the turn's inside): the walled turn
                 // lays its own floor (decision 144). The car's line rides the wall (RideLine, decision 149).
                 for (var k = 0; k <= m; k++)
@@ -1060,7 +1077,7 @@ public static class AreaLayouts
             }
             return null;
         }
-        // The corner wall stacked to the turn's height on the pipes' height over its five cells (an L round a 3 × 3 square).
+        // The corner wall stacked to the turn's height on the pipes' height over its cells (an L round a square of its radius).
         string? Corner(WalledTurn w, (int X, int Z)[] cornerCells)
         {
             var stunt = area.Stunt!;
@@ -1072,7 +1089,7 @@ public static class AreaLayouts
                 cornerColumns.Add(cell);
             }
             var cornerY = w.Level + stunt.WallLevel;
-            foreach (var corner in AreaStunt.Stack(stunt.Corners, w.Wall)!)
+            foreach (var corner in AreaStunt.Stack(stunt.CornersOf(w.Radius), w.Wall)!)
             {
                 var fits = Enum.GetValues<Direction>().Where(d => Placement.Transform(corner.Cells, cx, 0, cz, d) is var toWorld
                     && corner.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cornerCells)).ToList();
@@ -1148,8 +1165,8 @@ public static class AreaLayouts
         // along the outer sides of the turn's square holds the area's quarter pipes (facing the floor,
         // at its level) with the wall stacked on them, on from runIn cells beside the straight before
         // to runOut cells beside the one after; at the corner the curved wall, stacked as high, stands
-        // on the pipes' height over the last two ring cells of each side and the diagonal cell between
-        // them, with nothing below it (342 corners measured). The floor is a lane along each row of
+        // on the pipes' height over the last (radius − 1) ring cells of each side and the diagonal cell between
+        // them, with nothing below it (342 corners measured; radius 2 alike, task 10.5f). The floor is a lane along each row of
         // pipes, as wide as the band: the straight before runs on to the corner, the straight after
         // starts back from it, and where the two lanes cross (a square as wide as the band) the
         // diagonal from the turn's inside to the corner is left empty, so the lanes only touch at
@@ -1184,6 +1201,7 @@ public static class AreaLayouts
                     // Each lane stops a cell short of the other's (task 10.5d; the user: "there shouldn't be any
                     // platform area connecting the exit and entry platforms"), and the cell between their ends stays
                     // empty: so neither the floors nor a border piece (which the car rides up, decision 95) join them.
+                    // (The same lanes round a radius-2 corner, task 10.5f: one cell longer they would touch at a cell corner.)
                     var lane = (v >= 0 && a <= side - 4) || (u >= 0 && b <= w.Out - 3);
                     if (!lane)
                     {
@@ -1202,17 +1220,20 @@ public static class AreaLayouts
             // needs wall + 1 pipes, for the pipe beside the corner to be as high as the corner. A row shared with
             // another walled turn (a U-turn's middle wall) stays full height.
             var (firstA, lastB) = (-w.RunIn, -(w.Size - 1) - w.RunOut);
-            if ((RowLength(w, side - 2 - firstA, w.JoinedIn, "before") ?? RowLength(w, w.Out - 1 - lastB, w.JoinedOut, "after")) is { } rowError)
+            var (lastA, firstB) = (side - w.Radius, w.Out + 1 - w.Radius);
+            if ((RowLength(w, lastA + 1 - firstA, w.JoinedIn, "before") ?? RowLength(w, firstB + 1 - lastB, w.JoinedOut, "after")) is { } rowError)
                 return rowError;
             int Taper(int j, bool joined) => joined ? w.Wall : Math.Min(w.Wall, j);
-            // The pipe next to the corner faces the empty cell where its lane stopped short.
-            for (var a = firstA; a <= side - 3; a++)
-                if (Pipe(w, Cell(a, w.Out + 1), Cell(a, w.Out), Taper(a - firstA, w.JoinedIn), a == side - 3) is { } error)
+            // The pipes next to the corner face the empty cells where their lane stopped short (one, two at radius 2).
+            for (var a = firstA; a <= lastA; a++)
+                if (Pipe(w, Cell(a, w.Out + 1), Cell(a, w.Out), Taper(a - firstA, w.JoinedIn), a > side - 4) is { } error)
                     return error;
-            for (var b = w.Out - 2; b >= lastB; b--)
-                if (Pipe(w, Cell(side, b), Cell(side - 1, b), Taper(b - lastB, w.JoinedOut), b == w.Out - 2) is { } error)
+            for (var b = firstB; b >= lastB; b--)
+                if (Pipe(w, Cell(side, b), Cell(side - 1, b), Taper(b - lastB, w.JoinedOut), b > w.Out - 3) is { } error)
                     return error;
-            if (Corner(w, [Cell(side - 2, w.Out + 1), Cell(side - 1, w.Out + 1), Cell(side, w.Out + 1), Cell(side, w.Out), Cell(side, w.Out - 1)]) is { } cornerError)
+            var cornerCells = Enumerable.Range(lastA + 1, w.Radius).Select(a => Cell(a, w.Out + 1))
+                .Concat(Enumerable.Range(firstB + 1, w.Radius - 1).Select(b => Cell(side, b))).ToArray();
+            if (Corner(w, cornerCells) is { } cornerError)
                 return cornerError;
             return null;
         }
@@ -1320,14 +1341,14 @@ public static class AreaLayouts
             foreach (var w in walled)
             {
                 // Frame: h the heading going in, n0 the turn's inside; the wall face runs at lane cells out from the
-                // line's lane, the curved walls' centres WallRadius in from the face.
+                // line's lane, the curved walls' centres their radius in from the face.
                 var (hx, hz) = ((double)w.Hx, (double)w.Hz);
                 var (n0x, n0z) = w.UTurn ? ((double)w.Ox, (double)w.Oz) : (-w.Ox, -(double)w.Oz);
                 var sign = hx * n0z - hz * n0x;
                 var lane = w.Out + 1.5;
-                var along = w.UTurn ? 0 : w.Size + w.Out - 2;
+                var along = w.UTurn ? 0 : w.Size + w.Out + 1 - w.Radius;
                 var (f0x, f0z) = (w.X + along * hx - lane * n0x, w.Z + along * hz - lane * n0z);
-                var quarter = WallRadius * Math.PI / 2;
+                var quarter = w.Radius * Math.PI / 2;
                 var between = w.UTurn ? 2 * w.Out : 0;
                 var end = w.UTurn ? 2 * quarter + between : quarter;
                 // The face at s (cells along it, 0 where the curved wall starts), its heading, and the inside.
@@ -1344,11 +1365,11 @@ public static class AreaLayouts
                         {
                             // A quarter of the curved wall: turning towards the inside about its centre.
                             var (nx, nz) = (-dz * sign, dx * sign);
-                            var (cx, cz) = (x + WallRadius * nx, z + WallRadius * nz);
-                            var a = Math.Min(length, quarter) / WallRadius;
+                            var (cx, cz) = (x + w.Radius * nx, z + w.Radius * nz);
+                            var a = Math.Min(length, quarter) / w.Radius;
                             (dx, dz, nx, nz) = (Math.Cos(a) * dx + Math.Sin(a) * nx, Math.Cos(a) * dz + Math.Sin(a) * nz,
                                 Math.Cos(a) * nx - Math.Sin(a) * dx, Math.Cos(a) * nz - Math.Sin(a) * dz);
-                            (x, z) = (cx - WallRadius * nx, cz - WallRadius * nz);
+                            (x, z) = (cx - w.Radius * nx, cz - w.Radius * nz);
                             if (length > quarter)
                                 (x, z) = (x + (length - quarter) * dx, z + (length - quarter) * dz);
                         }
@@ -1419,7 +1440,7 @@ public static class AreaLayouts
                     Ride(i, s, (points[i].X - shift * endInside.X, points[i].Z - shift * endInside.Z));
                 }
                 if (last >= first)
-                    wallPoints.Add((first, last, area.Stunt!.Pipe.Id));
+                    wallPoints.Add((first, last, WallPhysicsBlock(area.Stunt!, w.Radius)));
                 if (rideLast >= rideFirst)
                     ridePoints.Add((Math.Max(0, rideFirst - 1), Math.Min(points.Count - 1, rideLast + 1)));
             }
@@ -1713,7 +1734,7 @@ public static class AreaLayouts
     /// and after it, its line points, its floor's level, and whether its row of pipes before or after
     /// it is shared with another walled turn (a U-turn's middle wall, which doesn't taper).
     /// </summary>
-    private sealed record WalledTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Size, int Out, int In, int Wall, int RunIn, int RunOut, int From, int To, int Level, bool JoinedIn, bool JoinedOut, bool UTurn = false);
+    private sealed record WalledTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Size, int Out, int In, int Wall, int RunIn, int RunOut, int From, int To, int Level, bool JoinedIn, bool JoinedOut, int Radius, bool UTurn = false);
 
     /// <summary>The smallest range holding both (an empty range, Lo > Hi, holds nothing).</summary>
     private static (int Lo, int Hi) Cover((int Lo, int Hi) a, (int Lo, int Hi) b) =>

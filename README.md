@@ -133,6 +133,11 @@ for the roadmap.
   its curved wall before the area ends or turns again (fullspeed tracks leave 9 straight cells). Fullspeed tracks lay them where a turn on the flat floor would be far
   too wide at their speed, mostly 4 high (as your maps), never 1 high, and never with the loop-end
   piece or the advert walls (those are arrows for quarter-pipe loops, later).
+  A walled corner can use the tighter **2 × 2 corner wall** instead (`"radius": 2`, task 10.5f), as
+  about a quarter of your maps' platform corners do: the quarter pipes run one cell closer to the
+  corner on each side, the lanes stay where they are. It needs only 321 km/h (292 plus 10 %) and keeps
+  94 % of its speed; fullspeed tracks pick the radius by the car's speed (radius 2 only below 439 km/h,
+  above that mostly radius 3, as your maps). The smooth 180° stays radius 3 (see the plan).
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two

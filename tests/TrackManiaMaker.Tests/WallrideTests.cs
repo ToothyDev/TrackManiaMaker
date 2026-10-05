@@ -84,6 +84,65 @@ public class WallrideTests
         Assert.True(wall.From < wall.To);
     }
 
+    /// <summary>
+    /// A radius-2 walled corner (task 10.5f, decision 153): the same left turn as <see cref="LeftCorner"/>, its corner wall the
+    /// radius-2 one (an L of 3 cells round a 2 × 2 square) at the pipes' height, so each row runs one pipe closer to the
+    /// corner (facing air: the lanes stop where they do at radius 3, else they would touch); the rows step down as before.
+    /// Its wall physics are the radius-2 corner's.
+    /// </summary>
+    [Fact]
+    public void WalledTurn_OfRadius2_HasTheSmallerCornerWall()
+    {
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 4), new AreaStep(AreaTurn.Left, 3, Wall: 4, RunIn: 4, RunOut: 4, Radius: 2), new AreaStep(AreaTurn.Straight, 8));
+
+        var pipes = Blocks(layout, "circuit-quarter-pipe");
+        var sideA = pipes.Where(b => b.X == -1).OrderBy(b => b.Z).ToList();
+        Assert.Equal([0, 1, 2, 3, 4, 5], sideA.Select(b => b.Z));
+        var sideB = pipes.Where(b => b.Z == 7).OrderBy(b => b.X).ToList();
+        Assert.Equal([1, 2, 3, 4, 5, 6], sideB.Select(b => b.X));
+        Assert.Equal(12, pipes.Count);
+        int Height(int x, int z) => layout.Variant.Blocks.Where(b => (b.X, b.Z) == (x, z) && b.Block.Id.StartsWith("platform-wall-h", StringComparison.Ordinal)).Sum(b => AreaStunt.Height(b.Block));
+        Assert.Equal([0, 1, 2, 3, 4, 4], sideA.Select(b => Height(b.X, b.Z)));
+        Assert.Equal([4, 4, 3, 2, 1, 0], sideB.Select(b => Height(b.X, b.Z)));
+
+        var corner = Assert.Single(Blocks(layout, "platform-wall-curve2-h4"));
+        Assert.Equal(5, corner.Y);
+        var cells = corner.Block.Cells.Select(Core.Geometry.Placement.Transform(corner.Block.Cells, corner.X, corner.Y, corner.Z, corner.Direction))
+            .Select(c => (c.X, c.Z)).Distinct().Order();
+        Assert.Equal([(-1, 6), (-1, 7), (0, 7)], cells);
+        Assert.Empty(Blocks(layout, "platform-wall-curve3-h4"));
+
+        // The lanes as at radius 3: lane A up to z 3, lane B from x 3; the two pipes nearest the corner on each side face air.
+        var floor = layout.Floor.Where(c => c.Z >= 3 && c.X <= 3).Select(c => (c.X, c.Z)).Order();
+        Assert.Equal([(0, 3), (1, 3), (3, 5), (3, 6)], floor);
+        Assert.Equal("platform-wall-curve2-h1", Assert.Single(layout.Variant.LineWalls!).Block);
+    }
+
+    /// <summary>The car rides a radius-2 corner wall 0.04 cells off its face (task 10.5f): 1.96 cells about the corner square's inner corner, (1, 14) here.</summary>
+    [Fact]
+    public void WalledTurn_OfRadius2_LineRidesTheSmallerWall()
+    {
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 12), new AreaStep(AreaTurn.Left, 3, Wall: 4, RunIn: 8, RunOut: 8, Radius: 2), new AreaStep(AreaTurn.Straight, 12));
+        var line = layout.Variant.Line!;
+
+        var round = line.Where(p => p.X < 1 && p.Z > 14).ToList();
+        Assert.NotEmpty(round);
+        Assert.All(round, p => Assert.InRange(Math.Sqrt((p.X - 1) * (p.X - 1) + (p.Z - 14) * (p.Z - 14)), 1.95, 1.97));
+        Assert.Equal(14.5, line[^1].Z, 9);
+    }
+
+    /// <summary>A radius the area has no corner walls of is refused, and a smooth 180° is radius 3 (task 10.5f).</summary>
+    [Theory]
+    [InlineData(4, false, "has no corner walls of radius 4")]
+    [InlineData(2, true, "a U-turn's corner walls are radius 3, not 2")]
+    public void WalledTurn_Radius_IsChecked(int radius, bool uturn, string error)
+    {
+        var (layout, message) = AreaLayouts.Lay(Platform, 2,
+            [new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Left, 3, Wall: 4, RunIn: 6, RunOut: 6, UTurn: uturn ? true : null, Radius: radius), new AreaStep(AreaTurn.Straight, 9)]);
+        Assert.Null(layout);
+        Assert.Contains(error, message);
+    }
+
     /// <summary>A right walled turn is the left one mirrored (its extra cell on the right): the pipes stand beside the band on its left (West, x = 1), then North.</summary>
     /// <summary>
     /// The car's line round a walled corner (task 10.5d, decision 149): it comes over from its lane to the pipes,
@@ -168,9 +227,9 @@ public class WallrideTests
     /// The run through an area (straight 8, a left turn of size 3, straight 8) and a short area after
     /// it, entered at <paramref name="startKmh"/>; the turn walled or not.
     /// </summary>
-    private static SpeedProfile Run(bool walled, double startKmh)
+    private static SpeedProfile Run(bool walled, double startKmh, int? radius = null)
     {
-        var a = Lay(2, new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Left, 3, Wall: walled ? 4 : null, RunIn: walled ? 4 : null, RunOut: walled ? 4 : null), new AreaStep(AreaTurn.Straight, 8));
+        var a = Lay(2, new AreaStep(AreaTurn.Straight, 8), new AreaStep(AreaTurn.Left, 3, Wall: walled ? 4 : null, RunIn: walled ? 4 : null, RunOut: walled ? 4 : null, Radius: radius), new AreaStep(AreaTurn.Straight, 8));
         var b = Lay(2, new AreaStep(AreaTurn.Straight, 4));
         var first = new SpecPiece { Area = Platform.Id, Width = 2, Path = a.Path, X = 20, Y = 3, Z = 20, Direction = Direction.North };
         var placedA = Placement.Place(a.Shape, first);
@@ -208,6 +267,19 @@ public class WallrideTests
     }
 
     /// <summary>
+    /// A radius-2 walled corner (task 10.5f) has the radius-2 corner's physics (decision 152): fine at 350 km/h, where the
+    /// radius-3 one is too slow (399 and the margin), and only below 292 and the margin a min-speed problem.
+    /// </summary>
+    [Fact]
+    public void WalledTurn_OfRadius2_IsTakenSlower()
+    {
+        Assert.Empty(Run(true, 350, radius: 2).Problems);
+        Assert.Contains(Run(true, 350).Problems, p => p.Kind == "min-speed");
+        var problem = Assert.Single(Run(true, 250, radius: 2).Problems);
+        Assert.Equal(292 * PhysicsTestData.Table.Margins.MinSpeed.Value, problem.LimitKmh, 3);
+    }
+
+    /// <summary>
     /// The wallride demo (task 10.5d): a 4-high corner, a 3-high corner and a smooth 180° of two 4-high
     /// corner walls side by side, their rows stepping down to bare pipes, all fast enough, each with room after it
     /// to drift back into its lane (step 4); valid, and built with their blocks.
@@ -225,6 +297,25 @@ public class WallrideTests
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
         Assert.Equal(5, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
         Assert.Equal(34, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
+    }
+
+    /// <summary>
+    /// The radius-2 wallride demo (task 10.5f): the wallride demo with radius-2 corner walls at its two corners (4 and
+    /// 3 high: Wall4, Wall2 + Wall1), one more pipe beside each corner on each side, the smooth 180° still radius 3; valid.
+    /// </summary>
+    [Fact]
+    public void Radius2WallrideDemo_IsValid_AndBuildsItsWalls()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "wallride-r2-demo.spec.json")));
+        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+
+        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.Equal(2, spec.Pieces.Sum(p => p.Path?.Count(s => s.Radius == 2) ?? 0));
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
+        Assert.Equal(3, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve2Wall", StringComparison.Ordinal)));
+        Assert.Equal(2, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
+        Assert.Equal(38, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
     }
 
     /// <summary>
@@ -349,6 +440,7 @@ public class WallrideTests
     [InlineData("""{"left":3,"runIn":2}""", "/runIn")]
     [InlineData("""{"left":3,"wall":"platform-wall-h4"}""", "/wall")]
     [InlineData("""{"left":3,"uturn":true}""", "/uturn")]
+    [InlineData("""{"left":3,"radius":2}""", "/radius")]
     public void WalledTurn_InTheSpec(string step, string? errorPath)
     {
         var json = $$"""
@@ -360,6 +452,9 @@ public class WallrideTests
             var spec = SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(json));
             Assert.Equal(new AreaStep(AreaTurn.Left, 3, Wall: 4, RunIn: 6, RunOut: 2), spec.Pieces[0].Path![0]);
             Assert.Contains("\"wall\": 4", System.Text.Encoding.UTF8.GetString(SpecJson.Write(spec)));
+            var radius = SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(json.Replace("\"runOut\":2", "\"runOut\":2,\"radius\":2")));
+            Assert.Equal(2, radius.Pieces[0].Path![0].Radius);
+            Assert.Contains("\"radius\": 2", System.Text.Encoding.UTF8.GetString(SpecJson.Write(radius)));
             return;
         }
         var e = Assert.Throws<SpecFormatException>(() => SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(json)));

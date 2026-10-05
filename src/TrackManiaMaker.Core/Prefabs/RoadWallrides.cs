@@ -65,7 +65,7 @@ public static class RoadWallrides
 
         // The corner wall's radius: its footprint's size (the same for every corner part; radius-3 and radius-2 corners
         // stand on the pipes alike, the rows ending beside the curved wall's two ends, decision 152).
-        var sizes = parts.Corners.Select(c => c.Cells.Max(k => Math.Max(k.X, k.Z)) + 1).Distinct().ToList();
+        var sizes = parts.Corners.Select(AreaStunt.Radius).Distinct().ToList();
         if (sizes.Count != 1)
             return (null, "A road wallride's corner parts must all be the same size.");
         var size = sizes[0];

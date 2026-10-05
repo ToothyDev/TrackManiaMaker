@@ -1069,13 +1069,24 @@ physics data. Decisions 83–91.
   0.46.0): TMNF has curved platform walls of radius 2 and 3 only; road wallrides now come in both (`road-wallride`,
   `road-wallride-r2`; the speed picks: radius 2 from ~321 km/h, radius 3 from ~411) and as a radius-3 smooth 180°
   (`road-wallride-uturn`); plain 60 s tracks get one every ~3.8 minutes of driving (the user's replays: ~3.7).
-  👤 In-game test: `demos/road-wallride-uturn/demo.Challenge.Gbx` (a left smooth 180°, then a right radius-2 corner):
+  In-game test: `demos/road-wallride-uturn/demo.Challenge.Gbx` (a left smooth 180°, then a right radius-2 corner):
   check the U-turn's two corner walls and lanes, and that the car makes it round.
-- [ ] **10.5f Radius-2 platform wallrides** (user, session 48: "add a 2-radius platform wallride if that doesn't exist
-  yet"; wallrides in "all possible radii", the best one depending on the speed). Platform areas' walled turns use only
-  the radius-3 corner wall (decision 142; `UTurnSize` 3, `WallRadius` 3). Measure the radius-2 corners on circuit
-  quarter pipes in the user's maps (decision 142 found 90 `GTCurve2Wall*` beside circuit pipes: layout, floor, how
-  fast they are driven), then let a walled turn (and the smooth 180°) use either radius, the speed choosing.
+  In-game test (session 49): "The previous demo worked great".
+- [x] **10.5f Radius-2 platform wallrides** (user, session 48: "add a 2-radius platform wallride if that doesn't exist
+  yet"; wallrides in "all possible radii", the best one depending on the speed). Done (session 49, decision 153,
+  generator 0.47.0): a walled corner may be `"radius": 2` (spec format changed), the catalog's platform corners include
+  the radius-2 parts; the rows run one pipe closer to the corner, the lanes stay as at radius 3; the wall physics are the
+  radius-2 corner's (from ~321 km/h, 0.94 kept, as road wallrides); fullspeed picks the radius by speed and by the maps'
+  counts (357 : 139). The smooth 180° stays radius 3: see 10.5g.
+  👤 In-game test: `demos/wallride-r2/demo.Challenge.Gbx` (spec `testdata/specs/wallride-r2-demo.spec.json`, the
+  wallride demo with radius-2 corners): a 4-high and a 3-high radius-2 corner, then the radius-3 smooth 180°. Check the
+  corner walls sit on the pipes (the pipe beside each corner end now faces air, as at radius 3), and that the car rides round.
+- [ ] **10.5g 👤 Radius-2 smooth 180°?** (user, session 49: "check how it's usually done in the real maps and copy it").
+  Measured (decision 153): only 9 radius-2 smooth 180°s on circuit pipes, in 4 maps (radius 3: 16 in 15). Two radius-2
+  walls side by side leave 2 cells between the pipe rows: the maps fill them with two 1-cell lanes of floor that touch
+  (CCP#21, twice) or two border pieces back to back with no floor (Sinn – Wah, twice); the other 5 vary. Both break a
+  rule we have (decision 148: no floor joins entry and exit; the line runs on floor, 2-wide lanes). Waiting for the user:
+  build it as CCP#21 (an exception to decision 148), as Sinn – Wah, or leave radius 2 to corners.
 - [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
   band the car rides up on a turn.
 - [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a
