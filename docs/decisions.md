@@ -3171,3 +3171,10 @@ Stadium) and asked for every drivable block in the generator.
       lane swap to the left climbing 7 and a road gap loop up 8 (neither seen in the replays), a curve, a gap loop driven
       down 5 onto a platform, two platform turbos, a gap loop up 5 from the platform onto a road, a curve, onto the platform
       again, a gap loop driven down 6 from it onto a road, finish; valid, estimated 30.8 s.
+    - **In-game test** (the user's replay, 27.64 s, no respawn; the estimate 30.85 s): entered (real / simulated km/h)
+      the lane swap +7 at 505 / 492, the road gap loop up 8 at 522 / 513, the gap loop down onto a platform at 475 / 468,
+      up from it at 509 / 484, down from a platform at 585 / 535: all well over the minimums, so the run confirms they
+      can be driven but measures no new minimum. Kept: lane swap +7 0.79 (its `climb` physics 0.79), gap up 8 0.76 (the
+      gap loop's 0.80), down from a platform 0.86 (0.86). Each loop took 0.3–0.6 s less than simulated (2.8 against 3.4 s,
+      3.1 / 3.7, 2.7 / 3.0, 2.8 / 3.3, 2.3 / 2.8): the climb counted along the sloped line on top of `wallPath`, task
+      10.7g; the rest of the gap the run's higher speeds.

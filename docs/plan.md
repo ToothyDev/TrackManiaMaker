@@ -1208,6 +1208,8 @@ physics data. Decisions 83–91.
     road lane swap left climbing 7, road gap loop up 8, a curve, gap loop driven down 5 onto a platform, gap loop up 5 from
     the platform onto a road, a curve, gap loop driven down 6 from a platform (over a small ramp) onto a road, finish
     (estimate 30.8 s). The user records a replay of it: the borrowed speeds of the unseen climbs can be measured from it.
+    In-game test (session 55): driven clean in 27.64 s ("Goddamn that feels oddly nice"); the replay against the
+    simulation in decision 161 (each loop 0.3–0.6 s slower in the estimate than driven: task 10.7g).
   - [ ] **10.7g Loop times on climbs** (found in 10.7d): a loop's measured path (`wallPath`) is spread over the line's
     flat length but counted along its sloped length, so a gap loop (5–8 levels over 2 cells) comes out ~0.5 s too slow in
     the estimate (platform and road alike; lane-swap loops climbing 2 ~0.1 s). Count it over the sloped length; the
