@@ -1209,11 +1209,8 @@ physics data. Decisions 83–91.
     the platform onto a road, a curve, gap loop driven down 6 from a platform (over a small ramp) onto a road, finish
     (estimate 30.8 s). The user records a replay of it: the borrowed speeds of the unseen climbs can be measured from it.
     In-game test (session 55): driven clean in 27.64 s ("Goddamn that feels oddly nice"); the replay against the
-    simulation in decision 161 (each loop 0.3–0.6 s slower in the estimate than driven: task 10.7g).
-  - [ ] **10.7i Room after a pipe loop** (found in the 10.7h demo, session 55): the one save the user needed was the GT3
-    curve one straight after the road gap loop up 8 (lifted off at 381 km/h, full steer; the simulation brakes to 249 on
-    the straight and passes it). Measure in the replays how far cars run straight after each pipe loop (as decision 150
-    for wallrides) and require that much straight road after road pipe loops (prefab `departure`), and room in areas.
+    simulation in decision 161 (each loop 0.3–0.6 s slower in the estimate than driven: task 10.7g). The user: good enough as is;
+    room after a pipe loop (the one save, the curve right after the gap loop up 8) is quality-of-life work for later.
   - [ ] **10.7g Loop times on climbs** (found in 10.7d): a loop's measured path (`wallPath`) is spread over the line's
     flat length but counted along its sloped length, so a gap loop (5–8 levels over 2 cells) comes out ~0.5 s too slow in
     the estimate (platform and road alike; lane-swap loops climbing 2 ~0.1 s). Count it over the sloped length; the

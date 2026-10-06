@@ -3183,4 +3183,4 @@ Stadium) and asked for every drivable block in the generator.
       landing a quarter cell from the road's edge, drifting back over five pieces). The replay settles it: the run's only
       lift off the gas (no brake at all) is 11.8–12.3 s, into that GT3 curve, full steer, 381 down to 304 km/h. The
       simulation passed it (braking to 249 km/h on the one straight); the car, just out of the loop, needs more room
-      (task 10.7i).
+      (the user: quality-of-life work for later, not now).
