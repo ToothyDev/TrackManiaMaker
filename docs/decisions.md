@@ -2911,3 +2911,38 @@ Stadium) and asked for every drivable block in the generator.
     - **Demo:** `testdata/specs/pipe-loop-demo.spec.json` (`demos/pipe-loop/`): three single turbos on a 1-wide area,
       a loop to the right at the same level, five straights, a loop to the left climbing 2 (a 2-high wall under its
       entry loop end), four straights, finish; valid, estimated 13.3 s.
+
+## Session 52 — task 10.7b: gap loops up (2026-10-06)
+
+157. **A gap loop up is a 2-cell straight step of a 1-wide area: the front pipe's column has a one-level gap over a
+    dead-end road, the exit pipe stands one cell back over the entry floor on another, as the user's maps build it**
+    (task 10.7b, generator 0.51.0). Measured over the user's maps and replays with the 10.7a scripts plus `gapcols.py`,
+    `gapsig.py`, `gapclass.py`, `gaparound.py` and `gapdrive.py` (`docs/handoff/tools/loops/`):
+    - **The build** (gap loops up 1 wide, 53 structures in 42 maps): the front column is not "a bare pipe, a gap, a lone
+      loop end" as the stunt-parts-only count (`tmpl.py`) suggested: the levels between are walls (`PlatformWall…`, or
+      1-high `PlatformWallBorder`s) except where a **dead-end road** (`RoadMain` variant 1, facing as the front pipe, 41
+      of 41) runs through it; that opening (often with one empty level over the road) is the gap. One cell back over the
+      entry floor the exit pipe is the **road-level `PlatformLoopStart`** standing on its own dead-end road (facing as the
+      pipe: 42 of 42), the two roads' ends facing each other; both loop ends at one height, the exit pipe's road level + 4.
+      The floor the car lands on starts right past the front column, one level below the road (the platform sits a level
+      under a road), nothing beside the columns at the upper level. With a circuit front pipe and platform floors both
+      sides (27 of the 53): climb 5 (one level of wall or border under the road) 11, 6 (a 2-high wall) 15, 8 1, 14 1;
+      over the road one empty level then a 2-high wall (7) or a 3-high wall (7) or borders. Laid: the circuit pipe, walls
+      (the area's, highest first) up to the road at climb + 1, the road, one level of air, a 2-high wall, the loop end.
+    - **Catalog:** `road-dead-end` (the smart road's variant 1, one road end North; the survey: joined North in 1190 of
+      1676 placements), weight 0, removed from `unusedVariants`; the platform area's stunt gets `gap`: `pipe`
+      `platform-quarter-pipe`, `road` `road-dead-end`. The catalog script's road weights still share among variants 2–5,
+      so no other weight changed.
+    - **Spec:** `{"straight": 2, "loop": "gap", "climb": k}` (`loop` is now `left`, `right` or `gap`), k ≥ 5 with the
+      Stadium pieces (the wall under the road must stack); a straight step must follow (the landing). Driven down (10.7c)
+      is refused for now.
+    - **Driving** (`gapdrive.py`, 44 runs in 33 maps, from entering the cell under the exit pipe to reaching the landing
+      cell): entry slowest 352 km/h (The Great Space Coaster; next 378, 401, then 455), median 572; kept 0.80 (p10 0.76,
+      p90 0.84); path 302 m (p10 291, p90 311), 2.3 s; the car peaks ~110 m above the entry floor.
+    - **Physics:** as a lane-swap loop's (decision 156), keyed by the gap loop's own part, the exit pipe
+      `platform-quarter-pipe` (no other use of its physics: the road wallride's are its corner's): `minEntrySpeed` 352
+      (× 1.1 = 387 km/h), `wallExit` 0.80, `wallPath` 302 m. The line runs straight on across the two cells, rising
+      smoothly (no crest flight on the loop).
+    - **Borders:** the cells beside the front pipe border the entry floor at its level (they also touch the landing's
+      corner); the landing's own border starts past the front column (the user's maps: nothing beside the columns at the
+      upper level, floor or border at the lower).

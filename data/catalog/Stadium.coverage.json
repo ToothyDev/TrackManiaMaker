@@ -105,7 +105,7 @@
     {"gameName": "StadiumTubeRoadUp", "task": "10.4", "note": "placed 5451 times in 178 maps, driven through in 9 of the user's replays"}
   ],
   "unusedVariants": [
-    {"gameName": "StadiumRoadMain", "variants": [0, 1], "note": "variant 0 (no road ends: a lone piece on the grass) and 1 (one road end: the road runs out onto the grass) are only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136)"},
+    {"gameName": "StadiumRoadMain", "variants": [0], "note": "variant 0 (no road ends: a lone piece on the grass) is only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136). Variant 1 (the dead end) is catalogued for gap loops (task 10.7b, decision 157)"},
     {"gameName": "StadiumRoadDirt", "variants": [0, 1], "note": "variant 0 (no road ends: a lone piece on the grass) and 1 (one road end: the road runs out onto the grass) are only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136)"},
     {"gameName": "StadiumRoadDirtHigh", "variants": [0, 1], "note": "variant 0 (no road ends: a lone piece on the grass) and 1 (one road end: the road runs out onto the grass) are only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136)"}
   ]

@@ -120,6 +120,19 @@ public static class AreaLayouts
     public const int LoopCells = 2;
 
     /// <summary>
+    /// A gap loop (task 10.7b, decision 157): its gap road stands a level above the platform floor the car lands on past the
+    /// front column (a road's surface lies a level above a platform's: the exit pipe on its road is the road-level pipe, as in
+    /// the user's maps), and one level of air lies over the road in the gap (7 of the 15 with walls, the others none).
+    /// </summary>
+    public const int GapRoadAbove = 1, GapHole = 1;
+
+    /// <summary>How high the wall on a gap loop's front pipe is, up to the gap road, for a climb of <paramref name="climb"/>.</summary>
+    public static int GapWallBelow(AreaStunt stunt, int climb) => climb + GapRoadAbove - stunt.WallLevel;
+
+    /// <summary>How high the wall over a gap loop's gap is, up to the loop end, level with the exit pipe's.</summary>
+    public static int GapWallAbove(AreaStunt stunt) => AreaStunt.Height(stunt.Gap!.Pipe) - 1 - GapHole;
+
+    /// <summary>
     /// The layout of an area of <paramref name="area"/>'s kind, or a message saying why the
     /// width or path can't be laid out.
     /// </summary>
@@ -198,7 +211,28 @@ public static class AreaLayouts
                 if (step.Along is { } cellsAlong && (cellsAlong < 1 || cellsAlong > MaxBankAlong))
                     return (null, $"Path step {i}: a banked turbo is 1 to {MaxBankAlong} cells along its row, not {cellsAlong}.");
             }
-            if (step.Loop is not null)
+            if (step.Loop == AreaLoop.Gap)
+            {
+                // A gap loop (task 10.7b, decision 157).
+                if (area.Stunt is not { Top: not null, Gap: { } gapParts } gapStunt)
+                    return (null, $"Path step {i}: area '{area.Id}' has no gap loop parts (stunt top and gap).");
+                if (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Checkpoint is not null || step.Side is not null
+                    || step.Pipe is not null || step.Wall is not null || step.RunIn is not null || step.RunOut is not null || step.UTurn is not null || step.Radius is not null)
+                    return (null, $"Path step {i}: a gap loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.");
+                if (step.Cells != LoopCells)
+                    return (null, $"Path step {i}: a gap loop is {LoopCells} cells long (the entry floor under its exit pipe, then its front pipe), not {step.Cells}.");
+                if (left + right + 1 != 1)
+                    return (null, $"Path step {i}: a gap loop's lane is 1 cell wide, not {left + right + 1}.");
+                if (step.Climb is not { } gapClimb || gapClimb <= 0)
+                    return (null, $"Path step {i}: a gap loop climbs (climb, levels up); one driven down is task 10.7c.");
+                string Walls() => string.Join(", ", gapStunt.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"));
+                if (GapWallBelow(gapStunt, gapClimb) is var below && (below < 1 || AreaStunt.Stack(gapStunt.Walls, below) is null))
+                    return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {below} high on its front pipe up to the gap for a climb of {gapClimb} " +
+                        $"(at least {gapStunt.WallLevel - GapRoadAbove + 1} levels; walls: {Walls()}).");
+                if (GapWallAbove(gapStunt) is var above && above > 0 && AreaStunt.Stack(gapStunt.Walls, above) is null)
+                    return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {above} high over its gap (walls: {Walls()}).");
+            }
+            else if (step.Loop is not null)
             {
                 // A lane-swap pipe loop (task 10.7a, decision 156).
                 if (area.Stunt is not { Top: not null } loopParts)
@@ -215,7 +249,7 @@ public static class AreaLayouts
                         $"(walls: {string.Join(", ", loopParts.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
             }
             else if (step.Climb is not null)
-                return (null, $"Path step {i}: climb goes with a lane-swap loop (loop).");
+                return (null, $"Path step {i}: climb goes with a pipe loop (loop).");
             if (step.Pipe is not null)
             {
                 // A row of quarter pipes beside a straight (task 10.6, decision 155).
@@ -313,6 +347,8 @@ public static class AreaLayouts
         // Lane-swap pipe loops (task 10.7a): their cells, levels and line points; the air their lone loop ends hold over the lanes.
         var pipeLoops = new List<PipeLoop>();
         var airColumns = new List<((int X, int Z) Cell, int Lo, int Hi)>();
+        // Gap loops (task 10.7b): their cells, levels and line points.
+        var gapLoops = new List<GapLoop>();
         // Two walled turns the same way with a straight between that one's runOut fills share one row of
         // pipes (a walled U-turn): that row doesn't taper (task 10.5d).
         bool Joined(int i) => i >= 0 && i + 2 < path.Count && path[i] is { Wall: not null, Pipe: null } first && path[i + 1] is { Turn: AreaTurn.Straight } between
@@ -327,9 +363,14 @@ public static class AreaLayouts
                 SidewaysStep(step);
                 continue;
             }
+            if (step.Loop == AreaLoop.Gap)
+            {
+                GapStep(step);
+                continue;
+            }
             if (step.Loop is { } loopSide)
             {
-                LoopStep(step, loopSide);
+                LoopStep(step, loopSide == AreaLoop.Left ? AreaSide.Left : AreaSide.Right);
                 continue;
             }
             if (step.Turn == AreaTurn.Straight && step.Floor is { } stripId)
@@ -595,6 +636,29 @@ public static class AreaLayouts
             if (climb != 0)
                 sideways = true;
             (px, pz, level) = (px + hx * LoopCells + sigma * lx, pz + hz * LoopCells + sigma * lz, levelAfter);
+        }
+
+        // A gap loop (task 10.7b, decision 157): the car goes up the front pipe at the step's second row, over the top and down
+        // the exit pipe standing over the first row, and drives on along the gap road through the front column, landing on the
+        // floor past it climb levels higher. The line runs straight on across the step, rising smoothly (the car is on the loop:
+        // the exit pipe's physics, as a walled turn's wall).
+        void GapStep(AreaStep step)
+        {
+            var climb = step.Climb!.Value;
+            var levelAfter = level + climb;
+            var from = points.Count - 1;
+            var count = (int)Math.Round(LoopCells / Step);
+            for (var k = 1; k <= count; k++)
+            {
+                var a = LoopCells * k / (double)count;
+                points.Add((px + hx * a, pz + hz * a, hx, hz, k == count ? levelAfter : level));
+                if (k < count)
+                    unbanded.Add(points.Count - 1);
+                surfaces.Add(new LineRow(level, 0, levelAfter, 0, a / LoopCells, 1.0 / LoopCells));
+            }
+            gapLoops.Add(new GapLoop(Across(0, 0), Across(1, 0), Across(2, 0), level, levelAfter, from, points.Count - 1));
+            sideways = true;
+            (px, pz, level) = (px + hx * LoopCells, pz + hz * LoopCells, levelAfter);
         }
 
         // A slope row crossed from its edge 0 (at level <paramref name="from"/>): its block's y and
@@ -1138,6 +1202,57 @@ public static class AreaLayouts
         foreach (var pipeLoop in pipeLoops)
             if (Loop(pipeLoop) is { } loopError)
                 return (null, loopError);
+        foreach (var gapLoop in gapLoops)
+            if (Gap(gapLoop) is { } gapError)
+                return (null, gapError);
+
+        // A gap loop (task 10.7b, decision 157), as the user's maps build it: the entry floor, then the front column: the area's
+        // pipe facing back at it with walls stacked on it up to the gap, the gap road (a dead end facing back) in the gap's
+        // lowest level, a level of air over it, then walls up to the loop end on top. One cell back, over the entry floor, the
+        // exit pipe stands on another gap road (both facing on), its loop end level with the front one; the floor past the front
+        // column lies a level below the gap road (the road stands a level above the platform floor), climb levels up.
+        string? Gap(GapLoop g)
+        {
+            var stunt = area.Stunt!;
+            var parts = stunt.Gap!;
+            if (slopes.ContainsKey(g.EntryFloor) || slopeRing.ContainsKey(g.EntryFloor) || empty.Contains(g.EntryFloor) || stuntColumns.ContainsKey(g.EntryFloor))
+                return $"A gap loop's entry floor runs into the area at ({g.EntryFloor.X}, {g.EntryFloor.Z}).";
+            if (levels.TryGetValue(g.EntryFloor, out var at) && at != g.Level)
+                return $"A gap loop's entry floor at ({g.EntryFloor.X}, {g.EntryFloor.Z}) lies at level {g.Level}, but the path passes it at {at}.";
+            levels[g.EntryFloor] = g.Level;
+            if (!levels.TryGetValue(g.Landing, out var landing) || landing != g.LevelAfter)
+                return $"A gap loop needs the floor right past its front pipe at ({g.Landing.X}, {g.Landing.Z}) at level {g.LevelAfter} (a straight step after it).";
+            var road = g.LevelAfter + GapRoadAbove;
+            var top = road + AreaStunt.Height(parts.Pipe);
+            var topEnd = top + AreaStunt.Height(stunt.Top!) - 1;
+            if (Take(g.Level, g.FrontPipe, topEnd, owner: "A gap loop's") is { } taken)
+                return taken;
+            var back = Side(g.EntryFloor.X - g.FrontPipe.X, g.EntryFloor.Z - g.FrontPipe.Z);
+            var on = Side(g.FrontPipe.X - g.EntryFloor.X, g.FrontPipe.Z - g.EntryFloor.Z);
+            void Stack(IEnumerable<CatalogBlock> stack, (int X, int Z) cell, int y, Direction facing)
+            {
+                foreach (var part in stack)
+                {
+                    stuntBlocks.Add(new PrefabBlock(part, cell.X, y, cell.Z, facing));
+                    y += AreaStunt.Height(part);
+                }
+            }
+            stuntBlocks.Add(new PrefabBlock(stunt.Pipe, g.FrontPipe.X, g.Level, g.FrontPipe.Z, back));
+            Stack(AreaStunt.Stack(stunt.Walls, road - g.Level - stunt.WallLevel)!, g.FrontPipe, g.Level + stunt.WallLevel, back);
+            stuntBlocks.Add(new PrefabBlock(parts.Road, g.FrontPipe.X, road, g.FrontPipe.Z, back));
+            Stack(GapWallAbove(stunt) is var above && above > 0 ? AreaStunt.Stack(stunt.Walls, above)! : [], g.FrontPipe, road + 1 + GapHole, back);
+            stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.FrontPipe.X, top, g.FrontPipe.Z, back));
+            stuntBlocks.Add(new PrefabBlock(parts.Road, g.EntryFloor.X, road, g.EntryFloor.Z, on));
+            stuntBlocks.Add(new PrefabBlock(parts.Pipe, g.EntryFloor.X, road, g.EntryFloor.Z, on));
+            stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.EntryFloor.X, top, g.EntryFloor.Z, on));
+            airColumns.Add((g.EntryFloor, road, topEnd));
+            // The border beside the front pipe runs on at the entry floor's level (it also touches the landing's corner).
+            var (ax, az) = (g.FrontPipe.Z - g.EntryFloor.Z, g.EntryFloor.X - g.FrontPipe.X);
+            foreach (var sign in new[] { 1, -1 })
+                ringLevels[(g.FrontPipe.X + sign * ax, g.FrontPipe.Z + sign * az)] = g.Level;
+            wallPoints.Add((g.From, g.To, parts.Pipe.Id));
+            return null;
+        }
 
         // A lane-swap pipe loop (task 10.7a, decision 156), as the user's maps build it (255 of 256): the entry lane's floor,
         // then the entry pipe with the loop end stacked on it (facing back down the lane); one cell back, in the next lane,
@@ -1873,6 +1988,12 @@ public static class AreaLayouts
     /// it is shared with another walled turn (a U-turn's middle wall, which doesn't taper).
     /// </summary>
     private sealed record WalledTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Size, int Out, int In, int Wall, int RunIn, int RunOut, int From, int To, int Level, bool JoinedIn, bool JoinedOut, int Radius, bool UTurn = false);
+
+    /// <summary>
+    /// A gap loop being laid out (task 10.7b): the entry floor (under the exit pipe), the front pipe's cell and the landing past
+    /// it, the levels before and after, and its line points.
+    /// </summary>
+    private sealed record GapLoop((int X, int Z) EntryFloor, (int X, int Z) FrontPipe, (int X, int Z) Landing, int Level, int LevelAfter, int From, int To);
 
     /// <summary>
     /// A lane-swap pipe loop being laid out (task 10.7a): the entry lane's floor and the entry pipe past it, the exit pipe

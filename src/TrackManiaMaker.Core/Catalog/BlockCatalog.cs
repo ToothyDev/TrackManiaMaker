@@ -162,9 +162,10 @@ public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock
 /// height in every column it covers, in the wall layer. <see cref="Signs"/> (task 10.5b, decision 144):
 /// walls stacked like the others that show a direction arrow, not laid as a plain wall. No two walls,
 /// and no two corners of the same <see cref="Radius"/> (task 10.5f), are the same height, so a stack of a
-/// given height has one make-up. None has road ends.
+/// given height has one make-up. None has road ends. <see cref="Gap"/> (optional, task 10.7b): a gap loop's own parts.
 /// </summary>
-public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock? Top, IReadOnlyList<CatalogBlock> Corners, IReadOnlyList<CatalogBlock> Signs)
+public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock? Top, IReadOnlyList<CatalogBlock> Corners, IReadOnlyList<CatalogBlock> Signs,
+    StuntGap? Gap = null)
 {
     /// <summary>How many levels a stunt part stands tall (its cells' levels, from 0).</summary>
     public static int Height(CatalogBlock block) => block.Cells.Max(c => c.Y) + 1;
@@ -195,6 +196,14 @@ public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Wa
         return height == 0 && stack.Count > 0 ? stack : null;
     }
 }
+
+/// <summary>
+/// A gap loop's own parts (task 10.7b, decision 157), as the user's maps build it: <see cref="Pipe"/>, the exit pipe (a
+/// quarter pipe one column across, no road ends) standing on <see cref="Road"/>, a one-cell road with one road end on its
+/// North side (a dead end), facing the way the pipe does; a second such road, facing back, runs through the gap in the
+/// front column, where the car comes out.
+/// </summary>
+public sealed record StuntGap(CatalogBlock Pipe, CatalogBlock Road);
 
 /// <summary>
 /// The border pieces beside a slope (decision 101): the one on the left or right of each slope

@@ -119,6 +119,8 @@ public static class TrackTypeJson
                 || catalog.Areas.Any(a => a.Stunt?.Pipe.Id == id)
                 // An area's loop end: its weight says how often the area's straights get a pipe loop (task 10.7a).
                 || catalog.Areas.Any(a => a.Stunt?.Top?.Id == id)
+                // An area's gap loop exit pipe: its weight says how often the area's straights get a gap loop (task 10.7b).
+                || catalog.Areas.Any(a => a.Stunt?.Gap?.Pipe.Id == id)
             : prefabs.Prefabs.Any(p => p.Id == id) || catalog.FindArea(id) is not null;
 
     public static TrackTypeLibrary Read(string json) => Read(Encoding.UTF8.GetBytes(json));

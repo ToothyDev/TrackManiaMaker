@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.50.0";
+    public const string Version = "0.51.0";
 
     public const int MinSeconds = 1;
 
@@ -145,6 +145,12 @@ public static class RandomGenerator
     /// </summary>
     private static readonly (int Climb, int Weight)[] LoopClimbs =
         [(-6, 6), (-5, 4), (-4, 5), (-3, 3), (-2, 24), (-1, 7), (0, 67), (1, 22), (2, 67), (3, 8), (4, 31), (5, 3), (6, 3)];
+
+    /// <summary>
+    /// How many levels a gap loop climbs (task 10.7b, decision 157), weighted by the user's gap loops up with a circuit front
+    /// pipe and the road-level exit pipe (the floors before and after both platform): 5 11, 6 15, 8 1 (one more climbs 14).
+    /// </summary>
+    private static readonly (int Climb, int Weight)[] GapClimbs = [(5, 11), (6, 15), (8, 1)];
 
     /// <summary>The straight cells a lane-swap loop's area has before and after it (task 10.7a).</summary>
     private const int MinLoopStraight = 1, MaxLoopStraight = 4;
@@ -781,13 +787,13 @@ public static class RandomGenerator
                 // limit there, so also when the car is too fast for a turn on the floor.
                 var wall = kind != 0 ? PickWall(area, kmh, turnAway: fit is not null) : null;
                 var straightArea = wall is null && (kind == 0 || fit is null);
-                // A lane-swap pipe loop (task 10.7a) in a straight area: its lanes are 1 cell wide.
+                // A pipe loop (lane-swap, task 10.7a, or gap, task 10.7b) in a straight area: its lanes are 1 cell wide.
                 var loop = straightArea ? PickLoop(area, kmh) : null;
                 if (loop is { } pipeLoop)
                 {
                     width = 1;
                     steps.Add(new AreaStep(AreaTurn.Straight, random.Next(MinLoopStraight, MaxLoopStraight + 1)));
-                    steps.Add(new AreaStep(AreaTurn.Straight, Areas.AreaLayouts.LoopCells, Loop: pipeLoop.Side, Climb: pipeLoop.Climb == 0 ? null : pipeLoop.Climb));
+                    steps.Add(new AreaStep(AreaTurn.Straight, Areas.AreaLayouts.LoopCells, Loop: pipeLoop.Kind, Climb: pipeLoop.Climb == 0 ? null : pipeLoop.Climb));
                     steps.Add(new AreaStep(AreaTurn.Straight, random.Next(MinLoopStraight, MaxLoopStraight + 1)));
                 }
                 else if (wall is not null)
@@ -1040,21 +1046,36 @@ public static class RandomGenerator
         }
 
         /// <summary>
-        /// A lane-swap pipe loop (task 10.7a, decision 156) for a straight area a car enters at <paramref name="kmh"/>, or null
-        /// (most): the type's weight of the area's loop end against the area's own, only for a car fast enough for it (its
-        /// minimum entry speed); the side it swaps to at random, its climb by <see cref="LoopClimbs"/> (those the area's walls
-        /// stack to). No random number is drawn for a type without the loop end.
+        /// A pipe loop for a straight area a car enters at <paramref name="kmh"/>, or null (most): the type's weights of the
+        /// area's loop end (a lane-swap loop, task 10.7a, decision 156) and its gap loop's exit pipe (a gap loop, task 10.7b,
+        /// decision 157) together against the area's own, then one of the two by those weights, only for a car fast enough
+        /// for it (its minimum entry speed). A lane-swap loop swaps to a side at random, its climb by <see cref="LoopClimbs"/>,
+        /// a gap loop's by <see cref="GapClimbs"/> (those the area's walls stack to). No random number is drawn for a type
+        /// without either, and none to choose between them for a type with only one.
         /// </summary>
-        private (AreaSide Side, int Climb)? PickLoop(CatalogArea area, double kmh)
+        private (AreaLoop Kind, int Climb)? PickLoop(CatalogArea area, double kmh)
         {
             if (area.Stunt is not { Top: { } top } stunt)
                 return null;
-            var weight = type?.Weight(top.Id) ?? 0;
+            var laneWeight = type?.Weight(top.Id) ?? 0;
+            var gapWeight = stunt.Gap is { } gapParts ? type?.Weight(gapParts.Pipe.Id) ?? 0 : 0;
+            var weight = laneWeight + gapWeight;
             if (weight <= 0 || random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
                 return null;
-            if (physics.Blocks.GetValueOrDefault(top.Id)?.MinEntrySpeed is { } entry && kmh < entry * physics.Margins.MinSpeed.Value)
+            var gap = laneWeight == 0 || (gapWeight > 0 && random.Next(weight) < gapWeight);
+            var entryBlock = gap ? stunt.Gap!.Pipe.Id : top.Id;
+            if (physics.Blocks.GetValueOrDefault(entryBlock)?.MinEntrySpeed is { } entry && kmh < entry * physics.Margins.MinSpeed.Value)
                 return null;
-            var side = random.Next(2) == 0 ? AreaSide.Left : AreaSide.Right;
+            if (gap)
+            {
+                var gapClimbs = GapClimbs.Where(c => Areas.AreaLayouts.GapWallBelow(stunt, c.Climb) is var below && below > 0
+                    && AreaStunt.Stack(stunt.Walls, below) is not null).ToList();
+                if (gapClimbs.Count == 0)
+                    return null;
+                var gapPick = random.Next(gapClimbs.Sum(c => c.Weight));
+                return (AreaLoop.Gap, gapClimbs.First(c => (gapPick -= c.Weight) < 0).Climb);
+            }
+            var side = random.Next(2) == 0 ? AreaLoop.Left : AreaLoop.Right;
             var climbs = LoopClimbs.Where(c => c.Climb == 0 || AreaStunt.Stack(stunt.Walls, Math.Abs(c.Climb)) is not null).ToList();
             var pick = random.Next(climbs.Sum(c => c.Weight));
             return (side, climbs.First(c => (pick -= c.Weight) < 0).Climb);

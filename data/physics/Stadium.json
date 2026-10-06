@@ -543,6 +543,26 @@
         "note": "lane-swap pipe loop: the car's path (m, up, over the top and down) from entering the loop's entry lane cell to leaving its exit lane cell, the 2 cells the area's line crosses in ~66 m; median of 204 replay runs (p10 256, p90 293; 2.1 s)"
       }
     },
+    "platform-quarter-pipe": {
+      "minEntrySpeed": {
+        "value": 352,
+        "source": "measured",
+        "ref": "decision 157",
+        "note": "gap loop up (the area's quarter pipe hit head-on, a gap in its column over a dead-end road, the exit pipe on a road one cell back over the entry lane): the slowest of the user's 44 replay runs through one (33 maps) that made it, The Great Space Coaster; next 378, 401, then 455; median 572"
+      },
+      "wallExit": {
+        "value": 0.80,
+        "source": "measured",
+        "ref": "decision 157",
+        "note": "gap loop up: the typical (median) share of its entry speed the car keeps from entering the cell under the exit pipe to reaching the floor past the front pipe, the same 44 runs (p10 0.76, p90 0.84; 0.83 a second later)"
+      },
+      "wallPath": {
+        "value": 302,
+        "source": "measured",
+        "ref": "decision 157",
+        "note": "gap loop up: the car's path (m, up the front pipe ~110 m, over the top, down the exit pipe and out through the gap) over the loop's 2 cells, which the area's line crosses in 64 m; median of the same 44 runs (p10 291, p90 311; 2.3 s)"
+      }
+    },
     "circuit-turbo": {
       "turbo": {
         "value": 1,

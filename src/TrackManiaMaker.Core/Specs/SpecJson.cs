@@ -289,7 +289,7 @@ public static class SpecJson
     /// decision 144), stacked from the area's walls; a flat straight step may have a row of the area's quarter
     /// pipes beside it on one side (task 10.6), with a wall on them, e.g. <c>{"straight": 6, "pipe": "left", "wall": 2}</c>;
     /// a straight step of 2 may be a lane-swap pipe loop (task 10.7a) to one side, climbing or dropping so many levels,
-    /// e.g. <c>{"straight": 2, "loop": "right", "climb": 2}</c>.
+    /// e.g. <c>{"straight": 2, "loop": "right", "climb": 2}</c>, or a gap loop (task 10.7b), e.g. <c>{"straight": 2, "loop": "gap", "climb": 6}</c>.
     /// </summary>
     private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
     {
@@ -409,20 +409,21 @@ public static class SpecJson
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/radius", "radius goes with a walled turn (wall): the radius of its curved corner wall.");
                 radius = Int(radiusElement, stepPath + "/radius");
             }
-            AreaSide? loop = null;
+            AreaLoop? loop = null;
             if (f.TryGetValue("loop", out var loopElement))
             {
                 if (turn != AreaTurn.Straight || floor is not null || slope is not null || checkpoint is not null || pipe is not null || wall is not null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/loop", "A lane-swap loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.");
-                loop = loopElement.ValueKind == JsonValueKind.String && loopElement.GetString() is "left" or "right"
-                    ? Enum.Parse<AreaSide>(loopElement.GetString()!, ignoreCase: true)
-                    : throw new SpecFormatException("spec.invalid-value", stepPath + "/loop", "loop is \"left\" or \"right\": the lane the car comes out on.");
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/loop", "A pipe loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.");
+                loop = loopElement.ValueKind == JsonValueKind.String && loopElement.GetString() is "left" or "right" or "gap"
+                    ? Enum.Parse<AreaLoop>(loopElement.GetString()!, ignoreCase: true)
+                    : throw new SpecFormatException("spec.invalid-value", stepPath + "/loop",
+                        "loop is \"left\" or \"right\" (a lane-swap loop: the lane the car comes out on) or \"gap\" (a gap loop, the same lane).");
             }
             int? climb = null;
             if (f.TryGetValue("climb", out var climbElement))
             {
                 if (loop is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/climb", "climb goes with a lane-swap loop (loop): how many levels higher (or lower, negative) the car comes out.");
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/climb", "climb goes with a pipe loop (loop): how many levels higher (or lower, negative) the car comes out.");
                 climb = Int(climbElement, stepPath + "/climb");
             }
             steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb));

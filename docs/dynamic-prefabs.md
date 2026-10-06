@@ -241,8 +241,9 @@ In file order in `docs/plan.md`. Task numbers already in use keep their meaning 
   two sessions (layout + build / physics + generator).
 - **10.6** along a quarter pipe (kind 2).
 - **10.7** pipe loops (kind 3; the user, session 51: three major variants, decision 156): **10.7a** lane-swap loops
-  (2 wide, the car swaps lanes mid-loop), **10.7b** gap loops up (a bare pipe, a gap, the loop's other three quarters;
-  the car comes back through the gap higher up; also 2 wide, rarer), **10.7c** the same driven down.
+  (2 wide, the car swaps lanes mid-loop), **10.7b** gap loops up (the front pipe and walls with a one-level gap over a
+  road, the loop's other three quarters; the car comes back through the gap higher up, decision 157), **10.7c** the same
+  driven down, **10.7d** gap loops 2 wide with a lane change (rarer).
 - **10.3** loops again: the run-up, and maybe loop → quarter pipe (kind 4).
 - **10.4** tubes (kind 5).
 - **10.8** combos (kind 6), only what the others leave uncovered (review with you first).

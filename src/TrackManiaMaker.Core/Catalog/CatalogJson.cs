@@ -30,7 +30,8 @@ public static partial class CatalogJson
     private static readonly string[] BorderCurveFields = ["block", "floor", "open"];
     private static readonly string[] CurveCellFields = ["x", "z"];
     private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "stunt", "widthWeights", "description", "sources"];
-    private static readonly string[] StuntFields = ["pipe", "walls", "top", "corners", "signs"];
+    private static readonly string[] StuntFields = ["pipe", "walls", "top", "corners", "signs", "gap"];
+    private static readonly string[] StuntGapFields = ["pipe", "road"];
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
     private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
     private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top", "topLeft", "topRight", "steps", "curves"];
@@ -359,7 +360,24 @@ public static partial class CatalogJson
             foreach (var same in list.GroupBy(b => (radius(b), AreaStunt.Height(b))).Where(g => g.Count() > 1))
                 throw new CatalogFormatException("catalog.duplicate-value", path + "/" + name,
                     $"Two {name} are {same.Key.Item2} high ({string.Join(", ", same.Select(b => b.Id))}); each height once{(name == "corners" ? " per radius" : "")}.");
-        return new AreaStunt(pipe, walls, top, corners, signs);
+        StuntGap? gap = null;
+        if (f.Optional("gap") is { } gapElement)
+        {
+            // A gap loop's parts (task 10.7b, decision 157): it needs the loop end (top) on both its columns.
+            var gapPath = path + "/gap";
+            if (top is null)
+                throw new CatalogFormatException("catalog.invalid-value", gapPath, "A gap loop needs the loop end (top) on its pipes.");
+            var gf = new Reader(Fields(gapElement, gapPath, StuntGapFields, null), gapPath, null);
+            var gapPipe = Part(gf.RequiredText("pipe"), gapPath + "/pipe", column: true);
+            var roadId = gf.RequiredText("road");
+            var road = blocks.FirstOrDefault(b => b.Id == roadId)
+                ?? throw new CatalogFormatException("catalog.invalid-value", gapPath + "/road", $"Unknown block '{roadId}'.");
+            if (road.Cells.Count != 1 || road.Connectors is not [{ Side: Direction.North } roadEnd] || roadEnd.Cell != new GridCell(0, 0, 0))
+                throw new CatalogFormatException("catalog.invalid-value", gapPath + "/road",
+                    $"A gap loop's road is one cell with one road end, on its North side; '{roadId}' is not.");
+            gap = new StuntGap(gapPipe, road);
+        }
+        return new AreaStunt(pipe, walls, top, corners, signs, gap);
     }
 
     /// <summary>
