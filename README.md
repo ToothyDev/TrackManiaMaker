@@ -150,6 +150,15 @@ for the roadmap.
   one to about one platform area in 15 (about one row per five wallrides, as in your maps and replays),
   on the outside of a turn on the floor, or on either side of a straight area; mostly bare, sometimes
   with a 4-high wall, as in your maps.
+- ✅ **Lane-swap pipe loops** (task 10.7a): a 2-cell straight step of a 1-cell-wide platform area can be
+  a pipe loop (`{"straight": 2, "loop": "right"}`) built as in your maps: the car drives head-on into a
+  circuit quarter pipe with a loop end on top, goes over the top upside down and comes down a second pipe
+  one cell back in the next lane, driving on in that lane. Four loop ends make a 2 × 2 roof. `"climb": 2`
+  (or −2, …) stacks a wall under one loop end so the car comes out that many levels higher or lower, as
+  most of your maps' loops do. It needs 334 km/h or more (the slowest real run, 304, plus 10 %), keeps
+  84 % of the speed, and takes about 2 s (the car's real path over it, 272 m, counts for the time).
+  Fullspeed tracks lay one in some straight areas, about 0.7 per wallride (your maps: ~0.6); they
+  mostly climb, since fullspeed areas often lie too close to the ground to drop.
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two

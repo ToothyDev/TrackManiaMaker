@@ -232,6 +232,21 @@ public static class SpeedSimulation
         for (var piece = 0; piece + 1 < blocks.Count; piece++)
             if (Launches(line, blocks, physics, piece))
                 barriers.Add(piece);
+        // A pipe loop's line only carries the car across its cells (task 10.7a): where its block has a measured path
+        // (wallPath), each step of the run counts that much longer for the time (the car goes up and over the top).
+        var stretch = new double[n];
+        Array.Fill(stretch, 1.0);
+        for (var i = 0; i < n; i++)
+        {
+            if (pts[i].Wall is not { } runBlock || (i > 0 && pts[i - 1].Wall is not null) || physics.Blocks.GetValueOrDefault(runBlock)?.WallPath is not { } runPath)
+                continue;
+            var end = i;
+            while (end + 1 < n && pts[end + 1].Wall is not null && pts[end + 1].Piece == pts[i].Piece)
+                end++;
+            if (pts[end].S > pts[i].S)
+                for (var k = i; k < end; k++)
+                    stretch[k] = Math.Max(1, runPath.Value / (pts[end].S - pts[i].S));
+        }
         // Points where the car can't brake: in the air, or settling after a landing (flights that
         // reached road too fast; the driver then brakes before the takeoff instead, task 8.14).
         var noBrake = new bool[n];
@@ -338,7 +353,8 @@ public static class SpeedSimulation
                 var jump = p.Gap && (i0 == 0 || !pts[i0 - 1].Gap);
                 if (jump)
                     launch = (p.Grade + (Launches(line, blocks, physics, p.Piece) ? physics.Blocks[blocks[p.Piece].Id].Launch!.Value : 0), p.Piece);
-                if (launch is not null || (i0 > 0 && !p.Gap && !jumpsFrom.Contains(p.Piece) && !launches[p.Piece]
+                // (On a wall or a pipe loop the wall holds the car: a loop's climb starts no crest flight, task 10.7a.)
+                if (launch is not null || (i0 > 0 && !p.Gap && p.Wall is null && !jumpsFrom.Contains(p.Piece) && !launches[p.Piece]
                     && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade)))
                 {
                     var flight = Fly(line, physics, i0, speed, airborne, v, limit, back, launch, jump, solid, walls);
@@ -400,7 +416,7 @@ public static class SpeedSimulation
                     var wallNext = Math.Min(Math.Sqrt(wallRun.V0 * wallRun.V0 * (1 - share * (1 - wallRun.Keep * wallRun.Keep))), back[i0 + 1]);
                     v[i0 + 1] = wallNext;
                     var wallAvg = (speed + wallNext) / 2;
-                    time += wallAvg > 1e-6 ? wallDist / wallAvg : 0;
+                    time += wallAvg > 1e-6 ? wallDist * stretch[i0] / wallAvg : 0;
                     i0++;
                     continue;
                 }
@@ -444,6 +460,7 @@ public static class SpeedSimulation
                     if (i == last)
                         break;
                     var (d, _) = Step(pts[i], pts[i + 1]);
+                    d *= stretch[i];
                     var avg = (v[i] + v[i + 1]) / 2;
                     seconds += avg > 1e-6 ? d / avg : 0;
                     metres += d;

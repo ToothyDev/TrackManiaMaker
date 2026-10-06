@@ -91,6 +91,7 @@
         "circuit-turbo-left": 1,
         "circuit-turbo-right": 1,
         "loop": 3,
+        "platform-loop-end": 4,
         "platform-area": 30,
         "platform-checkpoint": 4,
         "platform-checkpoint-left": 1,

@@ -163,7 +163,7 @@ and connector types not in the catalog are errors.
 | `formatVersion` | 1 |
 | `environment` | Must match the file name. |
 | `types.<id>.description` | One line, for people. |
-| `types.<id>.weights` | Block id (a block with two road ends, not start/finish) or prefab id → whole number 0–1000. |
+| `types.<id>.weights` | Block id (a block with two road ends, not start/finish), prefab or area id, or an area's bank top wall, quarter pipe (how often its turns are walled) or loop end (how often its straight areas get a pipe loop, task 10.7a) → whole number 0–1000. |
 | `types.<id>.maxSpeed` | Optional, km/h. |
 | `types.<id>.minSpeed` | Optional, km/h. |
 | `types.<id>.minShare` | Optional: `connectorTypes` (catalog connector types), `percent` (above 0, at most 100). |

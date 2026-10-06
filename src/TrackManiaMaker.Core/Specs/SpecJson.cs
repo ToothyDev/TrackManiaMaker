@@ -119,6 +119,10 @@ public static class SpecJson
                             w.WriteNumber("radius", radius);
                         if (step.Pipe is { } pipe)
                             w.WriteString("pipe", pipe.ToString().ToLowerInvariant());
+                        if (step.Loop is { } loop)
+                            w.WriteString("loop", loop.ToString().ToLowerInvariant());
+                        if (step.Climb is { } climb)
+                            w.WriteNumber("climb", climb);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -283,7 +287,9 @@ public static class SpecJson
     /// walled turn (a wallride, task 10.5) with its quarter pipes running on beside the straights
     /// before and after it, e.g. <c>{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}</c>: a wall so many levels high (task 10.5b,
     /// decision 144), stacked from the area's walls; a flat straight step may have a row of the area's quarter
-    /// pipes beside it on one side (task 10.6), with a wall on them, e.g. <c>{"straight": 6, "pipe": "left", "wall": 2}</c>.
+    /// pipes beside it on one side (task 10.6), with a wall on them, e.g. <c>{"straight": 6, "pipe": "left", "wall": 2}</c>;
+    /// a straight step of 2 may be a lane-swap pipe loop (task 10.7a) to one side, climbing or dropping so many levels,
+    /// e.g. <c>{"straight": 2, "loop": "right", "climb": 2}</c>.
     /// </summary>
     private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
     {
@@ -297,7 +303,7 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe"];
+            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb"];
             var f = Fields(item, stepPath, [.. names, .. extras]);
             var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
             if (turns.Count != 1)
@@ -403,7 +409,23 @@ public static class SpecJson
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/radius", "radius goes with a walled turn (wall): the radius of its curved corner wall.");
                 radius = Int(radiusElement, stepPath + "/radius");
             }
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe));
+            AreaSide? loop = null;
+            if (f.TryGetValue("loop", out var loopElement))
+            {
+                if (turn != AreaTurn.Straight || floor is not null || slope is not null || checkpoint is not null || pipe is not null || wall is not null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/loop", "A lane-swap loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.");
+                loop = loopElement.ValueKind == JsonValueKind.String && loopElement.GetString() is "left" or "right"
+                    ? Enum.Parse<AreaSide>(loopElement.GetString()!, ignoreCase: true)
+                    : throw new SpecFormatException("spec.invalid-value", stepPath + "/loop", "loop is \"left\" or \"right\": the lane the car comes out on.");
+            }
+            int? climb = null;
+            if (f.TryGetValue("climb", out var climbElement))
+            {
+                if (loop is null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/climb", "climb goes with a lane-swap loop (loop): how many levels higher (or lower, negative) the car comes out.");
+                climb = Int(climbElement, stepPath + "/climb");
+            }
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb));
         }
         return steps;
     }

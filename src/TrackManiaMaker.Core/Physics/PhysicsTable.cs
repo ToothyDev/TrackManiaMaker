@@ -67,7 +67,8 @@ public sealed record BlockPhysics(
     PhysicsValue? RingBelow = null,
     PhysicsValue? RingAbove = null,
     PhysicsValue? Dip = null,
-    PhysicsValue? WallExit = null);
+    PhysicsValue? WallExit = null,
+    PhysicsValue? WallPath = null);
 
 /// <summary>
 /// What a turbo does (decision 89): while boosted the car accelerates at

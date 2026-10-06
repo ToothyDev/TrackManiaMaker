@@ -94,7 +94,7 @@ public static class TrackTypeJson
             {
                 if (!Usable(id, catalog, prefabs))
                     throw new TrackTypeFormatException("track-type.unknown-part", $"/types/{type.Id}/weights/{id}",
-                        $"'{id}' is not a {catalog.Environment} block with two road ends (other than start and finish), an area's bank top wall or quarter pipe, prefab or area.");
+                        $"'{id}' is not a {catalog.Environment} block with two road ends (other than start and finish), an area's bank top wall, quarter pipe or loop end, prefab or area.");
             }
             foreach (var (id, i) in (type.MinShare?.Parts ?? []).Select((id, i) => (id, i)))
                 if (!Usable(id, catalog, prefabs))
@@ -117,6 +117,8 @@ public static class TrackTypeJson
                 || catalog.Areas.Any(a => a.Slope?.Border.Top?.Id == id)
                 // An area's quarter pipe: its weight says how often the area's turns are walled (task 10.5).
                 || catalog.Areas.Any(a => a.Stunt?.Pipe.Id == id)
+                // An area's loop end: its weight says how often the area's straights get a pipe loop (task 10.7a).
+                || catalog.Areas.Any(a => a.Stunt?.Top?.Id == id)
             : prefabs.Prefabs.Any(p => p.Id == id) || catalog.FindArea(id) is not null;
 
     public static TrackTypeLibrary Read(string json) => Read(Encoding.UTF8.GetBytes(json));

@@ -93,9 +93,10 @@ public sealed record SpecPiece
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
     int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null,
-    int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null, int? Radius = null, AreaSide? Pipe = null);
+    int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null, int? Radius = null, AreaSide? Pipe = null,
+    AreaSide? Loop = null, int? Climb = null);
 
-/// <summary>Which side of the driving line a sideways slope or a row of quarter pipes lies on.</summary>
+/// <summary>Which side of the driving line a sideways slope or a row of quarter pipes lies on, or a lane-swap loop swaps to.</summary>
 public enum AreaSide
 {
     Left,

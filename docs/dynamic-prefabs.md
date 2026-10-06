@@ -62,7 +62,7 @@ An **element** is what happens between two stretches of at least 0.5 s of plain 
 | Ring checkpoint | 137 | 71 | 1° | 44 % | 192 / 410 | 1.00 | yes (decision 132) |
 
 ¹ Task 10.6 (decision 155) looked closer: ~365 of these go head-on into a pipe with the loop end on it, over the
-top and down another pipe facing the other way (a pipe loop: a quarter-pipe loop that changes level, task 10.7b); the turn reads small because
+top and down another pipe facing the other way (a pipe loop: a quarter-pipe loop that changes level, task 10.7); the turn reads small because
 the car comes out heading the same way. Only ~75 rides (60 maps) really run along a row: the car brushes its lower
 part on the outside of a bend at ~490 km/h, turning 10–50° and keeping its speed.
 
@@ -240,8 +240,9 @@ In file order in `docs/plan.md`. Task numbers already in use keep their meaning 
   builder, validator, physics, generator, in-game test (`demo.Challenge.Gbx`). May take
   two sessions (layout + build / physics + generator).
 - **10.6** along a quarter pipe (kind 2).
-- **10.7** pipe to pipe (kind 3): measure the variants first (gap widths, flights, pipe
-  switches, level changes). Likely two or three sessions.
+- **10.7** pipe loops (kind 3; the user, session 51: three major variants, decision 156): **10.7a** lane-swap loops
+  (2 wide, the car swaps lanes mid-loop), **10.7b** gap loops up (a bare pipe, a gap, the loop's other three quarters;
+  the car comes back through the gap higher up; also 2 wide, rarer), **10.7c** the same driven down.
 - **10.3** loops again: the run-up, and maybe loop → quarter pipe (kind 4).
 - **10.4** tubes (kind 5).
 - **10.8** combos (kind 6), only what the others leave uncovered (review with you first).
