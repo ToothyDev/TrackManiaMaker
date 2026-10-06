@@ -3177,4 +3177,7 @@ Stadium) and asked for every drivable block in the generator.
       can be driven but measures no new minimum. Kept: lane swap +7 0.79 (its `climb` physics 0.79), gap up 8 0.76 (the
       gap loop's 0.80), down from a platform 0.86 (0.86). Each loop took 0.3–0.6 s less than simulated (2.8 against 3.4 s,
       3.1 / 3.7, 2.7 / 3.0, 2.8 / 3.3, 2.3 / 2.8): the climb counted along the sloped line on top of `wallPath`, task
-      10.7g; the rest of the gap the run's higher speeds.
+      10.7g; the rest of the gap the run's higher speeds. One human run (the user: "I had to do some magic to not hit
+      the wall in one spot"), so a rough reading, not a measurement; the candidates: the GT3 curve one straight after the
+      road gap loop up 8 (out at ~400 km/h, full steer, gas lifted through the curve) or the lane swap +7's exit (the car
+      landing a quarter cell from the road's edge, drifting back over five pieces).
