@@ -191,7 +191,8 @@ public class RoadPipeLoopTests
     /// <summary>
     /// The variants demo (task 10.7h): a road lane-swap loop climbing 7 and a road gap loop up 8 (neither in the user's
     /// replays), a gap loop driven down from a road onto a platform (5), one up from the platform onto a road (5) and one
-    /// driven down from a platform onto a road (6): valid, every prefab built.
+    /// driven down from a platform onto a road (6): valid, every prefab built, and as fast as the user's replay of it
+    /// (27.64 s, decision 161) now that a climbing loop's path counts along its sloped line (task 10.7g; was 30.8 s).
     /// </summary>
     [Fact]
     public void VariantsDemo_IsValid()
@@ -202,6 +203,28 @@ public class RoadPipeLoopTests
         Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
         Assert.Equal(["road-lane-swap-loop", "road-gap-loop", "road-gap-loop-to-platform", "road-gap-loop-from-platform", "road-gap-loop-from-platform"],
             spec.Pieces.Where(p => p.Prefab is not null).Select(p => p.Prefab));
+        Assert.InRange(result.Profile!.Seconds, 26.6, 28.6);
+    }
+
+    /// <summary>
+    /// The loop timing demo (task 10.7g): one straight with a flat lane-swap loop, one climbing 4, a gap loop up 6 and one
+    /// driven down 6, for a replay to read each loop's time against the simulation: valid, without warnings, and as fast as the
+    /// user's clean run of it (17.57 s, decision 162), both lane swaps 2.31 s like the run's now that their path grows with the
+    /// climb (task 10.7j, decision 163).
+    /// </summary>
+    [Fact]
+    public void LoopTimingDemo_IsValid()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "loop-timing-demo.spec.json")));
+
+        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
+        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        Assert.Equal(["road-lane-swap-loop", "road-lane-swap-loop", "road-gap-loop", "road-gap-loop"],
+            spec.Pieces.Where(p => p.Prefab is not null).Select(p => p.Prefab));
+        Assert.All(spec.Pieces, p => Assert.Equal(Direction.North, p.Direction));
+        Assert.InRange(result.Profile!.Seconds, 17.1, 18.1);
+        var swaps = result.Profile.Pieces.Where(p => spec.Pieces[p.PieceIndex].Prefab == "road-lane-swap-loop").ToList();
+        Assert.All(swaps, p => Assert.InRange(p.Seconds, 2.21, 2.41));
     }
 
     /// <summary>The road loops weigh their climbs by the user's replay rides (task 10.7h, decision 161): unseen ones 1.</summary>
@@ -284,7 +307,7 @@ public class RoadPipeLoopTests
         Assert.Equal(6, blocks.Count(b => b.Name == "StadiumPlatformLoopStart"));
         Assert.Equal(8, blocks.Count(b => b.Name == "StadiumPlatformLoopEnd"));
         // (the car doesn't brake on the straight road before the lane-swap loop for the line's move into the next lane)
-        Assert.InRange(result.Profile!.Seconds, 16, 17.5);
+        Assert.InRange(result.Profile!.Seconds, 15, 16.5);
     }
 
     /// <summary>Without its turbos the car doesn't reach the lane-swap loop's measured entry speed (304 km/h × 1.1).</summary>

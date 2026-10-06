@@ -233,7 +233,7 @@ public class GapLoopTests
             Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Key == "platform-quarter-pipe" ? b.Value with { WallPath = null } : b.Value),
         };
         double Seconds(PhysicsTable t) => TrackValidator.Validate(Demo, Stadium, Prefabs, t).Profile!.Seconds;
-        Assert.InRange(Seconds(table) - Seconds(shortPath), 3, 6);
+        Assert.InRange(Seconds(table) - Seconds(shortPath), 2, 4);
     }
 }
 
@@ -281,6 +281,6 @@ public class GapLoopDownTests
             Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Key == "platform-quarter-pipe/down" ? b.Value with { WallPath = null } : b.Value),
         };
         double Seconds(PhysicsTable t) => TrackValidator.Validate(Demo, Stadium, Prefabs, t).Profile!.Seconds;
-        Assert.InRange(Seconds(table) - Seconds(shortPath), 3, 6);
+        Assert.InRange(Seconds(table) - Seconds(shortPath), 2, 4);
     }
 }

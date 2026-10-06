@@ -180,6 +180,14 @@ for the roadmap.
   and air instead of walls). They're counted in now: lane-swap loops climb up to 9 levels (and drop up
   to 9), and from 5 levels up they need 464 km/h or more (the slowest real run, 422, plus 10 %), keep
   79 % of the speed and take a longer path (312 m).
+- ✅ **Loop times on climbs** (task 10.7g): a loop that climbs (gap loops, high lane swaps) no longer
+  counts its slope on top of its measured path, so the estimate drops ~0.5 s per gap loop: the variants
+  demo now comes out at 27.4 s (your run: 27.64 s; before: 30.8 s). Generator 0.56.0 (same seed, other
+  fullspeed tracks).
+- ✅ **Lane-swap loop paths by climb** (task 10.7j): a lane-swap loop's path grows with how far it climbs
+  or drops (256 m flat plus about 8 m per level, from 230 rides in your replays), so its time estimate
+  matches your runs at any climb. Physics table field `wallClimb` (see `docs/physics-format.md`).
+  Generator 0.57.0.
 - ✅ **Every pipe-loop variant in your replays** (task 10.7h): each loop's climb is drawn as often as your
   replays have it (rides on that build, platform or road), and climbs never seen get a small share (lane
   swaps −10 to +10, gap loops up to +8 and down to −7). Road loops' climbs are weighted too (prefab option
