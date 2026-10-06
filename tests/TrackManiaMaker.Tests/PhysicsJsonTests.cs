@@ -83,6 +83,16 @@ public class PhysicsJsonTests
     }
 
     [Fact]
+    public void WallClimb_NeedsAWallPath()
+    {
+        // (task 10.7j) wallClimb grows a block's wallPath, so it needs one.
+        var e = Broken(j => j["blocks"]!["platform-loop-end"]!.AsObject().Remove("wallPath"));
+
+        Assert.Equal("physics.missing-field", e.CheckId);
+        Assert.Equal("/blocks/platform-loop-end", e.Path);
+    }
+
+    [Fact]
     public void BlockNotInTheCatalog_IsAnError()
     {
         var json = JsonNode.Parse(StadiumJson)!.AsObject();

@@ -237,11 +237,12 @@ public static class SpeedSimulation
                 barriers.Add(piece);
         // A pipe loop's line only carries the car across its cells (task 10.7a): where its block has a measured path
         // (wallPath), each step of the run counts that much longer for the time (the car goes up and over the top).
+        // The path grows by wallClimb metres per metre the run climbs or drops (task 10.7j: a lane swap's).
         var stretch = new double[n];
         Array.Fill(stretch, 1.0);
         for (var i = 0; i < n; i++)
         {
-            if (pts[i].Wall is not { } runBlock || (i > 0 && pts[i - 1].Wall is not null) || physics.Blocks.GetValueOrDefault(runBlock)?.WallPath is not { } runPath)
+            if (pts[i].Wall is not { } runBlock || (i > 0 && pts[i - 1].Wall is not null) || physics.Blocks.GetValueOrDefault(runBlock) is not { WallPath: { } runPath } runPhysics)
                 continue;
             var end = i;
             while (end + 1 < n && pts[end + 1].Wall is not null && pts[end + 1].Piece == pts[i].Piece)
@@ -251,9 +252,10 @@ public static class SpeedSimulation
             var runLength = 0.0;
             for (var k = i; k < end; k++)
                 runLength += Step(pts[k], pts[k + 1]).Distance;
+            var path = runPath.Value + (runPhysics.WallClimb?.Value ?? 0) * Math.Abs(pts[end].Height - pts[i].Height);
             if (runLength > 0)
                 for (var k = i; k < end; k++)
-                    stretch[k] = Math.Max(1, runPath.Value / runLength);
+                    stretch[k] = Math.Max(1, path / runLength);
         }
         // Points where the car can't brake: in the air, or settling after a landing (flights that
         // reached road too fast; the driver then brakes before the takeoff instead, task 8.14).

@@ -1225,10 +1225,13 @@ physics data. Decisions 83–91.
     162 lists the simulated entry speeds and times); if the climbing loops still differ, adjust `wallPath` per climb.
     In-game test (session 56): driven clean in 17.57 s (estimate 17.37, old code 18.89); gap loops' paths match within
     3 %, lane swaps' paths grow with their climb (decision 162): task 10.7j.
-  - [ ] **10.7j Lane-swap loop paths by climb** (found in 10.7g's replay, decision 162): a lane swap's real path is
+  - [x] **10.7j Lane-swap loop paths by climb** (found in 10.7g's replay, decision 162): a lane swap's real path is
     ~255 m flat plus ~8 m per level climbed, but the simulation uses one `wallPath` (272 m, 312 m from +5 up), so a
     flat swap comes out ~0.15 s slow and one climbing 4 ~0.13 s fast. Changes the physics table's schema (a path per
     level climbed, or per climb): ask the user first. Fullspeed test seeds will need re-picking again.
+    Done (session 56b, decision 163, generator 0.57.0): physics field `wallClimb` (the user approved the schema change):
+    `platform-loop-end` 256 m + 1.02 m per metre climbed or dropped, from 230 replay rides; the `climb` variant takes it.
+    The demo's lane swaps simulate at 2.31 s each, as driven. Test seeds unchanged.
   - [ ] **10.7f Arrow signs in the pipe loops** (user, session 53: the last task for the 10.7 PR): replace the
     medium-high (2-high) walls the pipe loops stack (`platform-wall-h2`: the wall over a gap loop's gap, those in
     lane-swap climbs and gap walls, and the road pipe loops' of 10.7d) with the area's stunt `signs` (`platform-wall-pub-h2`), the left / right arrow

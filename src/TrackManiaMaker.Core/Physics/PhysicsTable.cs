@@ -56,7 +56,9 @@ public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpe
 /// has its opening: the car must pass at most <see cref="RingBelow"/> metres below and at most
 /// <see cref="RingAbove"/> metres above the height of the ring's road ends. A bump (task 9.21,
 /// decision 133) has its <see cref="Dip"/>: the road dips this many metres across the block, one
-/// smooth (cosine) dip from road end to road end, deepest in the middle.
+/// smooth (cosine) dip from road end to road end, deepest in the middle. A pipe loop's measured path
+/// (<see cref="WallPath"/>, m) grows by <see cref="WallClimb"/> metres per metre the loop climbs or drops
+/// (task 10.7j, decision 163: a lane-swap loop's path is its flat one plus about its height change).
 /// </summary>
 public sealed record BlockPhysics(
     PhysicsValue? MinEntrySpeed = null,
@@ -68,7 +70,8 @@ public sealed record BlockPhysics(
     PhysicsValue? RingAbove = null,
     PhysicsValue? Dip = null,
     PhysicsValue? WallExit = null,
-    PhysicsValue? WallPath = null)
+    PhysicsValue? WallPath = null,
+    PhysicsValue? WallClimb = null)
 {
     /// <summary>
     /// A block's <c>down</c> values (task 10.7c, decision 158: a gap loop driven down, keyed by its exit pipe) are kept in the

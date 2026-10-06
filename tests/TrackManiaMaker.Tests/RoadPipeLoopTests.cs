@@ -208,7 +208,9 @@ public class RoadPipeLoopTests
 
     /// <summary>
     /// The loop timing demo (task 10.7g): one straight with a flat lane-swap loop, one climbing 4, a gap loop up 6 and one
-    /// driven down 6, for a replay to read each loop's time against the simulation: valid, without warnings.
+    /// driven down 6, for a replay to read each loop's time against the simulation: valid, without warnings, and as fast as the
+    /// user's clean run of it (17.57 s, decision 162), both lane swaps 2.31 s like the run's now that their path grows with the
+    /// climb (task 10.7j, decision 163).
     /// </summary>
     [Fact]
     public void LoopTimingDemo_IsValid()
@@ -220,6 +222,9 @@ public class RoadPipeLoopTests
         Assert.Equal(["road-lane-swap-loop", "road-lane-swap-loop", "road-gap-loop", "road-gap-loop"],
             spec.Pieces.Where(p => p.Prefab is not null).Select(p => p.Prefab));
         Assert.All(spec.Pieces, p => Assert.Equal(Direction.North, p.Direction));
+        Assert.InRange(result.Profile!.Seconds, 17.1, 18.1);
+        var swaps = result.Profile.Pieces.Where(p => spec.Pieces[p.PieceIndex].Prefab == "road-lane-swap-loop").ToList();
+        Assert.All(swaps, p => Assert.InRange(p.Seconds, 2.21, 2.41));
     }
 
     /// <summary>The road loops weigh their climbs by the user's replay rides (task 10.7h, decision 161): unseen ones 1.</summary>

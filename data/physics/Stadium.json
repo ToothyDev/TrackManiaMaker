@@ -537,10 +537,16 @@
         "note": "lane-swap pipe loop: the typical (median) share of its entry speed the car keeps from the entry pipe to leaving the exit pipe, the same 259 runs (p10 0.80, p90 0.91)"
       },
       "wallPath": {
-        "value": 272,
+        "value": 256,
         "source": "measured",
-        "ref": "decision 156",
-        "note": "lane-swap pipe loop: the car's path (m, up, over the top and down) from entering the loop's entry lane cell to leaving its exit lane cell, the 2 cells the area's line crosses in ~66 m; median of 204 replay runs (p10 256, p90 293; 2.1 s)"
+        "ref": "decision 163",
+        "note": "lane-swap pipe loop: the car's path (m, up, over the top and down) from entering the loop's entry lane cell to leaving its exit lane cell, the 2 cells the area's line crosses in ~66 m, for a flat one (exit lane floor as high as the entry's); fit over 230 replay runs (120 maps, climbs -9 to +9; the 46 flat runs' median 257, p10 250, p90 265)"
+      },
+      "wallClimb": {
+        "value": 1.02,
+        "source": "measured",
+        "ref": "decision 163",
+        "note": "lane-swap pipe loop: metres the car's path grows per metre the loop climbs or drops (8.2 m per 8 m level, up 8.0 and down 8.2 alike); fit over the same 230 runs, 80 % of them within 9 m of 256 + 8.2 per level"
       },
       "climb": {
         "minEntrySpeed": {
@@ -554,12 +560,6 @@
           "source": "measured",
           "ref": "decision 160",
           "note": "lane-swap pipe loop climbing 5 levels or more: the typical (median) share of its entry speed the car keeps from its entry pipe to leaving its exit pipe, the same 12 runs (p10 0.73, p90 0.81)"
-        },
-        "wallPath": {
-          "value": 312,
-          "source": "measured",
-          "ref": "decision 160",
-          "note": "lane-swap pipe loop climbing 5 levels or more: the car's path (m) from entering the entry lane cell to leaving the exit lane cell; median of the same 12 runs (p10 289, p90 323; 2.3 s)"
         }
       }
     },

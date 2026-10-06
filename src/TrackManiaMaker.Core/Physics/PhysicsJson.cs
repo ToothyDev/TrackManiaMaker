@@ -29,7 +29,7 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "down", "climb"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "down", "climb"];
     private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
@@ -112,24 +112,30 @@ public static class PhysicsJson
                     OptionalValue(bf, "ringAbove", path, v => v > 0, "positive"),
                     OptionalValue(bf, "dip", path, v => v > 0, "positive"),
                     OptionalValue(bf, "wallExit", path, v => v > 0 && v <= 1, "above 0 and at most 1"),
-                    OptionalValue(bf, "wallPath", path, v => v > 0, "positive"));
+                    OptionalValue(bf, "wallPath", path, v => v > 0, "positive"),
+                    OptionalValue(bf, "wallClimb", path, v => v >= 0, "0 or more"));
+                if (block.WallClimb is not null && block.WallPath is null)
+                    throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' has 'wallClimb', which grows its 'wallPath': it needs one.");
                 if ((block.RingBelow is null) != (block.RingAbove is null))
                     throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' needs both 'ringBelow' and 'ringAbove' (a ring's opening), or neither.");
                 if (block.Turbo is not null && !f.ContainsKey("turbo"))
                     throw new PhysicsFormatException("physics.missing-field", "/turbo", $"Block '{id}' has a turbo, so the table needs 'turbo'.");
                 blocks[id] = block;
                 // A gap loop driven down (task 10.7c, decision 158) and a lane-swap loop climbing high (task 10.7e, decision 160):
-                // the same wall values for that ride, kept under the block's id + DownSuffix or ClimbSuffix.
+                // the same wall values for that ride, kept under the block's id + DownSuffix or ClimbSuffix. A ride without its own
+                // path takes the block's (and its growth with the climb, task 10.7j).
                 foreach (var (field, suffix) in new[] { ("down", BlockPhysics.DownSuffix), ("climb", BlockPhysics.ClimbSuffix) })
                 {
                     if (!bf.TryGetValue(field, out var variantElement))
                         continue;
                     var variantPath = path + "/" + field;
                     var vf = Fields(variantElement, variantPath, VariantFields);
+                    var variantWallPath = OptionalValue(vf, "wallPath", variantPath, v => v > 0, "positive");
                     blocks[id + suffix] = new BlockPhysics(
                         MinEntrySpeed: OptionalValue(vf, "minEntrySpeed", variantPath, v => v > 0, "positive"),
                         WallExit: OptionalValue(vf, "wallExit", variantPath, v => v > 0 && v <= 1, "above 0 and at most 1"),
-                        WallPath: OptionalValue(vf, "wallPath", variantPath, v => v > 0, "positive"));
+                        WallPath: variantWallPath ?? block.WallPath,
+                        WallClimb: variantWallPath is null ? block.WallClimb : null);
                 }
             }
         }

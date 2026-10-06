@@ -3216,3 +3216,23 @@ Stadium) and asked for every drivable block in the generator.
       (rides mostly climbing 2: 255 + 16) and the high swaps' `climb` 312 m (around +7: 255 + 56). So one `wallPath` per
       lane swap is 17 m long for a flat one and 15 m short at +4: task 10.7j. Also seen: the flat swap kept 91 % of its
       speed (405 of 444 km/h; `wallExit` 0.84), and the car reached the loops 10–30 km/h faster than simulated.
+
+## Session 56b — task 10.7j: lane-swap loop paths by climb (2026-10-06)
+
+163. **A lane-swap loop's path is 256 m plus 1.02 m per metre it climbs or drops (8.2 m per level), up and down alike:
+    the physics table's new block field `wallClimb` (m per m, needs `wallPath`) grows a block's `wallPath` by the run's
+    height change; `platform-loop-end` gets `wallPath` 256 and `wallClimb` 1.02, and its `climb` variant drops its own
+    312 m, taking the block's path and growth** (task 10.7j, generator 0.57.0; the user approved the schema change).
+    A `down` or `climb` without its own `wallPath` now takes the block's `wallPath` and `wallClimb`.
+    - **Measured** with the 10.7 scripts on the user's 321 Stadium replays (dump, `rides2.py`, `swapclimb.py`: the path
+      as the 10 Hz polyline from the entry lane's floor cell to past the exit lane's), 230 lane-swap rides on 120 maps,
+      climbs −9 to +9. Median path by climb: −6 309, −5 299, −4 287, −3 282, −2 273, −1 265, 0 257, +1 263, +2 273, +3 284,
+      +4 288, +5 292, +6 308, +7 321; least squares over all rides 256.1 + 8.18 m per level of |climb| (up alone 256.4
+      + 8.03, down alone 256.6 + 8.21); 80 % of rides within 9 m of the fit. A level is 8 m high, so the car's path grows by
+      about the height it climbs or drops. Both earlier medians fit it: 272 m (decision 156, mostly climbing 2) and 312 m
+      (decision 160, climbs 5–9). The script method reads the user's demo run 12 m longer than its speed integrated (267
+      against 255 m flat, 300 against 287 at +4: it runs one sample past the cells), but the fit matches the integrated
+      run (256, 289), so the table keeps the fit.
+    - **Result:** the loop timing demo's two lane swaps simulate at 2.31 s each, as driven (2.31, 2.31; before 2.46 and
+      2.18), total 17.36 s (driven 17.57). Gap loops unchanged (their paths already within 3 %, decision 162). Test seeds
+      unchanged (all still have what they're picked for under 0.57.0).
