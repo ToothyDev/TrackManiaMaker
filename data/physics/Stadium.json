@@ -561,6 +561,26 @@
         "source": "measured",
         "ref": "decision 157",
         "note": "gap loop up: the car's path (m, up the front pipe ~110 m, over the top, down the exit pipe and out through the gap) over the loop's 2 cells, which the area's line crosses in 64 m; median of the same 44 runs (p10 291, p90 311; 2.3 s)"
+      },
+      "down": {
+        "minEntrySpeed": {
+          "value": 434,
+          "source": "measured",
+          "ref": "decision 158",
+          "note": "gap loop driven down (from the upper floor through the front column's gap, up the pipe one cell on, over the top and down the front pipe, out under the second pipe): the slowest of the user's 10 replay runs through one (8 maps, the loop the same height over the upper floor in all their builds) that made it, ORANGE SPEED; next 463, 466, 488; median 537"
+        },
+        "wallExit": {
+          "value": 0.86,
+          "source": "measured",
+          "ref": "decision 158",
+          "note": "gap loop driven down: the typical (median) share of its entry speed the car keeps from entering the front column's cell to reaching the floor past the loop, the same 10 runs (p10 0.83, p90 0.93)"
+        },
+        "wallPath": {
+          "value": 289,
+          "source": "measured",
+          "ref": "decision 158",
+          "note": "gap loop driven down: the car's path (m, through the gap, up the second pipe, over the top, down the front pipe and out under the second pipe) over the loop's 2 cells to the floor past it; median of the same 10 runs (p10 287, p90 312; 2.3 s)"
+        }
       }
     },
     "circuit-turbo": {

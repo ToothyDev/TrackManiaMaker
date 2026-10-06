@@ -842,7 +842,7 @@ AREAS = [
         'stunt': {'pipe': 'circuit-quarter-pipe',
                   'walls': ['platform-wall-h1', 'platform-wall-h2', 'platform-wall-h4'],
                   'top': 'platform-loop-end',
-                  'gap': {'pipe': 'platform-quarter-pipe', 'road': 'road-dead-end'},
+                  'gap': {'pipe': 'platform-quarter-pipe', 'road': 'road-dead-end', 'ramp': 'circuit-ramp-small-1x1'},
                   'corners': ['platform-wall-curve3-h1', 'platform-wall-curve3-h2', 'platform-wall-curve3-h4',
                               'platform-wall-curve2-h1', 'platform-wall-curve2-h2', 'platform-wall-curve2-h4'],
                   'signs': ['platform-wall-pub-h2']},

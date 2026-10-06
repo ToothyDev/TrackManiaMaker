@@ -68,7 +68,14 @@ public sealed record BlockPhysics(
     PhysicsValue? RingAbove = null,
     PhysicsValue? Dip = null,
     PhysicsValue? WallExit = null,
-    PhysicsValue? WallPath = null);
+    PhysicsValue? WallPath = null)
+{
+    /// <summary>
+    /// A block's <c>down</c> values (task 10.7c, decision 158: a gap loop driven down, keyed by its exit pipe) are kept in the
+    /// table under the block's id with this suffix.
+    /// </summary>
+    public const string DownSuffix = "/down";
+}
 
 /// <summary>
 /// What a turbo does (decision 89): while boosted the car accelerates at

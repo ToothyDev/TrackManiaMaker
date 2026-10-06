@@ -29,7 +29,8 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "down"];
+    private static readonly string[] DownFields = ["minEntrySpeed", "wallExit", "wallPath"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
 
@@ -42,7 +43,7 @@ public static class PhysicsJson
             throw new PhysicsFormatException("physics.invalid-value", "/environment",
                 $"environment '{table.Environment}' doesn't match the file name '{catalog.Environment}'.");
         foreach (var id in table.Blocks.Keys)
-            if (catalog.Find(id) is null)
+            if (catalog.Find(id.EndsWith(BlockPhysics.DownSuffix, StringComparison.Ordinal) ? id[..^BlockPhysics.DownSuffix.Length] : id) is null)
                 throw new PhysicsFormatException("physics.unknown-block", "/blocks/" + id,
                     $"Block '{id}' is not in the {catalog.Environment} catalog.");
         foreach (var type in table.Surfaces.Keys)
@@ -117,6 +118,17 @@ public static class PhysicsJson
                 if (block.Turbo is not null && !f.ContainsKey("turbo"))
                     throw new PhysicsFormatException("physics.missing-field", "/turbo", $"Block '{id}' has a turbo, so the table needs 'turbo'.");
                 blocks[id] = block;
+                // A gap loop driven down (task 10.7c, decision 158): the same wall values for the loop the other way round,
+                // kept under the block's id + DownSuffix.
+                if (bf.TryGetValue("down", out var downElement))
+                {
+                    var downPath = path + "/down";
+                    var df = Fields(downElement, downPath, DownFields);
+                    blocks[id + BlockPhysics.DownSuffix] = new BlockPhysics(
+                        MinEntrySpeed: OptionalValue(df, "minEntrySpeed", downPath, v => v > 0, "positive"),
+                        WallExit: OptionalValue(df, "wallExit", downPath, v => v > 0 && v <= 1, "above 0 and at most 1"),
+                        WallPath: OptionalValue(df, "wallPath", downPath, v => v > 0, "positive"));
+                }
             }
         }
 

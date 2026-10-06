@@ -1133,11 +1133,33 @@ physics data. Decisions 83–91.
     lane-swap loops per walled turn (maps ~0.6). Test seeds now 48, 28, 38; the radius-2 smooth 180° check uses seed 51.
     👤 In-game test: `demos/gap-loop/demo.Challenge.Gbx`: "The demo works fine, REALLY smoothly even (a bit close for
     comfort even maybe)".
-  - [ ] **10.7c Gap loops down** (user: "a very similar setup exists for the reverse … a little harder to build, but
-    doable"): the same build driven the other way, from the upper level through the gap (18 rides, 14 maps; down 4–6;
-    keeping 0.86); 2 wide rarer (5 rides).
-  - [ ] **10.7d Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
+  - [x] **10.7c Gap loops down** (user: "a very similar setup exists for the reverse … a little harder to build, but
+    doable"): driven the other way, from the upper level through the gap. Done (session 53, decision 158, generator
+    0.52.0). First try (the 10.7b build mirrored, with the dead-end road in the gap) failed in-game (the user: "I just fly
+    under the road (which shouldn't be there at all)"): the real builds with a road there are all entered from a road.
+    From a platform floor (Wilde, FunSpeed ×2, ShOCK) there is no road: a small ramp (`circuit-ramp-small-1x1`) right
+    before the front column, the front column's walls up to the upper floor (their top flush with it), two levels of
+    air, a 2-high wall, the loop end; the second pipe is the area's circuit pipe standing on the upper floor's level.
+    `{"straight": 2, "loop": "gap", "climb": -4|-5|-6}` lays that; physics the exit pipe's `down` values (10 replay runs
+    through the gap, 8 maps): 434 km/h (477 with the margin), 0.86 kept, 289 m path. Fullspeed draws one only where
+    the drop fits above the ground, favoured there to match the replays' 10 down : 44 up (seeds 0–95: 2 down, 10 up).
+    Test seeds now 9, 25, 16; gap loops up 48, 63, down 2, 5; radius-2 smooth 180° 32.
+    👤 In-game test: `demos/gap-loop-down/demo.Challenge.Gbx` (spec `testdata/specs/gap-loop-down-demo.spec.json`):
+    five turbos on a 1-wide area 12 levels up, a gap loop dropping 6, two turbos, a gap loop dropping 5, finish
+    (estimate 13.1 s). Check the hop off the ramp through the gap, the loop and coming out under the second pipe.
+    In-game test (session 53): "Yep, works nicely as expected".
+  - [ ] **10.7d Road pipe loops** (user, session 53: "add these 3 pipe loop variants as road versions as well, copying
+    as much as possible from the platform variants"): lane-swap loops, gap loops up and gap loops down built from roads
+    (the user's road builds: e.g. the gap loops down entered from a road with a dead-end road in the gap, Route ×2, Moon,
+    4our, [GR] Night Hawk, decision 158). Measure the road builds in the user's maps first (the 10.7 scripts).
+  - [ ] **10.7e Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
     build first (`gapsig.py` with lat 1).
+  - [ ] **10.7f Arrow signs in the pipe loops** (user, session 53: the last task for the 10.7 PR): replace the
+    medium-high (2-high) walls the pipe loops stack (`platform-wall-h2`: the wall over a gap loop's gap, those in
+    lane-swap climbs and gap walls) with the area's stunt `signs` (`platform-wall-pub-h2`), the left / right arrow
+    pointing the appropriate way, "which is how it's usually done in real maps". Check in the user's maps which loop
+    walls are signs and which way their arrows point (the 10.7 scripts: `PlatformWallPub2` in the columns, its
+    direction against the pipe's), as decision 144 did for walled turns.
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
@@ -1180,6 +1202,10 @@ physics data. Decisions 83–91.
 
 ## Later (not scheduled yet)
 
+- Open road ends look abrupt (user, session 53, not in the 10.7 PR): road pieces with an open end (e.g. a floating
+  finish) are built as their "attached" version, ending abruptly, where the game would use the "unattached" version
+  whose open edge has a grate. Find how the game picks the unattached look (block variant or flag, GBX.NET) and use it
+  wherever a road end joins nothing.
 - AI mode: agent-facing docs for the spec + validator errors; MCP server wrapper.
 - Blocks without connectors: concrete platform blocks that form a drivable surface by
   being placed next to each other, their walls/decorations, the checkpoint without road

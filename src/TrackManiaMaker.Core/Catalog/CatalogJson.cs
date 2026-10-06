@@ -31,7 +31,7 @@ public static partial class CatalogJson
     private static readonly string[] CurveCellFields = ["x", "z"];
     private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "stunt", "widthWeights", "description", "sources"];
     private static readonly string[] StuntFields = ["pipe", "walls", "top", "corners", "signs", "gap"];
-    private static readonly string[] StuntGapFields = ["pipe", "road"];
+    private static readonly string[] StuntGapFields = ["pipe", "road", "ramp"];
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
     private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
     private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top", "topLeft", "topRight", "steps", "curves"];
@@ -375,7 +375,17 @@ public static partial class CatalogJson
             if (road.Cells.Count != 1 || road.Connectors is not [{ Side: Direction.North } roadEnd] || roadEnd.Cell != new GridCell(0, 0, 0))
                 throw new CatalogFormatException("catalog.invalid-value", gapPath + "/road",
                     $"A gap loop's road is one cell with one road end, on its North side; '{roadId}' is not.");
-            gap = new StuntGap(gapPipe, road);
+            // Driven down (task 10.7c, decision 158): the ramp the car takes off from before the front column, a floor block.
+            CatalogBlock? ramp = null;
+            if (gf.OptionalText("ramp") is { } rampId)
+            {
+                ramp = blocks.FirstOrDefault(b => b.Id == rampId)
+                    ?? throw new CatalogFormatException("catalog.invalid-value", gapPath + "/ramp", $"Unknown block '{rampId}'.");
+                if (ramp.Connectors.FirstOrDefault(c => c.Side == Direction.North && c.Cell == new GridCell(0, 0, 0)) is null)
+                    throw new CatalogFormatException("catalog.invalid-value", gapPath + "/ramp",
+                        $"A gap loop's ramp is entered on its North side at its first cell; '{rampId}' is not.");
+            }
+            gap = new StuntGap(gapPipe, road, ramp);
         }
         return new AreaStunt(pipe, walls, top, corners, signs, gap);
     }
