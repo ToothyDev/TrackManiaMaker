@@ -400,6 +400,41 @@
           "note": "decision 159: gap loops built from roads at both ends in the user's maps: up 4 replay rides (E01-Obstacle, ORANGE SPEED, Toast Brot, Cold As ICE; climbs 5, 6), down 5 (Moon Light, Route, 4our with a dead-end road in the gap; ORANGE SPEED, Fruity Blue; drops 4, 5)"
         }
       ]
+    },
+    {
+      "id": "road-gap-loop-to-platform",
+      "description": "Road gap loop up onto a platform (decision 159): the road runs into a road-to-pipe piece in front of a road-level quarter pipe hit head-on, its column walled up to a dead-end road in a one-level gap; the car goes up it, over the top and down a second pipe standing on its own dead-end road over the entry, through the gap onto the platform floor past the column, climb levels up (the platform areas' gap loop, decision 157, entered from a road). The floor is the next piece. Built by the road-gap-loop layout rule with a landing.",
+      "weight": 6,
+      "layout": {
+        "kind": "road-gap-loop",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "top": "platform-loop-end",
+        "toRoad": "road-to-pipe",
+        "road": "road-dead-end",
+        "landing": "circuit-base"
+      },
+      "params": [
+        {
+          "name": "climb",
+          "options": [
+            4,
+            5
+          ],
+          "default": 4
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 159: 9 replay rides in 9 maps (Iron Monkey, Underground Racer, A nice Xmas, …) through gap loops entered from a road (StadiumPlatformToRoad before a road-level StadiumPlatformLoopStart) landing on a platform floor, built as the platform areas' gap loops (decision 157); landing 4 levels up 5 times, 5 twice, 7 twice"
+        }
+      ]
     }
   ]
 }

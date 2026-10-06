@@ -9,9 +9,11 @@ namespace TrackManiaMaker.Core.Prefabs;
 /// The parts a road pipe loop is built from (task 10.7d, decision 159), named in the prefab's <c>layout</c>: the
 /// road-level quarter pipe, the walls stacked on it (as an area's stunt parts, decision 141), the loop end on top, the
 /// flat road-to-platform piece in front of each pipe the car drives into or out of (its road end away from the pipe), and
-/// the dead-end road a gap loop driven down has in its gap (unused by lane-swap loops).
+/// the dead-end road a gap loop driven down has in its gap (unused by lane-swap loops). <see cref="Landing"/>: a gap loop up
+/// that lands on a platform floor instead of a road (its road end type is the exit's; the floor itself is the next piece).
 /// </summary>
-public sealed record RoadPipeLoopParts(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock Top, CatalogBlock ToRoad, CatalogBlock? Road);
+public sealed record RoadPipeLoopParts(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock Top, CatalogBlock ToRoad, CatalogBlock? Road,
+    CatalogBlock? Landing = null);
 
 /// <summary>
 /// Road pipe loops (task 10.7d, decision 159): the platform areas' pipe loops (decisions 156–158) as the user's maps
@@ -38,6 +40,12 @@ public static class RoadPipeLoops
     /// landing on the road a level below the pipe's foot; driven down it flies in over the dead-end road, the user's maps).
     /// </summary>
     public const int GapHole = 2;
+
+    /// <summary>
+    /// A gap loop up landing on a platform (decision 159): the platform areas' build (decision 157), one level of air over
+    /// the dead-end road in the gap, the road a level over the floor the car lands on.
+    /// </summary>
+    public const int PlatformGapHole = 1;
 
     /// <summary>The line's points (cells apart; 4 m on a 32 m grid, as an area's line).</summary>
     private const double Step = 0.125;
@@ -123,7 +131,35 @@ public static class RoadPipeLoops
             for (var k = 0; k <= count; k++)
                 line.Add((0.5, 3.0 * k / count));
             var cellPoints = count / 3;
-            if (climb > 0)
+            if (climb > 0 && parts.Landing is not null)
+            {
+                // Driven up from a road onto a platform, as the user's maps (9 rides in 9 maps: Iron Monkey, Underground Racer,
+                // A nice Xmas, …): the platform gap loop (decision 157) with a road-level front pipe and the road-to-pipe piece
+                // in front of it: walls up to the dead-end road in the gap a level over the landing floor (climb levels up), a
+                // level of air, walls over it and the loop end; the exit pipe on its own dead-end road over the entry, its loop
+                // end level with the front one. The floor past the front column is the next piece (the prefab's exit).
+                var road = climb + 1;
+                if (parts.Road is null)
+                    return (null, "A gap loop up onto a platform needs its dead-end road (layout road).");
+                if (road - pipe < 1 || Walls(road - pipe) is not { } belowWalls || Walls(pipe - 1 - PlatformGapHole) is not { } aboveWalls)
+                    return (null, $"The walls don't stack under and over a gap loop's gap for a climb of {climb} (at least {pipe}).");
+                blocks.Add(new PrefabBlock(parts.ToRoad, 0, 0, 0, Direction.South));
+                Column(0, 0, 1, Direction.South, [parts.Pipe], belowWalls, [parts.Road]);
+                Column(0, road + 1 + PlatformGapHole, 1, Direction.South, aboveWalls, [parts.Top]);
+                blocks.Add(new PrefabBlock(parts.Road, 0, road, 0, Direction.North));
+                Column(0, road, 0, Direction.North, [parts.Pipe, parts.Top]);
+                exitBlock = blocks.FindIndex(b => b.Z == 1 && b.Cells.Any(c => c.Y == climb));
+                Air(0, 0, 1, road - 1);
+                Air(0, 1, road + 1, road + PlatformGapHole);
+                (entryCell, exitCell) = (new GridCell(0, 0, 0), new GridCell(0, climb, 1));
+                // Two cells: the car rides the loop over both (the platform gap loop's physics), rising smoothly to the floor.
+                line.Clear();
+                var two = (int)Math.Round(2 / Step);
+                for (var k = 0; k <= two; k++)
+                    line.Add((0.5, 2.0 * k / two));
+                wall = (0, two, parts.Pipe.Id);
+            }
+            else if (climb > 0)
             {
                 // Driven up, as the user's all-road builds (Nadeo's E01-Obstacle, ORANGE SPEED, Toast Brot, Cold As ICE): the
                 // road-to-platform piece under the exit pipe, the front pipe facing back at it, walls up to the gap (two
@@ -150,6 +186,8 @@ public static class RoadPipeLoops
             }
             else
             {
+                if (parts.Landing is not null)
+                    return (null, "A gap loop onto a platform is driven up: its climb is positive.");
                 // Driven down, as the user's road builds (Moon Light, Route, 4our): the road-to-platform piece on the upper
                 // level, the front column's dead-end road at its level (walls under it on the front pipe, facing on), two
                 // levels of air, walls up to the loop end; one cell on, the pipe standing at the upper level facing back, its
@@ -182,6 +220,7 @@ public static class RoadPipeLoops
         GridCell Shift(GridCell c) => new(c.X - minX, c.Y - minY, c.Z - minZ);
         var shifted = blocks.Select(b => b with { X = b.X - minX, Y = b.Y - minY, Z = b.Z - minZ }).ToList();
         var clip = parts.ToRoad.Connectors.Single().Type;
+        var exitClip = parts.Landing?.Connectors[0].Type ?? clip;
         var shape = new CatalogBlock
         {
             Id = id,
@@ -192,7 +231,7 @@ public static class RoadPipeLoops
             Connectors =
             [
                 new CatalogConnector(Shift(entryCell), Direction.South, clip, ConnectorFlow.In),
-                new CatalogConnector(Shift(exitCell), Direction.North, clip, ConnectorFlow.Out),
+                new CatalogConnector(Shift(exitCell), Direction.North, exitClip, ConnectorFlow.Out),
             ],
             Sources = [],
         };

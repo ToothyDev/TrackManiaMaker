@@ -3031,8 +3031,7 @@ Stadium) and asked for every drivable block in the generator.
       road-to-pipe piece past the front column, facing on, then road). Climbs (landing − entry) 5, 5, 6, 6. Driving: entry
       487–621 km/h, kept 0.80, 314 m: no slower runs than the platform's, so its numbers (`platform-quarter-pipe`, 352
       km/h, 0.80, 302 m). The more common road build (9 rides in 9 maps) enters from a road and lands on a platform floor
-      with a dead-end road through the gap (the 10.7b build with a road-level front pipe): a road-to-platform change,
-      not laid here.
+      with a dead-end road through the gap (the 10.7b build with a road-level front pipe): see below.
     - **Gap loops driven down from roads** (5 rides: Moon Light, Route, 4our with a dead-end road in the gap; ORANGE
       SPEED, Fruity Blue without): the road-to-pipe piece on the upper level (road end back up the road), the front column's
       dead-end road at the upper level on the walls of the front pipe (facing on; Route's `RoadMain` variant 1 facing as the
@@ -3061,6 +3060,21 @@ Stadium) and asked for every drivable block in the generator.
       (2 in 0–79 before; 2 of 229 corners in real maps): task 10.7g checks it. Fullspeed and tech don't weigh them.
       Test seeds: road wallrides 54 (radius 3 and 2) and 28 (four radius 3); road loops 26 (two lane swaps climbing 4), 98
       (a radius-2 road wallride and a lane swap), 117 (gap up 6), 102 (gap down 4).
+    - **Gap loops up from a road onto a platform** (after the in-game test; the user: add it now if it isn't much work):
+      the 9 rides (9 maps: Iron Monkey, Underground Racer, A nice Xmas, …) are the platform areas' build (decision 157)
+      with the road-level pipe in front and the road-to-pipe piece before it: walls up to the dead-end road in the gap
+      (facing back) a level over the landing floor, one level of air (some maps wall it), walls up to the loop end; the
+      exit pipe on its own dead-end road over the entry, facing on. Landing 4 levels up 5 times, 5 twice, 7 twice. Platform
+      floors are ordinary track pieces in plain tracks (`circuit-base`, turbos, checkpoints, `platform-to-road`), so the
+      prefab `road-gap-loop-to-platform` (layout `road-gap-loop` with `landing`: `circuit-base`, whose road end type the
+      exit takes; `climb` 4, 5) ends at the front column's far side at the landing's level and the floor is the next
+      piece. Its line is the two loop cells, ridden with the platform gap loop's physics (the runs: 374 km/h the slowest).
+      At weight 2 it came out once in seeds 0–159 (a platform piece must follow), at 6: 6 times, so 6.
+    - **Frequency after it** (lane swap 9, gap 2, onto a platform 6): seeds 0–159 lay 28 lane-swap loops, 3 gap loops on
+      roads, 6 onto a platform, 37 road wallrides (2 smooth 180°s in seeds 0–319, about real maps' 1 in 100 corners); no
+      gap loop driven down in seeds 0–319 (it needs 477 km/h; one in 0–159 before). Test seeds: road wallrides 154 (two
+      radius 3) and 74 (a smooth 180°); road loops 35 (two lane swaps), 30 (a lane swap and a radius-2 road wallride), 44
+      (gap up), 4 (a lane swap and a gap loop onto a platform). These replace the seeds named under "Generator" above.
     - **Found:** a loop's `wallPath` is spread over the flat length of its line but counted along the sloped length, so
       gap loops (5–8 levels over 2 cells) come out ~0.5 s slower than the replays (3.4 s for the road gap loop up's three
       cells against ~2.8): platform and road alike. Left for task 10.7g (it changes fullspeed tracks).
