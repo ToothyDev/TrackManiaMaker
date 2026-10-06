@@ -1104,7 +1104,7 @@ physics data. Decisions 83–91.
   8 bare pipes on the outside (left) of the straight before a right bend, 6 with a 4-high wall on the outside after it
   (~570 km/h). Check the rows and their border ends, and that brushing them feels natural.
   In-game test (session 51): good.
-- [ ] **10.7 Pipe loops** (user, session 51, replacing the old "pipe to pipe" 10.7 and "pipe loops" 10.7b: "these are
+- [x] **10.7 Pipe loops** (user, session 51, replacing the old "pipe to pipe" 10.7 and "pipe loops" 10.7b: "these are
   kind of the same thing, but not"; the major variants are the three below, each common in the user's full-speed maps).
   A pipe loop is the area's quarter pipe with the loop end (`platform-loop-end`) stacked on it: the car drives head-on
   into it, goes up, over the top upside down and down a second pipe facing the other way, heading on as before.
@@ -1244,6 +1244,7 @@ physics data. Decisions 83–91.
     👤 In-game test: `demos/loop-signs/demo.Challenge.Gbx` (road lane swaps right +2, left +4, right +6, left −2 without a
     sign) and `demos/loop-signs-fullspeed/demo.Challenge.Gbx` (fullspeed seed 29, two area lane swaps to the left): do the
     arrows show, point the right way, and sit right?
+    In-game test (session 56c): passed (the user: "lgtm, really starting to look more and more like real actual maps").
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
