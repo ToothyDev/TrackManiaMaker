@@ -146,8 +146,8 @@ for the roadmap.
   `"wall": 4` for a wall on them), standing where the border would be. In your maps such rows sit
   beside the floor going into or out of a bend: at full speed (300–650 km/h) the car brushes the
   pipe's lower part on the outside of the bend, keeps its speed and comes back down a few degrees
-  further round. The driving line stays on the floor, so the speed doesn't change. Fullspeed tracks
-  add one to about a third of their platform areas (the quarter pipe's weight against the area's),
+  further round. The driving line stays on the floor, so the speed doesn't change. Fullspeed tracks add
+  one to about one platform area in 15 (about one row per five wallrides, as in your maps and replays),
   on the outside of a turn on the floor, or on either side of a straight area; mostly bare, sometimes
   with a 4-high wall, as in your maps.
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build

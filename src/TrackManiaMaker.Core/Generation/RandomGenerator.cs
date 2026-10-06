@@ -131,6 +131,14 @@ public static class RandomGenerator
     /// </summary>
     private static readonly (int Height, int Weight)[] PipeRowWalls = [(0, 100), (4, 24)];
 
+    /// <summary>
+    /// How much rarer a straight's row of quarter pipes is than the type's pipe weight alone would make it (task 10.6, the
+    /// user: "if it's much more often, it should be toned down"): at the pipe's weight, fullspeed laid about as many rows as
+    /// walled turns (111 : 116 in 58 tracks); the user's maps have ~0.18 rows along the floor per walled corner (56 : ~311)
+    /// and their replays ride ~0.18 along a row per wallride (75 : 406).
+    /// </summary>
+    private const int PipeRowRarity = 5;
+
     /// <summary>Speed (km/h) an area's turn is sized for beyond the car's speed at its entry: the car keeps accelerating.</summary>
     private const double AreaSpeedHeadroomKmh = 60;
 
@@ -1024,7 +1032,7 @@ public static class RandomGenerator
             if (area.Stunt is not { } stunt)
                 return null;
             var weight = type?.Weight(stunt.Pipe.Id) ?? 0;
-            if (weight <= 0 || random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
+            if (weight <= 0 || random.Next(PipeRowRarity * Math.Max(weight, type!.Weight(area.Id))) >= weight)
                 return null;
             static bool Plain(AreaStep s) => s is { Turn: AreaTurn.Straight, Slope: null, Side: null, Pipe: null };
             var spots = new List<(int Step, AreaSide? Side)>();

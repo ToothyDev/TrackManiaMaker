@@ -2848,7 +2848,11 @@ Stadium) and asked for every drivable block in the generator.
     - **Physics: none.** The line stays on the band. The replays keep the speed (median 1.0) and the line along the
       floor is what the car would take anyway; modelling the brush (a few degrees of extra turn) would only matter for
       turns too tight for the floor, which walled turns cover. So a row is safe to add anywhere it fits.
-    - **Generator:** for an area without a walled turn, as often as the type weighs the area's pipe against the area
-      (fullspeed 10 : 30, the walled turns' rate; no random number drawn otherwise, so the other types are unchanged), one
+    - **Generator:** for an area without a walled turn, a fifth as often as the type weighs the area's pipe against the
+      area (fullspeed 10 : 30 → 1 in 15; no random number drawn otherwise, so the other types are unchanged), one
       row: on a plain straight step next to a turn on the floor (not banked, sloped or walled), on the turn's outside, or
       in a straight area on any plain straight step and either side; the wall 0 or 4 high, 100 : 24.
+    - **Rarity** (the user: "if it's much more often, it should be toned down"): at the walled turns' rate fullspeed laid
+      111 rows to 116 walled turns in 58 tracks; the user's maps have ~56 circuit rows of 2+ pipes with floor beside
+      all of them to ~311 walled corners, and their replays ride along a row ~75 times to ~406 wallrides: ~0.18 each.
+      So rows are drawn 5 times rarer (`PipeRowRarity`).
