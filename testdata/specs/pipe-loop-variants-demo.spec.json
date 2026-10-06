@@ -1,0 +1,310 @@
+{
+  "formatVersion": 1,
+  "name": "Pipe loop variants demo",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 28,
+      "y": 1,
+      "z": 0,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 28,
+      "y": 1,
+      "z": 1,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 28,
+      "y": 1,
+      "z": 2,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 28,
+      "y": 1,
+      "z": 3,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 28,
+      "y": 1,
+      "z": 4,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 28,
+      "y": 1,
+      "z": 5,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 28,
+      "y": 1,
+      "z": 6,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 28,
+      "y": 1,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 28,
+      "y": 1,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "prefab": "road-lane-swap-loop",
+      "x": 28,
+      "y": 1,
+      "z": 9,
+      "direction": "North",
+      "params": {
+        "climb": 7,
+        "side": "left"
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 29,
+      "y": 8,
+      "z": 11,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 29,
+      "y": 8,
+      "z": 12,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 29,
+      "y": 8,
+      "z": 13,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 29,
+      "y": 8,
+      "z": 14,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 29,
+      "y": 8,
+      "z": 15,
+      "direction": "North"
+    },
+    {
+      "prefab": "road-gap-loop",
+      "x": 29,
+      "y": 8,
+      "z": 16,
+      "direction": "North",
+      "params": {
+        "climb": 8
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 29,
+      "y": 16,
+      "z": 19,
+      "direction": "North"
+    },
+    {
+      "block": "road-curve-gt3",
+      "x": 27,
+      "y": 16,
+      "z": 20,
+      "direction": "East"
+    },
+    {
+      "block": "road-turbo",
+      "x": 26,
+      "y": 16,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "road-turbo",
+      "x": 25,
+      "y": 16,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 16,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "road-turbo",
+      "x": 23,
+      "y": 16,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "road-turbo",
+      "x": 22,
+      "y": 16,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "prefab": "road-gap-loop-to-platform",
+      "x": 19,
+      "y": 10,
+      "z": 22,
+      "direction": "East",
+      "params": {
+        "climb": -5
+      }
+    },
+    {
+      "block": "circuit-turbo",
+      "x": 18,
+      "y": 10,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "circuit-turbo",
+      "x": 17,
+      "y": 10,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "prefab": "road-gap-loop-from-platform",
+      "x": 14,
+      "y": 10,
+      "z": 22,
+      "direction": "East",
+      "params": {
+        "climb": 5
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 13,
+      "y": 16,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 12,
+      "y": 16,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 11,
+      "y": 16,
+      "z": 22,
+      "direction": "East"
+    },
+    {
+      "block": "road-curve-gt5",
+      "x": 6,
+      "y": 16,
+      "z": 18,
+      "direction": "South"
+    },
+    {
+      "block": "road-turbo",
+      "x": 6,
+      "y": 16,
+      "z": 17,
+      "direction": "South"
+    },
+    {
+      "block": "road-straight",
+      "x": 6,
+      "y": 16,
+      "z": 16,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 6,
+      "y": 16,
+      "z": 15,
+      "direction": "South"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 6,
+      "y": 15,
+      "z": 14,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-turbo",
+      "x": 6,
+      "y": 15,
+      "z": 13,
+      "direction": "South"
+    },
+    {
+      "block": "circuit-turbo",
+      "x": 6,
+      "y": 15,
+      "z": 12,
+      "direction": "South"
+    },
+    {
+      "prefab": "road-gap-loop-from-platform",
+      "x": 6,
+      "y": 10,
+      "z": 9,
+      "direction": "South",
+      "params": {
+        "climb": -6
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 6,
+      "y": 10,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 6,
+      "y": 10,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "road-finish",
+      "x": 6,
+      "y": 10,
+      "z": 6,
+      "direction": "South"
+    }
+  ]
+}

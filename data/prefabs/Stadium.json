@@ -324,7 +324,7 @@
     {
       "id": "road-lane-swap-loop",
       "description": "Road lane-swap pipe loop (task 10.7d, decision 159): the road runs into a flat road-to-pipe piece in front of a road-level quarter pipe with a loop end on it; the car goes up it, over the top and down the second pipe standing one cell back in the lane beside, facing on, and drives on over the road-to-pipe piece past it, climb levels up or down. A lone loop end over each road-to-pipe piece makes the four one roof. Built by the road-lane-swap-loop layout rule.",
-      "weight": 9,
+      "weight": 7,
       "layout": {
         "kind": "road-lane-swap-loop",
         "pipe": "platform-quarter-pipe",
@@ -348,11 +348,50 @@
         {
           "name": "climb",
           "options": [
+            -10,
+            -9,
+            -8,
+            -7,
+            -6,
+            -5,
+            -4,
+            -3,
             -2,
+            -1,
             0,
             1,
             2,
-            4
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "weights": [
+            1,
+            2,
+            2,
+            1,
+            2,
+            1,
+            2,
+            4,
+            6,
+            10,
+            34,
+            8,
+            36,
+            8,
+            16,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
           ],
           "default": 0
         }
@@ -362,6 +401,11 @@
           "type": "user",
           "ref": "docs/decisions.md",
           "note": "decision 159: 41 replay rides (29 maps, Nadeo's C04-Race, B13-Obstacle, C06-Speed among them) through lane-swap loops built from roads: StadiumPlatformToRoad facing as the StadiumPlatformLoopStart in front of it, the 2 × 2 roof of loop ends as on the platform (decision 156); climbs 0: 11, +1: 4, +2: 14, +3: 2, +4: 4, −1: 2, −2: 2; entry 304 km/h the slowest, 0.86 kept, 270 m path"
+        },
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 161 (task 10.7h): 61 replay rides from a road onto a road (`variants.py`): −9 1, −8 1, −6 1, −4 1, −3 2, −2 3, −1 5, 0 17, +1 4, +2 18, +3 4, +4 8, +5 1; weights 2 × rides, 1 for a climb not seen, −10 to +10"
         }
       ]
     },
@@ -385,10 +429,24 @@
         {
           "name": "climb",
           "options": [
+            -7,
+            -6,
             -5,
             -4,
             5,
-            6
+            6,
+            7,
+            8
+          ],
+          "weights": [
+            1,
+            1,
+            6,
+            4,
+            4,
+            2,
+            6,
+            1
           ],
           "default": 5
         }
@@ -398,12 +456,17 @@
           "type": "user",
           "ref": "docs/decisions.md",
           "note": "decision 159: gap loops built from roads at both ends in the user's maps: up 4 replay rides (E01-Obstacle, ORANGE SPEED, Toast Brot, Cold As ICE; climbs 5, 6), down 5 (Moon Light, Route, 4our with a dead-end road in the gap; ORANGE SPEED, Fruity Blue; drops 4, 5)"
+        },
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 161 (task 10.7h): replay rides from a road onto a road (`variants.py`): up +5 2, +6 1, +7 3; driven down −5 3, −4 2 (−3 2 more: another build, the drop under the pipe height); weights 2 × rides, 1 for a climb not seen, up to +8 and −7"
         }
       ]
     },
     {
       "id": "road-gap-loop-to-platform",
-      "description": "Road gap loop up onto a platform (decision 159): the road runs into a road-to-pipe piece in front of a road-level quarter pipe hit head-on, its column walled up to a dead-end road in a one-level gap; the car goes up it, over the top and down a second pipe standing on its own dead-end road over the entry, through the gap onto the platform floor past the column, climb levels up (the platform areas' gap loop, decision 157, entered from a road). The floor is the next piece. Built by the road-gap-loop layout rule with a landing.",
+      "description": "Road gap loop up onto a platform (decision 159): the road runs into a road-to-pipe piece in front of a road-level quarter pipe hit head-on, its column walled up to a dead-end road in a one-level gap; the car goes up it, over the top and down a second pipe standing on its own dead-end road over the entry, through the gap onto the platform floor past the column, climb levels up (the platform areas' gap loop, decision 157, entered from a road). The floor is the next piece. Built by the road-gap-loop layout rule with a landing. Driven down (negative climb, task 10.7h, decision 161): the road gap loop driven down with the platform's circuit quarter pipe on the platform floor in front, its column walled up to the dead-end road at the upper road's level, two levels of air, a wall and the loop end; the road-level pipe standing at the upper level one cell on, the platform floor under it; the climb then counts the car's levels (the platform floor lies a level below a road at the same height), up the floor's block levels.",
       "weight": 6,
       "layout": {
         "kind": "road-gap-loop",
@@ -416,14 +479,32 @@
         "top": "platform-loop-end",
         "toRoad": "road-to-pipe",
         "road": "road-dead-end",
-        "landing": "circuit-base"
+        "landing": "circuit-base",
+        "platformPipe": "circuit-quarter-pipe",
+        "platform": "exit"
       },
       "params": [
         {
           "name": "climb",
           "options": [
+            -7,
+            -6,
+            -5,
+            -4,
             4,
-            5
+            5,
+            6,
+            7
+          ],
+          "weights": [
+            1,
+            1,
+            2,
+            1,
+            16,
+            4,
+            1,
+            1
           ],
           "default": 4
         }
@@ -433,13 +514,76 @@
           "type": "user",
           "ref": "docs/decisions.md",
           "note": "decision 159: 9 replay rides in 9 maps (Iron Monkey, Underground Racer, A nice Xmas, …) through gap loops entered from a road (StadiumPlatformToRoad before a road-level StadiumPlatformLoopStart) landing on a platform floor, built as the platform areas' gap loops (decision 157); landing 4 levels up 5 times, 5 twice, 7 twice"
+        },
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 161 (task 10.7h): 11 replay rides from a road onto a platform (`variants.py`, the car one level higher on a platform floor than the climb counts): 4 8, 5 2 (one more 2: too low to build); weights 2 × rides, 1 for a climb not seen, up to 7 (the car 8 levels up)"
+        },
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 161 (task 10.7h): one replay ride driven down from a road onto a platform (Route, the car 5 levels down; [GR] Night Hawk lands on a StadiumPlatformRoad: left out); weights 2 × rides, 1 for a drop not seen, −4 to −7"
+        }
+      ]
+    },
+    {
+      "id": "road-gap-loop-from-platform",
+      "description": "Gap loop between a platform and a road, entered from the platform (task 10.7h, decision 161). Up: the platform's circuit quarter pipe on the platform floor hit head-on, walls up to a two-level gap at the road's level, walls and the loop end over it; the car goes up, over the top and down a second circuit pipe standing over the entry floor, out through the gap onto the road-to-pipe piece past the column, climb levels up. Driven down (negative climb): the platform areas' gap loop driven down (decision 158) with a road-level front pipe: a small ramp on the platform right before the front column, walls up to the platform's level, two levels of air, a wall and the loop end; the car hops through, goes up the platform's pipe standing on the upper level one cell on, over the top and down the front pipe, and comes out under the second pipe over a road-to-pipe piece onto the road. The climb counts the car's levels (a platform floor lies a level below a road at the same height). Built by the road-gap-loop layout rule from the platform.",
+      "weight": 2,
+      "layout": {
+        "kind": "road-gap-loop",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "top": "platform-loop-end",
+        "toRoad": "road-to-pipe",
+        "landing": "circuit-base",
+        "platformPipe": "circuit-quarter-pipe",
+        "platform": "entry",
+        "ramp": "circuit-ramp-small-1x1"
+      },
+      "params": [
+        {
+          "name": "climb",
+          "options": [
+            -7,
+            -6,
+            -5,
+            -4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "weights": [
+            1,
+            4,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1
+          ],
+          "default": 5
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 161 (task 10.7h): replay rides between a platform and a road entered from the platform (`variants.py`, `gap2.py`): up 1 (Penisexpander XS, the car 5 levels up: circuit pipe, a border, two levels of air, a 1-high and a 2-high wall, the loop end; the exit circuit pipe standing at the road's level), driven down 2 (FunSpeed, Sun Goes Down, the car 6 levels down: the ramp, a road-level front pipe walled up to the platform, two levels of air, a 2-high wall, the loop end; a circuit pipe standing on the platform's level, the road-to-pipe piece under it); weights 2 × rides, 1 for a climb not seen, up to +8 and −7"
         }
       ]
     },
     {
       "id": "road-lane-swap-loop-from-platform",
       "description": "Lane-swap pipe loop from a platform onto a road (decision 159): a platform floor cell in front of the platform's quarter pipe with a loop end on it; the car goes up it, over the top and down the road-level pipe one cell back in the lane beside, and drives on over the road-to-pipe piece past it onto the road, climb levels up or down (0: the road at the platform's height, no walls). The 2 × 2 roof of loop ends as on the platform. Built by the road-lane-swap-loop layout rule.",
-      "weight": 9,
+      "weight": 7,
       "layout": {
         "kind": "road-lane-swap-loop",
         "pipe": "platform-quarter-pipe",
@@ -466,11 +610,50 @@
         {
           "name": "climb",
           "options": [
+            -10,
+            -9,
+            -8,
+            -7,
+            -6,
+            -5,
+            -4,
+            -3,
             -2,
+            -1,
             0,
             1,
             2,
-            4
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "weights": [
+            1,
+            1,
+            1,
+            1,
+            4,
+            4,
+            4,
+            4,
+            8,
+            12,
+            40,
+            22,
+            26,
+            4,
+            14,
+            6,
+            4,
+            2,
+            2,
+            1,
+            1
           ],
           "default": 0
         }
@@ -480,13 +663,18 @@
           "type": "user",
           "ref": "docs/decisions.md",
           "note": "decision 159: 52 replay rides through lane-swap loops from a CircuitBase floor and CircuitLoopStart onto a road-level StadiumPlatformLoopStart and StadiumPlatformToRoad; the road's level over the platform's: 0 (pipes 1 apart, no walls) 19, +2 14, +1 7, +4 6, −2 5"
+        },
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 161 (task 10.7h): 78 replay rides from a platform onto a road (`variants.py`): −6 2, −5 2, −4 2, −3 2, −2 4, −1 6, 0 20, +1 11, +2 13, +3 2, +4 7, +5 3, +6 2, +7 1, +8 1; weights 2 × rides, 1 for a climb not seen, −10 to +10"
         }
       ]
     },
     {
       "id": "road-lane-swap-loop-to-platform",
       "description": "Lane-swap pipe loop from a road onto a platform (decision 159): the road runs into the road-to-pipe piece in front of a road-level quarter pipe with a loop end on it; the car goes up it, over the top and down the platform's quarter pipe one cell back in the lane beside, onto the platform floor past it, climb levels up or down (0: the platform at the road's height, no walls). Built by the road-lane-swap-loop layout rule.",
-      "weight": 9,
+      "weight": 7,
       "layout": {
         "kind": "road-lane-swap-loop",
         "pipe": "platform-quarter-pipe",
@@ -513,10 +701,50 @@
         {
           "name": "climb",
           "options": [
+            -10,
+            -9,
+            -8,
+            -7,
+            -6,
+            -5,
+            -4,
+            -3,
             -2,
+            -1,
             0,
             1,
-            2
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "weights": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            12,
+            6,
+            22,
+            10,
+            10,
+            2,
+            6,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
           ],
           "default": 0
         }
@@ -526,6 +754,11 @@
           "type": "user",
           "ref": "docs/decisions.md",
           "note": "decision 159: 30 replay rides through lane-swap loops from a road-level StadiumPlatformLoopStart onto a CircuitLoopStart and CircuitBase floor; the platform's level against the road's: 0 9, −2 7, +2 4, +1 3"
+        },
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 161 (task 10.7h): 36 replay rides from a road onto a platform (`variants.py`): −6 1, −2 6, −1 3, 0 11, +1 5, +2 5, +3 1, +4 3, +5 1; weights 2 × rides, 1 for a climb not seen, −10 to +10"
         }
       ]
     }

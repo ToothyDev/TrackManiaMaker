@@ -1183,13 +1183,34 @@ physics data. Decisions 83–91.
     or 3–9 down. The user chose to fold them into lane-swap loops: climbs −9, +7, +9 added to the weights, and climbing 5
     or more the loop end's new `climb` physics (422 km/h, 464 with the margin; 0.79 kept; 312 m; 12 replay runs). Built
     with the area's walls as before. No in-game test needed beyond a fullspeed seed with a high climb (17: up 7, 88: up 9).
-  - [ ] **10.7h Road and platform pipe-loop variants alike** (user, session 55: "make sure that both road and platform
+  - [x] **10.7h Road and platform pipe-loop variants alike** (user, session 55: "make sure that both road and platform
     pipe-loop prefabs have all the same variants available, and if not, list which are missing"; 👤 review the list).
     Missing on the **road** side: lane-swap climbs −9, −6, −5, −4, −3, −1, 3, 5, 6, 7, 9 (road prefabs offer −2, 0, 1, 2,
     4; the user's road builds also have 3, −1, −4, −8, decision 159), the same for `-from-platform`, and 4 too for
     `-to-platform`; gap loop up 8, driven down −6; gap loops between a road and a platform other than road → platform up
     (platform → road up, and driven down either way). Missing on the **platform** side: a gap loop up 4 (road → platform
     has it; a platform gap loop needs 5+, the wall under the gap must be at least 1 high with the Stadium pieces).
+    Checked against the replays (session 55, `variants.py`: the surface under the car before and after each ride, the
+    climb the car's level change; between a road and a platform gap loops' climbs can be one off the prefab's, which
+    counts block levels). Rides (maps) that **exist**: road lane swaps −9 1, −4 1, −3 2 (2), −1 5 (5), +3 4 (3), +5 1,
+    −6 1 (also −8 1); from a platform onto a road −6 2, −5 2, −4 2, −3 2, −1 6 (5), +3 1, +5 3, +6 2, +7 1 (also +8 1);
+    from a road onto a platform −6 1, −1 3, +3 1, +4 3, +5 1, +6 1; gap loops up platform → road 12 (8 maps) at +5, +6 1,
+    +8 1; gap loops driven down platform → road −6 2 (2), road → platform −5 1. **Not seen**: road lane swaps −5, +6, +7,
+    +9; from a platform −9, +9; onto a platform −9, −5, −4, −3, +7, +9; road gap loop up +8 (but +7 2 (2)); road gap loop
+    down −6 (but −3 2 (2)); platform gap loop up 4. Also seen but not generated on the platform: lane swaps −8 2, −7 2,
+    +10 1; gap loops up +7 1, +14 1; down −7 1, −3 1, −2 1.
+    Done (session 55, decision 161, generator 0.55.0; the user: "make them all appear, with the ones appearing most often
+    in real maps also being generated most often"): every family's climbs weighted 2 × replay rides, 1 for those not seen
+    (lane swaps −10…+10, gap loops up to +8, down to −7), prefab options get `weights`; new `road-gap-loop-from-platform`
+    (up, and down over a ramp), `road-gap-loop-to-platform` also drives down; high lane-swap climbs drawn a third as often.
+    (The platform → road gap up count above was the trap noted in decision 161: 1 ride, not 12.)
+    👤 In-game test: `demos/pipe-loop-variants/demo.Challenge.Gbx` (spec `testdata/specs/pipe-loop-variants-demo.spec.json`):
+    road lane swap left climbing 7, road gap loop up 8, a curve, gap loop driven down 5 onto a platform, gap loop up 5 from
+    the platform onto a road, a curve, gap loop driven down 6 from a platform (over a small ramp) onto a road, finish
+    (estimate 30.8 s). The user records a replay of it: the borrowed speeds of the unseen climbs can be measured from it.
+    In-game test (session 55): driven clean in 27.64 s ("Goddamn that feels oddly nice"); the replay against the
+    simulation in decision 161 (each loop 0.3–0.6 s slower in the estimate than driven: task 10.7g). The user: good enough as is;
+    room after a pipe loop (the one save, the curve right after the gap loop up 8) is quality-of-life work for later.
   - [ ] **10.7g Loop times on climbs** (found in 10.7d): a loop's measured path (`wallPath`) is spread over the line's
     flat length but counted along its sloped length, so a gap loop (5–8 levels over 2 cells) comes out ~0.5 s too slow in
     the estimate (platform and road alike; lane-swap loops climbing 2 ~0.1 s). Count it over the sloped length; the

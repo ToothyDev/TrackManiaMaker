@@ -180,6 +180,13 @@ for the roadmap.
   and air instead of walls). They're counted in now: lane-swap loops climb up to 9 levels (and drop up
   to 9), and from 5 levels up they need 464 km/h or more (the slowest real run, 422, plus 10 %), keep
   79 % of the speed and take a longer path (312 m).
+- ✅ **Every pipe-loop variant in your replays** (task 10.7h): each loop's climb is drawn as often as your
+  replays have it (rides on that build, platform or road), and climbs never seen get a small share (lane
+  swaps −10 to +10, gap loops up to +8 and down to −7). Road loops' climbs are weighted too (prefab option
+  `weights`). New: `road-gap-loop-from-platform` (`"params": {"climb": 5}`: up from a platform onto a
+  road, or `-6`: driven down from a platform over a small ramp onto a road), and `road-gap-loop-to-platform`
+  now also drives down (`-5`) from a road onto a platform. A lane-swap loop climbing 5 or more is drawn
+  a third as often (the generator keeps them readily: they fill time).
 - ✅ **Road pipe loops** (task 10.7d): the three pipe loops built from roads, as your maps (and
   Nadeo's) do, as the prefabs `road-lane-swap-loop` (`"params": {"side": "right", "climb": 2}`, climb
   −2, 0, 1, 2 or 4) and `road-gap-loop` (`"params": {"climb": 5}`: up 5 or 6, or driven down −4 or −5).

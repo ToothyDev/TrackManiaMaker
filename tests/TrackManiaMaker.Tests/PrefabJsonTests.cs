@@ -124,6 +124,8 @@ public class PrefabJsonTests
     [InlineData("\"x\": 0, \"y\": 0, \"z\": 1, \"direction\": \"East\"", "\"x\": 1, \"y\": 0, \"z\": 1, \"direction\": \"East\"", "prefab.not-normalised")]
     [InlineData("\"side\": \"South\", \"type\": \"StadiumRoadMainClip\", \"flow\": \"both\"", "\"side\": \"South\", \"type\": \"StadiumRoadMainClip\", \"flow\": \"both\", \"incline\": \"up\"", "prefab.invalid-value")]
     [InlineData("{ \"block\": 1, \"x\": 0, \"y\": 0, \"z\": 2,", "{ \"block\": 0, \"x\": 0, \"y\": 0, \"z\": 2,", "prefab.invalid-value")]
+    [InlineData("\"options\": [1, 2], \"default\"", "\"options\": [1, 2], \"weights\": [1], \"default\"", "prefab.invalid-value")]
+    [InlineData("\"options\": [1, 2], \"default\"", "\"options\": [1, 2], \"weights\": [1, 0], \"default\"", "prefab.invalid-value")]
     [InlineData("\"options\": [1, 2]", "\"options\": [1, 2, 3]", "prefab.missing-variant")]
     [InlineData("\"options\": [1, 2]", "\"options\": [1, \"2\"]", "prefab.invalid-value")]
     [InlineData("\"default\": 1", "\"default\": 5", "prefab.invalid-value")]

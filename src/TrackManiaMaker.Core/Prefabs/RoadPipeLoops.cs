@@ -13,9 +13,13 @@ namespace TrackManiaMaker.Core.Prefabs;
 /// that lands on a platform floor instead of a road (its road end type is the exit's; the floor itself is the next piece).
 /// A lane-swap loop between a platform and a road: <see cref="PlatformSide"/> ("entry" or "exit") is the lane on the
 /// platform, with <see cref="PlatformPipe"/> (the platform's own quarter pipe) and <see cref="Landing"/> as its floor cell.
+/// A gap loop between a platform and a road (task 10.7h, decision 161): <see cref="PlatformSide"/> "entry" (from a platform:
+/// up, <see cref="PlatformPipe"/> and <see cref="Landing"/> as the entry floor; driven down, <see cref="PlatformPipe"/> and
+/// the <see cref="Ramp"/> the car takes off from) or "exit" (onto a platform: up as <see cref="Landing"/> alone does; driven
+/// down, <see cref="PlatformPipe"/>, <see cref="Landing"/> as the floor it comes out on and <see cref="Road"/>).
 /// </summary>
 public sealed record RoadPipeLoopParts(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock Top, CatalogBlock ToRoad, CatalogBlock? Road,
-    CatalogBlock? Landing = null, CatalogBlock? PlatformPipe = null, string? PlatformSide = null);
+    CatalogBlock? Landing = null, CatalogBlock? PlatformPipe = null, string? PlatformSide = null, CatalogBlock? Ramp = null);
 
 /// <summary>
 /// Road pipe loops (task 10.7d, decision 159): the platform areas' pipe loops (decisions 156–158) as the user's maps
@@ -144,7 +148,94 @@ public static class RoadPipeLoops
             for (var k = 0; k <= count; k++)
                 line.Add((0.5, 3.0 * k / count));
             var cellPoints = count / 3;
-            if (climb > 0 && parts.Landing is not null)
+            if (parts.PlatformSide is not (null or "entry" or "exit"))
+                return (null, "A gap loop's platform side is \"entry\" or \"exit\".");
+            var fromPlatform = parts.PlatformSide == "entry";
+            var toPlatform = parts.PlatformSide == "exit" || (parts.PlatformSide is null && parts.Landing is not null);
+            if (fromPlatform && climb > 0)
+            {
+                // Driven up from a platform onto a road (task 10.7h, decision 161; one replay ride, XS): the road gap loop up
+                // with the platform's own pipe on the platform floor (a level below a road at the same height, so the climb is
+                // the road's levels over the platform's, as a lane swap's between them): walls up to the gap (two levels of air
+                // at the road's level), walls over it and the loop end; the exit pipe, the platform's too, stands on nothing at
+                // the road's level over the entry floor, the road-to-pipe piece past the front column, facing on.
+                if (parts.PlatformPipe is not { } platformPipe || parts.Landing is not { } floor)
+                    return (null, "A gap loop up from a platform needs its pipe and floor (layout platformPipe, landing).");
+                var tall = AreaStunt.Height(platformPipe);
+                var below = climb - tall + 1;
+                if (below < 0 || Walls(below) is not { } belowWalls || Walls(tall - GapHole) is not { } aboveWalls)
+                    return (null, $"The walls don't stack under and over a gap loop's gap for a climb of {climb} (at least {tall - 1}).");
+                blocks.Add(new PrefabBlock(floor, 0, -1, 0, Direction.South));
+                Column(0, -1, 1, Direction.South, [platformPipe], belowWalls);
+                Column(0, climb + GapHole, 1, Direction.South, aboveWalls, [parts.Top]);
+                Column(0, climb, 0, Direction.North, [platformPipe, parts.Top]);
+                exitBlock = blocks.Count;
+                blocks.Add(new PrefabBlock(parts.ToRoad, 0, climb, 2, Direction.North));
+                Air(0, 0, 0, climb - 1);
+                Air(0, 1, climb, climb + GapHole - 1);
+                Air(0, 2, climb + 1, climb + GapHole - 1);
+                (entryCell, exitCell) = (new GridCell(0, -1, 0), new GridCell(0, climb, 2));
+                (entryClip, exitClip) = (floor.Connectors[0].Type, parts.ToRoad.Connectors.Single().Type);
+                // As the road gap loop up: the ride from the cell under the exit pipe to the landing, rising smoothly (the
+                // knot a level counted from the platform floor's block: ~1.3 m under the road, which the line climbs after).
+                wall = (0, 2 * cellPoints, parts.Pipe.Id);
+                knots = [(2 * cellPoints, climb, Incline.Flat)];
+            }
+            else if (fromPlatform)
+            {
+                // Driven down from a platform onto a road (task 10.7h, decision 161; FunSpeed, Sun Goes Down): the platform areas'
+                // build (decision 158) with the road-level pipe in front: the ramp on the upper floor right before the front
+                // column (entered from behind); the front column the road-level pipe at the road's level, walls up to the
+                // upper floor (their top flush with it), two levels of air, walls up to the loop end; one cell on, the
+                // platform's pipe standing at the upper floor's level facing back, its loop end level with the front one; under
+                // it the road-to-pipe piece, facing on. The climb is the road's levels under the platform's (the car's).
+                if (parts.PlatformPipe is not { } platformPipe || parts.Ramp is not { } ramp)
+                    return (null, "A gap loop driven down from a platform needs its pipe and ramp (layout platformPipe, ramp).");
+                var upper = -climb - 1;
+                var tall = AreaStunt.Height(platformPipe);
+                if (upper < pipe - 1 || Walls(upper - pipe + 1) is not { } belowWalls || Walls(tall - 1 - GapHole) is not { } aboveWalls)
+                    return (null, $"The walls don't stack under and over a gap loop's gap for a drop of {-climb} (at least {pipe}).");
+                blocks.Add(new PrefabBlock(ramp, 0, upper, 0, Direction.South));
+                Column(0, 0, 1, Direction.North, [parts.Pipe], belowWalls);
+                Column(0, upper + 1 + GapHole, 1, Direction.North, aboveWalls, [parts.Top]);
+                Column(0, upper, 2, Direction.South, [platformPipe, parts.Top]);
+                exitBlock = blocks.Count;
+                blocks.Add(new PrefabBlock(parts.ToRoad, 0, 0, 2, Direction.North));
+                Air(0, 1, upper + 1, upper + GapHole);
+                Air(0, 2, 1, upper - 1);
+                (entryCell, exitCell) = (new GridCell(0, upper, 0), new GridCell(0, 0, 2));
+                (entryClip, exitClip) = (ramp.Connectors.Single(c => c.Side == Direction.North).Type, parts.ToRoad.Connectors.Single().Type);
+                wall = (cellPoints, count, parts.Pipe.Id + BlockPhysics.DownSuffix);
+                knots = [(cellPoints, 0, Incline.Flat)];
+            }
+            else if (toPlatform && climb < 0)
+            {
+                // Driven down from a road onto a platform (task 10.7h, decision 161; Route): the road gap loop driven down with
+                // the platform's own pipe on the platform floor in front: the road-to-pipe piece on the upper level, the front
+                // column's dead-end road at its level (walls under it on the platform's pipe, facing on), two levels of air,
+                // walls up to the loop end; one cell on, the road-level pipe standing at the upper level facing back; under it
+                // the platform floor, a level below a road at the same height (the climb is the car's, as a lane swap's).
+                if (parts.PlatformPipe is not { } platformPipe || parts.Landing is not { } floor || parts.Road is null)
+                    return (null, "A gap loop driven down onto a platform needs its pipe, floor and dead-end road (layout platformPipe, landing, road).");
+                var drop = -climb;
+                var tall = AreaStunt.Height(platformPipe);
+                if (drop < tall - 1 || Walls(drop - tall + 1) is not { } belowWalls || Walls(pipe - 1 - GapHole) is not { } aboveWalls)
+                    return (null, $"The walls don't stack under and over a gap loop's gap for a drop of {drop} (at least {tall - 1}).");
+                blocks.Add(new PrefabBlock(parts.ToRoad, 0, drop, 0, Direction.South));
+                Column(0, -1, 1, Direction.North, [platformPipe], belowWalls, [parts.Road]);
+                Column(0, drop + 1 + GapHole, 1, Direction.North, aboveWalls, [parts.Top]);
+                Column(0, drop, 2, Direction.South, [parts.Pipe, parts.Top]);
+                exitBlock = blocks.Count;
+                blocks.Add(new PrefabBlock(floor, 0, -1, 2, Direction.North));
+                Air(0, 0, drop + 1, drop + GapHole);
+                Air(0, 1, drop + 1, drop + GapHole);
+                Air(0, 2, 0, drop - 1);
+                (entryCell, exitCell) = (new GridCell(0, drop, 0), new GridCell(0, -1, 2));
+                exitClip = floor.Connectors[0].Type;
+                wall = (cellPoints, count, parts.Pipe.Id + BlockPhysics.DownSuffix);
+                knots = [(cellPoints, 0, Incline.Flat)];
+            }
+            else if (climb > 0 && toPlatform)
             {
                 // Driven up from a road onto a platform, as the user's maps (9 rides in 9 maps: Iron Monkey, Underground Racer,
                 // A nice Xmas, …): the platform gap loop (decision 157) with a road-level front pipe and the road-to-pipe piece
@@ -199,8 +290,6 @@ public static class RoadPipeLoops
             }
             else
             {
-                if (parts.Landing is not null)
-                    return (null, "A gap loop onto a platform is driven up: its climb is positive.");
                 // Driven down, as the user's road builds (Moon Light, Route, 4our): the road-to-platform piece on the upper
                 // level, the front column's dead-end road at its level (walls under it on the front pipe, facing on), two
                 // levels of air, walls up to the loop end; one cell on, the pipe standing at the upper level facing back, its
