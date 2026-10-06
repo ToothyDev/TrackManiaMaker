@@ -1095,25 +1095,39 @@ physics data. Decisions 83–91.
   corner walls and the touching lanes, and that the car makes it round.
 - [x] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
   band the car rides up on a turn. Done (session 50, decision 155, generator 0.49.0): surveyed first — most of 10.1's
-  "along a pipe" rides are pipe loops (→ 10.7b); ~75 real ones brush a row on a bend's outside at ~490 km/h and keep
+  "along a pipe" rides are pipe loops (→ 10.7); ~75 real ones brush a row on a bend's outside at ~490 km/h and keep
   their speed. `{"straight": n, "pipe": "left"|"right", "wall": h}` lays the area's quarter pipes beside the step in
   the border's place; no physics change. Fullspeed adds one on a floor turn's outside about once per five walled turns,
   as the user's maps (seeds 0–95: 22 rows to 130 walled turns in 61 tracks). Test seeds now 14 and 23.
   👤 In-game test: `demos/pipe-row/demo.Challenge.Gbx` (spec `testdata/specs/pipe-row-demo.spec.json`): three turbos,
   8 bare pipes on the outside (left) of the straight before a right bend, 6 with a 4-high wall on the outside after it
   (~570 km/h). Check the rows and their border ends, and that brushing them feels natural.
-- [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a
-  gap, "a huge variety": switching pipes mid-loop, gaining or losing a level, …). Measure
-  the variants first (gap widths, flights, pipe switches, level changes, through a ring or
-  tube). Likely two or three sessions.
-- [ ] **10.7b Pipe loops** (found in 10.6; user, session 50: "if pipe loops aren't already in the plan, add
-  them"; a pipe loop is "a quarter pipe loop that changes a level", exactly what 10.6 found below). Most of what 10.1 counted as "along a quarter pipe" (turn < 60°) is this: the car
-  drives head-on (~80° to the row) into a quarter pipe with the loop-end piece stacked on it, goes up ~62 m,
-  over the top and down another quarter pipe facing the other way, onto a level ±1–6 levels away, still
-  heading the same way (~365 rides in the user's replays: entry ~550 km/h, keeping ~0.9; e.g. E01, "Race to
-  Big Apple"). Built from the area's stunt parts (`circuit-quarter-pipe`, `platform-loop-end`, the platform
-  quarter pipe beside roads). Measure the variants (with or without a wall between, how far the levels differ,
-  landing on road or platform), then lay it as an area step or a prefab. Close to 10.7 (the same pieces with a gap).
+- [ ] **10.7 Pipe loops** (user, session 51, replacing the old "pipe to pipe" 10.7 and "pipe loops" 10.7b: "these are
+  kind of the same thing, but not"; the major variants are the three below, each common in the user's full-speed maps).
+  A pipe loop is the area's quarter pipe with the loop end (`platform-loop-end`) stacked on it: the car drives head-on
+  into it, goes up, over the top upside down and down a second pipe facing the other way, heading on as before.
+  Measured over the user's maps and replays (session 51, decision 156; scripts `docs/handoff/tools/loops/`): of the
+  rides through a loop end, 259 (123 maps) are lane-swap loops, 56 gap loops up, 18 gap loops down (1 wide), plus
+  ~19 / ~5 gap loops 2 wide. Always check the real maps for references (user).
+  - [x] **10.7a Lane-swap loops** (2 wide, the car swaps lanes mid-loop): entry pipe in one lane, exit pipe one cell
+    back in the next lane facing the other way, the two loop ends' tops widened by two lone loop ends over the lanes
+    (255 of 256: a 2 × 2 roof of loop ends); lanes 1 cell wide. Level change by a wall stacked under one loop end (the
+    roof stays level): same level 67, up 1 / 2 / 4: 22 / 67 / 31, down 2: 24. Entry from 304 km/h (the slowest of
+    259 runs; next 336, 339), median 553, keeping 0.84. Done (session 51, decision 156, generator 0.50.0):
+    `{"straight": 2, "loop": "left"|"right", "climb": k}` on a 1-wide area; the loop end's physics (334 km/h with the
+    margin, 0.84 kept, its real 272 m path for the time); fullspeed lays ~0.7 per walled turn. Test seeds now 1, 72, 87.
+    👤 In-game test: `demos/pipe-loop/demo.Challenge.Gbx` (spec `testdata/specs/pipe-loop-demo.spec.json`): three
+    turbos, a loop to the right at the same level, five straights, a loop to the left climbing 2 (estimate 13.3 s).
+    Check the roof of loop ends, that the car swaps lanes over the top and lands in the next lane, and the climb.
+  - [ ] **10.7b Gap loops up** (user: "you hit a single-wide quarter pipe head on, jump straight up (leaving a gap),
+    then the 3 remaining quarter pipe pieces complete the loop, and you jump through the gap left by the first jump,
+    leaving you higher than you were before"): a bare pipe, a gap of 1–5 levels above it, a lone loop end on top; the
+    back half (pipe + loop end, facing the other way) one cell back over the entry lane, 5–7 levels up; the car lands
+    on the floor right past the front pipe (56 rides, 41 maps; up 5 / 6 / 7: 28 / 23 / 5; entry median 574, keeping
+    0.80). Also **2 wide with a lane change** (the user: rarer; 19 rides, 17 maps).
+  - [ ] **10.7c Gap loops down** (user: "a very similar setup exists for the reverse … a little harder to build, but
+    doable"): the same build driven the other way, from the upper level through the gap (18 rides, 14 maps; down 4–6;
+    keeping 0.86); 2 wide rarer (5 rides).
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
@@ -1124,7 +1138,7 @@ physics data. Decisions 83–91.
   rework): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`, `TubeRoadLightSystem/SoundSystem`, `StadiumTube` —
   drivable (cars cross them in 8–25 replays). (`StadiumPlatformRoad`, which joins them, is excluded: decision 130.)
 - [ ] **10.8 Stunt combos** (proposed in 10.1, kind 6): pipe + tube / ramp / ring combinations
-  that 10.5–10.7 and 10.3–10.4 leave uncovered. Review with the user first.
+  that 10.5–10.7 and 10.3–10.4 leave uncovered (e.g. pipe to pipe through a ring or tube). Review with the user first.
 - [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
   real maps for any that are missing.
 

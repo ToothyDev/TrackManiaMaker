@@ -114,6 +114,12 @@ public static class AreaLayouts
     public static readonly int WalledRoom = (int)Math.Ceiling(WallOff + WallBlend);
 
     /// <summary>
+    /// A lane-swap pipe loop (task 10.7a, decision 156): its two rows, the entry pipe one cell past the exit pipe (the user's
+    /// maps, 255 of 256). Its lanes are 1 cell wide (the cells beside them in the user's maps: mostly nothing or a border).
+    /// </summary>
+    public const int LoopCells = 2;
+
+    /// <summary>
     /// The layout of an area of <paramref name="area"/>'s kind, or a message saying why the
     /// width or path can't be laid out.
     /// </summary>
@@ -192,6 +198,24 @@ public static class AreaLayouts
                 if (step.Along is { } cellsAlong && (cellsAlong < 1 || cellsAlong > MaxBankAlong))
                     return (null, $"Path step {i}: a banked turbo is 1 to {MaxBankAlong} cells along its row, not {cellsAlong}.");
             }
+            if (step.Loop is not null)
+            {
+                // A lane-swap pipe loop (task 10.7a, decision 156).
+                if (area.Stunt is not { Top: not null } loopParts)
+                    return (null, $"Path step {i}: area '{area.Id}' has no loop end (stunt top) for a pipe loop.");
+                if (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Checkpoint is not null || step.Side is not null
+                    || step.Pipe is not null || step.Wall is not null || step.RunIn is not null || step.RunOut is not null || step.UTurn is not null || step.Radius is not null)
+                    return (null, $"Path step {i}: a lane-swap loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.");
+                if (step.Cells != LoopCells)
+                    return (null, $"Path step {i}: a lane-swap loop is {LoopCells} cells long (its entry pipe one cell past its exit pipe), not {step.Cells}.");
+                if (left + right + 1 != 1)
+                    return (null, $"Path step {i}: a lane-swap loop's lanes are 1 cell wide (the user's maps), not {left + right + 1}.");
+                if (step.Climb is { } climb && climb != 0 && AreaStunt.Stack(loopParts.Walls, Math.Abs(climb)) is null)
+                    return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {Math.Abs(climb)} high under a loop end for a climb of {climb} " +
+                        $"(walls: {string.Join(", ", loopParts.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
+            }
+            else if (step.Climb is not null)
+                return (null, $"Path step {i}: climb goes with a lane-swap loop (loop).");
             if (step.Pipe is not null)
             {
                 // A row of quarter pipes beside a straight (task 10.6, decision 155).
@@ -286,6 +310,9 @@ public static class AreaLayouts
         // Rows of quarter pipes beside straights (task 10.6): each pipe's cell and the band's cell it faces, its level and wall.
         var pipeRows = new List<(List<((int X, int Z) Cell, (int X, int Z) Floor)> Cells, int Level, int Wall)>();
         var ridePoints = new List<(int From, int To)>();
+        // Lane-swap pipe loops (task 10.7a): their cells, levels and line points; the air their lone loop ends hold over the lanes.
+        var pipeLoops = new List<PipeLoop>();
+        var airColumns = new List<((int X, int Z) Cell, int Lo, int Hi)>();
         // Two walled turns the same way with a straight between that one's runOut fills share one row of
         // pipes (a walled U-turn): that row doesn't taper (task 10.5d).
         bool Joined(int i) => i >= 0 && i + 2 < path.Count && path[i] is { Wall: not null, Pipe: null } first && path[i + 1] is { Turn: AreaTurn.Straight } between
@@ -298,6 +325,11 @@ public static class AreaLayouts
             {
                 sideways = true;
                 SidewaysStep(step);
+                continue;
+            }
+            if (step.Loop is { } loopSide)
+            {
+                LoopStep(step, loopSide);
                 continue;
             }
             if (step.Turn == AreaTurn.Straight && step.Floor is { } stripId)
@@ -535,6 +567,34 @@ public static class AreaLayouts
                     : row[i].Surface with { T = Math.Clamp(o - edge - i, 0, 1), Rate = d / Math.Sqrt(1 + d * d) });
             }
             (px, pz, level) = (px + hx * n + sigma * lx * reach, pz + hz * n + sigma * lz * reach, levelAfter);
+        }
+
+        // A lane-swap pipe loop (task 10.7a, decision 156): the car goes up the entry pipe at the step's second row, over the top
+        // and down the exit pipe beside the first row, and drives on in the next lane on the side it swaps to, so the line
+        // moves over by one cell as a half cosine across the step (no kink). The car rides the loop there (its loop end's
+        // physics, as a walled turn's wall): the line only carries it to the exit lane. A climb (up or down) is the exit
+        // lane's level against the entry lane's, taken smoothly across the step (the car is on the loop).
+        void LoopStep(AreaStep step, AreaSide toward)
+        {
+            var sigma = toward == AreaSide.Left ? 1 : -1;
+            var climb = step.Climb ?? 0;
+            var levelAfter = level + climb;
+            var (lx, lz) = (hz, -hx);
+            var from = points.Count - 1;
+            var count = (int)Math.Round(LoopCells / Step);
+            for (var k = 1; k <= count; k++)
+            {
+                var a = LoopCells * k / (double)count;
+                var o = (1 - Math.Cos(Math.PI * a / LoopCells)) / 2;
+                points.Add((px + hx * a + sigma * lx * o, pz + hz * a + sigma * lz * o, hx, hz, k == count ? levelAfter : level));
+                if (k < count)
+                    unbanded.Add(points.Count - 1);
+                surfaces.Add(climb == 0 ? LineRow.Flat(level) : new LineRow(level, 0, levelAfter, 0, a / LoopCells, 1.0 / LoopCells));
+            }
+            pipeLoops.Add(new PipeLoop(Across(0, 0), Across(1, 0), Across(0, sigma), Across(1, sigma), level, levelAfter, from, points.Count - 1));
+            if (climb != 0)
+                sideways = true;
+            (px, pz, level) = (px + hx * LoopCells + sigma * lx, pz + hz * LoopCells + sigma * lz, levelAfter);
         }
 
         // A slope row crossed from its edge 0 (at level <paramref name="from"/>): its block's y and
@@ -1075,6 +1135,41 @@ public static class AreaLayouts
             foreach (var (cell, floor) in rowCells)
                 if (Pipe(rowLevel, cell, floor, rowWall, owner: "A straight's") is { } pipeError)
                     return (null, pipeError);
+        foreach (var pipeLoop in pipeLoops)
+            if (Loop(pipeLoop) is { } loopError)
+                return (null, loopError);
+
+        // A lane-swap pipe loop (task 10.7a, decision 156), as the user's maps build it (255 of 256): the entry lane's floor,
+        // then the entry pipe with the loop end stacked on it (facing back down the lane); one cell back, in the next lane,
+        // the exit pipe facing on, with its loop end, the exit lane's floor past it; and a lone loop end over each lane's floor
+        // beside the other lane's pipe, facing as that pipe, so the four loop ends make one roof 2 × 2 cells at one height. A
+        // climb is a wall stacked under the entry pipe's loop end (up: the exit pipe stands that much higher) or under the exit
+        // pipe's (down), the roof level (the user's maps: same level 67, up 1 / 2 / 4 22 / 67 / 31, down 2 24).
+        string? Loop(PipeLoop l)
+        {
+            var stunt = area.Stunt!;
+            foreach (var (cell, y) in new[] { (l.EntryFloor, l.Level), (l.ExitFloor, l.LevelAfter) })
+            {
+                if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || empty.Contains(cell) || stuntColumns.ContainsKey(cell))
+                    return $"A lane-swap loop's lane runs into the area at ({cell.X}, {cell.Z}).";
+                if (levels.TryGetValue(cell, out var at) && at != y)
+                    return $"A lane-swap loop's lane at ({cell.X}, {cell.Z}) lies at level {y}, but the path passes it at {at}.";
+                levels[cell] = y;
+            }
+            var (up, down) = (Math.Max(0, l.LevelAfter - l.Level), Math.Max(0, l.Level - l.LevelAfter));
+            if (Pipe(l.Level, l.EntryPipe, l.EntryFloor, up, owner: "A lane-swap loop's", top: true) is { } entryError)
+                return entryError;
+            if (Pipe(l.LevelAfter, l.ExitPipe, l.ExitFloor, down, owner: "A lane-swap loop's", top: true) is { } exitError)
+                return exitError;
+            var roof = l.Level + up + stunt.WallLevel;
+            foreach (var (cell, y, pipe, floor) in new[] { (l.EntryFloor, l.Level, l.ExitPipe, l.ExitFloor), (l.ExitFloor, l.LevelAfter, l.EntryPipe, l.EntryFloor) })
+            {
+                stuntBlocks.Add(new PrefabBlock(stunt.Top!, cell.X, roof, cell.Z, Side(floor.X - pipe.X, floor.Z - pipe.Z)));
+                airColumns.Add((cell, y + area.Clearance + 1, roof + AreaStunt.Height(stunt.Top!) - 1));
+            }
+            wallPoints.Add((l.From, l.To, stunt.Top!.Id));
+            return null;
+        }
 
         // A walled turn's (or a straight's row of pipes') column: nothing else in it, held from its floor level to its top.
         string? Take(int y, (int X, int Z) cell, int top, string owner = "A walled turn's")
@@ -1086,14 +1181,15 @@ public static class AreaLayouts
         }
         // A quarter pipe with its wall (height levels) stacked on top, facing the floor cell beside it (which must be the floor at the
         // turn's level), or facing an empty cell (air) where a lane stops short of a corner.
-        string? Pipe(int y, (int X, int Z) cell, (int X, int Z) floor, int height, bool air = false, string owner = "A walled turn's")
+        // A loop's pipe (top) carries the loop end on its wall.
+        string? Pipe(int y, (int X, int Z) cell, (int X, int Z) floor, int height, bool air = false, string owner = "A walled turn's", bool top = false)
         {
             var stunt = area.Stunt!;
             if (air ? !empty.Contains(floor) : !levels.TryGetValue(floor, out var at) || at != y)
                 return owner == "A walled turn's"
                     ? $"A walled turn's quarter pipe at ({cell.X}, {cell.Z}) has no floor at its level beside it (the straight before or after is too short or not flat)."
                     : $"{owner} quarter pipe at ({cell.X}, {cell.Z}) has no floor at its level beside it.";
-            if (Take(y, cell, y + stunt.WallLevel + height - 1, owner) is { } taken)
+            if (Take(y, cell, y + stunt.WallLevel + height + (top ? AreaStunt.Height(stunt.Top!) : 0) - 1, owner) is { } taken)
                 return taken;
             var facing = Side(floor.X - cell.X, floor.Z - cell.Z);
             stuntBlocks.Add(new PrefabBlock(stunt.Pipe, cell.X, y, cell.Z, facing));
@@ -1103,6 +1199,8 @@ public static class AreaLayouts
                 stuntBlocks.Add(new PrefabBlock(wall, cell.X, wallY, cell.Z, facing));
                 wallY += AreaStunt.Height(wall);
             }
+            if (top)
+                stuntBlocks.Add(new PrefabBlock(stunt.Top!, cell.X, wallY, cell.Z, facing));
             return null;
         }
         // The corner wall stacked to the turn's height on the pipes' height over its cells (an L round a square of its radius).
@@ -1505,7 +1603,7 @@ public static class AreaLayouts
         var slopeBorders = new List<KeyValuePair<(int X, int Z), (PrefabBlock Border, int Top)>>(slopeRing);
         slopeBorders.Sort((a, b) => ByRow(a.Key, b.Key));
         // Each floor cell's column (its block and the clearance above it), then the border ring's and the slope borders'.
-        var columns = new List<((int X, int Z) Cell, int From, int To)>(ordered.Count + ring.Count + slopeBorders.Count + stuntColumns.Count);
+        var columns = new List<((int X, int Z) Cell, int From, int To)>(ordered.Count + ring.Count + slopeBorders.Count + stuntColumns.Count + airColumns.Count);
         foreach (var c in ordered)
             columns.Add(slopes.TryGetValue(c, out var b)
                 ? (c, b.Y, b.Y + b.Block.Cells.Max(k => k.Y) + area.Clearance)
@@ -1516,6 +1614,7 @@ public static class AreaLayouts
             columns.Add((r.Key, r.Value.Border.Y, r.Value.Top));
         foreach (var (c, (lo, hi)) in stuntColumns.OrderBy(k => k.Key.Z).ThenBy(k => k.Key.X))
             columns.Add((c, lo, hi));
+        columns.AddRange(airColumns);
         var cellCount = 0;
         foreach (var (_, lo, hi) in columns)
             cellCount += Math.Max(0, hi - lo + 1);
@@ -1774,6 +1873,13 @@ public static class AreaLayouts
     /// it is shared with another walled turn (a U-turn's middle wall, which doesn't taper).
     /// </summary>
     private sealed record WalledTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Size, int Out, int In, int Wall, int RunIn, int RunOut, int From, int To, int Level, bool JoinedIn, bool JoinedOut, int Radius, bool UTurn = false);
+
+    /// <summary>
+    /// A lane-swap pipe loop being laid out (task 10.7a): the entry lane's floor and the entry pipe past it, the exit pipe
+    /// beside the entry lane's floor and the exit lane's floor past it, the two lanes' levels, and its line points.
+    /// </summary>
+    private sealed record PipeLoop((int X, int Z) EntryFloor, (int X, int Z) EntryPipe, (int X, int Z) ExitPipe, (int X, int Z) ExitFloor,
+        int Level, int LevelAfter, int From, int To);
 
     /// <summary>The smallest range holding both (an empty range, Lo > Hi, holds nothing).</summary>
     private static (int Lo, int Hi) Cover((int Lo, int Hi) a, (int Lo, int Hi) b) =>

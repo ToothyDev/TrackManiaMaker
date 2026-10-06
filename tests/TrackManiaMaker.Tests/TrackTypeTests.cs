@@ -24,8 +24,8 @@ public class TrackTypeTests
         Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
             RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
 
-    /// <summary>Seeds the fullspeed tests use: seeds that give a 30 s track (generator 0.49.0, decision 155: 14 with single, full-width and deeper turbos, a radius-2 walled corner, a radius-2 smooth 180° and a row of quarter pipes; 23 with single and deeper turbos, two banked hairpins, a sloped turn, a walled corner and two rows of quarter pipes).</summary>
-    private static readonly int[] FullspeedSeeds = [14, 23];
+    /// <summary>Seeds the fullspeed tests use: seeds that give a 30 s track (generator 0.50.0, decision 156: 1 with single and deeper turbos, a radius-2 walled corner, a checkpoint in an area, a row of quarter pipes and a climbing pipe loop; 72 with single turbos, a banked hairpin, a sloped turn, a walled corner, a row and a climbing loop; 87 with full-width turbos, a walled corner, a row and a climbing loop).</summary>
+    private static readonly int[] FullspeedSeeds = [1, 72, 87];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
     private static SpeedProfile Profile(TrackSpec spec) => TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Profile!;
@@ -163,7 +163,7 @@ public class TrackTypeTests
 
     [Fact]
     public void Type_ChangesTheTrack() =>
-        Assert.NotEqual(SpecJson.WriteString(Generate("tech", 14)), SpecJson.WriteString(Generate("fullspeed", 14)));
+        Assert.NotEqual(SpecJson.WriteString(Generate("tech", 1)), SpecJson.WriteString(Generate("fullspeed", 1)));
 
     /// <summary>Fullspeed slopes span whole areas (decision 101): a sloped area step, never a one-cell slope piece.</summary>
     [Fact]
@@ -179,8 +179,8 @@ public class TrackTypeTests
     [Fact]
     public void Fullspeed_PlatformCheckpointsOnlyInsideAreas()
     {
-        // Seed 14 (generator 0.49.0, 30 s) has checkpoints inside areas.
-        var spec = Generate("fullspeed", 14);
+        // Seed 1 (generator 0.50.0, 30 s) has checkpoints inside areas.
+        var spec = Generate("fullspeed", 1);
         Assert.True(spec.Pieces.Sum(p => p.Path?.Count(s => s.Checkpoint is not null) ?? 0) >= 1);
         foreach (var seed in FullspeedSeeds)
             Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Block == "platform-checkpoint");
@@ -200,11 +200,11 @@ public class TrackTypeTests
         Assert.All(strips, s => Assert.InRange(s.Cells, 1, 5));
     }
 
-    /// <summary>Fullspeed banks some area hairpins (decision 110): seed 23 has two (generator 0.49.0), each a hairpin of two turns the same way.</summary>
+    /// <summary>Fullspeed banks some area hairpins (decision 110): seed 72 has one (generator 0.50.0), a hairpin of two turns the same way.</summary>
     [Fact]
     public void Fullspeed_BanksSomeHairpins()
     {
-        var spec = Generate("fullspeed", 23);
+        var spec = Generate("fullspeed", 72);
 
         var banked = spec.Pieces.Where(p => p.Path?.Any(s => s.Bank is not null) == true).ToList();
         Assert.NotEmpty(banked);
@@ -231,11 +231,12 @@ public class TrackTypeTests
             var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
             Assert.True(result.Valid, ValidationJson.WriteString(result));
         }
-        var spec6 = Generate("fullspeed", 14);
-        var steps = spec6.Pieces.SelectMany(p => p.Path ?? []).ToList();
+        var steps = Generate("fullspeed", 1).Pieces.SelectMany(p => p.Path ?? []).ToList();
         Assert.Contains(steps, s => s.Wall is not null && s.UTurn is null && s.Radius == 2);
-        // A radius-2 smooth 180° on a 1-wide area, which turns away from its entry lane after it (task 10.5g).
-        var uturn = Assert.Single(spec6.Pieces, p => p.Path?.Any(s => s.UTurn == true && s.Radius == 2) == true);
+        // A radius-2 smooth 180° on a 1-wide area, which turns away from its entry lane after it (task 10.5g; seed 25, generator 0.50.0).
+        var spec25 = Generate("fullspeed", 25);
+        Assert.True(TrackValidator.Validate(spec25, Stadium, Prefabs, Physics).Valid);
+        var uturn = Assert.Single(spec25.Pieces, p => p.Path?.Any(s => s.UTurn == true && s.Radius == 2) == true);
         Assert.Equal(1, uturn.Width);
         var path = uturn.Path!.ToList();
         var u = path.FindIndex(s => s.UTurn == true);
@@ -273,11 +274,38 @@ public class TrackTypeTests
         }
     }
 
-    /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113): seed 23 (generator 0.49.0) has one, and the track is valid.</summary>
+    /// <summary>
+    /// Fullspeed lays lane-swap pipe loops (task 10.7a, decision 156): every test seed has one, in a 1-wide area of straights
+    /// only, a straight before and after it; the tracks are valid (so each loop is entered fast enough).
+    /// </summary>
+    [Fact]
+    public void Fullspeed_LaysPipeLoops()
+    {
+        foreach (var seed in FullspeedSeeds)
+        {
+            var spec = Generate("fullspeed", seed);
+            var looped = spec.Pieces.Where(p => p.Path?.Any(s => s.Loop is not null) == true).ToList();
+            Assert.NotEmpty(looped);
+            foreach (var piece in looped)
+            {
+                Assert.Equal(1, piece.Width);
+                var path = piece.Path!.ToList();
+                Assert.All(path, s => Assert.Equal(AreaTurn.Straight, s.Turn));
+                var i = path.FindIndex(s => s.Loop is not null);
+                Assert.InRange(i, 1, path.Count - 2);
+                Assert.Equal(Core.Areas.AreaLayouts.LoopCells, path[i].Cells);
+            }
+            var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
+            Assert.True(result.Valid, ValidationJson.WriteString(result));
+        }
+        Assert.Contains(FullspeedSeeds.SelectMany(seed => Generate("fullspeed", seed).Pieces).SelectMany(p => p.Path ?? []), s => s.Climb is not null);
+    }
+
+    /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113): seed 72 (generator 0.50.0) has one, and the track is valid.</summary>
     [Fact]
     public void Fullspeed_SlopesSomeTurns()
     {
-        var spec = Generate("fullspeed", 23);
+        var spec = Generate("fullspeed", 72);
 
         var sloped = Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.Slope is not null && s.Turn != AreaTurn.Straight) == true);
         var turn = sloped.Path!.First(s => s.Slope is not null);

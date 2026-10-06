@@ -523,6 +523,26 @@
         "note": "walled turn: the typical (median) share of its entry speed the car keeps round the corner, 76 replay runs (p10 0.90, p90 0.99; 0.93 at 700+ km/h); the user: typical driving is the baseline, not bad driving"
       }
     },
+    "platform-loop-end": {
+      "minEntrySpeed": {
+        "value": 304,
+        "source": "measured",
+        "ref": "decision 156",
+        "note": "lane-swap pipe loop (the area's quarter pipe with the loop end on it, the exit pipe one cell back in the next lane): the slowest of the user's 259 replay runs through one (123 maps) that made it, ''FSE - Momentum; next 336, 339; median 553"
+      },
+      "wallExit": {
+        "value": 0.84,
+        "source": "measured",
+        "ref": "decision 156",
+        "note": "lane-swap pipe loop: the typical (median) share of its entry speed the car keeps from the entry pipe to leaving the exit pipe, the same 259 runs (p10 0.80, p90 0.91)"
+      },
+      "wallPath": {
+        "value": 272,
+        "source": "measured",
+        "ref": "decision 156",
+        "note": "lane-swap pipe loop: the car's path (m, up, over the top and down) from entering the loop's entry lane cell to leaving its exit lane cell, the 2 cells the area's line crosses in ~66 m; median of 204 replay runs (p10 256, p90 293; 2.1 s)"
+      }
+    },
     "circuit-turbo": {
       "turbo": {
         "value": 1,

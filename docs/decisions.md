@@ -2832,7 +2832,7 @@ Stadium) and asked for every drivable block in the generator.
       rides 10.1 counted as "along a quarter pipe" (turn < 60°), **~365 are not along a pipe at all**: the car drives
       head-on (median 80° to the row) into a quarter pipe with the loop end on it, climbs ~62 m, goes over the top and
       down another pipe facing the other way onto a level 1–6 levels away, still heading the same way (so the turn read
-      small). Those are pipe loops (new task 10.7b; the user: a pipe loop is "a quarter pipe loop that changes a level"). **Only ~75 rides in 60 maps
+      small). Those are pipe loops (new task 10.7b, now 10.7, decision 156; the user: a pipe loop is "a quarter pipe loop that changes a level"). **Only ~75 rides in 60 maps
       really run along a row**: the car comes in at ~13° to it (median; p75 30°), at 335–620 km/h (median ~490), rides
       the pipe's lower part for ~1.3 s and 1–5 cells (climbing 0–27 m; some ride up a loop end on it to ~61 m), turns
       10–50° (median 28°) and **keeps its speed** (exit ÷ entry 0.9–1.1, median 1.0). The rows sit beside the floor at a
@@ -2863,3 +2863,51 @@ Stadium) and asked for every drivable block in the generator.
     - **Demo:** `testdata/specs/pipe-row-demo.spec.json` (`demos/pipe-row/`): three turbos, 8 bare pipes on the
       outside of the straight before a right turn of size 7, 6 with a 4-high wall on the outside after it; valid,
       ~570 km/h, estimated 11.2 s.
+
+## Session 51 — task 10.7a: lane-swap pipe loops (2026-10-06)
+
+156. **Pipe loops are three variants; the first, the lane-swap loop, is a 2-cell straight step of a 1-wide area, built
+    and driven as the user's maps** (task 10.7a, generator 0.50.0; the user, session 51: the old "pipe to pipe" and
+    "pipe loops" tasks "are kind of the same thing, but not": same-level loops 2 wide where the car swaps lanes mid-loop;
+    a single-wide pipe hit head-on, a gap above it, the other three quarters completing the loop and the car coming back
+    through the gap higher up; the same driven in reverse; the gap loop also 2 wide, rarer). Measured over the user's
+    358 Stadium maps and 321 replays (dump of `docs/handoff/tools/dump/`, scripts `docs/handoff/tools/loops/`):
+    - **Finding them:** a column is a stack of stunt parts in one cell (pipe, walls, loop end). Every pair of loop-end
+      columns facing each other one cell apart (lateral offset 0–3) that a replay ride touches both of is a loop. The
+      pipe's floor side (measured from the `CircuitBase` beside 1,400–1,600 pipes per direction): North → +Z, East → −X,
+      South → −Z, West → +X, as the catalog's facing. Rides through a loop end: 259 lane-swap loops (123 maps), 56 gap
+      loops up and 18 down 1 wide (41 / 14 maps), ~19 up and ~5 down 2 wide. The variants match the user's account.
+    - **Lane-swap template** (`tmpl.py`): 255 of 256 have a 2 × 2 roof of four loop ends at one height: the entry
+      pipe (+ loop end) in the entry lane's second row facing back, the exit pipe (+ loop end) one cell back in the next
+      lane facing on, a lone loop end over each lane's floor beside the other lane's pipe, facing as that pipe. Lanes:
+      before the loop the entry lane is floor (~70 of 123) and the next lane mostly nothing or a border; after it the
+      same mirrored (`around.py`): 1-cell lanes. So the step needs a 1-wide band and is exactly 2 cells.
+    - **Levels:** the roof is always level; the exit floor differs by the walls stacked under one loop end
+      (`PlatformLoopStart`, the 4-high road-level pipe, stands one level higher than `CircuitLoopStart` for the same
+      floor: `0C 5E | 1po 5Eo` is a same-level loop). Exit − entry level over 256: 0: 67, +1 22, +2 67, +3 8, +4 31,
+      +5 3, +6 3, −1 7, −2 24, −3 3, −4 5, −5 4, −6 6. The spec's `"climb"` is that wall (under the entry pipe's loop end
+      going up, the exit pipe's going down); the generator draws it by these counts.
+    - **Driving** (`drive.py`, `steppath.py`): 259 runs, entry slowest 304 km/h (''FSE – Momentum,
+      it made it), next 336, 339, median 553; kept out ÷ in median 0.84 (p10 0.80, p90 0.91); the ride ~1.6 s, peak ~67 m
+      over the entry. Over the step's two cells (entry lane cell to exit lane cell) the car drives 272 m (median of 204
+      runs, p10 256, p90 293; 2.1 s), while the area's line crosses them in ~66 m.
+    - **Physics:** the loop is ridden like a walled turn's wall (`LineWalls`), with the area's stunt `top`
+      (`platform-loop-end`) as the block: `minEntrySpeed` 304 (× 1.1 = 334 km/h), `wallExit` 0.84, and a new physics
+      field `wallPath` 272 m: each line step on that stunt counts wallPath ÷ the run's line length longer for the time and
+      metres (else every loop came out ~1.5 s short; the user compares estimates in-game, decision 150). A climb is taken
+      smoothly across the step (no crest flight on a wall or loop point: the simulation now skips the crest check there).
+    - **Layout** (`AreaLayouts`, `"loop": "left"|"right"`): the line moves over one lane as a half cosine across the
+      step; the two lanes' cells are the floor at their levels, the pipes stunt columns (no border), the lone loop ends'
+      air up to the roof's top part of the shape. Two loops may follow each other.
+    - **Generator:** a straight area (no walled turn, no floor turn) of a type that weighs the area's loop end becomes a
+      1-wide lane with a loop (1–4 straights, the loop, 1–4 straights), as often as that weight against the area's,
+      where the car enters fast enough; no strip, slope, checkpoint or pipe row in it. Fullspeed weighs it 4 (at 10
+      seeds 0–95 laid 138 loops to 83 walled turns; the user's maps ~0.6 loops per wallride: 259 rides to ~406, 256
+      loops to ~520 corner walls). Drops are rarer than in the maps: most fullspeed areas lie 2 levels above the ground.
+      At weight 4, seeds 0–95: 89 find a 30 s track (61 at 0.49.0: a loop's 2 s fill time cheaply), 81 loops in 66 tracks
+      to 117 walled turns (0.69 per walled turn), climbs 0: 23, +2: 31, +4: 10, drops 6. Fullspeed test seeds now **1, 72
+      and 87** (each with a loop that climbs; 1 also a radius-2 corner and a checkpoint in an area, 72 a banked hairpin and
+      a sloped turn, 87 full-width turbos; all a row of pipes); the radius-2 smooth 180° check uses seed **25**.
+    - **Demo:** `testdata/specs/pipe-loop-demo.spec.json` (`demos/pipe-loop/`): three single turbos on a 1-wide area,
+      a loop to the right at the same level, five straights, a loop to the left climbing 2 (a 2-high wall under its
+      entry loop end), four straights, finish; valid, estimated 13.3 s.
