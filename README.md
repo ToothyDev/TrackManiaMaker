@@ -166,7 +166,14 @@ for the roadmap.
   road) and lands on the floor past it, 5, 6 or 8 levels higher. It needs 387 km/h or more (the slowest
   real run, 352, plus 10 %), keeps 80 % of the speed and takes about 2.3 s (the car's real 302 m path
   counts for the time). Fullspeed tracks lay one in some straight areas, about one per five lane-swap
-  loops (your replays: about one per 4–5). Gap loops driven down (10.7c) and 2 wide with a lane change (10.7d) come later.
+  loops (your replays: about one per 4–5).
+- ✅ **Gap loops driven down** (task 10.7c): the same build the other way round, `{"straight": 2,
+  "loop": "gap", "climb": -5}` (or −6): the car comes on the upper floor through the gap on the
+  dead-end road, hits the road-level pipe head on, goes over the top and down the first column's pipe,
+  and comes out under that road 5 or 6 levels lower. It needs 477 km/h or more (the slowest real run,
+  434, plus 10 %), keeps 86 % of the speed (its real 289 m path counts for the time). Fullspeed drives
+  about one gap loop in five down, but only where the area lies high enough to drop, which is rare so
+  far. Gap loops 2 wide with a lane change (10.7d) come later.
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two

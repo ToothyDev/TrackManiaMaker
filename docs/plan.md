@@ -1133,9 +1133,18 @@ physics data. Decisions 83–91.
     lane-swap loops per walled turn (maps ~0.6). Test seeds now 48, 28, 38; the radius-2 smooth 180° check uses seed 51.
     👤 In-game test: `demos/gap-loop/demo.Challenge.Gbx`: "The demo works fine, REALLY smoothly even (a bit close for
     comfort even maybe)".
-  - [ ] **10.7c Gap loops down** (user: "a very similar setup exists for the reverse … a little harder to build, but
-    doable"): the same build driven the other way, from the upper level through the gap (18 rides, 14 maps; down 4–6;
-    keeping 0.86); 2 wide rarer (5 rides).
+  - [x] **10.7c Gap loops down** (user: "a very similar setup exists for the reverse … a little harder to build, but
+    doable"): the same build driven the other way, from the upper level through the gap. Done (session 53, decision 158,
+    generator 0.52.0): of 24 "down" rides 10 (8 maps) really come through the gap first (drops 4 3, 5 5, 6 2; half on
+    10.7b's dead-end road build); `{"straight": 2, "loop": "gap", "climb": -5|-6}` lays the 10.7b build mirrored; physics
+    keyed by the gap road `road-dead-end`: 434 km/h (477 with the margin), 0.86 kept, 289 m path. Fullspeed drives a gap
+    loop down 10 in 54, but at seeds 0–95 none fits: it needs the area 5–6 levels up (fullspeed areas mostly lie 2 up).
+    Test seeds now 13, 0, 18; gap loops 42, 62; radius-2 smooth 180° 67. 2 wide down rarer (2 rides): with 10.7d.
+    👤 In-game test: `demos/gap-loop-down/demo.Challenge.Gbx` (spec `testdata/specs/gap-loop-down-demo.spec.json`):
+    five turbos on a 1-wide area 12 levels up, a gap loop dropping 6, two turbos, a gap loop dropping 5, finish
+    (estimate 13.1 s). Check the car gets through the gap, round the loop and out under the road, and the speed.
+    👤 Open question: should fullspeed lift a track (e.g. a climb before) so gap loops down (and lane-swap drops) can
+    appear? Today they only fit where an area already lies 6+ levels up, which is rare.
   - [ ] **10.7d Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
     build first (`gapsig.py` with lat 1).
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,

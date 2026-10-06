@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.51.0";
+    public const string Version = "0.52.0";
 
     public const int MinSeconds = 1;
 
@@ -151,6 +151,18 @@ public static class RandomGenerator
     /// pipe and the road-level exit pipe (the floors before and after both platform): 5 11, 6 15, 8 1 (one more climbs 14).
     /// </summary>
     private static readonly (int Climb, int Weight)[] GapClimbs = [(5, 11), (6, 15), (8, 1)];
+
+    /// <summary>
+    /// How many levels a gap loop driven down drops (task 10.7c, decision 158), weighted by the user's 10 replay runs through
+    /// one from the upper floor (8 maps): 5 5, 6 2 (3 more drop 4, with a platform front pipe the circuit one can't stack to).
+    /// </summary>
+    private static readonly (int Climb, int Weight)[] GapDrops = [(-5, 5), (-6, 2)];
+
+    /// <summary>
+    /// How often a gap loop is driven down against up (task 10.7c, decision 158): the user's replay runs through one, measured
+    /// alike (from the step's first cell to the floor past it): 10 down, 44 up.
+    /// </summary>
+    private const int GapDownWeight = 10, GapUpWeight = 44;
 
     /// <summary>
     /// How much rarer a gap loop is than the type's exit pipe weight alone would make it (task 10.7b, the user: lane-swap
@@ -1057,7 +1069,8 @@ public static class RandomGenerator
         /// decision 156) as before: the type's weight of the area's loop end against the area's own, only for a car fast enough
         /// for it (its minimum entry speed), the side at random, its climb by <see cref="LoopClimbs"/>. Else a gap loop (task
         /// 10.7b, decision 157): the type's weight of the area's gap loop exit pipe against <see cref="GapLoopRarity"/> times
-        /// the area's own, likewise only fast enough, its climb by <see cref="GapClimbs"/> (those the area's walls stack to).
+        /// the area's own, driven down (task 10.7c, decision 158) by <see cref="GapDownWeight"/> against <see cref="GapUpWeight"/>,
+        /// likewise only fast enough, its climb by <see cref="GapClimbs"/> or <see cref="GapDrops"/> (those the area's walls stack to).
         /// No random number is drawn for a kind of loop the type doesn't weigh.
         /// </summary>
         private (AreaLoop Kind, int Climb)? PickLoop(CatalogArea area, double kmh)
@@ -1076,9 +1089,12 @@ public static class RandomGenerator
                 return (side, climbs.First(c => (pick -= c.Weight) < 0).Climb);
             }
             var gapWeight = stunt.Gap is { } gapParts ? type?.Weight(gapParts.Pipe.Id) ?? 0 : 0;
-            if (gapWeight <= 0 || random.Next(GapLoopRarity * Math.Max(gapWeight, type!.Weight(area.Id))) >= gapWeight || !Fast(stunt.Gap!.Pipe.Id))
+            if (gapWeight <= 0 || random.Next(GapLoopRarity * Math.Max(gapWeight, type!.Weight(area.Id))) >= gapWeight)
                 return null;
-            var gapClimbs = GapClimbs.Where(c => Areas.AreaLayouts.GapWallBelow(stunt, c.Climb) is var below && below > 0
+            var down = random.Next(GapDownWeight + GapUpWeight) < GapDownWeight;
+            if (!Fast(Areas.AreaLayouts.GapPhysicsBlock(stunt, down)))
+                return null;
+            var gapClimbs = (down ? GapDrops : GapClimbs).Where(c => Areas.AreaLayouts.GapWallBelow(stunt, Math.Abs(c.Climb)) is var below && below > 0
                 && AreaStunt.Stack(stunt.Walls, below) is not null).ToList();
             if (gapClimbs.Count == 0)
                 return null;

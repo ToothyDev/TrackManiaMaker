@@ -2960,3 +2960,43 @@ Stadium) and asked for every drivable block in the generator.
     - **Demo:** `testdata/specs/gap-loop-demo.spec.json` (`demos/gap-loop/`): three single turbos on a 1-wide area, a gap
       loop climbing 6, a turbo, a gap loop climbing 5, finish; valid, estimated 14.7 s. The user, in-game: "works fine,
       REALLY smoothly even (a bit close for comfort even maybe)".
+
+## Session 53 — task 10.7c: gap loops driven down (2026-10-06)
+
+158. **A gap loop driven down is the 10.7b build the other way round: `{"straight": 2, "loop": "gap", "climb": -k}`, its
+    own physics keyed by the gap road** (task 10.7c, generator 0.52.0). Measured over the user's maps and replays with the
+    10.7b scripts plus `gaptrace.py` (the car's path in the gap column's frame) and `gapdrive2.py` (`gapdrive.py` for
+    either way; `docs/handoff/tools/loops/`):
+    - **The ride** (`gaptrace.py down 0`): the car comes on the upper floor, drives through the front column's gap (on its
+      dead-end road, or on the top of the wall under the gap), hits the pipe standing one cell on head-on, goes up it, over
+      the top and down the front column's face, and comes out under that pipe at the lower floor, heading on: the user's
+      "same build driven the other way". Of the 24 rides `rides2.py` calls down (1 wide), only 10 (8 maps) come through
+      the gap first; the other 14 reach the high pipe some other way (a jump, another lane) and are left out.
+    - **The build** of those 8: 5 of the 10 runs have a dead-end road in the gap as 10.7b's build (Route ×2, Moon,
+      4our, [GR] Night Hawk); the others drive on the wall's top through an air gap with a circuit pipe on the upper floor
+      for the high pipe (FunSpeed ×2, Wilde, ShOCK) or no road at all (ORANGE). The front pipe is circuit in 4 maps,
+      platform in 4. So the generator lays the 10.7b build unchanged, mirrored along the driving direction (the user saw
+      it ride "REALLY smoothly"): first row the front column (circuit pipe at the lower floor's level facing on, walls up
+      to the gap road at the upper floor + 1 facing on, a level of air, a 2-high wall, the loop end), second row the
+      road-level pipe on its dead-end road over the lower floor, both facing back; the border beside the front column at
+      the lower level. The point at the step's start (on the cell line) lays no floor (it would fill the front column).
+    - **Drops** (car levels from entering the front column to the floor past the loop): 4 3, 5 5, 6 2. A drop of 4 needs
+      the road straight on the pipe: with a platform front pipe (4our) or none (ORANGE, ShOCK); with the circuit pipe
+      the wall under the road must stack (k ≥ 5, as up). Drawn: 5 5, 6 2.
+    - **Driving** (`gapdrive2.py down`, 10 runs): entry slowest 434 km/h (ORANGE SPEED; next 463, 466, 488), median 537;
+      kept 0.86 (p10 0.83, p90 0.93); path 289 m (p10 287, p90 312), ~2.3 s; the car peaks ~61 m over the entry
+      (up: 110 m) — the loop's top is closer to the upper floor, so it needs less climbing than up but the slowest real run
+      is faster (434 vs 352: few runs).
+    - **Physics:** keyed by the gap road `road-dead-end` (the part the car meets first; it had no physics and is laid only
+      by gap loops, weight 0): `minEntrySpeed` 434 (× 1.1 = 477 km/h), `wallExit` 0.86, `wallPath` 289 m. Keyed by the
+      exit pipe it would share the up loop's numbers; a new physics field was not needed.
+    - **Generator:** a gap loop (drawn as in 10.7b) is driven down 10 times in 54 (the replay runs through one measured
+      alike: 10 down, 44 up), checked for speed with its own physics. At seeds 0–95 (30 s) 84 tracks, 74 lane-swap loops
+      to 106 walled turns (0.70), 10 gap loops up, **none down**: down loops are drawn (362 fast enough in seeds 0–11) but
+      need the area 5–6 levels above the ground, and fullspeed areas mostly lie 2 above it (as with lane-swap drops,
+      decision 156); the user's down loops start 4–21 levels up. Open question for the user (plan).
+      Fullspeed test seeds now **13, 0 and 18** (13 a radius-2 corner and checkpoints in an area; 0 single, full-width and
+      deeper turbos; 18 two walled corners, three rows, two lane-swap loops; all a walled turn, a row and a lane-swap loop);
+      gap loops **42** (also a banked hairpin) and **62** (also a sloped turn); the radius-2 smooth 180° **67**.
+    - **Demo:** `testdata/specs/gap-loop-down-demo.spec.json` (`demos/gap-loop-down/`): five single turbos on a 1-wide area
+      starting 12 levels up, a gap loop dropping 6, two turbos, a gap loop dropping 5, finish; valid, estimated 13.1 s.
