@@ -174,8 +174,21 @@ for the roadmap.
   and comes out under the second pipe 4–6 levels lower. It needs 477 km/h or more (the slowest real run,
   434, plus 10 %), keeps 86 % of the speed (its real 289 m path counts for the time). Fullspeed lays one
   only where the area lies high enough to drop, favoured there to come near your replays' share (about
-  one down per four or five up). Road versions of the pipe loops (10.7d) and gap loops 2 wide with a
-  lane change (10.7e) come later.
+  one down per four or five up). Gap loops 2 wide with a lane change (10.7e) come later.
+- ✅ **Road pipe loops** (task 10.7d): the three pipe loops built from roads, as your maps (and
+  Nadeo's) do, as the prefabs `road-lane-swap-loop` (`"params": {"side": "right", "climb": 2}`, climb
+  −2, 0, 1, 2 or 4) and `road-gap-loop` (`"params": {"climb": 5}`: up 5 or 6, or driven down −4 or −5).
+  The road runs into the one-cell road-to-quarter-pipe piece in front of a road-level quarter pipe;
+  the car comes out over the same piece past the second pipe and drives on along the road. A
+  lane-swap loop has the platform's 2 × 2 roof of loop ends; a gap loop up comes out through a two-level
+  gap in the first pipe's column onto the road 5–6 levels up; driven down, the car crosses a dead-end
+  road in that gap into the pipe standing one cell on and comes out under it 4–5 levels lower.
+  `road-gap-loop-to-platform` (`"params": {"climb": 4}`, 4 or 5) is the platform's gap loop entered
+  from a road: the car comes out through the gap onto a platform floor (the next piece).
+  `road-lane-swap-loop-from-platform` and `-to-platform` swap lanes between a platform (its own circuit
+  quarter pipe on the platform floor) and a road; at climb 0 they are at the same height. They drive
+  like the platform loops (334, 387 and 477 km/h needed). Plain tracks lay them about as often as
+  your replays have them: about 1.5 road pipe loops per road wallride, one gap loop per four lane swaps.
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two
