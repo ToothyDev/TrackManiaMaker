@@ -1,9 +1,10 @@
-# 2-wide gap loops (task 10.7e): both lanes, all blocks, per structure.
+# Pipe loops (tasks 10.7e, 10.7h): both lanes, all blocks, per structure. Args: up|down, lateral offset, optional surfaces (variants.py, e.g. "plat>road").
 import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/docs/handoff/tools/loops')
 from loops import *
-typ=sys.argv[1]; lat=1
+typ=sys.argv[1]; lat=int(sys.argv[2]); surf=sys.argv[3] if len(sys.argv)>3 else None
+V=json.load(open("variants.json"))
 R=json.load(open('rides2.json'))
-want={(r['map'],r['t']) for r in R if r['typ']==typ and r['lat']==lat}
+want={(r['map'],r['t']) for r in R if r['typ']==typ and r['lat']==lat and (surf is None or any(v[3]==r['map'] and abs(v[4]-r['t'])<0.05 and v[1]==surf for v in V))}
 CH={'StadiumCircuitLoopStart':'C','StadiumPlatformLoopStart':'p','StadiumPlatformLoopEnd':'E','StadiumPlatformWall1':'1','StadiumPlatformWall2':'2','StadiumPlatformWallPub2':'P','StadiumPlatformWall4':'4','StadiumPlatformWallBorder':'b','StadiumCircuitBase':'B','StadiumPlatformToRoadMain':'R','StadiumCircuitTurbo':'T','StadiumPlatformTurbo':'T','StadiumRoadMain':'r','StadiumPlatformToRoad':'q','StadiumPlatformBase':'F','StadiumCircuitRampSmall1x1':'m'}
 unk=collections.Counter()
 seen=set()

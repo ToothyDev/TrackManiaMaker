@@ -42,6 +42,12 @@ public sealed record Prefab
     /// <summary>How the road must go on after the exit (decision 82); null = any way.</summary>
     public PrefabApproach? Departure { get; init; }
 
+    /// <summary>Whether any parameter weighs its options (else the generator tries every variant alike).</summary>
+    public bool WeighsOptions => Params.Any(p => p.Weights is not null);
+
+    /// <summary>How often the generator tries <paramref name="variant"/>: the product of its options' weights (decision 161).</summary>
+    public int VariantWeight(PrefabVariant variant) => Params.Aggregate(1, (w, p) => w * p.Weight(variant.When[p.Name]));
+
     /// <summary>
     /// The variant a spec piece's <paramref name="values"/> pick (missing parameters use their
     /// default), or an error message naming the offending parameter.
@@ -71,8 +77,15 @@ public sealed record Prefab
 /// </summary>
 public sealed record PrefabApproach(int StraightCells, string? CurveParam);
 
-/// <summary>A parameter: its allowed values (all integers or all strings) and the default.</summary>
-public sealed record PrefabParam(string Name, IReadOnlyList<ParamValue> Options, ParamValue Default);
+/// <summary>
+/// A parameter: its allowed values (all integers or all strings) and the default; <see cref="Weights"/> (task 10.7h, decision
+/// 161), one per option: how often the generator tries each (null: all alike).
+/// </summary>
+public sealed record PrefabParam(string Name, IReadOnlyList<ParamValue> Options, ParamValue Default, IReadOnlyList<int>? Weights = null)
+{
+    /// <summary>The weight of <paramref name="option"/> (1 without weights).</summary>
+    public int Weight(ParamValue option) => Weights is null ? 1 : Weights[Options.ToList().IndexOf(option)];
+}
 
 /// <summary>
 /// One arrangement of a prefab. <see cref="Shape"/> is how it looks from outside: a block with

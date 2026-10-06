@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.54.0";
+    public const string Version = "0.55.0";
 
     public const int MinSeconds = 1;
 
@@ -140,24 +140,33 @@ public static class RandomGenerator
     private const int PipeRowRarity = 5;
 
     /// <summary>
-    /// How many levels a lane-swap pipe loop climbs (task 10.7a, decision 156; negative: drops), weighted by the user's 256
-    /// lane-swap loops: a wall under one of the loop ends, the roof level (same level 67, up 2 67, up 4 31, …); plus the 26
-    /// built with borders and air in the climb (task 10.7e, decision 160: the "2-wide gap loops", climbing up to 9).
+    /// How many times rarer a lane-swap loop climbing high (<see cref="Areas.AreaLayouts.HighLoopClimb"/> or more) is drawn
+    /// than its replay count says (task 10.7h, decision 161): the search keeps them readily (each fills ~2.3 s of the wanted
+    /// time), so at their plain weight they came out 14 of 76 lane-swap loops in seeds 0–99 (the user's replays ~6 %).
+    /// </summary>
+    private const int HighClimbRarity = 3;
+
+    /// <summary>
+    /// How many levels a lane-swap pipe loop climbs (task 10.7a, decision 156; negative: drops), weighted by the user's replay
+    /// rides through one on a platform floor at both ends (task 10.7h, decision 161, `variants.py`: −8 3, −7 1, −6 5, −5 7,
+    /// −4 5, −3 3, −2 12, −1 5, 0 10, +1 6, +2 30, +3 1, +4 11, +5 1, +6 2, +7 1, +9 2, +10 1; one more drops 17): 2 × rides, 1
+    /// for a climb not seen, −10 to +10.
     /// </summary>
     private static readonly (int Climb, int Weight)[] LoopClimbs =
-        [(-9, 1), (-6, 7), (-5, 5), (-4, 5), (-3, 4), (-2, 25), (-1, 15), (0, 67), (1, 26), (2, 69), (3, 8), (4, 32), (5, 5), (6, 3), (7, 1), (9, 2)];
+        [(-10, 1), (-9, 1), (-8, 6), (-7, 2), (-6, 10), (-5, 14), (-4, 10), (-3, 6), (-2, 24), (-1, 10), (0, 20), (1, 12), (2, 60), (3, 2), (4, 22), (5, 2), (6, 4), (7, 2), (8, 1), (9, 4), (10, 2)];
 
     /// <summary>
-    /// How many levels a gap loop climbs (task 10.7b, decision 157), weighted by the user's gap loops up with a circuit front
-    /// pipe and the road-level exit pipe (the floors before and after both platform): 5 11, 6 15, 8 1 (one more climbs 14).
+    /// How many levels a gap loop climbs (task 10.7b, decision 157), weighted by the user's replay rides through one on a
+    /// platform floor at both ends (decision 161: +5 14, +6 15, +7 1, +8 2; one more climbs 14): 2 × rides, up to +8.
     /// </summary>
-    private static readonly (int Climb, int Weight)[] GapClimbs = [(5, 11), (6, 15), (8, 1)];
+    private static readonly (int Climb, int Weight)[] GapClimbs = [(5, 28), (6, 30), (7, 2), (8, 4)];
 
     /// <summary>
-    /// How many levels a gap loop driven down drops (task 10.7c, decision 158), weighted by the user's 10 replay runs through
-    /// one from the upper floor (8 maps): 4 3, 5 5, 6 2.
+    /// How many levels a gap loop driven down drops (task 10.7c, decision 158), weighted by the user's replay rides through
+    /// one on a platform floor at both ends (decision 161: −4 1, −5 4, −6 2, −7 1; −3 and −2 one each are another build, the
+    /// drop under the pipe's height): 2 × rides.
     /// </summary>
-    private static readonly (int Climb, int Weight)[] GapDrops = [(-4, 3), (-5, 5), (-6, 2)];
+    private static readonly (int Climb, int Weight)[] GapDrops = [(-4, 2), (-5, 8), (-6, 4), (-7, 2)];
 
     /// <summary>
     /// How often a gap loop is driven down against up where a drop fits (task 10.7c, decision 158). The user's replay runs
@@ -504,6 +513,7 @@ public static class RandomGenerator
             foreach (var part in order)
             {
                 var options = new List<Candidate>();
+                var weights = new List<int>();
                 var shapes = part.Area is { } area
                     ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.IntoAir(e.Type) || catalog.Fits(e.Type, area.ConnectorType)), straightOnly: true, entryY: exits.Select(e => e.Cell.Y).DefaultIfEmpty(int.MaxValue).Max())
                         .Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
@@ -720,6 +730,7 @@ public static class RandomGenerator
             foreach (var part in order)
             {
                 var options = new List<Candidate>();
+                var weights = new List<int>();
                 // An area's entry is flat and of its connector type: when no road end takes that, its
                 // layouts are still drawn (the same random numbers) but not laid out (task 11.1).
                 var shapes = part.Area is { } area
@@ -757,10 +768,17 @@ public static class RandomGenerator
                             if (catalog.Fits(exit.Type, placedEntry.Type) && Placement.Reverse(placedEntry.Incline) == exit.Incline
                                 && TrackPath.Joint(last.Placed, last.Entry, placed, catalog.IntoAir) is { Jump: false } joint
                                 && joint.Exit.Index == exit.Index && joint.Entry.Index == placedEntry.Index)
+                            {
                                 options.Add(new Candidate(block, layout is null ? variant?.Placed(piece) : Areas.AreaLayouts.Place(layout, piece), piece, placed, placedEntry, Layout: layout));
+                                weights.Add(part.Prefab is { WeighsOptions: true } weighed && variant is not null ? weighed.VariantWeight(variant) : 1);
+                            }
                         }
                     }
-                random.Shuffle(options);
+                // A prefab that weighs its options (task 10.7h, decision 161) tries its variants in a weighted order.
+                if (part.Prefab is { WeighsOptions: true })
+                    WeightedShuffle(options, weights);
+                else
+                    random.Shuffle(options);
                 foreach (var option in options)
                     yield return option;
             }
@@ -1091,8 +1109,10 @@ public static class RandomGenerator
                     return null;
                 var side = random.Next(2) == 0 ? AreaLoop.Left : AreaLoop.Right;
                 // A high climb needs more speed (task 10.7e, decision 160): only those the car is fast enough for.
+                // The search keeps high climbs readily (they take time), so they weigh a third (decision 161).
                 var climbs = LoopClimbs.Where(c => (c.Climb == 0 || AreaStunt.Stack(stunt.Walls, Math.Abs(c.Climb)) is not null)
-                    && Fast(Areas.AreaLayouts.LoopPhysicsBlock(top.Id, c.Climb))).ToList();
+                    && Fast(Areas.AreaLayouts.LoopPhysicsBlock(top.Id, c.Climb)))
+                    .Select(c => (c.Climb, Weight: c.Climb >= Areas.AreaLayouts.HighLoopClimb ? c.Weight : c.Weight * HighClimbRarity)).ToList();
                 var pick = random.Next(climbs.Sum(c => c.Weight));
                 return (side, climbs.First(c => (pick -= c.Weight) < 0).Climb);
             }
@@ -1387,17 +1407,21 @@ public static class RandomGenerator
         /// Random order where a part comes early in proportion to its weight: each place is drawn
         /// among the parts still left, weighted (integers only, so the same everywhere).
         /// </summary>
-        private void WeightedShuffle(List<Part> parts)
+        private void WeightedShuffle(List<Part> parts) => WeightedShuffle(parts, [.. parts.Select(p => p.Weight)]);
+
+        /// <summary>Shuffles <paramref name="items"/> so that heavier ones (<paramref name="weights"/>, alongside) tend to come first.</summary>
+        private void WeightedShuffle<T>(List<T> items, List<int> weights)
         {
-            var total = parts.Sum(p => p.Weight);
-            for (var i = 0; i < parts.Count - 1; i++)
+            var total = weights.Sum();
+            for (var i = 0; i < items.Count - 1; i++)
             {
                 var pick = random.Next(total);
                 var j = i;
-                while (pick >= parts[j].Weight)
-                    pick -= parts[j++].Weight;
-                total -= parts[j].Weight;
-                (parts[i], parts[j]) = (parts[j], parts[i]);
+                while (pick >= weights[j])
+                    pick -= weights[j++];
+                total -= weights[j];
+                (items[i], items[j]) = (items[j], items[i]);
+                (weights[i], weights[j]) = (weights[j], weights[i]);
             }
         }
 

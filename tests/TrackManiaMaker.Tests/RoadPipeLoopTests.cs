@@ -129,6 +129,93 @@ public class RoadPipeLoopTests
         Assert.Equal((0, v.Line!.Count - 1, "platform-quarter-pipe"), Assert.Single(v.LineWalls!));
     }
 
+    /// <summary>
+    /// A gap loop up from a platform onto a road climbing 5 (task 10.7h, decision 161; XS): the platform floor, over it the
+    /// platform's circuit pipe standing at the road's level facing on with its loop end; the front column the circuit pipe on
+    /// the platform floor facing back, a 1-high wall, two levels of air (the gap, at the road's level), walls and the loop end;
+    /// the road-to-pipe piece past it. The platform floor lies a level below a road at the same height (all one level up here).
+    /// </summary>
+    [Fact]
+    public void GapUpFromAPlatform_IsBuiltAsTheUsersMaps()
+    {
+        var v = Prefabs.Find("road-gap-loop-from-platform")!.Resolve(new Dictionary<string, ParamValue> { ["climb"] = 5 }).Variant!;
+
+        Assert.Equal([("circuit-base", 0), ("circuit-quarter-pipe", 6), ("platform-loop-end", 11)], Column(v, 0, 0));
+        Assert.Equal([("circuit-quarter-pipe", 0), ("platform-wall-h1", 5), ("platform-wall-h2", 8), ("platform-wall-h1", 10), ("platform-loop-end", 11)], Column(v, 0, 1));
+        Assert.Equal([("road-to-pipe", 6)], Column(v, 0, 2));
+        Assert.Equal((new GridCell(0, 0, 0), "platform-surface"), (v.Shape.Connectors[0].Cell, v.Shape.Connectors[0].Type));
+        Assert.Equal((new GridCell(0, 6, 2), "StadiumRoadMainClip"), (v.Shape.Connectors[1].Cell, v.Shape.Connectors[1].Type));
+        Assert.Contains(new GridCell(0, 7, 1), v.Shape.Cells);
+        Assert.Equal("platform-quarter-pipe", Assert.Single(v.LineWalls!).Block);
+    }
+
+    /// <summary>
+    /// A gap loop driven down from a platform onto a road dropping 6 (FunSpeed): the ramp on the platform at level 5 (entered
+    /// from behind); the front column the road-level pipe facing on, a 2-high wall up to the platform's level, two levels of
+    /// air, a 2-high wall and the loop end; one cell on the circuit pipe standing on the platform's level facing back with its
+    /// loop end, the road-to-pipe piece under it facing on. Its physics are the gap loop driven down's.
+    /// </summary>
+    [Fact]
+    public void GapDownFromAPlatform_IsBuiltAsTheUsersMaps()
+    {
+        var v = Prefabs.Find("road-gap-loop-from-platform")!.Resolve(new Dictionary<string, ParamValue> { ["climb"] = -6 }).Variant!;
+
+        Assert.Equal([("circuit-ramp-small-1x1", 5)], Column(v, 0, 0));
+        Assert.Equal(Direction.South, v.Blocks[0].Direction);
+        Assert.Equal([("platform-quarter-pipe", 0), ("platform-wall-h2", 4), ("platform-wall-h2", 8), ("platform-loop-end", 10)], Column(v, 0, 1));
+        Assert.Equal([("road-to-pipe", 0), ("circuit-quarter-pipe", 5), ("platform-loop-end", 10)], Column(v, 0, 2));
+        Assert.Equal((new GridCell(0, 5, 0), "platform-surface"), (v.Shape.Connectors[0].Cell, v.Shape.Connectors[0].Type));
+        Assert.Equal((new GridCell(0, 0, 2), "StadiumRoadMainClip"), (v.Shape.Connectors[1].Cell, v.Shape.Connectors[1].Type));
+        Assert.Equal("platform-quarter-pipe" + BlockPhysics.DownSuffix, Assert.Single(v.LineWalls!).Block);
+    }
+
+    /// <summary>
+    /// A gap loop driven down from a road onto a platform dropping 5 (Route): the road-to-pipe piece at the upper level; the
+    /// front column the platform's circuit pipe on the platform floor facing on, a 1-high wall, the dead-end road at the upper
+    /// level, two levels of air, a 1-high wall and the loop end; one cell on the road-level pipe standing at the upper level,
+    /// the platform floor under it.
+    /// </summary>
+    [Fact]
+    public void GapDownOntoAPlatform_IsBuiltAsTheUsersMaps()
+    {
+        var v = Prefabs.Find("road-gap-loop-to-platform")!.Resolve(new Dictionary<string, ParamValue> { ["climb"] = -5 }).Variant!;
+
+        Assert.Equal([("road-to-pipe", 6)], Column(v, 0, 0));
+        Assert.Equal([("circuit-quarter-pipe", 0), ("platform-wall-h1", 5), ("road-dead-end", 6), ("platform-wall-h1", 9), ("platform-loop-end", 10)], Column(v, 0, 1));
+        Assert.Equal([("circuit-base", 0), ("platform-quarter-pipe", 6), ("platform-loop-end", 10)], Column(v, 0, 2));
+        Assert.Equal((new GridCell(0, 6, 0), "StadiumRoadMainClip"), (v.Shape.Connectors[0].Cell, v.Shape.Connectors[0].Type));
+        Assert.Equal((new GridCell(0, 0, 2), "platform-surface"), (v.Shape.Connectors[1].Cell, v.Shape.Connectors[1].Type));
+        Assert.Equal("platform-quarter-pipe" + BlockPhysics.DownSuffix, Assert.Single(v.LineWalls!).Block);
+    }
+
+    /// <summary>
+    /// The variants demo (task 10.7h): a road lane-swap loop climbing 7 and a road gap loop up 8 (neither in the user's
+    /// replays), a gap loop driven down from a road onto a platform (5), one up from the platform onto a road (5) and one
+    /// driven down from a platform onto a road (6): valid, every prefab built.
+    /// </summary>
+    [Fact]
+    public void VariantsDemo_IsValid()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "pipe-loop-variants-demo.spec.json")));
+
+        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
+        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        Assert.Equal(["road-lane-swap-loop", "road-gap-loop", "road-gap-loop-to-platform", "road-gap-loop-from-platform", "road-gap-loop-from-platform"],
+            spec.Pieces.Where(p => p.Prefab is not null).Select(p => p.Prefab));
+    }
+
+    /// <summary>The road loops weigh their climbs by the user's replay rides (task 10.7h, decision 161): unseen ones 1.</summary>
+    [Fact]
+    public void Climbs_AreWeighedByTheReplays()
+    {
+        var swap = Prefabs.Find("road-lane-swap-loop")!;
+        var climb = swap.Params.Single(p => p.Name == "climb");
+        Assert.Equal(Enumerable.Range(-10, 21).Select(c => (ParamValue)c), climb.Options);
+        Assert.Equal(36, climb.Weight(2));
+        Assert.Equal(1, climb.Weight(9));
+        Assert.Equal(36, swap.VariantWeight(Swap("left", 2)));
+    }
+
     /// <summary>Its demo (three road turbos, the gap loop onto a platform 4 up, a platform turbo, back onto a road) is valid and builds.</summary>
     [Fact]
     public void GapUpOntoAPlatform_Demo_IsValid()
@@ -212,18 +299,18 @@ public class RoadPipeLoopTests
     }
 
     /// <summary>
-    /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.53.0, seeds 0–159: 17 lane-swap loops on
-    /// roads, 22 from a platform onto a road, 15 back, 5 gap loops on roads and 8 onto a platform to 34 road wallrides; the
-    /// user's replays: 41, 52, 30, 9 and 9 to 85): seed 47 a lane-swap loop from a platform and one on roads, 53 a lane-swap
-    /// loop and a road wallride, 7 a gap loop up, 50 two gap loops onto a platform, 59 lane-swap loops onto a platform and
-    /// back. (None is driven down in seeds 0–319: it needs 477 km/h, seldom reached on plain roads.)
+    /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.55.0, decision 161, seeds 0–159: 17
+    /// lane-swap loops on roads, 26 from a platform onto a road, 15 back, 3 gap loops on roads, 3 from a platform and 2 onto
+    /// one to 44 road wallrides; the user's replays: 61, 78, 36, 13, 3 and 12 to ~85): seed 37 a lane-swap loop from a platform
+    /// and one on roads, 50 a radius-2 road wallride, a lane-swap loop from a platform and a gap loop up from one, 45 a gap
+    /// loop up 8, 154 a gap loop onto a platform and a lane-swap loop from it, 151 lane-swap loops onto a platform and back.
     /// </summary>
     [Theory]
-    [InlineData(47, new[] { "road-lane-swap-loop-from-platform", "road-lane-swap-loop" })]
-    [InlineData(53, new[] { "road-lane-swap-loop", "road-wallride" })]
-    [InlineData(7, new[] { "road-gap-loop" })]
-    [InlineData(50, new[] { "road-gap-loop-to-platform", "road-gap-loop-to-platform" })]
-    [InlineData(59, new[] { "road-lane-swap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
+    [InlineData(37, new[] { "road-lane-swap-loop-from-platform", "road-lane-swap-loop" })]
+    [InlineData(50, new[] { "road-wallride-r2", "road-lane-swap-loop-from-platform", "road-gap-loop-from-platform" })]
+    [InlineData(45, new[] { "road-gap-loop" })]
+    [InlineData(154, new[] { "road-gap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
+    [InlineData(151, new[] { "road-lane-swap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
     public void UntypedTrack_GetsRoadPipeLoops(int seed, string[] prefabs)
     {
         var spec = RandomGenerator.Generate(Stadium, PhysicsTestData.Table, seed, 60, Prefabs);
@@ -235,7 +322,7 @@ public class RoadPipeLoopTests
 
     /// <summary>A loop layout takes its own parameters, and a gap loop driven down needs its dead-end road.</summary>
     [Theory]
-    [InlineData("\"name\": \"climb\",\n          \"options\": [\n            -2", "\"name\": \"rise\",\n          \"options\": [\n            -2", "takes the parameters")]
+    [InlineData("\"name\": \"climb\",\n          \"options\": [\n            -10", "\"name\": \"rise\",\n          \"options\": [\n            -10", "takes the parameters")]
     [InlineData(",\n        \"road\": \"road-dead-end\"", "", "dead-end road")]
     public void BadLayout_IsAnError(string find, string replace, string message)
     {

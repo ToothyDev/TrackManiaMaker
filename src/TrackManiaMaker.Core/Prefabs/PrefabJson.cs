@@ -31,8 +31,8 @@ public static partial class PrefabJson
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
     private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
     private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "layout", "sources", "unconfirmed"];
-    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road", "landing", "platformPipe", "platform"];
-    private static readonly string[] ParamFields = ["name", "options", "default"];
+    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road", "landing", "platformPipe", "platform", "ramp"];
+    private static readonly string[] ParamFields = ["name", "options", "weights", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
     private static readonly string[] ConnectorFields = ["block", "x", "y", "z", "side", "type", "flow", "incline"];
@@ -239,7 +239,8 @@ public static partial class PrefabJson
                 f.Optional("road") is { } road ? Part(road, path + "/road") : null,
                 f.Optional("landing") is { } landing ? Part(landing, path + "/landing") : null,
                 f.Optional("platformPipe") is { } platformPipe ? Part(platformPipe, path + "/platformPipe") : null,
-                f.OptionalText("platform"));
+                f.OptionalText("platform"),
+                f.Optional("ramp") is { } ramp ? Part(ramp, path + "/ramp") : null);
             Takes(kind == RoadPipeLoops.SwapKind ? RoadPipeLoops.SwapParams : RoadPipeLoops.GapParams);
             foreach (var when in combinations)
             {
@@ -307,10 +308,27 @@ public static partial class PrefabJson
             options.Add(option);
         }
 
+        // How often the generator tries each option (task 10.7h, decision 161): one positive integer per option, default all 1.
+        List<int>? weights = null;
+        if (f.Optional("weights") is { } weightsElement)
+        {
+            weights = [];
+            foreach (var (w, wPath) in Array(weightsElement, path + "/weights", id, allowEmpty: false))
+            {
+                var weight = Int(w, wPath, id);
+                if (weight < 1)
+                    throw new PrefabFormatException("prefab.invalid-value", wPath, "Option weights are positive integers.", id);
+                weights.Add(weight);
+            }
+            if (weights.Count != options.Count)
+                throw new PrefabFormatException("prefab.invalid-value", path + "/weights",
+                    $"One weight per option: {options.Count} options, {weights.Count} weights.", id);
+        }
+
         var @default = Value(f.Required("default"), path + "/default", id);
         if (!options.Contains(@default))
             throw new PrefabFormatException("prefab.invalid-value", path + "/default", $"The default '{@default}' is not one of the options.", id);
-        return new PrefabParam(name, options, @default);
+        return new PrefabParam(name, options, @default, weights);
     }
 
     private static PrefabVariant ReadVariant(JsonElement element, string path, string id, List<PrefabParam> parameters, BlockCatalog catalog)

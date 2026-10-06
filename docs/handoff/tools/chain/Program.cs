@@ -24,6 +24,7 @@ CatalogBlock ShapeOf(SpecPiece p)
 }
 PlacedBlock PlaceOf(SpecPiece p) => p.Area is not null
     ? Placement.Place(ShapeOf(p), p)
+    : p.Prefab is not null ? Placement.Place(prefabs.Find(p.Prefab)!.Resolve(p.Params).Variant!.Shape, p)
     : Placement.Place(catalog.Find(p.Block!)!, p);
 WorldConnector? exit = null;
 {
@@ -48,7 +49,7 @@ for (var k = 1; k < input.Pieces.Count; k++)
         next = placed.Connectors.Where((c, i) => i != entryIdx && c.CanExit).FirstOrDefault();
     }
     if (found is null) { Console.WriteLine($"piece {k}: no place"); return; }
-    pieces.Add(found); exit = next;
+    pieces.Add(found); exit = next; Console.Error.WriteLine($"#{k} {found.Block ?? found.Prefab} at {found.X},{found.Y},{found.Z} {found.Direction} exit {exit?.Cell} {exit?.Side} {exit?.Type}");
     if (exit is null) break;
 }
 var spec = input with { Pieces = pieces };
