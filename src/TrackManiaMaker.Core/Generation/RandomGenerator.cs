@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.53.0";
+    public const string Version = "0.54.0";
 
     public const int MinSeconds = 1;
 
@@ -141,10 +141,11 @@ public static class RandomGenerator
 
     /// <summary>
     /// How many levels a lane-swap pipe loop climbs (task 10.7a, decision 156; negative: drops), weighted by the user's 256
-    /// lane-swap loops: a wall under one of the loop ends, the roof level (same level 67, up 2 67, up 4 31, …).
+    /// lane-swap loops: a wall under one of the loop ends, the roof level (same level 67, up 2 67, up 4 31, …); plus the 26
+    /// built with borders and air in the climb (task 10.7e, decision 160: the "2-wide gap loops", climbing up to 9).
     /// </summary>
     private static readonly (int Climb, int Weight)[] LoopClimbs =
-        [(-6, 6), (-5, 4), (-4, 5), (-3, 3), (-2, 24), (-1, 7), (0, 67), (1, 22), (2, 67), (3, 8), (4, 31), (5, 3), (6, 3)];
+        [(-9, 1), (-6, 7), (-5, 5), (-4, 5), (-3, 4), (-2, 25), (-1, 15), (0, 67), (1, 26), (2, 69), (3, 8), (4, 32), (5, 5), (6, 3), (7, 1), (9, 2)];
 
     /// <summary>
     /// How many levels a gap loop climbs (task 10.7b, decision 157), weighted by the user's gap loops up with a circuit front
@@ -1072,7 +1073,7 @@ public static class RandomGenerator
         /// <summary>
         /// A pipe loop for a straight area a car enters at <paramref name="kmh"/>, or null (most). A lane-swap loop (task 10.7a,
         /// decision 156) as before: the type's weight of the area's loop end against the area's own, only for a car fast enough
-        /// for it (its minimum entry speed), the side at random, its climb by <see cref="LoopClimbs"/>. Else a gap loop (task
+        /// for it (its minimum entry speed), the side at random, its climb by <see cref="LoopClimbs"/> (those it is fast enough for). Else a gap loop (task
         /// 10.7b, decision 157): the type's weight of the area's gap loop exit pipe against <see cref="GapLoopRarity"/> times
         /// the area's own, driven down (task 10.7c, decision 158) by <see cref="GapDownWeight"/> against <see cref="GapUpWeight"/>,
         /// likewise only fast enough, its climb by <see cref="GapClimbs"/> or <see cref="GapDrops"/> (those the area's walls stack to).
@@ -1089,7 +1090,9 @@ public static class RandomGenerator
                 if (!Fast(top.Id))
                     return null;
                 var side = random.Next(2) == 0 ? AreaLoop.Left : AreaLoop.Right;
-                var climbs = LoopClimbs.Where(c => c.Climb == 0 || AreaStunt.Stack(stunt.Walls, Math.Abs(c.Climb)) is not null).ToList();
+                // A high climb needs more speed (task 10.7e, decision 160): only those the car is fast enough for.
+                var climbs = LoopClimbs.Where(c => (c.Climb == 0 || AreaStunt.Stack(stunt.Walls, Math.Abs(c.Climb)) is not null)
+                    && Fast(Areas.AreaLayouts.LoopPhysicsBlock(top.Id, c.Climb))).ToList();
                 var pick = random.Next(climbs.Sum(c => c.Weight));
                 return (side, climbs.First(c => (pick -= c.Weight) < 0).Climb);
             }

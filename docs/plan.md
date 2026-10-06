@@ -1177,8 +1177,19 @@ physics data. Decisions 83–91.
     platform at the same height, two platform turbos, a lane-swap loop to the right back onto a road 2 levels up, finish
     (estimate 11.5 s). Check the circuit pipe on the platform side and the road-level one on the road side line up.
     In-game test (session 54): "Yup, looks good".
-  - [ ] **10.7e Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
-    build first (`gapsig.py` with lat 1).
+  - [x] **10.7e Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
+    build first (`gapsig.py` with lat 1). Done (session 55, decision 160, generator 0.54.0): they are lane-swap loops with
+    wall borders and air in the climb column (the scripts didn't count borders); about half climb −2…+2, the rest 5–9 up
+    or 3–9 down. The user chose to fold them into lane-swap loops: climbs −9, +7, +9 added to the weights, and climbing 5
+    or more the loop end's new `climb` physics (422 km/h, 464 with the margin; 0.79 kept; 312 m; 12 replay runs). Built
+    with the area's walls as before. No in-game test needed beyond a fullspeed seed with a high climb (17: up 7, 88: up 9).
+  - [ ] **10.7h Road and platform pipe-loop variants alike** (user, session 55: "make sure that both road and platform
+    pipe-loop prefabs have all the same variants available, and if not, list which are missing"; 👤 review the list).
+    Missing on the **road** side: lane-swap climbs −9, −6, −5, −4, −3, −1, 3, 5, 6, 7, 9 (road prefabs offer −2, 0, 1, 2,
+    4; the user's road builds also have 3, −1, −4, −8, decision 159), the same for `-from-platform`, and 4 too for
+    `-to-platform`; gap loop up 8, driven down −6; gap loops between a road and a platform other than road → platform up
+    (platform → road up, and driven down either way). Missing on the **platform** side: a gap loop up 4 (road → platform
+    has it; a platform gap loop needs 5+, the wall under the gap must be at least 1 high with the Stadium pieces).
   - [ ] **10.7g Loop times on climbs** (found in 10.7d): a loop's measured path (`wallPath`) is spread over the line's
     flat length but counted along its sloped length, so a gap loop (5–8 levels over 2 cells) comes out ~0.5 s too slow in
     the estimate (platform and road alike; lane-swap loops climbing 2 ~0.1 s). Count it over the sloped length; the

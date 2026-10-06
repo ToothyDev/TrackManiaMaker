@@ -541,6 +541,26 @@
         "source": "measured",
         "ref": "decision 156",
         "note": "lane-swap pipe loop: the car's path (m, up, over the top and down) from entering the loop's entry lane cell to leaving its exit lane cell, the 2 cells the area's line crosses in ~66 m; median of 204 replay runs (p10 256, p90 293; 2.1 s)"
+      },
+      "climb": {
+        "minEntrySpeed": {
+          "value": 422,
+          "source": "measured",
+          "ref": "decision 160",
+          "note": "lane-swap pipe loop climbing 5 levels or more (the exit lane's floor that much higher, the roof level): the slowest of the user's 12 replay runs through one (12 maps, climbs 5–9) that made it, [GR] UniRally; next 494, 541, 556; median 578"
+        },
+        "wallExit": {
+          "value": 0.79,
+          "source": "measured",
+          "ref": "decision 160",
+          "note": "lane-swap pipe loop climbing 5 levels or more: the typical (median) share of its entry speed the car keeps from its entry pipe to leaving its exit pipe, the same 12 runs (p10 0.73, p90 0.81)"
+        },
+        "wallPath": {
+          "value": 312,
+          "source": "measured",
+          "ref": "decision 160",
+          "note": "lane-swap pipe loop climbing 5 levels or more: the car's path (m) from entering the entry lane cell to leaving the exit lane cell; median of the same 12 runs (p10 289, p90 323; 2.3 s)"
+        }
       }
     },
     "platform-quarter-pipe": {

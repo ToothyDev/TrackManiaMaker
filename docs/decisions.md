@@ -3092,3 +3092,35 @@ Stadium) and asked for every drivable block in the generator.
     - **Demo:** `testdata/specs/road-pipe-loop-demo.spec.json` (`demos/road-pipe-loop/`): three road turbos, a lane-swap
       loop to the right climbing 2 (entered at 462 km/h), a turbo, a gap loop up 5 (474), two turbos, a gap loop driven
       down 5 (511), finish; valid, estimated 16.7 s.
+
+## Session 55 — task 10.7e: the 2-wide gap loops are high-climbing lane-swap loops (2026-10-06)
+
+160. **The "gap loops 2 wide with a lane change" are lane-swap loops whose climb column holds wall borders and air
+    instead of walls; they are folded into lane-swap loops, which may now climb up to 9, and from 5 levels up ride their
+    own measured physics** (task 10.7e, generator 0.54.0; the user chose this over a separate build). Measured with the
+    10.7 scripts plus `gap2.py` (both lanes, every block, the car's trail in the low column's frame) and `swapclimb.py`
+    (every 2-wide loop ride, its climb from the car's level on the floor cells before and after, `docs/handoff/tools/loops/`):
+    - **The build:** of the rides `rides2.py` called gap loops with a lateral offset of 1 (19 up, 17 down), every one is a
+      lane swap: up the entry lane's pipe, over the 2 × 2 roof of loop ends, down the next lane's pipe one cell back, on in
+      that lane. The scripts called them gaps only because the stunt-part columns don't count `PlatformWallBorder` (1 high)
+      or air between the pipe and its loop end. About half climb −2 … +2 (as the lane swaps built since 10.7a/d); the rest
+      climb 5, 6, 7 or 9 (8 rides) or drop 3–9 (5). The climb column: borders mostly (5, 7 or 9 stacked), sometimes a
+      2-high sign wall or an empty level between; the exit lane's lone loop end stands on a wall over the car's passage.
+      The generator keeps stacking the area's walls (1/2/4 high), as for every lane-swap climb.
+    - **Climbs:** the 26 rides' own climbs (unique per map: −9 1, −6 1, −5 1, −3 1, −2 1, −1 8, +1 4, +2 2, +4 1, +5 2,
+      +7 1, +9 2) are added to the 256 of decision 156 (`LoopClimbs`): −9 and +7, +9 are new.
+    - **Driving** over all 230 2-wide loop rides with both floor cells seen (120 maps): climbing up to 4, the slowest entry
+      304 km/h (as decision 156), kept 0.84; **climbing 5 or more** (12 rides, 12 maps, climbs 5–9): slowest 422 km/h
+      ([GR] UniRally; next 494, 541, 556; median 578), kept 0.79 (p10 0.73, p90 0.81), path 312 m (p10 289, p90 323;
+      2.3 s). Dropping 3 or more (21 rides) the car keeps 0.87 and enters from 359 km/h: a drop is a level loop for the
+      car (the roof as high over the entry), so drops keep the loop end's own numbers.
+    - **Physics:** the loop end's new `climb` values (as a gap loop's `down`, kept under the id + `/climb`):
+      `platform-loop-end` climb `minEntrySpeed` 422 (× 1.1 = 464 km/h), `wallExit` 0.79, `wallPath` 312 m, used from a
+      climb of 5 (`AreaLayouts.HighLoopClimb`; road lane-swap prefabs too, though theirs climb at most 4). The generator
+      draws a lane swap's climb only among those the car is fast enough for.
+    - **Generator:** fullspeed seeds 0–99 give 91 tracks with 73 lane-swap loops (climbs 0: 18, +2: 26, +4: 16, +5: 2,
+      +7: 1, +9: 2, the rest small; 0.53.0 at seeds 0–95: 74), 16 gap loops up and 2 down. Fullspeed test seeds now **16,
+      25 and 12** (16 a radius-2 corner and checkpoints in an area; 25 a banked hairpin; 12 single, full-width and deeper
+      turbos; all a walled turn, a row and a lane-swap loop); gap loops up **48** and **14**, down **22** and **27**; a
+      sloped turn **49**; the radius-2 smooth 180° **28**; lane swaps climbing 7 and 9 **17** and **88**.
+    - **Road and platform variants compared** (the user, after this task): see plan task 10.7h.
