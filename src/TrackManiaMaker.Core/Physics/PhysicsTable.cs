@@ -75,6 +75,17 @@ public sealed record BlockPhysics(
     /// table under the block's id with this suffix.
     /// </summary>
     public const string DownSuffix = "/down";
+
+    /// <summary>
+    /// A block's <c>climb</c> values (task 10.7e, decision 160: a lane-swap pipe loop climbing at least
+    /// <c>AreaLayouts.HighLoopClimb</c> levels, keyed by its loop end) are kept in the table under the block's id with this suffix.
+    /// </summary>
+    public const string ClimbSuffix = "/climb";
+
+    /// <summary>The catalog block whose physics <paramref name="id"/> (a block id, perhaps with a suffix above) are.</summary>
+    public static string BlockOf(string id) =>
+        id.EndsWith(DownSuffix, StringComparison.Ordinal) ? id[..^DownSuffix.Length]
+        : id.EndsWith(ClimbSuffix, StringComparison.Ordinal) ? id[..^ClimbSuffix.Length] : id;
 }
 
 /// <summary>

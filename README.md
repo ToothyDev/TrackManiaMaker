@@ -174,7 +174,12 @@ for the roadmap.
   and comes out under the second pipe 4–6 levels lower. It needs 477 km/h or more (the slowest real run,
   434, plus 10 %), keeps 86 % of the speed (its real 289 m path counts for the time). Fullspeed lays one
   only where the area lies high enough to drop, favoured there to come near your replays' share (about
-  one down per four or five up). Gap loops 2 wide with a lane change (10.7e) come later.
+  one down per four or five up).
+- ✅ **High-climbing lane-swap loops** (task 10.7e): the "gap loops 2 wide with a lane change" in your
+  maps turned out to be lane-swap loops with a big level change (the height filled with wall borders
+  and air instead of walls). They're counted in now: lane-swap loops climb up to 9 levels (and drop up
+  to 9), and from 5 levels up they need 464 km/h or more (the slowest real run, 422, plus 10 %), keep
+  79 % of the speed and take a longer path (312 m).
 - ✅ **Road pipe loops** (task 10.7d): the three pipe loops built from roads, as your maps (and
   Nadeo's) do, as the prefabs `road-lane-swap-loop` (`"params": {"side": "right", "climb": 2}`, climb
   −2, 0, 1, 2 or 4) and `road-gap-loop` (`"params": {"climb": 5}`: up 5 or 6, or driven down −4 or −5).

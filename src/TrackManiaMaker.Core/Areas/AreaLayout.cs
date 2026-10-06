@@ -152,6 +152,17 @@ public static class AreaLayouts
     public static string GapPhysicsBlock(AreaStunt stunt, bool down) => stunt.Gap!.Pipe.Id + (down ? Physics.BlockPhysics.DownSuffix : "");
 
     /// <summary>
+    /// From how many levels up a lane-swap pipe loop rides with its loop end's <c>climb</c> physics (task 10.7e, decision 160):
+    /// the user's lane-swap loops climbing 5–9 levels need more speed and keep less of it (the slowest of 12 replay runs 422
+    /// km/h, 0.79 kept) than those climbing up to 4 (304 km/h, 0.84). Drops ride as a level loop: the roof is as high over
+    /// the entry.
+    /// </summary>
+    public const int HighLoopClimb = 5;
+
+    /// <summary>The physics a lane-swap pipe loop with loop end <paramref name="topId"/> climbing <paramref name="climb"/> levels has.</summary>
+    public static string LoopPhysicsBlock(string topId, int climb) => topId + (climb >= HighLoopClimb ? Physics.BlockPhysics.ClimbSuffix : "");
+
+    /// <summary>
     /// The layout of an area of <paramref name="area"/>'s kind, or a message saying why the
     /// width or path can't be laid out.
     /// </summary>
@@ -1347,7 +1358,7 @@ public static class AreaLayouts
                 stuntBlocks.Add(new PrefabBlock(stunt.Top!, cell.X, roof, cell.Z, Side(floor.X - pipe.X, floor.Z - pipe.Z)));
                 airColumns.Add((cell, y + area.Clearance + 1, roof + AreaStunt.Height(stunt.Top!) - 1));
             }
-            wallPoints.Add((l.From, l.To, stunt.Top!.Id));
+            wallPoints.Add((l.From, l.To, LoopPhysicsBlock(stunt.Top!.Id, l.LevelAfter - l.Level)));
             return null;
         }
 

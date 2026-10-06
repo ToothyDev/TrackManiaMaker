@@ -134,7 +134,7 @@ public static class RoadPipeLoops
                 var t = a / 2;
                 line.Add((0.5 + x * t * t * t * (t * (6 * t - 15) + 10), a));
             }
-            wall = (0, count, parts.Top.Id);
+            wall = (0, count, Areas.AreaLayouts.LoopPhysicsBlock(parts.Top.Id, climb));
         }
         else
         {

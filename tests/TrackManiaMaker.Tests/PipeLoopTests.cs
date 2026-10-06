@@ -96,6 +96,24 @@ public class PipeLoopTests
         Assert.Equal((-0.5, 4.0), line[to]);
     }
 
+    /// <summary>
+    /// A lane-swap loop climbing 5 levels or more rides the loop end's <c>climb</c> physics (task 10.7e, decision 160: 422 km/h,
+    /// 0.79 kept, 312 m), stacking walls to any height (9 = 4 + 4 + 1); climbing less, or dropping, the loop end's own.
+    /// </summary>
+    [Theory]
+    [InlineData(4, "platform-loop-end")]
+    [InlineData(5, "platform-loop-end/climb")]
+    [InlineData(9, "platform-loop-end/climb")]
+    [InlineData(-9, "platform-loop-end")]
+    public void Loop_HighClimbsRideTheClimbPhysics(int climb, string physics)
+    {
+        var layout = Lay(1, new(AreaTurn.Straight, 2), Loop(AreaLoop.Left, climb), new(AreaTurn.Straight, 2));
+
+        Assert.Equal(physics, Assert.Single(layout.Variant.LineWalls!).Block);
+        var high = PhysicsTestData.Table.Blocks["platform-loop-end" + BlockPhysics.ClimbSuffix];
+        Assert.Equal((422, 0.79, 312), (high.MinEntrySpeed!.Value, high.WallExit!.Value, high.WallPath!.Value));
+    }
+
     /// <summary>A loop is a plain straight step of 2 cells on a 1-wide band; climb goes with it.</summary>
     [Fact]
     public void Loop_IsChecked()
