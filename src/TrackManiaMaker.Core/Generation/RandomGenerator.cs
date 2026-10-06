@@ -152,6 +152,13 @@ public static class RandomGenerator
     /// </summary>
     private static readonly (int Climb, int Weight)[] GapClimbs = [(5, 11), (6, 15), (8, 1)];
 
+    /// <summary>
+    /// How much rarer a gap loop is than the type's exit pipe weight alone would make it (task 10.7b, the user: lane-swap
+    /// loops are at the right frequency, fit the gap loops to it): the user's replays ride ~0.22 gap loops up per lane-swap
+    /// loop (56 : 259); the search keeps gap loops readily (2.3 s of the wanted time each).
+    /// </summary>
+    private const int GapLoopRarity = 3;
+
     /// <summary>The straight cells a lane-swap loop's area has before and after it (task 10.7a).</summary>
     private const int MinLoopStraight = 1, MaxLoopStraight = 4;
 
@@ -1046,39 +1053,37 @@ public static class RandomGenerator
         }
 
         /// <summary>
-        /// A pipe loop for a straight area a car enters at <paramref name="kmh"/>, or null (most): the type's weights of the
-        /// area's loop end (a lane-swap loop, task 10.7a, decision 156) and its gap loop's exit pipe (a gap loop, task 10.7b,
-        /// decision 157) together against the area's own, then one of the two by those weights, only for a car fast enough
-        /// for it (its minimum entry speed). A lane-swap loop swaps to a side at random, its climb by <see cref="LoopClimbs"/>,
-        /// a gap loop's by <see cref="GapClimbs"/> (those the area's walls stack to). No random number is drawn for a type
-        /// without either, and none to choose between them for a type with only one.
+        /// A pipe loop for a straight area a car enters at <paramref name="kmh"/>, or null (most). A lane-swap loop (task 10.7a,
+        /// decision 156) as before: the type's weight of the area's loop end against the area's own, only for a car fast enough
+        /// for it (its minimum entry speed), the side at random, its climb by <see cref="LoopClimbs"/>. Else a gap loop (task
+        /// 10.7b, decision 157): the type's weight of the area's gap loop exit pipe against <see cref="GapLoopRarity"/> times
+        /// the area's own, likewise only fast enough, its climb by <see cref="GapClimbs"/> (those the area's walls stack to).
+        /// No random number is drawn for a kind of loop the type doesn't weigh.
         /// </summary>
         private (AreaLoop Kind, int Climb)? PickLoop(CatalogArea area, double kmh)
         {
             if (area.Stunt is not { Top: { } top } stunt)
                 return null;
+            bool Fast(string id) => physics.Blocks.GetValueOrDefault(id)?.MinEntrySpeed is not { } entry || kmh >= entry * physics.Margins.MinSpeed.Value;
             var laneWeight = type?.Weight(top.Id) ?? 0;
-            var gapWeight = stunt.Gap is { } gapParts ? type?.Weight(gapParts.Pipe.Id) ?? 0 : 0;
-            var weight = laneWeight + gapWeight;
-            if (weight <= 0 || random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
-                return null;
-            var gap = laneWeight == 0 || (gapWeight > 0 && random.Next(weight) < gapWeight);
-            var entryBlock = gap ? stunt.Gap!.Pipe.Id : top.Id;
-            if (physics.Blocks.GetValueOrDefault(entryBlock)?.MinEntrySpeed is { } entry && kmh < entry * physics.Margins.MinSpeed.Value)
-                return null;
-            if (gap)
+            if (laneWeight > 0 && random.Next(Math.Max(laneWeight, type!.Weight(area.Id))) < laneWeight)
             {
-                var gapClimbs = GapClimbs.Where(c => Areas.AreaLayouts.GapWallBelow(stunt, c.Climb) is var below && below > 0
-                    && AreaStunt.Stack(stunt.Walls, below) is not null).ToList();
-                if (gapClimbs.Count == 0)
+                if (!Fast(top.Id))
                     return null;
-                var gapPick = random.Next(gapClimbs.Sum(c => c.Weight));
-                return (AreaLoop.Gap, gapClimbs.First(c => (gapPick -= c.Weight) < 0).Climb);
+                var side = random.Next(2) == 0 ? AreaLoop.Left : AreaLoop.Right;
+                var climbs = LoopClimbs.Where(c => c.Climb == 0 || AreaStunt.Stack(stunt.Walls, Math.Abs(c.Climb)) is not null).ToList();
+                var pick = random.Next(climbs.Sum(c => c.Weight));
+                return (side, climbs.First(c => (pick -= c.Weight) < 0).Climb);
             }
-            var side = random.Next(2) == 0 ? AreaLoop.Left : AreaLoop.Right;
-            var climbs = LoopClimbs.Where(c => c.Climb == 0 || AreaStunt.Stack(stunt.Walls, Math.Abs(c.Climb)) is not null).ToList();
-            var pick = random.Next(climbs.Sum(c => c.Weight));
-            return (side, climbs.First(c => (pick -= c.Weight) < 0).Climb);
+            var gapWeight = stunt.Gap is { } gapParts ? type?.Weight(gapParts.Pipe.Id) ?? 0 : 0;
+            if (gapWeight <= 0 || random.Next(GapLoopRarity * Math.Max(gapWeight, type!.Weight(area.Id))) >= gapWeight || !Fast(stunt.Gap!.Pipe.Id))
+                return null;
+            var gapClimbs = GapClimbs.Where(c => Areas.AreaLayouts.GapWallBelow(stunt, c.Climb) is var below && below > 0
+                && AreaStunt.Stack(stunt.Walls, below) is not null).ToList();
+            if (gapClimbs.Count == 0)
+                return null;
+            var gapPick = random.Next(gapClimbs.Sum(c => c.Weight));
+            return (AreaLoop.Gap, gapClimbs.First(c => (gapPick -= c.Weight) < 0).Climb);
         }
 
         /// <summary>

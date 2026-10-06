@@ -1128,9 +1128,9 @@ physics data. Decisions 83–91.
     pipe with walls and a one-level gap over a dead-end road (`road-dead-end`, new), the exit pipe (`platform-quarter-pipe`)
     on another dead-end road one cell back over the entry floor, loop ends level; `{"straight": 2, "loop": "gap",
     "climb": 5|6|8}` on a 1-wide area; physics 352 km/h (387 with the margin), 0.80 kept, 302 m path (44 replay runs).
-    Fullspeed weighs it 1 (lane-swap 4): 42 gap loops in 39 of 96 tracks (seeds 0–99), climbs 5 / 6 / 8: 19 / 21 / 2;
-    more than the user's ratio (~1 per 4–5 lane-swap rides) — maybe tone down later (open question below). Test seeds
-    now 43, 41, 96; the radius-2 smooth 180° check uses seed 24.
+    Fullspeed weighs it 1, 3 times rarer than that weight alone (the user: lane-swap loops are at the right frequency,
+    fit gap loops to it): seeds 0–95 lay 13 gap loops to 69 lane-swap loops (0.19; the user's replays 0.22) and 0.61
+    lane-swap loops per walled turn (maps ~0.6). Test seeds now 48, 28, 38; the radius-2 smooth 180° check uses seed 51.
     👤 In-game test: `demos/gap-loop/demo.Challenge.Gbx`: "The demo works fine, REALLY smoothly even (a bit close for
     comfort even maybe)".
   - [ ] **10.7c Gap loops down** (user: "a very similar setup exists for the reverse … a little harder to build, but
@@ -1315,10 +1315,6 @@ physics data. Decisions 83–91.
     samples); dirt uses road numbers for now (decision 88). More dirt replays would help.
 16. **Blocks left out (decision 87):** `StadiumPlatformRoad`, platform slopes starting a
     level below their block, ring checkpoints, platform ramps/bumps, terrain driving.
-17. **Gap loops in fullspeed are commoner than in the user's maps** (task 10.7b, decision 157): at weight 1 against the
-    lane-swap loop's 4, seeds 0–99 lay 42 gap loops in 39 tracks against lane-swap loops in 51; the user's replays ride
-    ~1 gap loop up per 4–5 lane-swap loops. Gap loops fill the 30 s cheaply (2.3 s each), so the search keeps them. Tone
-    down (e.g. lane-swap 8, gap 1, re-picking test seeds) if it shows in play.
 
 ## Answered (session 2)
 
