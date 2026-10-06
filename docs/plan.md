@@ -1093,6 +1093,7 @@ physics data. Decisions 83–91.
   👤 In-game test: `demos/wallride-r2-uturn/demo.Challenge.Gbx` (spec `testdata/specs/wallride-r2-uturn-demo.spec.json`):
   a run-up with three turbos, a left radius-2 smooth 180° (4 high), a right turn away and the finish. Check the two
   corner walls and the touching lanes, and that the car makes it round.
+  In-game test (session 51): good.
 - [x] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
   band the car rides up on a turn. Done (session 50, decision 155, generator 0.49.0): surveyed first — most of 10.1's
   "along a pipe" rides are pipe loops (→ 10.7); ~75 real ones brush a row on a bend's outside at ~490 km/h and keep
@@ -1102,6 +1103,7 @@ physics data. Decisions 83–91.
   👤 In-game test: `demos/pipe-row/demo.Challenge.Gbx` (spec `testdata/specs/pipe-row-demo.spec.json`): three turbos,
   8 bare pipes on the outside (left) of the straight before a right bend, 6 with a 4-high wall on the outside after it
   (~570 km/h). Check the rows and their border ends, and that brushing them feels natural.
+  In-game test (session 51): good.
 - [ ] **10.7 Pipe loops** (user, session 51, replacing the old "pipe to pipe" 10.7 and "pipe loops" 10.7b: "these are
   kind of the same thing, but not"; the major variants are the three below, each common in the user's full-speed maps).
   A pipe loop is the area's quarter pipe with the loop end (`platform-loop-end`) stacked on it: the car drives head-on
