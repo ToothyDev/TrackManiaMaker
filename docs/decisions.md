@@ -3206,3 +3206,13 @@ Stadium) and asked for every drivable block in the generator.
       +4 12, +7 1, +9 1), gap loops up 18 (+5 10, +6 7, +8 1), none down (seed 153 has one). **Test seeds:** fullspeed
       **25, 1, 29**; gap loops up 33, 9, down 153; sloped turn 62; radius-2 smooth 180° 30; high lane swaps 0 (+7) and
       60 (+9). Plain seeds unchanged.
+    - **The user's replay of the loop timing demo** (17.57 s clean, no respawn; estimate 17.37, the old code 18.89). Each
+      loop timed between its cells' boundaries (each crossed once) and its real path the car's speed integrated over that
+      time (the straights between come out at exactly 128 and 96 m, 4 and 3 cells). Per loop (driven / new / old
+      estimate s; real / simulated path m; entry driven / simulated km/h): lane swap 0 2.31 / 2.46 / 2.46, 255 / 273,
+      444 / 435; lane swap +4 2.31 / 2.18 / 2.42, 287 / 273, 522 / 491; gap up 6 2.69 / 2.55 / 3.19, 342 / 334, 548 / 530;
+      gap down 6 2.72 / 2.44 / 3.07, 333 / 322, 486 / 492. The gap loops' paths now match within 3 %. **A lane swap's path
+      grows ~8 m per level it climbs** (255 m flat, 287 m at +4), which fits both earlier measurements: the loop end's 272 m
+      (rides mostly climbing 2: 255 + 16) and the high swaps' `climb` 312 m (around +7: 255 + 56). So one `wallPath` per
+      lane swap is 17 m long for a flat one and 15 m short at +4: task 10.7j. Also seen: the flat swap kept 91 % of its
+      speed (405 of 444 km/h; `wallExit` 0.84), and the car reached the loops 10–30 km/h faster than simulated.
