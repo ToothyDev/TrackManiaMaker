@@ -24,7 +24,7 @@ public class PipeLoopTests
     private static List<(int X, int Y, int Z, Direction Direction)> Blocks(AreaLayout layout, string id) =>
         [.. layout.Variant.Blocks.Where(b => b.Block.Id == id).Select(b => (b.X, b.Y, b.Z, b.Direction)).Order()];
 
-    private static AreaStep Loop(AreaSide side, int? climb = null) => new(AreaTurn.Straight, AreaLayouts.LoopCells, Loop: side, Climb: climb);
+    private static AreaStep Loop(AreaLoop side, int? climb = null) => new(AreaTurn.Straight, AreaLayouts.LoopCells, Loop: side, Climb: climb);
 
     /// <summary>
     /// The user's maps' template (255 of 256): driving North (+Z) in lane x = 0, a loop to the right (−X) in rows 2–3. The entry
@@ -35,7 +35,7 @@ public class PipeLoopTests
     [Fact]
     public void Loop_LaysTheUsersTemplate()
     {
-        var layout = Lay(1, new(AreaTurn.Straight, 2), Loop(AreaSide.Right), new(AreaTurn.Straight, 2));
+        var layout = Lay(1, new(AreaTurn.Straight, 2), Loop(AreaLoop.Right), new(AreaTurn.Straight, 2));
 
         Assert.Equal([(-1, 0, 2, Direction.North), (0, 0, 3, Direction.South)], Blocks(layout, "circuit-quarter-pipe"));
         Assert.Equal([(-1, 5, 2, Direction.North), (-1, 5, 3, Direction.South), (0, 5, 2, Direction.North), (0, 5, 3, Direction.South)],
@@ -68,14 +68,14 @@ public class PipeLoopTests
     [Fact]
     public void Loop_ClimbsWithAWallUnderOneLoopEnd()
     {
-        var up = Lay(1, new(AreaTurn.Straight, 1), Loop(AreaSide.Left, 2), new(AreaTurn.Straight, 2));
+        var up = Lay(1, new(AreaTurn.Straight, 1), Loop(AreaLoop.Left, 2), new(AreaTurn.Straight, 2));
         Assert.Equal([(0, 0, 2, Direction.South), (1, 2, 1, Direction.North)], Blocks(up, "circuit-quarter-pipe"));
         Assert.Equal([(0, 5, 2, Direction.South)], Blocks(up, "platform-wall-h2"));
         Assert.All(Blocks(up, "platform-loop-end"), b => Assert.Equal(7, b.Y));
         Assert.Contains(up.Floor, c => (c.X, c.Y, c.Z) == (1, 2, 4));
         Assert.Contains(up.Floor, c => (c.X, c.Y, c.Z) == (0, 0, 1));
 
-        var down = Lay(1, new(AreaTurn.Straight, 1), Loop(AreaSide.Left, -2), new(AreaTurn.Straight, 2));
+        var down = Lay(1, new(AreaTurn.Straight, 1), Loop(AreaLoop.Left, -2), new(AreaTurn.Straight, 2));
         Assert.Equal([(0, 0, 2, Direction.South), (1, -2, 1, Direction.North)], Blocks(down, "circuit-quarter-pipe"));
         Assert.Equal([(1, 3, 1, Direction.North)], Blocks(down, "platform-wall-h2"));
         Assert.All(Blocks(down, "platform-loop-end"), b => Assert.Equal(5, b.Y));
@@ -86,7 +86,7 @@ public class PipeLoopTests
     [Fact]
     public void Loop_LineSwapsLanesOnTheLoop()
     {
-        var layout = Lay(1, new(AreaTurn.Straight, 2), Loop(AreaSide.Right), new(AreaTurn.Straight, 2));
+        var layout = Lay(1, new(AreaTurn.Straight, 2), Loop(AreaLoop.Right), new(AreaTurn.Straight, 2));
 
         var line = layout.Variant.Line!;
         Assert.Equal((-0.5, 6.0), line[^1]);
@@ -102,13 +102,13 @@ public class PipeLoopTests
     {
         string? Error(int width, params AreaStep[] path) => AreaLayouts.Lay(Platform, width, path).Error;
 
-        Assert.Contains("lanes are 1 cell wide", Error(2, new AreaStep(AreaTurn.Straight, 2), Loop(AreaSide.Left)));
-        Assert.Contains("is 2 cells long", Error(1, new AreaStep(AreaTurn.Straight, 3, Loop: AreaSide.Left)));
-        Assert.Contains("plain straight step", Error(1, new AreaStep(AreaTurn.Left, 2, Loop: AreaSide.Left)));
-        Assert.Contains("plain straight step", Error(1, new AreaStep(AreaTurn.Straight, 2, Floor: "circuit-turbo", Loop: AreaSide.Left)));
-        Assert.Contains("climb goes with a lane-swap loop", Error(1, new AreaStep(AreaTurn.Straight, 2, Climb: 2)));
+        Assert.Contains("lanes are 1 cell wide", Error(2, new AreaStep(AreaTurn.Straight, 2), Loop(AreaLoop.Left)));
+        Assert.Contains("is 2 cells long", Error(1, new AreaStep(AreaTurn.Straight, 3, Loop: AreaLoop.Left)));
+        Assert.Contains("plain straight step", Error(1, new AreaStep(AreaTurn.Left, 2, Loop: AreaLoop.Left)));
+        Assert.Contains("plain straight step", Error(1, new AreaStep(AreaTurn.Straight, 2, Floor: "circuit-turbo", Loop: AreaLoop.Left)));
+        Assert.Contains("climb goes with a pipe loop", Error(1, new AreaStep(AreaTurn.Straight, 2, Climb: 2)));
         // Two loops one after the other, each one lane over.
-        Assert.Null(Error(1, Loop(AreaSide.Left), new AreaStep(AreaTurn.Straight, 1), Loop(AreaSide.Left), new AreaStep(AreaTurn.Straight, 1)));
+        Assert.Null(Error(1, Loop(AreaLoop.Left), new AreaStep(AreaTurn.Straight, 1), Loop(AreaLoop.Left), new AreaStep(AreaTurn.Straight, 1)));
     }
 
     /// <summary>The spec reads and writes a loop and its climb; loop only on a plain straight step, climb only with a loop.</summary>
@@ -127,7 +127,7 @@ public class PipeLoopTests
         if (errorPath is null)
         {
             var spec = SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(json));
-            Assert.Equal(new AreaStep(AreaTurn.Straight, 2, Loop: AreaSide.Right, Climb: -2), spec.Pieces[0].Path![0]);
+            Assert.Equal(new AreaStep(AreaTurn.Straight, 2, Loop: AreaLoop.Right, Climb: -2), spec.Pieces[0].Path![0]);
             var written = System.Text.Encoding.UTF8.GetString(SpecJson.Write(spec));
             Assert.Contains("\"loop\": \"right\"", written);
             Assert.Equal(spec.Pieces[0].Path, SpecJson.Read(SpecJson.Write(spec)).Pieces[0].Path);

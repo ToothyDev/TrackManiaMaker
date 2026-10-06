@@ -159,6 +159,14 @@ for the roadmap.
   84 % of the speed, and takes about 2 s (the car's real path over it, 272 m, counts for the time).
   Fullspeed tracks lay one in some straight areas, about 0.7 per wallride (your maps: ~0.6); they
   mostly climb, since fullspeed areas often lie too close to the ground to drop.
+- ✅ **Gap loops** (task 10.7b): a 2-cell straight step of a 1-cell-wide platform area can be a gap loop
+  (`{"straight": 2, "loop": "gap", "climb": 6}`) built as in your maps: the car drives head-on into a
+  circuit quarter pipe with walls on it, goes up, over the loop end on top and down a road-level quarter
+  pipe one cell back, then drives out through a one-level gap in the first pipe's column (on a dead-end
+  road) and lands on the floor past it, 5, 6 or 8 levels higher. It needs 387 km/h or more (the slowest
+  real run, 352, plus 10 %), keeps 80 % of the speed and takes about 2.3 s (the car's real 302 m path
+  counts for the time). Fullspeed tracks lay one in some straight areas, about one per five lane-swap
+  loops (your replays: about one per 4–5). Gap loops driven down (10.7c) and 2 wide with a lane change (10.7d) come later.
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two

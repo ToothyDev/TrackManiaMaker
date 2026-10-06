@@ -90,13 +90,26 @@ public sealed record SpecPiece
 /// A flat straight step may have a <see cref="Pipe"/> (task 10.6, decision 155): the area's quarter pipes in a row
 /// beside the band on that side, one per cell of the step, in place of the border, with a <see cref="Wall"/> of that
 /// many levels on them (none by default). The line stays on the band: the car may brush the pipes (the user's maps).
+/// A plain straight step of 2 may be a pipe <see cref="Loop"/>: a lane-swap loop to the left or right (task 10.7a) or a gap
+/// loop in the same lane (task 10.7b), the car coming out <see cref="Climb"/> levels higher (or lower).
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
     int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null,
     int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null, int? Radius = null, AreaSide? Pipe = null,
-    AreaSide? Loop = null, int? Climb = null);
+    AreaLoop? Loop = null, int? Climb = null);
 
-/// <summary>Which side of the driving line a sideways slope or a row of quarter pipes lies on, or a lane-swap loop swaps to.</summary>
+/// <summary>
+/// A pipe loop on an area's straight: a lane-swap loop to the lane on the left or right (task 10.7a, decision 156), or a gap
+/// loop (task 10.7b, decision 157), which comes out in the same lane through a gap in its front column.
+/// </summary>
+public enum AreaLoop
+{
+    Left,
+    Right,
+    Gap,
+}
+
+/// <summary>Which side of the driving line a sideways slope or a row of quarter pipes lies on.</summary>
 public enum AreaSide
 {
     Left,
