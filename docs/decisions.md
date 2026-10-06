@@ -2946,3 +2946,14 @@ Stadium) and asked for every drivable block in the generator.
     - **Borders:** the cells beside the front pipe border the entry floor at its level (they also touch the landing's
       corner); the landing's own border starts past the front column (the user's maps: nothing beside the columns at the
       upper level, floor or border at the lower).
+    - **Generator:** a straight area's pipe loop is now drawn by the type's weights of the loop end (lane-swap) and the
+      gap loop's exit pipe together against the area's, then one of the two by those weights (no extra draw for a type
+      with only one); a gap loop's climb by the counts above (5 11, 6 15, 8 1), only where the car is fast enough.
+      Fullspeed weighs the exit pipe 1 (lane-swap 4). Seeds 0–99: 96 tracks, 42 gap loops in 39 (climbs 5 / 6 / 8: 19 /
+      21 / 2), lane-swap loops in 51: more gap loops than the user's ratio (open question 17). Fullspeed test seeds now
+      **43, 41 and 96** (43 a radius-2 corner, a checkpoint in an area, a sloped turn and a climbing lane-swap loop; 41 a
+      banked hairpin, a sloped turn and a gap loop; 96 full-width turbos and a gap loop; all a walled turn and a row of
+      pipes); the radius-2 smooth 180° check uses seed **24**.
+    - **Demo:** `testdata/specs/gap-loop-demo.spec.json` (`demos/gap-loop/`): three single turbos on a 1-wide area, a gap
+      loop climbing 6, a turbo, a gap loop climbing 5, finish; valid, estimated 14.7 s. The user, in-game: "works fine,
+      REALLY smoothly even (a bit close for comfort even maybe)".

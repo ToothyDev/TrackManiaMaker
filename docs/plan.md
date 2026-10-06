@@ -1122,15 +1122,22 @@ physics data. Decisions 83–91.
     turbos, a loop to the right at the same level, five straights, a loop to the left climbing 2 (estimate 13.3 s).
     Check the roof of loop ends, that the car swaps lanes over the top and lands in the next lane, and the climb.
     In-game test (session 51): "Yup, looks good to me".
-  - [ ] **10.7b Gap loops up** (user: "you hit a single-wide quarter pipe head on, jump straight up (leaving a gap),
+  - [x] **10.7b Gap loops up** (user: "you hit a single-wide quarter pipe head on, jump straight up (leaving a gap),
     then the 3 remaining quarter pipe pieces complete the loop, and you jump through the gap left by the first jump,
-    leaving you higher than you were before"): a bare pipe, a gap of 1–5 levels above it, a lone loop end on top; the
-    back half (pipe + loop end, facing the other way) one cell back over the entry lane, 5–7 levels up; the car lands
-    on the floor right past the front pipe (56 rides, 41 maps; up 5 / 6 / 7: 28 / 23 / 5; entry median 574, keeping
-    0.80). Also **2 wide with a lane change** (the user: rarer; 19 rides, 17 maps).
+    leaving you higher than you were before"). Done (session 52, decision 157, generator 0.51.0): the front column is the
+    pipe with walls and a one-level gap over a dead-end road (`road-dead-end`, new), the exit pipe (`platform-quarter-pipe`)
+    on another dead-end road one cell back over the entry floor, loop ends level; `{"straight": 2, "loop": "gap",
+    "climb": 5|6|8}` on a 1-wide area; physics 352 km/h (387 with the margin), 0.80 kept, 302 m path (44 replay runs).
+    Fullspeed weighs it 1 (lane-swap 4): 42 gap loops in 39 of 96 tracks (seeds 0–99), climbs 5 / 6 / 8: 19 / 21 / 2;
+    more than the user's ratio (~1 per 4–5 lane-swap rides) — maybe tone down later (open question below). Test seeds
+    now 43, 41, 96; the radius-2 smooth 180° check uses seed 24.
+    👤 In-game test: `demos/gap-loop/demo.Challenge.Gbx`: "The demo works fine, REALLY smoothly even (a bit close for
+    comfort even maybe)".
   - [ ] **10.7c Gap loops down** (user: "a very similar setup exists for the reverse … a little harder to build, but
     doable"): the same build driven the other way, from the upper level through the gap (18 rides, 14 maps; down 4–6;
     keeping 0.86); 2 wide rarer (5 rides).
+  - [ ] **10.7d Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
+    build first (`gapsig.py` with lat 1).
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
@@ -1308,6 +1315,10 @@ physics data. Decisions 83–91.
     samples); dirt uses road numbers for now (decision 88). More dirt replays would help.
 16. **Blocks left out (decision 87):** `StadiumPlatformRoad`, platform slopes starting a
     level below their block, ring checkpoints, platform ramps/bumps, terrain driving.
+17. **Gap loops in fullspeed are commoner than in the user's maps** (task 10.7b, decision 157): at weight 1 against the
+    lane-swap loop's 4, seeds 0–99 lay 42 gap loops in 39 tracks against lane-swap loops in 51; the user's replays ride
+    ~1 gap loop up per 4–5 lane-swap loops. Gap loops fill the 30 s cheaply (2.3 s each), so the search keeps them. Tone
+    down (e.g. lane-swap 8, gap 1, re-picking test seeds) if it shows in play.
 
 ## Answered (session 2)
 
