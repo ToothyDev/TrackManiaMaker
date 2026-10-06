@@ -2856,3 +2856,10 @@ Stadium) and asked for every drivable block in the generator.
       111 rows to 116 walled turns in 58 tracks; the user's maps have ~56 circuit rows of 2+ pipes with floor beside
       all of them to ~311 walled corners, and their replays ride along a row ~75 times to ~406 wallrides: ~0.18 each.
       So rows are drawn 5 times rarer (`PipeRowRarity`).
+    - **Generator 0.49.0, seeds 0–95:** 61 find a 30 s track (64 before), with 22 rows (2 with a wall) to 130 walled
+      turns. Fullspeed test seeds now **14** (single, full-width and deeper turbos, a radius-2 corner, a radius-2 smooth
+      180° with its turn away, a checkpoint in an area, a row) **and 23** (two banked hairpins, a sloped turn, a corner,
+      two rows); the checkpoints-inside-areas test uses 14, the bank test now accepts several banked hairpins.
+    - **Demo:** `testdata/specs/pipe-row-demo.spec.json` (`demos/pipe-row/`): three turbos, 8 bare pipes on the
+      outside of the straight before a right turn of size 7, 6 with a 4-high wall on the outside after it; valid,
+      ~570 km/h, estimated 11.2 s.

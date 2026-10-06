@@ -1093,8 +1093,15 @@ physics data. Decisions 83–91.
   👤 In-game test: `demos/wallride-r2-uturn/demo.Challenge.Gbx` (spec `testdata/specs/wallride-r2-uturn-demo.spec.json`):
   a run-up with three turbos, a left radius-2 smooth 180° (4 high), a right turn away and the finish. Check the two
   corner walls and the touching lanes, and that the car makes it round.
-- [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
-  band the car rides up on a turn.
+- [x] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
+  band the car rides up on a turn. Done (session 50, decision 155, generator 0.49.0): surveyed first — most of 10.1's
+  "along a pipe" rides are pipe loops (→ 10.7b); ~75 real ones brush a row on a bend's outside at ~490 km/h and keep
+  their speed. `{"straight": n, "pipe": "left"|"right", "wall": h}` lays the area's quarter pipes beside the step in
+  the border's place; no physics change. Fullspeed adds one on a floor turn's outside about once per five walled turns,
+  as the user's maps (seeds 0–95: 22 rows to 130 walled turns in 61 tracks). Test seeds now 14 and 23.
+  👤 In-game test: `demos/pipe-row/demo.Challenge.Gbx` (spec `testdata/specs/pipe-row-demo.spec.json`): three turbos,
+  8 bare pipes on the outside (left) of the straight before a right bend, 6 with a 4-high wall on the outside after it
+  (~570 km/h). Check the rows and their border ends, and that brushing them feels natural.
 - [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a
   gap, "a huge variety": switching pipes mid-loop, gaining or losing a level, …). Measure
   the variants first (gap widths, flights, pipe switches, level changes, through a ring or
