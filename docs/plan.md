@@ -1155,7 +1155,7 @@ physics data. Decisions 83–91.
     into or out of has the one-cell road-to-pipe piece (`StadiumPlatformToRoad`, new catalog block `road-to-pipe`) in
     front of it; prefabs `road-lane-swap-loop` (`side`, `climb` −2/0/1/2/4; 41 rides in 29 maps) and `road-gap-loop`
     (`climb` 5/6 up, −4/−5 down; 4 + 5 rides), built by layout rules; physics the platform loops' (the road rides measure
-    the same). Not done: lane-swap loops between road and platform (11 rides), decision 159.
+    the same).
     In-game test: `demos/road-pipe-loop/demo.Challenge.Gbx` (spec
     `testdata/specs/road-pipe-loop-demo.spec.json`): three turbos, a lane-swap loop to the right climbing 2, a turbo, a
     gap loop up 5, two turbos, a gap loop driven down 5, finish (estimate 16.7 s). Check the road-to-pipe pieces line up
@@ -1168,6 +1168,14 @@ physics data. Decisions 83–91.
     👤 In-game test: `demos/road-gap-loop-platform/demo.Challenge.Gbx` (spec
     `testdata/specs/road-gap-loop-platform-demo.spec.json`): three road turbos, the gap loop onto a platform 4 levels up,
     platform floor with a turbo, back onto a road, finish (estimate 10.5 s). Check the hop through the gap onto the platform.
+    In-game test (session 54): works, finished in ~10.3 s. Then (the user): lane-swap loops between a platform and a road,
+    `road-lane-swap-loop-from-platform` / `-to-platform` (52 / 30 rides: the platform's lane has the circuit quarter pipe
+    on a circuit floor cell; climb 0 = same height, no walls). Plain tracks, seeds 0–159: lane-swap loops 17 on roads, 22
+    from a platform, 15 onto one; gap loops 5 on roads, 8 onto a platform; 34 road wallrides (replays 41, 52, 30, 9, 9 to 85).
+    👤 In-game test: `demos/road-platform-swap-loop/demo.Challenge.Gbx` (spec
+    `testdata/specs/road-platform-swap-loop-demo.spec.json`): three road turbos, a lane-swap loop to the left onto a
+    platform at the same height, two platform turbos, a lane-swap loop to the right back onto a road 2 levels up, finish
+    (estimate 11.5 s). Check the circuit pipe on the platform side and the road-level one on the road side line up.
   - [ ] **10.7e Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
     build first (`gapsig.py` with lat 1).
   - [ ] **10.7g Loop times on climbs** (found in 10.7d): a loop's measured path (`wallPath`) is spread over the line's

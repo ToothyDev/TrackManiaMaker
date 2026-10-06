@@ -184,9 +184,11 @@ for the roadmap.
   gap in the first pipe's column onto the road 5–6 levels up; driven down, the car crosses a dead-end
   road in that gap into the pipe standing one cell on and comes out under it 4–5 levels lower.
   `road-gap-loop-to-platform` (`"params": {"climb": 4}`, 4 or 5) is the platform's gap loop entered
-  from a road: the car comes out through the gap onto a platform floor (the next piece). They drive
+  from a road: the car comes out through the gap onto a platform floor (the next piece).
+  `road-lane-swap-loop-from-platform` and `-to-platform` swap lanes between a platform (its own circuit
+  quarter pipe on the platform floor) and a road; at climb 0 they are at the same height. They drive
   like the platform loops (334, 387 and 477 km/h needed). Plain tracks lay them about as often as
-  road wallrides, a gap loop for about three lane-swap loops (your replays: about one for two).
+  your replays have them: about 1.5 road pipe loops per road wallride, one gap loop per four lane swaps.
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two

@@ -3070,11 +3070,22 @@ Stadium) and asked for every drivable block in the generator.
       exit takes; `climb` 4, 5) ends at the front column's far side at the landing's level and the floor is the next
       piece. Its line is the two loop cells, ridden with the platform gap loop's physics (the runs: 374 km/h the slowest).
       At weight 2 it came out once in seeds 0–159 (a platform piece must follow), at 6: 6 times, so 6.
-    - **Frequency after it** (lane swap 9, gap 2, onto a platform 6): seeds 0–159 lay 28 lane-swap loops, 3 gap loops on
-      roads, 6 onto a platform, 37 road wallrides (2 smooth 180°s in seeds 0–319, about real maps' 1 in 100 corners); no
-      gap loop driven down in seeds 0–319 (it needs 477 km/h; one in 0–159 before). Test seeds: road wallrides 154 (two
-      radius 3) and 74 (a smooth 180°); road loops 35 (two lane swaps), 30 (a lane swap and a radius-2 road wallride), 44
-      (gap up), 4 (a lane swap and a gap loop onto a platform). These replace the seeds named under "Generator" above.
+    - **Lane-swap loops between a platform and a road** (after the second in-game test; the user: add them if they exist,
+      `swapmix.py`): 52 rides from a platform onto a road, 30 back. In all 52 (29 of the 30; [GR] Night Hawk's the other)
+      the platform's lane has the **circuit quarter pipe** (`StadiumCircuitLoopStart`, 5 high) on its circuit floor, the
+      road's lane the road-level pipe with the road-to-pipe piece, the roof of loop ends as always. The platform floor lies
+      a level below a road at the same height, so with the circuit pipe one level taller the roof is level without walls
+      when the two are at the same height (19 of the 52, 9 of the 30). Climb (the road's levels over the platform's, the
+      other way round for road → platform): from a platform 0: 19, +2: 14, +1: 7, +4: 6, −2: 5; onto a platform 0: 9,
+      −2: 7, +2: 4, +1: 3. Prefabs `road-lane-swap-loop-from-platform` (climb −2, 0, 1, 2, 4) and `-to-platform` (−2,
+      0, 1, 2): the lane-swap layout with `platform` (`entry` or `exit`), `platformPipe` (`circuit-quarter-pipe`) and
+      `landing` (`circuit-base`, laid as the platform lane's floor cell in the prefab, its road end type the connector's).
+      Physics the loop end's, as every lane-swap loop.
+    - **Frequency after it** (lane swaps 9 each, gap 2, gap onto a platform 6): seeds 0–159 lay lane-swap loops 17 on roads,
+      22 from a platform, 15 onto one; gap loops 5 on roads, 8 onto a platform; 34 road wallrides (replays: 41, 52, 30, 9, 9
+      to ~85); 2 smooth 180° road wallrides in seeds 0–319 with the gap loop onto a platform alone (real maps: 2 of 229
+      corners); no gap loop driven down in seeds 0–319 (it needs 477 km/h). Test seeds: road wallrides 43 (radius 3 and 2)
+      and 116 (a smooth 180°); road loops 47, 53, 7, 50, 59. These replace the seeds named under "Generator" above.
     - **Found:** a loop's `wallPath` is spread over the flat length of its line but counted along the sloped length, so
       gap loops (5–8 levels over 2 cells) come out ~0.5 s slower than the replays (3.4 s for the road gap loop up's three
       cells against ~2.8): platform and road alike. Left for task 10.7g (it changes fullspeed tracks).

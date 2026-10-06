@@ -31,7 +31,7 @@ public static partial class PrefabJson
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
     private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
     private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "layout", "sources", "unconfirmed"];
-    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road", "landing"];
+    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road", "landing", "platformPipe", "platform"];
     private static readonly string[] ParamFields = ["name", "options", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
@@ -237,7 +237,9 @@ public static partial class PrefabJson
                 throw new PrefabFormatException("prefab.invalid-value", path + "/toRoad", $"A road-to-platform piece has one road end; '{toRoadPiece.Id}' has {toRoadPiece.Connectors.Count}.", id);
             var loopParts = new RoadPipeLoopParts(Part(f.Required("pipe"), path + "/pipe"), Parts("walls"), Part(f.Required("top"), path + "/top"), toRoadPiece,
                 f.Optional("road") is { } road ? Part(road, path + "/road") : null,
-                f.Optional("landing") is { } landing ? Part(landing, path + "/landing") : null);
+                f.Optional("landing") is { } landing ? Part(landing, path + "/landing") : null,
+                f.Optional("platformPipe") is { } platformPipe ? Part(platformPipe, path + "/platformPipe") : null,
+                f.OptionalText("platform"));
             Takes(kind == RoadPipeLoops.SwapKind ? RoadPipeLoops.SwapParams : RoadPipeLoops.GapParams);
             foreach (var when in combinations)
             {

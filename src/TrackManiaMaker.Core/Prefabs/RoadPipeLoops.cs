@@ -11,9 +11,11 @@ namespace TrackManiaMaker.Core.Prefabs;
 /// flat road-to-platform piece in front of each pipe the car drives into or out of (its road end away from the pipe), and
 /// the dead-end road a gap loop driven down has in its gap (unused by lane-swap loops). <see cref="Landing"/>: a gap loop up
 /// that lands on a platform floor instead of a road (its road end type is the exit's; the floor itself is the next piece).
+/// A lane-swap loop between a platform and a road: <see cref="PlatformSide"/> ("entry" or "exit") is the lane on the
+/// platform, with <see cref="PlatformPipe"/> (the platform's own quarter pipe) and <see cref="Landing"/> as its floor cell.
 /// </summary>
 public sealed record RoadPipeLoopParts(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock Top, CatalogBlock ToRoad, CatalogBlock? Road,
-    CatalogBlock? Landing = null);
+    CatalogBlock? Landing = null, CatalogBlock? PlatformPipe = null, string? PlatformSide = null);
 
 /// <summary>
 /// Road pipe loops (task 10.7d, decision 159): the platform areas' pipe loops (decisions 156–158) as the user's maps
@@ -80,6 +82,7 @@ public static class RoadPipeLoops
         (int From, int To, string Block) wall;
         GridCell entryCell, exitCell;
         int exitBlock;
+        string? entryClip = null, exitClip = null;
 
         if (kind == SwapKind)
         {
@@ -96,21 +99,31 @@ public static class RoadPipeLoops
             };
             if (right is null)
                 return (null, "A lane-swap loop's side is \"left\" or \"right\".");
-            var (up, down) = (Math.Max(0, climb), Math.Max(0, -climb));
+            // Between a platform and a road (the user's maps: 52 rides from a platform onto a road, 30 back), the platform's
+            // lane has the platform's own pipe on its floor, which lies a level below a road at the same height: climb is
+            // the road surface's levels, and the platform's taller pipe keeps the roof level when it is 0, no walls.
+            if (parts.PlatformSide is not (null or "entry" or "exit") || (parts.PlatformSide is not null && (parts.PlatformPipe is null || parts.Landing is null)))
+                return (null, "A lane-swap loop's platform side is \"entry\" or \"exit\", with its pipe and floor (layout platformPipe, landing).");
+            var (entryPlatform, exitPlatform) = (parts.PlatformSide == "entry", parts.PlatformSide == "exit");
+            var (entryPipe, exitPipe) = (entryPlatform ? parts.PlatformPipe! : parts.Pipe, exitPlatform ? parts.PlatformPipe! : parts.Pipe);
+            var (entryFloor, exitFloor) = (entryPlatform ? parts.Landing! : parts.ToRoad, exitPlatform ? parts.Landing! : parts.ToRoad);
+            var (entryY, exitY) = (entryPlatform ? -1 : 0, climb - (exitPlatform ? 1 : 0));
+            var roof = Math.Max(entryY + AreaStunt.Height(entryPipe), exitY + AreaStunt.Height(exitPipe));
+            var (up, down) = (roof - entryY - AreaStunt.Height(entryPipe), roof - exitY - AreaStunt.Height(exitPipe));
             if (Walls(up) is not { } upWalls || Walls(down) is not { } downWalls)
-                return (null, $"The walls don't stack to {Math.Abs(climb)} levels under a loop end.");
+                return (null, $"The walls don't stack to {Math.Max(up, down)} levels under a loop end.");
             var x = right.Value ? -1 : 1;
-            var roof = up + pipe;
-            blocks.Add(new PrefabBlock(parts.ToRoad, 0, 0, 0, Direction.South));
-            Column(0, 0, 1, Direction.South, [parts.Pipe], upWalls, [parts.Top]);
-            Column(x, climb, 0, Direction.North, [parts.Pipe], downWalls, [parts.Top]);
+            blocks.Add(new PrefabBlock(entryFloor, 0, entryY, 0, Direction.South));
+            Column(0, entryY, 1, Direction.South, [entryPipe], upWalls, [parts.Top]);
+            Column(x, exitY, 0, Direction.North, [exitPipe], downWalls, [parts.Top]);
             blocks.Add(new PrefabBlock(parts.Top, 0, roof, 0, Direction.North));
             blocks.Add(new PrefabBlock(parts.Top, x, roof, 1, Direction.South));
             exitBlock = blocks.Count;
-            blocks.Add(new PrefabBlock(parts.ToRoad, x, climb, 1, Direction.North));
-            Air(0, 0, 1, roof - 1);
-            Air(x, 1, climb + 1, roof - 1);
-            (entryCell, exitCell) = (new GridCell(0, 0, 0), new GridCell(x, climb, 1));
+            blocks.Add(new PrefabBlock(exitFloor, x, exitY, 1, Direction.North));
+            Air(0, 0, entryY + 1, roof - 1);
+            Air(x, 1, exitY + 1, roof - 1);
+            (entryCell, exitCell) = (new GridCell(0, entryY, 0), new GridCell(x, exitY, 1));
+            (entryClip, exitClip) = (entryFloor.Connectors[0].Type, exitFloor.Connectors[0].Type);
             // The line moves over by one cell across the two cells, smoothly (no bend at either end: the road before and
             // after is straight, so the car doesn't brake for one); the car rides the loop there (its loop end's physics, as
             // a platform lane-swap loop's), the climb taken smoothly across.
@@ -220,7 +233,8 @@ public static class RoadPipeLoops
         GridCell Shift(GridCell c) => new(c.X - minX, c.Y - minY, c.Z - minZ);
         var shifted = blocks.Select(b => b with { X = b.X - minX, Y = b.Y - minY, Z = b.Z - minZ }).ToList();
         var clip = parts.ToRoad.Connectors.Single().Type;
-        var exitClip = parts.Landing?.Connectors[0].Type ?? clip;
+        entryClip ??= clip;
+        exitClip ??= parts.Landing?.Connectors[0].Type ?? clip;
         var shape = new CatalogBlock
         {
             Id = id,
@@ -230,7 +244,7 @@ public static class RoadPipeLoops
             Cells = [.. cells.Select(Shift).OrderBy(c => c.Y).ThenBy(c => c.Z).ThenBy(c => c.X)],
             Connectors =
             [
-                new CatalogConnector(Shift(entryCell), Direction.South, clip, ConnectorFlow.In),
+                new CatalogConnector(Shift(entryCell), Direction.South, entryClip, ConnectorFlow.In),
                 new CatalogConnector(Shift(exitCell), Direction.North, exitClip, ConnectorFlow.Out),
             ],
             Sources = [],

@@ -142,6 +142,46 @@ public class RoadPipeLoopTests
     }
 
     /// <summary>
+    /// Lane-swap loops between a platform and a road (52 and 30 rides in the user's maps): the platform's lane has the
+    /// platform's own quarter pipe (5 high) on a platform floor cell, a level below a road at the same height, so at climb
+    /// 0 the four loop ends are level with no walls; from a platform climbing 2 the circuit pipe carries a 2-high wall and
+    /// the road-level pipe stands 3 levels over its floor.
+    /// </summary>
+    [Fact]
+    public void LaneSwap_BetweenPlatformAndRoad_IsBuiltAsTheUsersMaps()
+    {
+        PrefabVariant V(string id, string side, int climb) =>
+            Prefabs.Find(id)!.Resolve(new Dictionary<string, ParamValue> { ["side"] = side, ["climb"] = climb }).Variant!;
+
+        var to = V("road-lane-swap-loop-to-platform", "left", 0);
+        Assert.Equal([("road-to-pipe", 1), ("platform-loop-end", 5)], Column(to, 0, 0));
+        Assert.Equal([("platform-quarter-pipe", 1), ("platform-loop-end", 5)], Column(to, 0, 1));
+        Assert.Equal([("circuit-quarter-pipe", 0), ("platform-loop-end", 5)], Column(to, 1, 0));
+        Assert.Equal([("circuit-base", 0), ("platform-loop-end", 5)], Column(to, 1, 1));
+        Assert.Equal(("StadiumRoadMainClip", "platform-surface"), (to.Shape.Connectors[0].Type, to.Shape.Connectors[1].Type));
+
+        var from = V("road-lane-swap-loop-from-platform", "right", 2);
+        Assert.Equal([("circuit-base", 0), ("platform-loop-end", 7)], Column(from, 1, 0));
+        Assert.Equal([("circuit-quarter-pipe", 0), ("platform-wall-h2", 5), ("platform-loop-end", 7)], Column(from, 1, 1));
+        Assert.Equal([("platform-quarter-pipe", 3), ("platform-loop-end", 7)], Column(from, 0, 0));
+        Assert.Equal([("road-to-pipe", 3), ("platform-loop-end", 7)], Column(from, 0, 1));
+        Assert.Equal(("platform-surface", "StadiumRoadMainClip"), (from.Shape.Connectors[0].Type, from.Shape.Connectors[1].Type));
+    }
+
+    /// <summary>Their demo (onto a platform level, two platform turbos, back onto a road 2 up) is valid and builds the circuit pipes.</summary>
+    [Fact]
+    public void LaneSwap_BetweenPlatformAndRoad_Demo_IsValid()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-platform-swap-loop-demo.spec.json")));
+
+        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
+        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
+        Assert.Equal(2, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
+        Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformLoopStart"));
+    }
+
+    /// <summary>
     /// The demo (a lane-swap loop to the right climbing 2, a gap loop up 5, a gap loop down 5) is valid, fast enough for its
     /// loops, takes about as long through them as the replays, and builds its blocks.
     /// </summary>
@@ -172,16 +212,18 @@ public class RoadPipeLoopTests
     }
 
     /// <summary>
-    /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.53.0, seeds 0–159: 28 lane-swap loops,
-    /// 3 gap loops on roads and 6 onto a platform to 37 road wallrides; the user's replays: 41, 9 and 9 rides to 85): seed 35
-    /// two lane-swap loops, 30 a lane-swap loop and a radius-2 road wallride, 44 a gap loop up, 4 a lane-swap loop and a gap
-    /// loop up onto a platform. (None is driven down in seeds 0–319: it needs 477 km/h, seldom reached on plain roads.)
+    /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.53.0, seeds 0–159: 17 lane-swap loops on
+    /// roads, 22 from a platform onto a road, 15 back, 5 gap loops on roads and 8 onto a platform to 34 road wallrides; the
+    /// user's replays: 41, 52, 30, 9 and 9 to 85): seed 47 a lane-swap loop from a platform and one on roads, 53 a lane-swap
+    /// loop and a road wallride, 7 a gap loop up, 50 two gap loops onto a platform, 59 lane-swap loops onto a platform and
+    /// back. (None is driven down in seeds 0–319: it needs 477 km/h, seldom reached on plain roads.)
     /// </summary>
     [Theory]
-    [InlineData(35, new[] { "road-lane-swap-loop", "road-lane-swap-loop" })]
-    [InlineData(30, new[] { "road-lane-swap-loop", "road-wallride-r2" })]
-    [InlineData(44, new[] { "road-gap-loop" })]
-    [InlineData(4, new[] { "road-lane-swap-loop", "road-gap-loop-to-platform" })]
+    [InlineData(47, new[] { "road-lane-swap-loop-from-platform", "road-lane-swap-loop" })]
+    [InlineData(53, new[] { "road-lane-swap-loop", "road-wallride" })]
+    [InlineData(7, new[] { "road-gap-loop" })]
+    [InlineData(50, new[] { "road-gap-loop-to-platform", "road-gap-loop-to-platform" })]
+    [InlineData(59, new[] { "road-lane-swap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
     public void UntypedTrack_GetsRoadPipeLoops(int seed, string[] prefabs)
     {
         var spec = RandomGenerator.Generate(Stadium, PhysicsTestData.Table, seed, 60, Prefabs);
