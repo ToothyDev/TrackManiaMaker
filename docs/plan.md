@@ -1176,6 +1176,7 @@ physics data. Decisions 83–91.
     `testdata/specs/road-platform-swap-loop-demo.spec.json`): three road turbos, a lane-swap loop to the left onto a
     platform at the same height, two platform turbos, a lane-swap loop to the right back onto a road 2 levels up, finish
     (estimate 11.5 s). Check the circuit pipe on the platform side and the road-level one on the road side line up.
+    In-game test (session 54): "Yup, looks good".
   - [ ] **10.7e Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
     build first (`gapsig.py` with lat 1).
   - [ ] **10.7g Loop times on climbs** (found in 10.7d): a loop's measured path (`wallPath`) is spread over the line's
