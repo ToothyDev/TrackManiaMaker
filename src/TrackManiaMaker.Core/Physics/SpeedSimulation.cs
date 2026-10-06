@@ -166,20 +166,23 @@ public static class SpeedSimulation
         var (lastRadius, lastCurveSpeed) = (double.NaN, 0.0);
         // A walled turn (task 10.5): the wall holds the car, so no grip limit on it, nor where the
         // racing line bends into it and out of it on the same piece (the car rides the pipes' foot there), nor where
-        // it comes over from its lane and goes back (it drifts across, task 10.5d).
+        // it comes over from its lane and goes back (it drifts across, task 10.5d). A wall run that starts at its piece's
+        // entry or ends at its exit (a road pipe loop, task 10.7d) holds the car on the next or previous piece as well.
         var reach = physics.LineSmoothing.Value * DrivingLine.SmoothingPasses;
         var nearWall = new bool[n];
         for (int i = 0, lastWall = -1; i < n; i++)
         {
             if (pts[i].Wall is not null)
                 lastWall = i;
-            nearWall[i] = pts[i].Ride || lastWall >= 0 && pts[lastWall].Piece == pts[i].Piece && pts[i].S - pts[lastWall].S <= reach;
+            nearWall[i] = pts[i].Ride || lastWall >= 0 && (pts[lastWall].Piece == pts[i].Piece || lastWall + 1 < n && pts[lastWall + 1].Piece != pts[lastWall].Piece)
+                && pts[i].S - pts[lastWall].S <= reach;
         }
         for (int i = n - 1, nextWall = -1; i >= 0; i--)
         {
             if (pts[i].Wall is not null)
                 nextWall = i;
-            nearWall[i] |= nextWall >= 0 && pts[nextWall].Piece == pts[i].Piece && pts[nextWall].S - pts[i].S <= reach;
+            nearWall[i] |= nextWall >= 0 && (pts[nextWall].Piece == pts[i].Piece || nextWall > 0 && pts[nextWall - 1].Piece != pts[nextWall].Piece)
+                && pts[nextWall].S - pts[i].S <= reach;
         }
         for (var i = 0; i < n; i++)
         {

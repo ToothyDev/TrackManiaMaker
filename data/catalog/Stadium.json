@@ -615,6 +615,23 @@
       ]
     },
     {
+      "id": "road-to-pipe",
+      "gameName": "StadiumPlatformToRoad",
+      "role": "normal",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+      ],
+      "weight": 0,
+      "description": "Road to the foot of a road-level quarter pipe: one cell, flat, its road end North, the pipe on its South side. Not generated on its own: road pipe loops (task 10.7d, decision 159) lay one in front of each pipe the car drives into or out of, facing as that pipe.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction"}
+      ]
+    },
+    {
       "id": "road-junction-t",
       "gameName": "StadiumRoadMain",
       "role": "normal",

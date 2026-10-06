@@ -174,12 +174,12 @@ public class RoadWallrideTests
 
     /// <summary>
     /// 60 s untyped tracks get road wallrides about as often as the user's maps (task 10.5e, decision 152; generator
-    /// 0.46.0: 21 in seeds 0–79, one per ~3.8 minutes; the replays: ~3.7): seed 21 a radius-2 and a radius-3 one,
-    /// seed 26 a smooth 180° and a radius-3 one.
+    /// 0.46.0: 21 in seeds 0–79, one per ~3.8 minutes; the replays: ~3.7; with road pipe loops, task 10.7d, decision 159:
+    /// 41 in seeds 0–159): seed 54 a radius-3 and a radius-2 one, seed 28 four radius-3 ones.
     /// </summary>
     [Theory]
-    [InlineData(21, new[] { "road-wallride-r2", "road-wallride" })]
-    [InlineData(26, new[] { "road-wallride-uturn", "road-wallride" })]
+    [InlineData(54, new[] { "road-wallride", "road-wallride-r2" })]
+    [InlineData(28, new[] { "road-wallride", "road-wallride", "road-wallride", "road-wallride" })]
     public void UntypedTrack_GetsRoadWallrides(int seed, string[] prefabs)
     {
         var spec = RandomGenerator.Generate(Stadium, PhysicsTestData.Table, seed, 60, Prefabs);

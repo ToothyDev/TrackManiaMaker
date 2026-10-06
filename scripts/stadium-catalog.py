@@ -130,6 +130,9 @@ BLOCKS = [
     # --- plain road ---------------------------------------------------------------------------
     ('StadiumRoadMain', 1, 'road-dead-end', 'Road dead end (smart road, variant 1): one road end, North. Not generated on its own: '
      'the platform area\'s gap loops (task 10.7b, decision 157) lay two facing each other, one under the exit pipe and one through the gap.', {'weight': 0}),
+    ('StadiumPlatformToRoad', 0, 'road-to-pipe', 'Road to the foot of a road-level quarter pipe: one cell, flat, its road end North, the pipe '
+     'on its South side. Not generated on its own: road pipe loops (task 10.7d, decision 159) lay one in front of each pipe the car '
+     'drives into or out of, facing as that pipe.', {'weight': 0}),
     ('StadiumRoadMain', 4, 'road-junction-t', 'T junction (smart road, variant 4): road ends North, East and South.', {'weight': 0}),
     ('StadiumRoadMain', 5, 'road-crossing', 'Crossing (smart road, variant 5): road ends on all 4 sides.', {'weight': 0}),
     ('StadiumRoadMainGTDiag2x2', 0, 'road-diag-2x2', 'Diagonal S-bend: shifts the road one cell sideways over 2 cells.', {}),

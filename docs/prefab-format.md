@@ -64,7 +64,7 @@ of the same environment. The spec's `environment` picks both files.
 | `departure` | no | object | The same for the road after the exit (decision 82): `straightCells` of straight road, or a curve turning the `curveParam` way, before anything else; the finish ends it. Checked as `track.departure`. |
 | `params` | no | array | The parameters (below). None = the prefab has exactly one variant. |
 | `variants` | yes, unless `layout` | array | One arrangement per combination of parameter values (below). |
-| `layout` | no | object | Instead of `variants` (task 10.5c, decision 151): the variants are **built by a rule in code** from the parts named here, one for every combination of the parameters' options; the prefab then has no `variants`. `kind` names the rule. The only kind is `road-wallride`: fields `pipe` (the road-level quarter pipe), `walls` and `corners` (straight and curved walls stacked on it, as an area's stunt parts, [catalog-format.md](catalog-format.md)), `toRoad` and `toRoadMirror` (the flat road-to-platform piece with one road end that the road runs into beside the pipes: the pipes on its left looking from its road end, or on its right), optional `uturn` (true: a smooth 180°, decision 152); the corners' size is the turn's radius (2 or 3 in TMNF, all corner parts the same size); parameters exactly `turn` (`left`/`right`), `wall` (the height, at least 2), `run-in` and `run-out` (the quarter pipes before and after the corner, each at least wall + 1). How it is laid out: [Road wallride](#road-wallride). A built variant also carries a driving line (on the wall) and, where its second row is short, a `departure` of straight road (room to drift back, decision 150) unless the prefab names its own. |
+| `layout` | no | object | Instead of `variants` (task 10.5c, decision 151): the variants are **built by a rule in code** from the parts named here, one for every combination of the parameters' options; the prefab then has no `variants`. `kind` names the rule: `road-wallride`, `road-lane-swap-loop` or `road-gap-loop`. `road-wallride`: fields `pipe` (the road-level quarter pipe), `walls` and `corners` (straight and curved walls stacked on it, as an area's stunt parts, [catalog-format.md](catalog-format.md)), `toRoad` and `toRoadMirror` (the flat road-to-platform piece with one road end that the road runs into beside the pipes: the pipes on its left looking from its road end, or on its right), optional `uturn` (true: a smooth 180°, decision 152); the corners' size is the turn's radius (2 or 3 in TMNF, all corner parts the same size); parameters exactly `turn` (`left`/`right`), `wall` (the height, at least 2), `run-in` and `run-out` (the quarter pipes before and after the corner, each at least wall + 1). How it is laid out: [Road wallride](#road-wallride). A built variant also carries a driving line (on the wall) and, where its second row is short, a `departure` of straight road (room to drift back, decision 150) unless the prefab names its own. `road-lane-swap-loop` and `road-gap-loop` (task 10.7d, decision 159): fields `pipe` (the road-level quarter pipe), `walls` (stacked on it), `top` (the loop end), `toRoad` (the flat one-cell road-to-pipe piece in front of each pipe the car drives into or out of) and, for a gap loop driven down, `road` (the dead-end road in its gap); parameters exactly `side` (`left`/`right`) and `climb` (levels, a wall must stack to it) for a lane-swap loop, `climb` alone (not 0; negative = driven down, at least the pipe's height either way) for a gap loop. How they are laid out: [Road pipe loops](#road-pipe-loops). |
 | `sources` | yes | array | Where the arrangement comes from, same fields as in the catalog ([Provenance](catalog-format.md#provenance)). Usually a reference map built by the user. |
 | `unconfirmed` | no | array of strings | As in the catalog: informational. |
 
@@ -221,6 +221,7 @@ guessed (hard rule).
 |---|---|---|
 | `loop` ✅ | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | Done from the user's loop map (decision 64): parameter `side` (left/right). |
 | `road-wallride`, `-r2`, `-uturn` ✅ | `StadiumPlatformLoopStart`, `StadiumPlatformToRoad2`/`Mirror`, the platform walls (catalog). | Done from the user's maps and replays (tasks 10.5c, 10.5e, decisions 151, 152), built by a `layout` (below): radius 3, radius 2, a radius-3 smooth 180°. |
+| `road-lane-swap-loop`, `road-gap-loop` ✅ | `StadiumPlatformLoopStart`, `StadiumPlatformLoopEnd`, `StadiumPlatformToRoad`, the platform walls, `StadiumRoadMain` (dead end). | Done from the user's maps and replays (task 10.7d, decision 159), built by a `layout` (below): the platform's pipe loops (lane-swap, gap up, gap down) from roads. |
 | `wallride` (removed) | The four fixed layouts of decision 66. | Removed in task 10.5 (decision 142, user: "a really bad stopgap"): wallrides are now walled turns of platform areas, built by rules from the area's stunt parts (spec-format.md, "Areas"; dynamic-prefabs.md). The old prefab stays in `testdata/prefabs/` for the tests of the approach/departure rules. |
 | ramp / jump | `StadiumRamp` (one road end), `StadiumRampLow`, `StadiumCircuitRampBig`, `StadiumCircuitRampSmall1x05/1x1` (no road ends). | Later, see "Gaps" below. |
 
@@ -251,6 +252,32 @@ a right turn's pipes on the left, a left turn is the mirror image):
   half circle round both corner walls;
 - the shape holds the blocks and the air the car drives through (every cell under its line, up to
   the wall's top), so nothing else is placed there.
+
+## Road pipe loops
+
+The `road-lane-swap-loop` and `road-gap-loop` layouts (task 10.7d, decision 159) lay the platform areas'
+pipe loops (decisions 156–158) as the user's maps build them from roads, in the prefab's grid (entered
+from the South into its entry cell, driving North). Every pipe the car drives into or out of has the
+`toRoad` piece in front of it, facing as the pipe (its road end away from it), at the pipe's foot:
+
+- **lane-swap** (`side`, `climb`): the entry piece, then the entry pipe facing back at it with
+  `climb` levels of wall (going up) and the loop end on it; one cell back in the lane to the `side`,
+  the exit pipe `climb` levels up facing on, with −`climb` levels of wall (going down) and its loop
+  end, then the exit piece; a lone loop end over each piece facing as the other lane's pipe, so the
+  four loop ends are one roof 2 × 2. The line moves over one cell across the two cells (a smoothstep:
+  no bend where the straight road joins) and rises or falls smoothly; the car rides the loop over
+  both cells (the loop end's `minEntrySpeed`, `wallExit`, `wallPath`);
+- **gap, up** (`climb` > 0): the entry piece under the exit pipe; the front pipe facing back at it,
+  walls up to the gap (two levels of air at `climb` and `climb` + 1), 3 levels of wall and the loop
+  end; the exit pipe at `climb` + 1 over the entry facing on, its loop end level with the front one;
+  the landing piece past the front column at `climb`, the exit. The car rides the loop over the first
+  two cells (the pipe's physics), rising smoothly, then drives on at the landing's level;
+- **gap, down** (`climb` < 0, the drop d = −`climb`): the entry piece at level d; the front column the
+  pipe facing on, walls up to the `road` (a dead end facing as the pipe) at level d, two levels of air,
+  a wall and the loop end; one cell on, the pipe standing at level d facing back, its loop end level with
+  the front one, over the exit piece at level 0. The car drives on into the front column, then rides
+  the loop to the cell past it (the pipe's `/down` physics), falling smoothly;
+- the shape holds the blocks and the air the car drives or flies through (over the pieces, the gap).
 
 ## Not covered (on purpose)
 

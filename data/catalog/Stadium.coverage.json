@@ -95,7 +95,6 @@
   ],
   "pending": [
     {"gameName": "StadiumCheckpointRingHRoad", "task": "10.4", "note": "a ring checkpoint on tube road: with the tubes, in prefabs only, never generated on its own (user, session 38); placed 25 times in 10 maps, driven through in 4 of the user's replays"},
-    {"gameName": "StadiumPlatformToRoad", "task": "10.1", "note": "road to the foot of a platform quarter pipe (the survey: most cars drive from it into StadiumPlatformLoopStart); the user (session 36): best used in prefabs only. Placed 3626 times in 264 maps, driven through in 193 of the user's replays"},
     {"gameName": "StadiumTube", "task": "10.4", "note": "placed 7863 times in 235 maps, driven through in 9 of the user's replays"},
     {"gameName": "StadiumTubeRoad", "task": "10.4", "note": "placed 3954 times in 207 maps, driven through in 25 of the user's replays"},
     {"gameName": "StadiumTubeRoadCross", "task": "10.4", "note": "placed 2665 times in 153 maps, driven through in 8 of the user's replays"},

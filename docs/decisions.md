@@ -3005,3 +3005,65 @@ Stadium) and asked for every drivable block in the generator.
       starting 12 levels up, a gap loop dropping 6, two turbos, a gap loop dropping 5, finish; valid, estimated 13.1 s.
     - **Plan:** the user asked for road versions of the three pipe loops next: new task 10.7d; gap loops 2 wide with a
       lane change moved to 10.7e.
+
+## Session 54 — task 10.7d: road pipe loops (2026-10-06)
+
+159. **Road pipe loops are prefabs built by layout rules: every pipe the car drives into or out of has the one-cell
+    road-to-pipe piece (`StadiumPlatformToRoad`) in front of it, facing as the pipe; the rest is the platform build with
+    road-level pipes, and the physics are the platform loops'** (task 10.7d, generator 0.53.0; the user, session 53: "add
+    these 3 pipe loop variants as road versions as well, copying as much as possible from the platform variants").
+    Measured over the user's maps and replays with the 10.7 scripts plus `surf.py` (the surface under the car before
+    and after each ride), `roadset.py` (which rides are built from roads at both ends), `swap.py`, `lanes.py`,
+    `gaplanes.py`, `gaplook.py` (`docs/handoff/tools/loops/`):
+    - **Lane-swap loops from roads** (41 rides in 29 maps, Nadeo's C04-Race, B13-Obstacle, C06-Speed, D04-Race among
+      them): road, then `StadiumPlatformToRoad` facing as the road-level pipe (`StadiumPlatformLoopStart`) right after it
+      (its road end away from the pipe: the game data has its road end on its North side), the pipe with walls and the
+      loop end; the exit pipe one cell back in the next lane, the same piece past it, then road; the 2 × 2 roof of loop
+      ends as on the platform (decision 156). Climbs (exit pipe − entry pipe): 0: 11, +1: 4, +2: 14, +3: 2, +4: 4, −1: 2,
+      −2: 2, −4: 1, −8: 1; the prefab offers −2, 0, 1, 2, 4 (35 of the 41), drawn evenly. Driving (`drive.py`,
+      `steppath.py` on the 41): entry slowest 304 km/h (''FSE – Momentum: the platform loops' slowest run was this road
+      loop), median 476; kept 0.86 (p10 0.81, p90 0.92); 270 m over the two cells (platform: 304, 0.84, 272 m). So the
+      road loop rides the platform's numbers (`platform-loop-end`).
+    - **Gap loops up from roads at both ends** (4 rides: E01-Obstacle, ORANGE SPEED, Toast Brot, Cold As ICE; StadiumC5
+      and D08-Speed the same build, their landing not seen): the road-to-pipe piece under the exit pipe; the front column
+      the road-level pipe facing back at it, walls up to a gap of **two levels of air with no road in it**, 3 levels of
+      wall over it, the loop end; the exit pipe stands in the air over the entry, its foot a level over the landing (the
+      road-to-pipe piece past the front column, facing on, then road). Climbs (landing − entry) 5, 5, 6, 6. Driving: entry
+      487–621 km/h, kept 0.80, 314 m: no slower runs than the platform's, so its numbers (`platform-quarter-pipe`, 352
+      km/h, 0.80, 302 m). The more common road build (9 rides in 9 maps) enters from a road and lands on a platform floor
+      with a dead-end road through the gap (the 10.7b build with a road-level front pipe): a road-to-platform change,
+      not laid here.
+    - **Gap loops driven down from roads** (5 rides: Moon Light, Route, 4our with a dead-end road in the gap; ORANGE
+      SPEED, Fruity Blue without): the road-to-pipe piece on the upper level (road end back up the road), the front column's
+      dead-end road at the upper level on the walls of the front pipe (facing on; Route's `RoadMain` variant 1 facing as the
+      pipe, the others variant 0), **two levels of air**, a 1-high wall, the loop end; one cell on, the road-level pipe
+      standing at the upper level facing back (on nothing: a border or decoration under it at most), over the road-to-pipe
+      piece on the lower level facing on. Drops 4, 4, 5, 5, 5. Driving (`gapdrive2.py down`): 434 km/h the slowest (ORANGE
+      SPEED, as the platform's), kept 0.92, 288 m: the platform's `/down` numbers (477 km/h with the margin, 0.86, 289 m).
+      [GR] Night Hawk (named in the plan) lands on a `StadiumPlatformRoad` a level lower: left out.
+    - **Catalog:** `road-to-pipe` (`StadiumPlatformToRoad` variant 0, its road end North; the survey: 3626 placements in
+      264 maps, mostly driven into `StadiumPlatformLoopStart`), weight 0 (prefabs only, as the user wanted in session 36);
+      the id `platform-to-road` was taken by `StadiumPlatformToRoadMain`.
+    - **Prefabs** (prefab-format.md, "Road pipe loops"): `road-lane-swap-loop` (layout kind of the same name: `side`,
+      `climb`) and `road-gap-loop` (`climb`: 5, 6, −4, −5), parts the platform walls, `platform-quarter-pipe`,
+      `platform-loop-end`, `road-to-pipe`, `road-dead-end`. Their line: the lane swap's move into the next lane is a
+      smoothstep (no bend at the ends: the straight road before and after is another piece, decision below); the gap
+      loops' line runs straight, the ride over the loop's two cells, the landing (up) or the approach (down) cell flat.
+    - **Simulation:** a walled turn's bend held the car only on its own piece (`nearWall`); a road loop's wall run starts
+      at its prefab's entry, and the racing line's smoothing bends the road piece before it, so the car braked from 435 to
+      395 km/h there for a bend that isn't driven. A wall run that starts at its piece's entry (or ends at its exit) now
+      holds the car within the smoothing's reach on the previous (next) piece too. No platform area or road wallride has
+      such a run (their walls start inside the piece), so nothing else changed (all fullspeed tests pass unchanged).
+    - **Generator:** plain (untyped) tracks weigh the lane-swap loop 9 and the gap loop 2; the speed decides where they
+      fit. Seeds 0–159 at 60 s: 15 lane-swap and 3 gap loops (one driven down) to 41 road wallrides (as before: 21 per 80
+      seeds); the replays have 41 lane-swap and 9 gap loop rides from roads to ~85 road wallride runs. Weight 10 gave 36
+      loops to 37 wallrides, 8 gave 14 to 40: noisy, 9 nearest. No smooth 180° road wallride came out in seeds 0–319
+      (2 in 0–79 before; 2 of 229 corners in real maps): task 10.7g checks it. Fullspeed and tech don't weigh them.
+      Test seeds: road wallrides 54 (radius 3 and 2) and 28 (four radius 3); road loops 26 (two lane swaps climbing 4), 98
+      (a radius-2 road wallride and a lane swap), 117 (gap up 6), 102 (gap down 4).
+    - **Found:** a loop's `wallPath` is spread over the flat length of its line but counted along the sloped length, so
+      gap loops (5–8 levels over 2 cells) come out ~0.5 s slower than the replays (3.4 s for the road gap loop up's three
+      cells against ~2.8): platform and road alike. Left for task 10.7g (it changes fullspeed tracks).
+    - **Demo:** `testdata/specs/road-pipe-loop-demo.spec.json` (`demos/road-pipe-loop/`): three road turbos, a lane-swap
+      loop to the right climbing 2 (entered at 462 km/h), a turbo, a gap loop up 5 (474), two turbos, a gap loop driven
+      down 5 (511), finish; valid, estimated 16.7 s.

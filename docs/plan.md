@@ -1148,15 +1148,30 @@ physics data. Decisions 83–91.
     five turbos on a 1-wide area 12 levels up, a gap loop dropping 6, two turbos, a gap loop dropping 5, finish
     (estimate 13.1 s). Check the hop off the ramp through the gap, the loop and coming out under the second pipe.
     In-game test (session 53): "Yep, works nicely as expected".
-  - [ ] **10.7d Road pipe loops** (user, session 53: "add these 3 pipe loop variants as road versions as well, copying
+  - [x] **10.7d Road pipe loops** (user, session 53: "add these 3 pipe loop variants as road versions as well, copying
     as much as possible from the platform variants"): lane-swap loops, gap loops up and gap loops down built from roads
     (the user's road builds: e.g. the gap loops down entered from a road with a dead-end road in the gap, Route ×2, Moon,
-    4our, [GR] Night Hawk, decision 158). Measure the road builds in the user's maps first (the 10.7 scripts).
+    4our, [GR] Night Hawk, decision 158). Done (session 54, decision 159, generator 0.53.0): every pipe the car drives
+    into or out of has the one-cell road-to-pipe piece (`StadiumPlatformToRoad`, new catalog block `road-to-pipe`) in
+    front of it; prefabs `road-lane-swap-loop` (`side`, `climb` −2/0/1/2/4; 41 rides in 29 maps) and `road-gap-loop`
+    (`climb` 5/6 up, −4/−5 down; 4 + 5 rides), built by layout rules; physics the platform loops' (the road rides measure
+    the same). Plain tracks: seeds 0–159 lay 15 lane-swap and 3 gap loops to 41 road wallrides (replays 41 + 9 to 85).
+    Not done: the builds that go from road to platform or back (11 lane-swap rides, 10 gap loops up from a road onto a
+    platform, decision 159). 👤 In-game test: `demos/road-pipe-loop/demo.Challenge.Gbx` (spec
+    `testdata/specs/road-pipe-loop-demo.spec.json`): three turbos, a lane-swap loop to the right climbing 2, a turbo, a
+    gap loop up 5, two turbos, a gap loop driven down 5, finish (estimate 16.7 s). Check the road-to-pipe pieces line up
+    with the pipes, that the car swaps lanes, flies out through the gap onto the upper road, and on the way down crosses
+    the dead-end road into the far pipe and comes out under it.
   - [ ] **10.7e Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
     build first (`gapsig.py` with lat 1).
+  - [ ] **10.7g Loop times on climbs** (found in 10.7d): a loop's measured path (`wallPath`) is spread over the line's
+    flat length but counted along its sloped length, so a gap loop (5–8 levels over 2 cells) comes out ~0.5 s too slow in
+    the estimate (platform and road alike; lane-swap loops climbing 2 ~0.1 s). Count it over the sloped length; the
+    fullspeed test seeds will need re-picking. Also: smooth 180° road wallrides came out in none of seeds 0–319 since the
+    road loops joined plain tracks (2 in 0–79 before; real maps: 2 of 229 road wallride corners): check that's only rarity.
   - [ ] **10.7f Arrow signs in the pipe loops** (user, session 53: the last task for the 10.7 PR): replace the
     medium-high (2-high) walls the pipe loops stack (`platform-wall-h2`: the wall over a gap loop's gap, those in
-    lane-swap climbs and gap walls) with the area's stunt `signs` (`platform-wall-pub-h2`), the left / right arrow
+    lane-swap climbs and gap walls, and the road pipe loops' of 10.7d) with the area's stunt `signs` (`platform-wall-pub-h2`), the left / right arrow
     pointing the appropriate way, "which is how it's usually done in real maps". Check in the user's maps which loop
     walls are signs and which way their arrows point (the 10.7 scripts: `PlatformWallPub2` in the columns, its
     direction against the pipe's), as decision 144 did for walled turns.

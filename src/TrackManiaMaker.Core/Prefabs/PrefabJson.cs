@@ -31,7 +31,7 @@ public static partial class PrefabJson
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
     private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
     private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "layout", "sources", "unconfirmed"];
-    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn"];
+    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road"];
     private static readonly string[] ParamFields = ["name", "options", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
@@ -207,8 +207,9 @@ public static partial class PrefabJson
     {
         var f = new Reader(Fields(element, path, LayoutFields, id), path, id);
         var kind = f.RequiredText("kind");
-        if (kind != RoadWallrides.Kind)
-            throw new PrefabFormatException("prefab.invalid-value", path + "/kind", $"Unknown layout kind '{kind}'. Known: {RoadWallrides.Kind}.", id);
+        string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind];
+        if (!kinds.Contains(kind))
+            throw new PrefabFormatException("prefab.invalid-value", path + "/kind", $"Unknown layout kind '{kind}'. Known: {string.Join(", ", kinds)}.", id);
         CatalogBlock Part(JsonElement value, string partPath)
         {
             var name = Text(value, partPath, id);
@@ -219,6 +220,33 @@ public static partial class PrefabJson
             return block;
         }
         List<CatalogBlock> Parts(string field) => [.. Array(f.Required(field), path + "/" + field, id, allowEmpty: false).Select(p => Part(p.Element, p.Path))];
+        IEnumerable<SortedDictionary<string, ParamValue>> combinations = [new(StringComparer.Ordinal)];
+        foreach (var p in parameters)
+            combinations = combinations.SelectMany(c => p.Options.Select(o => new SortedDictionary<string, ParamValue>(c, StringComparer.Ordinal) { [p.Name] = o }));
+        void Takes(string[] names)
+        {
+            if (parameters.Select(p => p.Name).Order(StringComparer.Ordinal).SequenceEqual(names.Order(StringComparer.Ordinal)) is false)
+                throw new PrefabFormatException("prefab.invalid-value", path.Replace("/layout", "/params"),
+                    $"A {kind} layout takes the parameters {string.Join(", ", names)}.", id);
+        }
+        if (kind != RoadWallrides.Kind)
+        {
+            // A road pipe loop (task 10.7d, decision 159).
+            var toRoadPiece = Part(f.Required("toRoad"), path + "/toRoad");
+            if (toRoadPiece.Connectors.Count != 1)
+                throw new PrefabFormatException("prefab.invalid-value", path + "/toRoad", $"A road-to-platform piece has one road end; '{toRoadPiece.Id}' has {toRoadPiece.Connectors.Count}.", id);
+            var loopParts = new RoadPipeLoopParts(Part(f.Required("pipe"), path + "/pipe"), Parts("walls"), Part(f.Required("top"), path + "/top"), toRoadPiece,
+                f.Optional("road") is { } road ? Part(road, path + "/road") : null);
+            Takes(kind == RoadPipeLoops.SwapKind ? RoadPipeLoops.SwapParams : RoadPipeLoops.GapParams);
+            foreach (var when in combinations)
+            {
+                var (variant, error) = RoadPipeLoops.Build(id, kind, loopParts, when);
+                if (variant is null)
+                    throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(when)}: {error}", id);
+                yield return variant;
+            }
+            yield break;
+        }
         var toRoad = Part(f.Required("toRoad"), path + "/toRoad");
         var toRoadMirror = Part(f.Required("toRoadMirror"), path + "/toRoadMirror");
         foreach (var (r, rPath) in new[] { (toRoad, path + "/toRoad"), (toRoadMirror, path + "/toRoadMirror") })
@@ -228,12 +256,7 @@ public static partial class PrefabJson
             ? u.ValueKind is JsonValueKind.True or JsonValueKind.False ? u.GetBoolean() : throw WrongType(path + "/uturn", "true or false", u, id)
             : false;
         var parts = new RoadWallrideParts(Part(f.Required("pipe"), path + "/pipe"), Parts("walls"), Parts("corners"), toRoad, toRoadMirror, uturn);
-        if (parameters.Select(p => p.Name).Order(StringComparer.Ordinal).SequenceEqual(RoadWallrides.Params.Order(StringComparer.Ordinal)) is false)
-            throw new PrefabFormatException("prefab.invalid-value", path.Replace("/layout", "/params"),
-                $"A {kind} layout takes the parameters {string.Join(", ", RoadWallrides.Params)}.", id);
-        IEnumerable<SortedDictionary<string, ParamValue>> combinations = [new(StringComparer.Ordinal)];
-        foreach (var p in parameters)
-            combinations = combinations.SelectMany(c => p.Options.Select(o => new SortedDictionary<string, ParamValue>(c, StringComparer.Ordinal) { [p.Name] = o }));
+        Takes(RoadWallrides.Params);
         foreach (var when in combinations)
         {
             var (variant, error) = RoadWallrides.Build(id, parts, when);

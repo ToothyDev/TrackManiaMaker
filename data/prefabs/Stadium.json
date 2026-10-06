@@ -320,6 +320,86 @@
           "note": "decision 152: road U-turns are rare in the user's maps (2 radius-3 smooth 180°s, 2 joined by 1-2 cells, of 229 road wallride corners); the radius-2 pairs are one map's cluster"
         }
       ]
+    },
+    {
+      "id": "road-lane-swap-loop",
+      "description": "Road lane-swap pipe loop (task 10.7d, decision 159): the road runs into a flat road-to-pipe piece in front of a road-level quarter pipe with a loop end on it; the car goes up it, over the top and down the second pipe standing one cell back in the lane beside, facing on, and drives on over the road-to-pipe piece past it, climb levels up or down. A lone loop end over each road-to-pipe piece makes the four one roof. Built by the road-lane-swap-loop layout rule.",
+      "weight": 9,
+      "layout": {
+        "kind": "road-lane-swap-loop",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "top": "platform-loop-end",
+        "toRoad": "road-to-pipe"
+      },
+      "params": [
+        {
+          "name": "side",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "climb",
+          "options": [
+            -2,
+            0,
+            1,
+            2,
+            4
+          ],
+          "default": 0
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 159: 41 replay rides (29 maps, Nadeo's C04-Race, B13-Obstacle, C06-Speed among them) through lane-swap loops built from roads: StadiumPlatformToRoad facing as the StadiumPlatformLoopStart in front of it, the 2 × 2 roof of loop ends as on the platform (decision 156); climbs 0: 11, +1: 4, +2: 14, +3: 2, +4: 4, −1: 2, −2: 2; entry 304 km/h the slowest, 0.86 kept, 270 m path"
+        }
+      ]
+    },
+    {
+      "id": "road-gap-loop",
+      "description": "Road gap loop (task 10.7d, decision 159): climbing, the road runs into a road-to-pipe piece in front of a road-level quarter pipe hit head-on, its column a gap of two levels; the car goes up it, over the top and down a second pipe standing over the entry, through the gap onto a road-to-pipe piece climb levels up past the column. Driven down (climb negative), the road runs over a road-to-pipe piece and a dead-end road in the gap into the pipe standing one cell on, and the car comes down the front column's pipe onto a road-to-pipe piece under it. Built by the road-gap-loop layout rule.",
+      "weight": 2,
+      "layout": {
+        "kind": "road-gap-loop",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "top": "platform-loop-end",
+        "toRoad": "road-to-pipe",
+        "road": "road-dead-end"
+      },
+      "params": [
+        {
+          "name": "climb",
+          "options": [
+            -5,
+            -4,
+            5,
+            6
+          ],
+          "default": 5
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions.md",
+          "note": "decision 159: gap loops built from roads at both ends in the user's maps: up 4 replay rides (E01-Obstacle, ORANGE SPEED, Toast Brot, Cold As ICE; climbs 5, 6), down 5 (Moon Light, Route, 4our with a dead-end road in the gap; ORANGE SPEED, Fruity Blue; drops 4, 5)"
+        }
+      ]
     }
   ]
 }
