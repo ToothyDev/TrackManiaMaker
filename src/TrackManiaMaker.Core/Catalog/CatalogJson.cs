@@ -40,8 +40,10 @@ public static partial class CatalogJson
         select char.ToLowerInvariant(kind[0]) + kind[1..] + side + end)];
     private static readonly string[] SlopeCurveFields = [.. from kind in new[] { "in", "out" } from side in new[] { "Left", "Right" } from end in new[] { "Top", "Bottom" } select kind + side + end];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
+    /// <summary>The skins layouts ask a block for (task 10.7f): a stunt sign's arrows.</summary>
+    public static readonly string[] SkinNames = ["left", "right"];
     private static readonly string[] BlockFields =
-        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "description", "sources", "unconfirmed"];
+        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "skins", "description", "sources", "unconfirmed"];
     private static readonly string[] CellFields = ["x", "y", "z"];
     private static readonly string[] ConnectorFields = ["x", "y", "z", "side", "type", "flow", "incline"];
     private static readonly string[] SourceFields = ["type", "ref", "note"];
@@ -618,6 +620,18 @@ public static partial class CatalogJson
             }
         }
 
+        var skins = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        if (f.Optional("skins") is { } skinsElement)
+        {
+            foreach (var (name, skinElement) in Fields(skinsElement, path + "/skins", SkinNames, id))
+            {
+                var skin = Text(skinElement, path + "/skins/" + name, id);
+                if (skin.Length == 0)
+                    throw new CatalogFormatException("catalog.invalid-value", path + "/skins/" + name, "A skin is the game file the block shows, not empty.", id);
+                skins[name] = skin;
+            }
+        }
+
         var cost = f.OptionalInt("cost");
         if (cost < 0)
             throw new CatalogFormatException("catalog.invalid-value", path + "/cost", "cost must not be negative.", id);
@@ -638,6 +652,7 @@ public static partial class CatalogJson
             Connectors = connectors,
             Cost = cost,
             Weight = weight,
+            Skins = skins,
             Description = f.OptionalText("description"),
             Sources = sources,
             Unconfirmed = unconfirmed,

@@ -1,0 +1,238 @@
+{
+  "formatVersion": 1,
+  "name": "Random fullspeed 29",
+  "environment": "Stadium",
+  "generator": {
+    "name": "random",
+    "version": "0.57.0",
+    "seed": 29,
+    "options": {
+      "time": 30,
+      "type": "fullspeed"
+    }
+  },
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 27,
+      "y": 3,
+      "z": 7,
+      "direction": "South"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 27,
+      "y": 2,
+      "z": 6,
+      "direction": "North"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 27,
+      "y": 2,
+      "z": 5,
+      "direction": "South"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 27,
+      "y": 2,
+      "z": 4,
+      "direction": "North"
+    },
+    {
+      "area": "platform-area",
+      "x": 23,
+      "y": 2,
+      "z": 0,
+      "direction": "South",
+      "width": 2,
+      "path": [
+        {
+          "left": 3
+        },
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 20,
+      "y": 2,
+      "z": 0,
+      "direction": "East",
+      "width": 4,
+      "shift": 2,
+      "path": [
+        {
+          "straight": 3,
+          "pipe": "right"
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 13,
+      "y": 2,
+      "z": 0,
+      "direction": "East",
+      "width": 3,
+      "shift": 1,
+      "path": [
+        {
+          "straight": 1,
+          "checkpoint": "platform-checkpoint"
+        },
+        {
+          "straight": 6
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 3,
+      "y": 2,
+      "z": 0,
+      "direction": "East",
+      "width": 2,
+      "path": [
+        {
+          "straight": 6
+        },
+        {
+          "left": 3,
+          "wall": 4,
+          "runIn": 6,
+          "runOut": 9,
+          "radius": 2
+        },
+        {
+          "straight": 9
+        },
+        {
+          "straight": 1,
+          "checkpoint": "platform-checkpoint"
+        },
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 2,
+      "y": 2,
+      "z": 14,
+      "direction": "North",
+      "width": 3,
+      "path": [
+        {
+          "left": 7
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo",
+          "across": 1
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "checkpoint": "platform-checkpoint"
+        },
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 15,
+      "y": 2,
+      "z": 17,
+      "direction": "West",
+      "width": 4,
+      "shift": 2,
+      "path": [
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 17,
+      "y": 2,
+      "z": 19,
+      "direction": "West",
+      "width": 1,
+      "path": [
+        {
+          "straight": 1
+        },
+        {
+          "straight": 2,
+          "loop": "left",
+          "climb": 4
+        },
+        {
+          "straight": 2
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 22,
+      "y": 6,
+      "z": 13,
+      "direction": "West",
+      "width": 3,
+      "shift": 1,
+      "path": [
+        {
+          "straight": 1
+        },
+        {
+          "left": 7
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 27,
+      "y": 6,
+      "z": 7,
+      "direction": "South",
+      "width": 1,
+      "path": [
+        {
+          "straight": 4
+        },
+        {
+          "straight": 2,
+          "loop": "left",
+          "climb": 2
+        },
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 28,
+      "y": 8,
+      "z": 6,
+      "direction": "South"
+    },
+    {
+      "block": "road-finish",
+      "x": 28,
+      "y": 9,
+      "z": 5,
+      "direction": "South"
+    }
+  ]
+}

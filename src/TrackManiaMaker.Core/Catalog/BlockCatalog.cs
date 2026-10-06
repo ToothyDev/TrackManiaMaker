@@ -195,6 +195,23 @@ public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Wa
             }
         return height == 0 && stack.Count > 0 ? stack : null;
     }
+
+    /// <summary>
+    /// The walls stacked to <paramref name="height"/> (none for 0), bottom up, each with its skin: with a <paramref name="sign"/>
+    /// (a skin name, task 10.7f, decision 164), the lowest piece is the stunt's sign showing it, the rest stacked above, where the
+    /// wall is tall enough for one; else plain walls.
+    /// </summary>
+    public static IReadOnlyList<(CatalogBlock Wall, string? Skin)> SignedStack(AreaStunt stunt, int height, string? sign)
+    {
+        if (height == 0)
+            return [];
+        if (sign is not null)
+            foreach (var s in stunt.Signs.OrderByDescending(Height))
+                if (s.Skins.TryGetValue(sign, out var skin) && Height(s) <= height
+                    && (Height(s) == height ? [] : Stack(stunt.Walls, height - Height(s))) is { } rest)
+                    return [(s, skin), .. rest.Select(w => (w, (string?)null))];
+        return [.. Stack(stunt.Walls, height)!.Select(w => (w, (string?)null))];
+    }
 }
 
 /// <summary>
@@ -289,6 +306,12 @@ public sealed record CatalogBlock
 
     public string? Description { get; init; }
     public required IReadOnlyList<CatalogSource> Sources { get; init; }
+
+    /// <summary>
+    /// The pictures (skins) this block can show, by name, as the game file stored with the block (task 10.7f, decision 164:
+    /// the stunt sign's <c>left</c> and <c>right</c> arrows). Empty for blocks without.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Skins { get; init; } = new Dictionary<string, string>();
 
     /// <summary>Names of fields whose values are inferred, not confirmed (information only, decision 46).</summary>
     public IReadOnlyList<string> Unconfirmed { get; init; } = [];

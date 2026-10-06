@@ -19,7 +19,8 @@ namespace TrackManiaMaker.Core.Prefabs;
 /// down, <see cref="PlatformPipe"/>, <see cref="Landing"/> as the floor it comes out on and <see cref="Road"/>).
 /// </summary>
 public sealed record RoadPipeLoopParts(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock Top, CatalogBlock ToRoad, CatalogBlock? Road,
-    CatalogBlock? Landing = null, CatalogBlock? PlatformPipe = null, string? PlatformSide = null, CatalogBlock? Ramp = null);
+    CatalogBlock? Landing = null, CatalogBlock? PlatformPipe = null, string? PlatformSide = null, CatalogBlock? Ramp = null,
+    IReadOnlyList<CatalogBlock>? Signs = null);
 
 /// <summary>
 /// Road pipe loops (task 10.7d, decision 159): the platform areas' pipe loops (decisions 156–158) as the user's maps
@@ -68,13 +69,25 @@ public static class RoadPipeLoops
         var blocks = new List<PrefabBlock>();
         var air = new HashSet<GridCell>();
         IEnumerable<CatalogBlock>? Walls(int height) => height == 0 ? [] : AreaStunt.Stack(parts.Walls, height);
-        void Column(int x, int y, int z, Direction facing, params IEnumerable<CatalogBlock>[] stacks)
+        void Column(int x, int y, int z, Direction facing, params IEnumerable<CatalogBlock>[] stacks) =>
+            Laid(x, y, z, facing, stacks.SelectMany(st => st).Select(b => (b, (string?)null)));
+        void Laid(int x, int y, int z, Direction facing, IEnumerable<(CatalogBlock Block, string? Skin)> column)
         {
-            foreach (var part in stacks.SelectMany(s => s))
+            foreach (var (part, skin) in column)
             {
-                blocks.Add(new PrefabBlock(part, x, y, z, facing));
+                blocks.Add(new PrefabBlock(part, x, y, z, facing, skin));
                 y += AreaStunt.Height(part);
             }
+        }
+        // Walls with a sign at their foot showing that skin (task 10.7f, decision 164), where they are tall enough for one.
+        IEnumerable<(CatalogBlock, string?)> Signed(IEnumerable<CatalogBlock> walls, string sign)
+        {
+            var height = walls.Sum(AreaStunt.Height);
+            foreach (var s in (parts.Signs ?? []).OrderByDescending(AreaStunt.Height))
+                if (s.Skins.TryGetValue(sign, out var skin) && AreaStunt.Height(s) <= height
+                    && (AreaStunt.Height(s) == height ? [] : AreaStunt.Stack(parts.Walls, height - AreaStunt.Height(s))) is { } rest)
+                    return [(s, skin), .. rest.Select(w => (w, (string?)null))];
+            return walls.Select(w => (w, (string?)null));
         }
         void Air(int x, int z, int from, int to)
         {
@@ -118,7 +131,8 @@ public static class RoadPipeLoops
                 return (null, $"The walls don't stack to {Math.Max(up, down)} levels under a loop end.");
             var x = right.Value ? -1 : 1;
             blocks.Add(new PrefabBlock(entryFloor, 0, entryY, 0, Direction.South));
-            Column(0, entryY, 1, Direction.South, [entryPipe], upWalls, [parts.Top]);
+            // The entry column (the one the car drives at) shows an arrow to the side it swaps to (task 10.7f, decision 164).
+            Laid(0, entryY, 1, Direction.South, [(entryPipe, null), .. Signed(upWalls, right.Value ? "right" : "left"), (parts.Top, null)]);
             Column(x, exitY, 0, Direction.North, [exitPipe], downWalls, [parts.Top]);
             blocks.Add(new PrefabBlock(parts.Top, 0, roof, 0, Direction.North));
             blocks.Add(new PrefabBlock(parts.Top, x, roof, 1, Direction.South));

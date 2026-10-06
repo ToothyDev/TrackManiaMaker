@@ -333,6 +333,9 @@
           "platform-wall-h2",
           "platform-wall-h4"
         ],
+        "signs": [
+          "platform-wall-pub-h2"
+        ],
         "top": "platform-loop-end",
         "toRoad": "road-to-pipe"
       },
@@ -592,6 +595,9 @@
           "platform-wall-h2",
           "platform-wall-h4"
         ],
+        "signs": [
+          "platform-wall-pub-h2"
+        ],
         "top": "platform-loop-end",
         "toRoad": "road-to-pipe",
         "platformPipe": "circuit-quarter-pipe",
@@ -682,6 +688,9 @@
           "platform-wall-h1",
           "platform-wall-h2",
           "platform-wall-h4"
+        ],
+        "signs": [
+          "platform-wall-pub-h2"
         ],
         "top": "platform-loop-end",
         "toRoad": "road-to-pipe",

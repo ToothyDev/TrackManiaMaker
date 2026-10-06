@@ -28,7 +28,9 @@ public static class MapWriter
         foreach (var b in blocks)
         {
             var direction = Enum.Parse<Direction>(b.Direction);
-            map.PlaceBlock(b.Name, new Int3(b.X, b.Y, b.Z), direction, b.IsGround, b.Variant, b.SubVariant);
+            var block = map.PlaceBlock(b.Name, new Int3(b.X, b.Y, b.Z), direction, b.IsGround, b.Variant, b.SubVariant);
+            if (b.Skin is { } skin)
+                Skin(block, skin);
         }
 
         map.MapName = mapName;
@@ -44,6 +46,19 @@ public static class MapWriter
         map.Xml = UpdateHeaderXml(map.Xml, map);
 
         gbx.Save(output);
+    }
+
+    /// <summary>
+    /// Gives a block its skin as the editor stores one of the game's own (task 10.7f, decision 164, read from the user's maps):
+    /// the skin flag (0x8000), author "Nadeo", and a skin node with only chunk 002 (no text, the file, an empty parent).
+    /// </summary>
+    private static void Skin(CGameCtnBlock block, string file)
+    {
+        var skin = new CGameCtnBlockSkin { Text = "", PackDesc = new PackDesc(file, null, ""), ParentPackDesc = new PackDesc("", null, "") };
+        skin.CreateChunk<CGameCtnBlockSkin.Chunk03059002>();
+        block.Skin = skin;
+        block.Author = "Nadeo";
+        block.Flags |= 0x8000;
     }
 
     /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int)"/>

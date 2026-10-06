@@ -31,7 +31,7 @@ public static partial class PrefabJson
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
     private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
     private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "layout", "sources", "unconfirmed"];
-    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road", "landing", "platformPipe", "platform", "ramp"];
+    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road", "landing", "platformPipe", "platform", "ramp", "signs"];
     private static readonly string[] ParamFields = ["name", "options", "weights", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
@@ -240,7 +240,8 @@ public static partial class PrefabJson
                 f.Optional("landing") is { } landing ? Part(landing, path + "/landing") : null,
                 f.Optional("platformPipe") is { } platformPipe ? Part(platformPipe, path + "/platformPipe") : null,
                 f.OptionalText("platform"),
-                f.Optional("ramp") is { } ramp ? Part(ramp, path + "/ramp") : null);
+                f.Optional("ramp") is { } ramp ? Part(ramp, path + "/ramp") : null,
+                f.Optional("signs") is not null ? Parts("signs") : []);
             Takes(kind == RoadPipeLoops.SwapKind ? RoadPipeLoops.SwapParams : RoadPipeLoops.GapParams);
             foreach (var when in combinations)
             {

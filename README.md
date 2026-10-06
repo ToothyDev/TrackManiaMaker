@@ -184,6 +184,10 @@ for the roadmap.
   counts its slope on top of its measured path, so the estimate drops ~0.5 s per gap loop: the variants
   demo now comes out at 27.4 s (your run: 27.64 s; before: 30.8 s). Generator 0.56.0 (same seed, other
   fullspeed tracks).
+- ✅ **Arrow signs in lane-swap loops** (task 10.7f): the wall under a lane-swap loop's entry loop end
+  (the one you drive at) gets the game's animated arrow sign at its foot, pointing the way the loop
+  swaps, as in real maps (where the wall is at least 2 high). Catalog blocks can list `skins` and maps
+  are written with them.
 - ✅ **Lane-swap loop paths by climb** (task 10.7j): a lane-swap loop's path grows with how far it climbs
   or drops (256 m flat plus about 8 m per level, from 230 rides in your replays), so its time estimate
   matches your runs at any climb. Physics table field `wallClimb` (see `docs/physics-format.md`).

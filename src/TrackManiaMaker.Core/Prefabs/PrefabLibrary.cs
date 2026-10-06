@@ -171,8 +171,11 @@ public sealed record PrefabVariant
         When.Count == values.Count && When.All(w => values.TryGetValue(w.Key, out var v) && v == w.Value);
 }
 
-/// <summary>A catalog block inside a prefab, at its stored position in the prefab's North-facing grid.</summary>
-public sealed record PrefabBlock(CatalogBlock Block, int X, int Y, int Z, Direction Direction)
+/// <summary>
+/// A catalog block inside a prefab, at its stored position in the prefab's North-facing grid; <see cref="Skin"/>: the picture it
+/// shows, one of its catalog <see cref="CatalogBlock.Skins"/> (task 10.7f), or none.
+/// </summary>
+public sealed record PrefabBlock(CatalogBlock Block, int X, int Y, int Z, Direction Direction, string? Skin = null)
 {
     /// <summary>Its cells in the prefab's grid.</summary>
     public IReadOnlyList<GridCell> Cells => Placement.Place(Block, X, Y, Z, Direction).Cells;
