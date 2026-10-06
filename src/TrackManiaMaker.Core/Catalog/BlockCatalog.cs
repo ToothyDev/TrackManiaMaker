@@ -201,9 +201,11 @@ public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Wa
 /// A gap loop's own parts (task 10.7b, decision 157), as the user's maps build it: <see cref="Pipe"/>, the exit pipe (a
 /// quarter pipe one column across, no road ends) standing on <see cref="Road"/>, a one-cell road with one road end on its
 /// North side (a dead end), facing the way the pipe does; a second such road, facing back, runs through the gap in the
-/// front column, where the car comes out.
+/// front column, where the car comes out. <see cref="Ramp"/> (optional, task 10.7c, decision 158): a gap loop driven down
+/// has no roads: the car takes off from this ramp (entered on its North side), laid on the upper floor right before the
+/// front column, over the wall's top through the gap.
 /// </summary>
-public sealed record StuntGap(CatalogBlock Pipe, CatalogBlock Road);
+public sealed record StuntGap(CatalogBlock Pipe, CatalogBlock Road, CatalogBlock? Ramp = null);
 
 /// <summary>
 /// The border pieces beside a slope (decision 101): the one on the left or right of each slope

@@ -167,13 +167,15 @@ for the roadmap.
   real run, 352, plus 10 %), keeps 80 % of the speed and takes about 2.3 s (the car's real 302 m path
   counts for the time). Fullspeed tracks lay one in some straight areas, about one per five lane-swap
   loops (your replays: about one per 4–5).
-- ✅ **Gap loops driven down** (task 10.7c): the same build the other way round, `{"straight": 2,
-  "loop": "gap", "climb": -5}` (or −6): the car comes on the upper floor through the gap on the
-  dead-end road, hits the road-level pipe head on, goes over the top and down the first column's pipe,
-  and comes out under that road 5 or 6 levels lower. It needs 477 km/h or more (the slowest real run,
-  434, plus 10 %), keeps 86 % of the speed (its real 289 m path counts for the time). Fullspeed drives
-  about one gap loop in five down, but only where the area lies high enough to drop, which is rare so
-  far. Gap loops 2 wide with a lane change (10.7d) come later.
+- ✅ **Gap loops driven down** (task 10.7c): `{"straight": 2, "loop": "gap", "climb": -5}` (−4 to −6),
+  built as your maps do from a platform floor: a small ramp right before a column of quarter pipe,
+  walls and a loop end with two levels of air at the floor's height; the car hops through, hits the
+  circuit quarter pipe standing on the floor one cell on, goes over the top and down the first column,
+  and comes out under the second pipe 4–6 levels lower. It needs 477 km/h or more (the slowest real run,
+  434, plus 10 %), keeps 86 % of the speed (its real 289 m path counts for the time). Fullspeed lays one
+  only where the area lies high enough to drop, favoured there to come near your replays' share (about
+  one down per four or five up). Road versions of the pipe loops (10.7d) and gap loops 2 wide with a
+  lane change (10.7e) come later.
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two

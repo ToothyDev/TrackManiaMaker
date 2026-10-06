@@ -103,8 +103,9 @@ public class GapLoopTests
         Assert.Contains("climbs or drops", Error(1, Gap(null), new AreaStep(AreaTurn.Straight, 2)));
         Assert.Contains("climbs or drops", Error(1, Gap(0), new AreaStep(AreaTurn.Straight, 2)));
         Assert.Contains("can't stack a wall 0 high", Error(1, Gap(4), new AreaStep(AreaTurn.Straight, 2)));
-        Assert.Contains("can't stack a wall 0 high", Error(1, new AreaStep(AreaTurn.Straight, 1), Gap(-4), new AreaStep(AreaTurn.Straight, 2)));
-        Assert.Contains("needs the floor right before", Error(1, Gap(-5), new AreaStep(AreaTurn.Straight, 2)));
+        Assert.Contains("can't stack a wall -1 high", Error(1, new AreaStep(AreaTurn.Straight, 1), Gap(-3), new AreaStep(AreaTurn.Straight, 2)));
+        Assert.Contains("plain floor right before", Error(1, Gap(-5), new AreaStep(AreaTurn.Straight, 2)));
+        Assert.Contains("plain floor right before", Error(1, new AreaStep(AreaTurn.Straight, 1, "circuit-turbo"), Gap(-5), new AreaStep(AreaTurn.Straight, 2)));
         Assert.Contains("needs the floor right past", Error(1, new AreaStep(AreaTurn.Straight, 1), Gap(-5)));
         // Down, then up again.
         Assert.Null(Error(1, new AreaStep(AreaTurn.Straight, 1), Gap(-6), new AreaStep(AreaTurn.Straight, 1), Gap(5), new AreaStep(AreaTurn.Straight, 1)));
@@ -114,26 +115,28 @@ public class GapLoopTests
     }
 
     /// <summary>
-    /// Driven down (task 10.7c, decision 158) the same build stands the other way round, driving North (+Z) in lane x = 0, a
-    /// gap loop dropping 6 in rows 2–3: the front column in row 2 (the car drives through its gap on the dead-end road at
-    /// level 1, a level above the upper floor), its pipe at −6 facing on (North) at the lower floor, a 2-high wall on it, the
-    /// road, a level of air, a 2-high wall and the loop end at 5. In row 3 the road-level pipe on its own dead-end road at 1,
-    /// both facing back (South) at the front column, its loop end at 5 too; under it the lower floor at −6, on from there.
+    /// Driven down (task 10.7c, decision 158) as the user's maps build it from a platform floor (FunSpeed, Wilde, ShOCK), no
+    /// roads: driving North (+Z) in lane x = 0, a gap loop dropping 6 in rows 2–3: the small ramp on the upper floor (level 0)
+    /// in row 1, entered from the South; the front column in row 2: its pipe at −6 facing on (North) at the lower floor, a
+    /// 2-high wall up to level 0 (its top flush with the upper floor), two levels of air, a 2-high wall and the loop end at 5.
+    /// In row 3 the area's pipe standing at level 0, facing back (South) at the front column, its loop end at 5 too; under it
+    /// the lower floor at −6, on from there.
     /// </summary>
     [Fact]
-    public void GapDown_LaysTheBuildTheOtherWayRound()
+    public void GapDown_LaysTheUsersBuild()
     {
         var layout = Lay(new(AreaTurn.Straight, 2), Gap(-6), new(AreaTurn.Straight, 3));
 
-        Assert.Equal([(0, -6, 2, Direction.North)], Blocks(layout, "circuit-quarter-pipe"));
+        Assert.Equal([(0, 0, 1, Direction.South)], Blocks(layout, "circuit-ramp-small-1x1"));
+        Assert.Equal([(0, -6, 2, Direction.North), (0, 0, 3, Direction.South)], Blocks(layout, "circuit-quarter-pipe"));
         Assert.Equal([(0, -1, 2, Direction.North), (0, 3, 2, Direction.North)], Blocks(layout, "platform-wall-h2"));
-        Assert.Equal([(0, 1, 2, Direction.North), (0, 1, 3, Direction.South)], Blocks(layout, "road-dead-end"));
-        Assert.Equal([(0, 1, 3, Direction.South)], Blocks(layout, "platform-quarter-pipe"));
         Assert.Equal([(0, 5, 2, Direction.North), (0, 5, 3, Direction.South)], Blocks(layout, "platform-loop-end"));
-        Assert.Equal(8, layout.Variant.Blocks.Count(b => b.Block != Platform.Floor));
-        // The floor: level 0 up to row 1, nothing in the front column, level −6 from row 3 (under the pipe's road).
+        Assert.Empty(Blocks(layout, "road-dead-end"));
+        Assert.Empty(Blocks(layout, "platform-quarter-pipe"));
+        Assert.Equal(7, layout.Variant.Blocks.Count(b => b.Block != Platform.Floor));
+        // The floor: level 0 up to row 1 (the ramp there), nothing in the front column, level −6 from row 3 (under the pipe).
         var floor = layout.Floor.Select(c => (c.X, c.Y, c.Z)).ToHashSet();
-        Assert.Contains((0, 0, 1), floor);
+        Assert.Contains((0, 0, 0), floor);
         Assert.Contains((0, -6, 3), floor);
         Assert.Contains((0, -6, 4), floor);
         Assert.DoesNotContain(floor, c => (c.X, c.Z) == (0, 2));
@@ -141,28 +144,34 @@ public class GapLoopTests
         Assert.Contains(layout.Ring, c => (c.X, c.Y, c.Z) == (-1, -6, 2));
         Assert.Contains(layout.Ring, c => (c.X, c.Y, c.Z) == (1, -6, 2));
         Assert.DoesNotContain(layout.Ring, c => (c.X, c.Z) == (0, 2));
+        Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (0, 1, 1));
         Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (0, 8, 2));
         Assert.Contains(layout.Shape.Cells, c => (c.X, c.Y, c.Z) == (0, 8, 3));
         Assert.Equal(layout.Shape.Cells.Count, layout.Shape.Cells.Distinct().Count());
         Assert.Contains(layout.Shape.Connectors, c => c.Flow == ConnectorFlow.Out && (c.Cell.X, c.Cell.Y, c.Cell.Z) == (0, -6, 6));
-        // The line runs on in its lane, the loop ridden as its gap road's stunt (its own physics).
+        // The line runs on in its lane, the loop ridden with the exit pipe's down physics.
         var line = layout.Variant.Line!;
         var (from, to, block) = Assert.Single(layout.Variant.LineWalls!);
-        Assert.Equal("road-dead-end", block);
+        Assert.Equal("platform-quarter-pipe/down", block);
         Assert.Equal((0.5, 2.0), line[from]);
         Assert.Equal((0.5, 4.0), line[to]);
     }
 
-    /// <summary>The wall under the gap road makes the drop as it makes the climb: 5 = 1 high.</summary>
+    /// <summary>The wall under the gap makes the drop: 5 = 1 high, 4 = none (the front pipe's top flush with the upper floor, ShOCK).</summary>
     [Fact]
     public void GapDown_DropsByTheWallUnderTheGap()
     {
         var five = Lay(new(AreaTurn.Straight, 1), Gap(-5), new(AreaTurn.Straight, 2));
-        Assert.Equal([(0, -5, 1, Direction.North)], Blocks(five, "circuit-quarter-pipe"));
+        Assert.Equal([(0, -5, 1, Direction.North), (0, 0, 2, Direction.South)], Blocks(five, "circuit-quarter-pipe"));
         Assert.Equal([(0, 0, 1, Direction.North)], Blocks(five, "platform-wall-h1"));
-        Assert.Equal([(0, 1, 1, Direction.North), (0, 1, 2, Direction.South)], Blocks(five, "road-dead-end"));
+        Assert.Equal([(0, 3, 1, Direction.North)], Blocks(five, "platform-wall-h2"));
         Assert.All(Blocks(five, "platform-loop-end"), b => Assert.Equal(5, b.Y));
         Assert.Contains(five.Floor, c => (c.X, c.Y, c.Z) == (0, -5, 2));
+
+        var four = Lay(new(AreaTurn.Straight, 1), Gap(-4), new(AreaTurn.Straight, 2));
+        Assert.Equal([(0, -4, 1, Direction.North), (0, 0, 2, Direction.South)], Blocks(four, "circuit-quarter-pipe"));
+        Assert.Empty(Blocks(four, "platform-wall-h1"));
+        Assert.Equal([(0, 3, 1, Direction.North)], Blocks(four, "platform-wall-h2"));
     }
 
     /// <summary>The spec reads and writes a gap loop.</summary>
@@ -235,25 +244,26 @@ public class GapLoopDownTests
 
     private static PrefabLibrary Prefabs => PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
 
-    /// <summary>The demo: turbos, a gap loop dropping 6, a turbo, one dropping 5; valid, each loop built of the same parts as one up.</summary>
+    /// <summary>The demo: turbos, a gap loop dropping 6, two turbos, one dropping 5; valid, each loop two circuit pipes, two loop ends and a ramp.</summary>
     [Fact]
     public void GapLoopDownDemo_IsValid_AndBuildsItsLoops()
     {
         var result = TrackValidator.Validate(Demo, Stadium, Prefabs, PhysicsTestData.Table);
         Assert.True(result.Valid, ValidationJson.WriteString(result));
         var blocks = TrackBuilder.ToBlocks(Demo, Stadium, Prefabs);
-        Assert.Equal(2, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
-        Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformLoopStart"));
+        Assert.Equal(4, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
+        Assert.Equal(0, blocks.Count(b => b.Name == "StadiumPlatformLoopStart"));
         Assert.Equal(4, blocks.Count(b => b.Name == "StadiumPlatformLoopEnd"));
-        Assert.Equal(4, blocks.Count(b => b.Name == "StadiumRoadMain" && b.Variant == 1));
+        Assert.Equal(2, blocks.Count(b => b.Name == "StadiumCircuitRampSmall1x1"));
+        Assert.Equal(0, blocks.Count(b => b.Name == "StadiumRoadMain"));
     }
 
     /// <summary>
-    /// Driven down the loop has its own physics, its gap road's (decision 158): entered at least at 434 km/h (+10 %), else the
+    /// Driven down the loop has its own physics, the exit pipe's down values (decision 158): entered at least at 434 km/h (+10 %), else the
     /// validator says so (here without the turbos); and the car's real path over it (289 m) counts for the time.
     /// </summary>
     [Fact]
-    public void GapDown_PhysicsAreTheGapRoads()
+    public void GapDown_PhysicsAreTheirOwn()
     {
         var slow = Demo with
         {
@@ -268,7 +278,7 @@ public class GapLoopDownTests
         var table = PhysicsTestData.Table;
         var shortPath = table with
         {
-            Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Key == "road-dead-end" ? b.Value with { WallPath = null } : b.Value),
+            Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Key == "platform-quarter-pipe/down" ? b.Value with { WallPath = null } : b.Value),
         };
         double Seconds(PhysicsTable t) => TrackValidator.Validate(Demo, Stadium, Prefabs, t).Profile!.Seconds;
         Assert.InRange(Seconds(table) - Seconds(shortPath), 3, 6);

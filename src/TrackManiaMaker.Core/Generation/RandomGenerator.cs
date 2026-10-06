@@ -154,15 +154,19 @@ public static class RandomGenerator
 
     /// <summary>
     /// How many levels a gap loop driven down drops (task 10.7c, decision 158), weighted by the user's 10 replay runs through
-    /// one from the upper floor (8 maps): 5 5, 6 2 (3 more drop 4, with a platform front pipe the circuit one can't stack to).
+    /// one from the upper floor (8 maps): 4 3, 5 5, 6 2.
     /// </summary>
-    private static readonly (int Climb, int Weight)[] GapDrops = [(-5, 5), (-6, 2)];
+    private static readonly (int Climb, int Weight)[] GapDrops = [(-4, 3), (-5, 5), (-6, 2)];
 
     /// <summary>
-    /// How often a gap loop is driven down against up (task 10.7c, decision 158): the user's replay runs through one, measured
-    /// alike (from the step's first cell to the floor past it): 10 down, 44 up.
+    /// How often a gap loop is driven down against up where a drop fits (task 10.7c, decision 158). The user's replay runs
+    /// through one, measured alike: 10 down to 44 up; but a drop fits only where the area lies high enough (few fullspeed
+    /// areas do), so down is drawn there this much more often, fitted to give about that share over the test seeds.
     /// </summary>
-    private const int GapDownWeight = 10, GapUpWeight = 44;
+    private const int GapDownWeight = 3, GapUpWeight = 1;
+
+    /// <summary>How much rarer a gap loop is than its weight alone would make it where one driven down fits (task 10.7c, decision 158): not at all.</summary>
+    private const int GapDownRarity = 1;
 
     /// <summary>
     /// How much rarer a gap loop is than the type's exit pipe weight alone would make it (task 10.7b, the user: lane-swap
@@ -500,7 +504,7 @@ public static class RandomGenerator
             {
                 var options = new List<Candidate>();
                 var shapes = part.Area is { } area
-                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.IntoAir(e.Type) || catalog.Fits(e.Type, area.ConnectorType)), straightOnly: true)
+                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.IntoAir(e.Type) || catalog.Fits(e.Type, area.ConnectorType)), straightOnly: true, entryY: exits.Select(e => e.Cell.Y).DefaultIfEmpty(int.MaxValue).Max())
                         .Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
                     : [.. part.Shapes.Select(s => (s.Shape, s.Variant, (AreaLayout?)null))];
                 foreach (var (block, variant, layout) in shapes)
@@ -718,7 +722,7 @@ public static class RandomGenerator
                 // An area's entry is flat and of its connector type: when no road end takes that, its
                 // layouts are still drawn (the same random numbers) but not laid out (task 11.1).
                 var shapes = part.Area is { } area
-                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.Fits(e.Type, area.ConnectorType) && Placement.Reverse(Incline.Flat) == e.Incline)).Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
+                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.Fits(e.Type, area.ConnectorType) && Placement.Reverse(Incline.Flat) == e.Incline), entryY: exits.Select(e => e.Cell.Y).DefaultIfEmpty(int.MaxValue).Max()).Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
                     : [.. part.Shapes.Select(s => (s.Shape, s.Variant, (AreaLayout?)null))];
                 foreach (var (block, variant, layout) in shapes)
                 foreach (var exit in exits)
@@ -793,7 +797,8 @@ public static class RandomGenerator
         /// <param name="lay">False: only draw them (the walk's random numbers stay the same), return none.</param>
         /// <param name="straightOnly">Lay out only those a jump can land on (<see cref="Straight"/>: no turn, no
         /// checkpoint); the others are still drawn. Laying out is costly and a jump would drop them anyway.</param>
-        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false)
+        /// <param name="entryY">The level the area is entered at (the road end before it): a gap loop is driven down only where its drop fits above the ground.</param>
+        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue)
         {
             var fit = TurnFit(kmh + AreaSpeedHeadroomKmh);
             var wanted = new List<(int Width, List<AreaStep> Steps, int Shift)>();
@@ -807,7 +812,7 @@ public static class RandomGenerator
                 var wall = kind != 0 ? PickWall(area, kmh, turnAway: fit is not null) : null;
                 var straightArea = wall is null && (kind == 0 || fit is null);
                 // A pipe loop (lane-swap, task 10.7a, or gap, task 10.7b) in a straight area: its lanes are 1 cell wide.
-                var loop = straightArea ? PickLoop(area, kmh) : null;
+                var loop = straightArea ? PickLoop(area, kmh, entryY) : null;
                 if (loop is { } pipeLoop)
                 {
                     width = 1;
@@ -1073,7 +1078,7 @@ public static class RandomGenerator
         /// likewise only fast enough, its climb by <see cref="GapClimbs"/> or <see cref="GapDrops"/> (those the area's walls stack to).
         /// No random number is drawn for a kind of loop the type doesn't weigh.
         /// </summary>
-        private (AreaLoop Kind, int Climb)? PickLoop(CatalogArea area, double kmh)
+        private (AreaLoop Kind, int Climb)? PickLoop(CatalogArea area, double kmh, int entryY)
         {
             if (area.Stunt is not { Top: { } top } stunt)
                 return null;
@@ -1089,13 +1094,23 @@ public static class RandomGenerator
                 return (side, climbs.First(c => (pick -= c.Weight) < 0).Climb);
             }
             var gapWeight = stunt.Gap is { } gapParts ? type?.Weight(gapParts.Pipe.Id) ?? 0 : 0;
-            if (gapWeight <= 0 || random.Next(GapLoopRarity * Math.Max(gapWeight, type!.Weight(area.Id))) >= gapWeight)
+            if (gapWeight <= 0)
                 return null;
-            var down = random.Next(GapDownWeight + GapUpWeight) < GapDownWeight;
+            // Driven down (task 10.7c) only where the drop fits (its lower floor at least a level above the ground) and the car
+            // is fast enough for it; there gap loops aren't made rarer (few areas lie that high).
+            var drops = stunt.Gap!.Ramp is null ? [] : GapDrops.Where(c => entryY + c.Climb > catalog.Grid.GroundY
+                && Areas.AreaLayouts.GapDownWallBelow(stunt, -c.Climb) is var below && below >= 0
+                && (below == 0 || AreaStunt.Stack(stunt.Walls, below) is not null)).ToList();
+            var downFits = drops.Count > 0 && Fast(Areas.AreaLayouts.GapPhysicsBlock(stunt, down: true));
+            if (random.Next((downFits ? GapDownRarity : GapLoopRarity) * Math.Max(gapWeight, type!.Weight(area.Id))) >= gapWeight)
+                return null;
+            var down = downFits && random.Next(GapDownWeight + GapUpWeight) < GapDownWeight;
             if (!Fast(Areas.AreaLayouts.GapPhysicsBlock(stunt, down)))
                 return null;
-            var gapClimbs = (down ? GapDrops : GapClimbs).Where(c => Areas.AreaLayouts.GapWallBelow(stunt, Math.Abs(c.Climb)) is var below && below > 0
-                && AreaStunt.Stack(stunt.Walls, below) is not null).ToList();
+            var gapClimbs = down
+                ? drops
+                : GapClimbs.Where(c => Areas.AreaLayouts.GapWallBelow(stunt, c.Climb) is var below && below > 0
+                    && AreaStunt.Stack(stunt.Walls, below) is not null).ToList();
             if (gapClimbs.Count == 0)
                 return null;
             var gapPick = random.Next(gapClimbs.Sum(c => c.Weight));

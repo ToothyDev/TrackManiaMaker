@@ -1134,18 +1134,24 @@ physics data. Decisions 83–91.
     👤 In-game test: `demos/gap-loop/demo.Challenge.Gbx`: "The demo works fine, REALLY smoothly even (a bit close for
     comfort even maybe)".
   - [x] **10.7c Gap loops down** (user: "a very similar setup exists for the reverse … a little harder to build, but
-    doable"): the same build driven the other way, from the upper level through the gap. Done (session 53, decision 158,
-    generator 0.52.0): of 24 "down" rides 10 (8 maps) really come through the gap first (drops 4 3, 5 5, 6 2; half on
-    10.7b's dead-end road build); `{"straight": 2, "loop": "gap", "climb": -5|-6}` lays the 10.7b build mirrored; physics
-    keyed by the gap road `road-dead-end`: 434 km/h (477 with the margin), 0.86 kept, 289 m path. Fullspeed drives a gap
-    loop down 10 in 54, but at seeds 0–95 none fits: it needs the area 5–6 levels up (fullspeed areas mostly lie 2 up).
-    Test seeds now 13, 0, 18; gap loops 42, 62; radius-2 smooth 180° 67. 2 wide down rarer (2 rides): with 10.7d.
+    doable"): driven the other way, from the upper level through the gap. Done (session 53, decision 158, generator
+    0.52.0). First try (the 10.7b build mirrored, with the dead-end road in the gap) failed in-game (the user: "I just fly
+    under the road (which shouldn't be there at all)"): the real builds with a road there are all entered from a road.
+    From a platform floor (Wilde, FunSpeed ×2, ShOCK) there is no road: a small ramp (`circuit-ramp-small-1x1`) right
+    before the front column, the front column's walls up to the upper floor (their top flush with it), two levels of
+    air, a 2-high wall, the loop end; the second pipe is the area's circuit pipe standing on the upper floor's level.
+    `{"straight": 2, "loop": "gap", "climb": -4|-5|-6}` lays that; physics the exit pipe's `down` values (10 replay runs
+    through the gap, 8 maps): 434 km/h (477 with the margin), 0.86 kept, 289 m path. Fullspeed draws one only where
+    the drop fits above the ground, favoured there to match the replays' 10 down : 44 up (seeds 0–95: 2 down, 10 up).
+    Test seeds now 9, 25, 16; gap loops up 48, 63, down 2, 5; radius-2 smooth 180° 32.
     👤 In-game test: `demos/gap-loop-down/demo.Challenge.Gbx` (spec `testdata/specs/gap-loop-down-demo.spec.json`):
     five turbos on a 1-wide area 12 levels up, a gap loop dropping 6, two turbos, a gap loop dropping 5, finish
-    (estimate 13.1 s). Check the car gets through the gap, round the loop and out under the road, and the speed.
-    👤 Open question: should fullspeed lift a track (e.g. a climb before) so gap loops down (and lane-swap drops) can
-    appear? Today they only fit where an area already lies 6+ levels up, which is rare.
-  - [ ] **10.7d Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
+    (estimate 13.1 s). Check the hop off the ramp through the gap, the loop and coming out under the second pipe.
+  - [ ] **10.7d Road pipe loops** (user, session 53: "add these 3 pipe loop variants as road versions as well, copying
+    as much as possible from the platform variants"): lane-swap loops, gap loops up and gap loops down built from roads
+    (the user's road builds: e.g. the gap loops down entered from a road with a dead-end road in the gap, Route ×2, Moon,
+    4our, [GR] Night Hawk, decision 158). Measure the road builds in the user's maps first (the 10.7 scripts).
+  - [ ] **10.7e Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
     build first (`gapsig.py` with lat 1).
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:

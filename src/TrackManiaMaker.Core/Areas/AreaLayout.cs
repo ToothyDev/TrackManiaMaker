@@ -133,10 +133,23 @@ public static class AreaLayouts
     public static int GapWallAbove(AreaStunt stunt) => AreaStunt.Height(stunt.Gap!.Pipe) - 1 - GapHole;
 
     /// <summary>
-    /// The block whose physics a gap loop's ride has: driven up its exit pipe's (decision 157), driven down (task 10.7c,
-    /// decision 158) its gap road's, the part the car meets first (the gap road has no other physics).
+    /// A gap loop driven down (task 10.7c, decision 158), as the user's maps build it from a platform floor: two levels of air
+    /// over the upper floor in the front column (the car flies through over the wall's top), walls over them up to the loop
+    /// end, which lies a pipe's height over the upper floor, level with the second pipe's standing on that floor's level.
     /// </summary>
-    public static string GapPhysicsBlock(AreaStunt stunt, bool down) => down ? stunt.Gap!.Road.Id : stunt.Gap!.Pipe.Id;
+    public const int GapDownHole = 2;
+
+    /// <summary>How high the wall on a gap loop driven down's front pipe is, up to the upper floor, for a drop of <paramref name="drop"/>.</summary>
+    public static int GapDownWallBelow(AreaStunt stunt, int drop) => drop + 1 - stunt.WallLevel;
+
+    /// <summary>How high the wall over a gap loop driven down's gap is, up to the loop end.</summary>
+    public static int GapDownWallAbove(AreaStunt stunt) => AreaStunt.Height(stunt.Pipe) - 1 - GapDownHole;
+
+    /// <summary>
+    /// The physics a gap loop's ride has (in the physics table): driven up its exit pipe's (decision 157), driven down (task
+    /// 10.7c, decision 158) the exit pipe's <c>down</c> values (that build has no part of its own).
+    /// </summary>
+    public static string GapPhysicsBlock(AreaStunt stunt, bool down) => stunt.Gap!.Pipe.Id + (down ? Physics.BlockPhysics.DownSuffix : "");
 
     /// <summary>
     /// The layout of an area of <paramref name="area"/>'s kind, or a message saying why the
@@ -232,11 +245,25 @@ public static class AreaLayouts
                 if (step.Climb is not { } gapClimb || gapClimb == 0)
                     return (null, $"Path step {i}: a gap loop climbs or drops (climb, levels up or, driven down, negative).");
                 string Walls() => string.Join(", ", gapStunt.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"));
-                if (GapWallBelow(gapStunt, Math.Abs(gapClimb)) is var below && (below < 1 || AreaStunt.Stack(gapStunt.Walls, below) is null))
-                    return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {below} high on its front pipe up to the gap for a climb of {Math.Abs(gapClimb)} " +
-                        $"(at least {gapStunt.WallLevel - GapRoadAbove + 1} levels; walls: {Walls()}).");
-                if (GapWallAbove(gapStunt) is var above && above > 0 && AreaStunt.Stack(gapStunt.Walls, above) is null)
-                    return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {above} high over its gap (walls: {Walls()}).");
+                if (gapClimb < 0)
+                {
+                    // Driven down (task 10.7c, decision 158).
+                    if (gapParts.Ramp is null)
+                        return (null, $"Path step {i}: area '{area.Id}' has no ramp (stunt gap ramp) for a gap loop driven down.");
+                    if (GapDownWallBelow(gapStunt, -gapClimb) is var downBelow && (downBelow < 0 || (downBelow > 0 && AreaStunt.Stack(gapStunt.Walls, downBelow) is null)))
+                        return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {downBelow} high on its front pipe up to the upper floor for a drop of {-gapClimb} " +
+                            $"(at least {gapStunt.WallLevel - 1} levels; walls: {Walls()}).");
+                    if (GapDownWallAbove(gapStunt) is var downAbove && downAbove > 0 && AreaStunt.Stack(gapStunt.Walls, downAbove) is null)
+                        return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {downAbove} high over its gap (walls: {Walls()}).");
+                }
+                else
+                {
+                    if (GapWallBelow(gapStunt, gapClimb) is var below && (below < 1 || AreaStunt.Stack(gapStunt.Walls, below) is null))
+                        return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {below} high on its front pipe up to the gap for a climb of {gapClimb} " +
+                            $"(at least {gapStunt.WallLevel - GapRoadAbove + 1} levels; walls: {Walls()}).");
+                    if (GapWallAbove(gapStunt) is var above && above > 0 && AreaStunt.Stack(gapStunt.Walls, above) is null)
+                        return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {above} high over its gap (walls: {Walls()}).");
+                }
             }
             else if (step.Loop is not null)
             {
@@ -1219,12 +1246,16 @@ public static class AreaLayouts
             if (Gap(gapLoop) is { } gapError)
                 return (null, gapError);
 
-        // A gap loop (task 10.7b, decision 157), as the user's maps build it: the lower floor, beside it the front column: the
-        // area's pipe facing the lower floor with walls stacked on it up to the gap, the gap road (a dead end facing the same
-        // way) in the gap's lowest level, a level of air over it, then walls up to the loop end on top. Over the lower floor the
-        // pipe stands on another gap road (both facing the front column), its loop end level with the front one; the upper
-        // floor past the front column lies a level below the gap road (the road stands a level above the platform floor),
-        // climb levels up. Driven up the lower floor comes first, driven down (task 10.7c) the upper.
+        // A gap loop (task 10.7b, decision 157), as the user's maps build it: the entry floor, then the front column: the area's
+        // pipe facing back at it with walls stacked on it up to the gap, the gap road (a dead end facing back) in the gap's
+        // lowest level, a level of air over it, then walls up to the loop end on top. One cell back, over the entry floor, the
+        // exit pipe stands on another gap road (both facing on), its loop end level with the front one; the floor past the front
+        // column lies a level below the gap road (the road stands a level above the platform floor), climb levels up.
+        // Driven down (task 10.7c, decision 158) the user's maps build it differently from a platform floor (no roads): the
+        // stunt gap ramp on the upper floor right before the front column (the car takes off over the wall's top); the front
+        // column: the area's pipe at the lower floor's level facing on, walls up to the upper floor's level, two levels of air,
+        // walls up to the loop end; one cell on, over the lower floor, the area's pipe standing at the upper floor's level
+        // facing back, with its loop end, level with the front one. The lower floor goes on from under it.
         string? Gap(GapLoop g)
         {
             var stunt = area.Stunt!;
@@ -1238,10 +1269,11 @@ public static class AreaLayouts
             levels[g.LowFloor] = low;
             if (!levels.TryGetValue(g.Landing, out var landing) || landing != g.LevelAfter)
                 return $"A gap loop needs the floor right past it at ({g.Landing.X}, {g.Landing.Z}) at level {g.LevelAfter} (a straight step after it).";
-            if (down && (!levels.TryGetValue(g.Before, out var before) || before != g.Level))
-                return $"A gap loop driven down needs the floor right before its front column at ({g.Before.X}, {g.Before.Z}) at level {g.Level} (a straight step before it).";
+            if (down && (!levels.TryGetValue(g.Before, out var before) || before != g.Level || strips.ContainsKey(g.Before) || gates.ContainsKey(g.Before)
+                || slopes.ContainsKey(g.Before)))
+                return $"A gap loop driven down needs plain floor right before its front column at ({g.Before.X}, {g.Before.Z}) at level {g.Level} (for its ramp: a straight step before it).";
             var road = high + GapRoadAbove;
-            var top = road + AreaStunt.Height(parts.Pipe);
+            var top = down ? high + AreaStunt.Height(stunt.Pipe) : road + AreaStunt.Height(parts.Pipe);
             var topEnd = top + AreaStunt.Height(stunt.Top!) - 1;
             if (Take(low, g.FrontPipe, topEnd, owner: "A gap loop's") is { } taken)
                 return taken;
@@ -1255,15 +1287,30 @@ public static class AreaLayouts
                     y += AreaStunt.Height(part);
                 }
             }
+            IEnumerable<CatalogBlock> Walls(int height) => height > 0 ? AreaStunt.Stack(stunt.Walls, height)! : [];
             stuntBlocks.Add(new PrefabBlock(stunt.Pipe, g.FrontPipe.X, low, g.FrontPipe.Z, toLow));
-            Stack(AreaStunt.Stack(stunt.Walls, road - low - stunt.WallLevel)!, g.FrontPipe, low + stunt.WallLevel, toLow);
-            stuntBlocks.Add(new PrefabBlock(parts.Road, g.FrontPipe.X, road, g.FrontPipe.Z, toLow));
-            Stack(GapWallAbove(stunt) is var above && above > 0 ? AreaStunt.Stack(stunt.Walls, above)! : [], g.FrontPipe, road + 1 + GapHole, toLow);
-            stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.FrontPipe.X, top, g.FrontPipe.Z, toLow));
-            stuntBlocks.Add(new PrefabBlock(parts.Road, g.LowFloor.X, road, g.LowFloor.Z, toFront));
-            stuntBlocks.Add(new PrefabBlock(parts.Pipe, g.LowFloor.X, road, g.LowFloor.Z, toFront));
-            stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.LowFloor.X, top, g.LowFloor.Z, toFront));
-            airColumns.Add((g.LowFloor, road, topEnd));
+            if (down)
+            {
+                Stack(Walls(high + 1 - low - stunt.WallLevel), g.FrontPipe, low + stunt.WallLevel, toLow);
+                Stack(Walls(GapDownWallAbove(stunt)), g.FrontPipe, high + 1 + GapDownHole, toLow);
+                stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.FrontPipe.X, top, g.FrontPipe.Z, toLow));
+                stuntBlocks.Add(new PrefabBlock(stunt.Pipe, g.LowFloor.X, high, g.LowFloor.Z, toFront));
+                stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.LowFloor.X, top, g.LowFloor.Z, toFront));
+                airColumns.Add((g.LowFloor, high, topEnd));
+                // The ramp is entered on its North side: turned so that side faces back along the path.
+                strips[g.Before] = (parts.Ramp!, Side(g.Before.X - g.FrontPipe.X, g.Before.Z - g.FrontPipe.Z));
+            }
+            else
+            {
+                Stack(Walls(road - low - stunt.WallLevel), g.FrontPipe, low + stunt.WallLevel, toLow);
+                stuntBlocks.Add(new PrefabBlock(parts.Road, g.FrontPipe.X, road, g.FrontPipe.Z, toLow));
+                Stack(Walls(GapWallAbove(stunt)), g.FrontPipe, road + 1 + GapHole, toLow);
+                stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.FrontPipe.X, top, g.FrontPipe.Z, toLow));
+                stuntBlocks.Add(new PrefabBlock(parts.Road, g.LowFloor.X, road, g.LowFloor.Z, toFront));
+                stuntBlocks.Add(new PrefabBlock(parts.Pipe, g.LowFloor.X, road, g.LowFloor.Z, toFront));
+                stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.LowFloor.X, top, g.LowFloor.Z, toFront));
+                airColumns.Add((g.LowFloor, road, topEnd));
+            }
             // The border beside the front pipe runs on at the lower floor's level (it also touches the upper floor's corner).
             var (ax, az) = (g.FrontPipe.Z - g.LowFloor.Z, g.LowFloor.X - g.FrontPipe.X);
             foreach (var sign in new[] { 1, -1 })
