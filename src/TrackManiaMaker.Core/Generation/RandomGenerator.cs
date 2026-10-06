@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.48.0";
+    public const string Version = "0.49.0";
 
     public const int MinSeconds = 1;
 
@@ -123,6 +123,21 @@ public static class RandomGenerator
     private static readonly (int Radius, int Weight)[] WallRadii = [(3, 357), (2, 139)];
     private static readonly (int Radius, int Weight)[] UTurnRadii = [(3, 16), (2, 9)];
     private static readonly (int Height, int Weight)[] WallHeights2 = [(2, 9), (3, 18), (4, 31)];
+
+    /// <summary>
+    /// The wall on a straight's row of quarter pipes (task 10.6, decision 155), weighted by the user's free rows of circuit
+    /// pipes (no corner wall at their ends, no loop top): 100 bare, 24 with a 4-high wall (the other tops are border walls,
+    /// signs and decoration, not the area's walls).
+    /// </summary>
+    private static readonly (int Height, int Weight)[] PipeRowWalls = [(0, 100), (4, 24)];
+
+    /// <summary>
+    /// How much rarer a straight's row of quarter pipes is than the type's pipe weight alone would make it (task 10.6, the
+    /// user: "if it's much more often, it should be toned down"): at the pipe's weight, fullspeed laid about as many rows as
+    /// walled turns (111 : 116 in 58 tracks); the user's maps have ~0.18 rows along the floor per walled corner (56 : ~311)
+    /// and their replays ride ~0.18 along a row per wallride (75 : 406).
+    /// </summary>
+    private const int PipeRowRarity = 5;
 
     /// <summary>Speed (km/h) an area's turn is sized for beyond the car's speed at its entry: the car keeps accelerating.</summary>
     private const double AreaSpeedHeadroomKmh = 60;
@@ -855,6 +870,11 @@ public static class RandomGenerator
                         AddStraight(steps, random.Next(2));
                     }
                 }
+                // A row of quarter pipes beside a straight (task 10.6, decision 155), as often as the type weighs the area's
+                // pipe against the area: on the outside of a turn on the floor, before or after it (the user's maps: the car
+                // brushes the pipes coming into or out of a bend), or on either side of a straight area.
+                if (wall is null && PickPipeRow(area, steps, straightArea) is { } row)
+                    steps[row.Step] = steps[row.Step] with { Pipe = row.Side, Wall = row.Wall == 0 ? null : row.Wall };
                 if (!lay || (straightOnly && !steps.All(s => s.Turn == AreaTurn.Straight && s.Checkpoint is null)))
                     continue;
                 // The band centred, or all on one side of the line: along a map edge only one of them fits.
@@ -998,6 +1018,40 @@ public static class RandomGenerator
                 return null;
             var pick = random.Next(walls.Sum(w => w.Weight));
             return (walls.First(w => (pick -= w.Weight) < 0).Height, radius, uturn);
+        }
+
+        /// <summary>
+        /// Where one layout of <paramref name="area"/> gets a row of quarter pipes (task 10.6, decision 155), or null (most
+        /// layouts): the type's weight of the area's pipe against the area's own; then one of the plain straight steps (flat,
+        /// no sideways slope) next to a turn on the floor (not banked, sloped or walled), the row on the turn's outside, or in
+        /// a straight area any plain straight step and either side; its wall by <see cref="PipeRowWalls"/>. No random number is
+        /// drawn for a type without the pipe.
+        /// </summary>
+        private (int Step, AreaSide Side, int Wall)? PickPipeRow(CatalogArea area, List<AreaStep> steps, bool straightArea)
+        {
+            if (area.Stunt is not { } stunt)
+                return null;
+            var weight = type?.Weight(stunt.Pipe.Id) ?? 0;
+            if (weight <= 0 || random.Next(PipeRowRarity * Math.Max(weight, type!.Weight(area.Id))) >= weight)
+                return null;
+            static bool Plain(AreaStep s) => s is { Turn: AreaTurn.Straight, Slope: null, Side: null, Pipe: null };
+            var spots = new List<(int Step, AreaSide? Side)>();
+            for (var i = 0; i < steps.Count; i++)
+            {
+                if (!Plain(steps[i]))
+                    continue;
+                if (straightArea)
+                    spots.Add((i, null));
+                foreach (var j in new[] { i - 1, i + 1 })
+                    if (j >= 0 && j < steps.Count && steps[j] is { Turn: not AreaTurn.Straight, Bank: null, Slope: null, Wall: null } turn)
+                        spots.Add((i, turn.Turn == AreaTurn.Left ? AreaSide.Right : AreaSide.Left));
+            }
+            if (spots.Count == 0)
+                return null;
+            var (step, side) = spots[random.Next(spots.Count)];
+            var walls = PipeRowWalls.Where(w => w.Height == 0 || AreaStunt.Stack(stunt.Walls, w.Height) is not null).ToList();
+            var pick = random.Next(walls.Sum(w => w.Weight));
+            return (step, side ?? (random.Next(2) == 0 ? AreaSide.Left : AreaSide.Right), walls.First(w => (pick -= w.Weight) < 0).Height);
         }
 
         /// <summary>

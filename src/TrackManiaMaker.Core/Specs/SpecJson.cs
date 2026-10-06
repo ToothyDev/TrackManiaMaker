@@ -117,6 +117,8 @@ public static class SpecJson
                             w.WriteBoolean("uturn", uturn);
                         if (step.Radius is { } radius)
                             w.WriteNumber("radius", radius);
+                        if (step.Pipe is { } pipe)
+                            w.WriteString("pipe", pipe.ToString().ToLowerInvariant());
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -280,7 +282,8 @@ public static class SpecJson
     /// sloped over so many rows, e.g. <c>{"right": 30, "slope": "down", "rows": 2}</c> (task 8.16), or a
     /// walled turn (a wallride, task 10.5) with its quarter pipes running on beside the straights
     /// before and after it, e.g. <c>{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}</c>: a wall so many levels high (task 10.5b,
-    /// decision 144), stacked from the area's walls.
+    /// decision 144), stacked from the area's walls; a flat straight step may have a row of the area's quarter
+    /// pipes beside it on one side (task 10.6), with a wall on them, e.g. <c>{"straight": 6, "pipe": "left", "wall": 2}</c>.
     /// </summary>
     private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
     {
@@ -294,7 +297,7 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius"];
+            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe"];
             var f = Fields(item, stepPath, [.. names, .. extras]);
             var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
             if (turns.Count != 1)
@@ -359,12 +362,21 @@ public static class SpecJson
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/side", "side goes with a slope (\"up\" or \"down\"): the slope laid sideways.");
             if ((side is not null || (turn != AreaTurn.Straight && slope is not null)) != rows.HasValue)
                 throw new SpecFormatException("spec.invalid-value", stepPath + "/rows", "rows goes with a slope laid sideways (side) or a sloped turn, and they need them.");
+            AreaSide? pipe = null;
+            if (f.TryGetValue("pipe", out var pipeElement))
+            {
+                if (turn != AreaTurn.Straight || slope is not null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/pipe", "Only a flat straight step has a row of quarter pipes beside it (pipe).");
+                pipe = pipeElement.ValueKind == JsonValueKind.String && pipeElement.GetString() is "left" or "right"
+                    ? Enum.Parse<AreaSide>(pipeElement.GetString()!, ignoreCase: true)
+                    : throw new SpecFormatException("spec.invalid-value", stepPath + "/pipe", "pipe is \"left\" or \"right\".");
+            }
             int? wall = null;
             if (f.TryGetValue("wall", out var wallElement))
             {
-                if (turn == AreaTurn.Straight)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/wall", "Only a turn can be walled (a wallride).");
-                if (floor is not null || slope is not null || checkpoint is not null || bank is not null)
+                if (turn == AreaTurn.Straight && pipe is null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/wall", "Only a turn can be walled (a wallride), or the quarter pipes beside a straight step (pipe).");
+                if (turn != AreaTurn.Straight && (floor is not null || slope is not null || checkpoint is not null || bank is not null))
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/wall", "A walled turn has no floor, slope, checkpoint or bank of its own.");
                 wall = Int(wallElement, stepPath + "/wall");
             }
@@ -391,7 +403,7 @@ public static class SpecJson
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/radius", "radius goes with a walled turn (wall): the radius of its curved corner wall.");
                 radius = Int(radiusElement, stepPath + "/radius");
             }
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius));
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe));
         }
         return steps;
     }

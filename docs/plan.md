@@ -1093,12 +1093,27 @@ physics data. Decisions 83–91.
   👤 In-game test: `demos/wallride-r2-uturn/demo.Challenge.Gbx` (spec `testdata/specs/wallride-r2-uturn-demo.spec.json`):
   a run-up with three turbos, a left radius-2 smooth 180° (4 high), a right turn away and the finish. Check the two
   corner walls and the touching lanes, and that the car makes it round.
-- [ ] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
-  band the car rides up on a turn.
+- [x] **10.6 Along a quarter pipe** (proposed in 10.1, kind 2): a pipe row (walls optional) beside a
+  band the car rides up on a turn. Done (session 50, decision 155, generator 0.49.0): surveyed first — most of 10.1's
+  "along a pipe" rides are pipe loops (→ 10.7b); ~75 real ones brush a row on a bend's outside at ~490 km/h and keep
+  their speed. `{"straight": n, "pipe": "left"|"right", "wall": h}` lays the area's quarter pipes beside the step in
+  the border's place; no physics change. Fullspeed adds one on a floor turn's outside about once per five walled turns,
+  as the user's maps (seeds 0–95: 22 rows to 130 walled turns in 61 tracks). Test seeds now 14 and 23.
+  👤 In-game test: `demos/pipe-row/demo.Challenge.Gbx` (spec `testdata/specs/pipe-row-demo.spec.json`): three turbos,
+  8 bare pipes on the outside (left) of the straight before a right bend, 6 with a 4-high wall on the outside after it
+  (~570 km/h). Check the rows and their border ends, and that brushing them feels natural.
 - [ ] **10.7 Pipe to pipe** (proposed in 10.1, kind 3; user, session 42: quarter-pipe "loops" with a
   gap, "a huge variety": switching pipes mid-loop, gaining or losing a level, …). Measure
   the variants first (gap widths, flights, pipe switches, level changes, through a ring or
   tube). Likely two or three sessions.
+- [ ] **10.7b Pipe loops** (found in 10.6; user, session 50: "if pipe loops aren't already in the plan, add
+  them"; a pipe loop is "a quarter pipe loop that changes a level", exactly what 10.6 found below). Most of what 10.1 counted as "along a quarter pipe" (turn < 60°) is this: the car
+  drives head-on (~80° to the row) into a quarter pipe with the loop-end piece stacked on it, goes up ~62 m,
+  over the top and down another quarter pipe facing the other way, onto a level ±1–6 levels away, still
+  heading the same way (~365 rides in the user's replays: entry ~550 km/h, keeping ~0.9; e.g. E01, "Race to
+  Big Apple"). Built from the area's stunt parts (`circuit-quarter-pipe`, `platform-loop-end`, the platform
+  quarter pipe beside roads). Measure the variants (with or without a wall between, how far the levels differ,
+  landing on road or platform), then lay it as an area step or a prefab. Close to 10.7 (the same pieces with a gap).
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a

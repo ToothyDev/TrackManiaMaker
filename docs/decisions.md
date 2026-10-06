@@ -2825,3 +2825,41 @@ Stadium) and asked for every drivable block in the generator.
     - **Demo:** `testdata/specs/wallride-r2-uturn-demo.spec.json` (`demos/wallride-r2-uturn/`): three turbos, a 19-cell run-up,
       a left radius-2 smooth 180° 4 high, 9 straight, a right turn, finish; valid, estimated 15.1 s.
 
+155. **Quarter pipes along a straight: a row of the area's pipes beside a flat straight step, in the border's place; the
+    line and the speed are left alone** (task 10.6, generator 0.49.0).
+    - **What real maps do** (throw-away survey of the user's 358 Stadium maps and 321 replays, as in task 10.1: pipe rows
+      grouped by level, facing and adjacency; replay samples inside pipe or wall cells joined into rides): of the 472
+      rides 10.1 counted as "along a quarter pipe" (turn < 60°), **~365 are not along a pipe at all**: the car drives
+      head-on (median 80° to the row) into a quarter pipe with the loop end on it, climbs ~62 m, goes over the top and
+      down another pipe facing the other way onto a level 1–6 levels away, still heading the same way (so the turn read
+      small). Those are pipe loops (new task 10.7b; the user: a pipe loop is "a quarter pipe loop that changes a level"). **Only ~75 rides in 60 maps
+      really run along a row**: the car comes in at ~13° to it (median; p75 30°), at 335–620 km/h (median ~490), rides
+      the pipe's lower part for ~1.3 s and 1–5 cells (climbing 0–27 m; some ride up a loop end on it to ~61 m), turns
+      10–50° (median 28°) and **keeps its speed** (exit ÷ entry 0.9–1.1, median 1.0). The rows sit beside the floor at a
+      bend's outside (the floor beside them runs into curved border pieces), or beside road-to-platform pieces on roads.
+    - **The rows** (circuit pipes, not at a corner wall, no loop end on them: 489 rows in 158 maps): 1–8 pipes (median 2,
+      p75 6), the floor beside all of them in half; on top bare 100, a 4-high wall 24 (the rest border walls, signs and
+      decoration, not the area's walls).
+    - **Spec:** `"pipe": "left"|"right"` on a flat straight step (no slope, sideways or not), optional `"wall": h` (any
+      height the area's walls stack to). One pipe per cell of the step, in the column just past the band's edge, at the
+      floor's level, facing it (the walled turns' `Pipe`, now shared); the cells must be free. The border treats them as
+      stunt cells (none there, closing round the row's ends). A step, not a separate piece, as for walled turns (review
+      of 10.1).
+    - **Physics: none.** The line stays on the band. The replays keep the speed (median 1.0) and the line along the
+      floor is what the car would take anyway; modelling the brush (a few degrees of extra turn) would only matter for
+      turns too tight for the floor, which walled turns cover. So a row is safe to add anywhere it fits.
+    - **Generator:** for an area without a walled turn, a fifth as often as the type weighs the area's pipe against the
+      area (fullspeed 10 : 30 → 1 in 15; no random number drawn otherwise, so the other types are unchanged), one
+      row: on a plain straight step next to a turn on the floor (not banked, sloped or walled), on the turn's outside, or
+      in a straight area on any plain straight step and either side; the wall 0 or 4 high, 100 : 24.
+    - **Rarity** (the user: "if it's much more often, it should be toned down"): at the walled turns' rate fullspeed laid
+      111 rows to 116 walled turns in 58 tracks; the user's maps have ~56 circuit rows of 2+ pipes with floor beside
+      all of them to ~311 walled corners, and their replays ride along a row ~75 times to ~406 wallrides: ~0.18 each.
+      So rows are drawn 5 times rarer (`PipeRowRarity`).
+    - **Generator 0.49.0, seeds 0–95:** 61 find a 30 s track (64 before), with 22 rows (2 with a wall) to 130 walled
+      turns. Fullspeed test seeds now **14** (single, full-width and deeper turbos, a radius-2 corner, a radius-2 smooth
+      180° with its turn away, a checkpoint in an area, a row) **and 23** (two banked hairpins, a sloped turn, a corner,
+      two rows); the checkpoints-inside-areas test uses 14, the bank test now accepts several banked hairpins.
+    - **Demo:** `testdata/specs/pipe-row-demo.spec.json` (`demos/pipe-row/`): three turbos, 8 bare pipes on the
+      outside of the straight before a right turn of size 7, 6 with a 4-high wall on the outside after it; valid,
+      ~570 km/h, estimated 11.2 s.

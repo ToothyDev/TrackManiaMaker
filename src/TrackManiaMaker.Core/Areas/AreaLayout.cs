@@ -192,7 +192,20 @@ public static class AreaLayouts
                 if (step.Along is { } cellsAlong && (cellsAlong < 1 || cellsAlong > MaxBankAlong))
                     return (null, $"Path step {i}: a banked turbo is 1 to {MaxBankAlong} cells along its row, not {cellsAlong}.");
             }
-            if (step.Wall is { } wallHeight)
+            if (step.Pipe is not null)
+            {
+                // A row of quarter pipes beside a straight (task 10.6, decision 155).
+                if (area.Stunt is not { } pipeParts)
+                    return (null, $"Path step {i}: area '{area.Id}' has no stunt parts for a row of quarter pipes.");
+                if (step.Turn != AreaTurn.Straight || step.Slope is not null || step.Side is not null)
+                    return (null, $"Path step {i}: only a flat straight step has a row of quarter pipes beside it (pipe).");
+                if (step.RunIn is not null || step.RunOut is not null || step.UTurn is not null || step.Radius is not null)
+                    return (null, $"Path step {i}: runIn, runOut, uturn and radius go with a walled turn, not a row of quarter pipes (pipe).");
+                if (step.Wall is { } pipeWall && (pipeWall < 1 || AreaStunt.Stack(pipeParts.Walls, pipeWall) is null))
+                    return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {pipeWall} high on its quarter pipes " +
+                        $"(walls: {string.Join(", ", pipeParts.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
+            }
+            else if (step.Wall is { } wallHeight)
             {
                 if (area.Stunt is not { } stunt)
                     return (null, $"Path step {i}: area '{area.Id}' has no stunt parts for a walled turn.");
@@ -270,11 +283,13 @@ public static class AreaLayouts
         var stuntColumns = new Dictionary<(int X, int Z), (int Lo, int Hi)>();
         var cornerColumns = new HashSet<(int X, int Z)>();
         var wallPoints = new List<(int From, int To, string Wall)>();
+        // Rows of quarter pipes beside straights (task 10.6): each pipe's cell and the band's cell it faces, its level and wall.
+        var pipeRows = new List<(List<((int X, int Z) Cell, (int X, int Z) Floor)> Cells, int Level, int Wall)>();
         var ridePoints = new List<(int From, int To)>();
         // Two walled turns the same way with a straight between that one's runOut fills share one row of
         // pipes (a walled U-turn): that row doesn't taper (task 10.5d).
-        bool Joined(int i) => i >= 0 && i + 2 < path.Count && path[i] is { Wall: not null } first && path[i + 1] is { Turn: AreaTurn.Straight } between
-            && (first.RunOut ?? 0) == between.Cells && path[i + 2] is { Wall: not null } second && second.Turn == first.Turn && (second.RunIn ?? 0) == 0;
+        bool Joined(int i) => i >= 0 && i + 2 < path.Count && path[i] is { Wall: not null, Pipe: null } first && path[i + 1] is { Turn: AreaTurn.Straight } between
+            && (first.RunOut ?? 0) == between.Cells && path[i + 2] is { Wall: not null, Pipe: null } second && second.Turn == first.Turn && (second.RunIn ?? 0) == 0;
         var stepIndex = -1;
         foreach (var step in path)
         {
@@ -296,6 +311,11 @@ public static class AreaLayouts
                     // Every row the line enters starts the turbo again, like a turbo piece after another.
                     effects.Add((points.Count - 1 + k * perCellPoints, strip.Id));
                 }
+            }
+            if (step.Pipe is { } pipeSide)
+            {
+                var (floorJ, pipeJ) = pipeSide == AreaSide.Left ? (left, left + 1) : (-right, -right - 1);
+                pipeRows.Add(([.. Enumerable.Range(0, step.Cells).Select(k => (Across(k, pipeJ), Across(k, floorJ)))], level, step.Wall ?? 0));
             }
             if (step.Turn == AreaTurn.Straight && step.Checkpoint is { } checkpointId)
             {
@@ -1049,23 +1069,31 @@ public static class AreaLayouts
         foreach (var w in walled)
             if ((w.UTurn ? UWall(w) : Wall(w)) is { } wallError)
                 return (null, wallError);
+        // A straight's row of quarter pipes (task 10.6, decision 155): the area's pipes facing the band's edge cells, as in the
+        // user's maps (free rows beside the floor, mostly bare, some with a wall on them), standing in the border's place.
+        foreach (var (rowCells, rowLevel, rowWall) in pipeRows)
+            foreach (var (cell, floor) in rowCells)
+                if (Pipe(rowLevel, cell, floor, rowWall, owner: "A straight's") is { } pipeError)
+                    return (null, pipeError);
 
-        // A walled turn's column: nothing else in it, held from its floor level to its top.
-        string? Take(WalledTurn w, (int X, int Z) cell, int top)
+        // A walled turn's (or a straight's row of pipes') column: nothing else in it, held from its floor level to its top.
+        string? Take(int y, (int X, int Z) cell, int top, string owner = "A walled turn's")
         {
             if (levels.ContainsKey(cell) || slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || empty.Contains(cell) || stuntColumns.ContainsKey(cell))
-                return $"A walled turn's quarter pipes or wall run into the area at ({cell.X}, {cell.Z}).";
-            stuntColumns[cell] = (w.Level, top);
+                return $"{owner} quarter pipes or wall run into the area at ({cell.X}, {cell.Z}).";
+            stuntColumns[cell] = (y, top);
             return null;
         }
         // A quarter pipe with its wall (height levels) stacked on top, facing the floor cell beside it (which must be the floor at the
         // turn's level), or facing an empty cell (air) where a lane stops short of a corner.
-        string? Pipe(WalledTurn w, (int X, int Z) cell, (int X, int Z) floor, int height, bool air = false)
+        string? Pipe(int y, (int X, int Z) cell, (int X, int Z) floor, int height, bool air = false, string owner = "A walled turn's")
         {
-            var (stunt, y) = (area.Stunt!, w.Level);
+            var stunt = area.Stunt!;
             if (air ? !empty.Contains(floor) : !levels.TryGetValue(floor, out var at) || at != y)
-                return $"A walled turn's quarter pipe at ({cell.X}, {cell.Z}) has no floor at its level beside it (the straight before or after is too short or not flat).";
-            if (Take(w, cell, y + stunt.WallLevel + height - 1) is { } taken)
+                return owner == "A walled turn's"
+                    ? $"A walled turn's quarter pipe at ({cell.X}, {cell.Z}) has no floor at its level beside it (the straight before or after is too short or not flat)."
+                    : $"{owner} quarter pipe at ({cell.X}, {cell.Z}) has no floor at its level beside it.";
+            if (Take(y, cell, y + stunt.WallLevel + height - 1, owner) is { } taken)
                 return taken;
             var facing = Side(floor.X - cell.X, floor.Z - cell.Z);
             stuntBlocks.Add(new PrefabBlock(stunt.Pipe, cell.X, y, cell.Z, facing));
@@ -1084,7 +1112,7 @@ public static class AreaLayouts
             var (cx, cz) = (cornerCells.Min(c => c.X), cornerCells.Min(c => c.Z));
             foreach (var cell in cornerCells)
             {
-                if (Take(w, cell, w.Level + stunt.WallLevel + w.Wall - 1) is { } taken)
+                if (Take(w.Level, cell, w.Level + stunt.WallLevel + w.Wall - 1) is { } taken)
                     return taken;
                 cornerColumns.Add(cell);
             }
@@ -1157,10 +1185,10 @@ public static class AreaLayouts
         {
             (int X, int Z) Cell(int a, int c) => ((int)Math.Floor(w.X + (a + 0.5) * w.Hx + c * w.Ox), (int)Math.Floor(w.Z + (a + 0.5) * w.Hz + c * w.Oz));
             for (var a = -w.RunIn; a <= -1; a++)
-                if (Pipe(w, Cell(a, inner - 1), Cell(a, inner), Math.Min(w.Wall, a + w.RunIn)) is { } error)
+                if (Pipe(w.Level, Cell(a, inner - 1), Cell(a, inner), Math.Min(w.Wall, a + w.RunIn)) is { } error)
                     return error;
             for (var a = -w.RunOut; a <= -1; a++)
-                if (Pipe(w, Cell(a, outer + 1), Cell(a, outer), Math.Min(w.Wall, a + w.RunOut)) is { } error)
+                if (Pipe(w.Level, Cell(a, outer + 1), Cell(a, outer), Math.Min(w.Wall, a + w.RunOut)) is { } error)
                     return error;
             var last = w.Radius - 1;
             if (Corner(w, [.. Enumerable.Range(0, w.Radius).Select(a => Cell(a, inner - 1)), .. Enumerable.Range(1, w.Radius - 1).Select(c => Cell(last, inner - 1 + c))]) is { } first)
@@ -1236,10 +1264,10 @@ public static class AreaLayouts
             int Taper(int j, bool joined) => joined ? w.Wall : Math.Min(w.Wall, j);
             // The pipes next to the corner face the empty cells where their lane stopped short (one, two at radius 2).
             for (var a = firstA; a <= lastA; a++)
-                if (Pipe(w, Cell(a, w.Out + 1), Cell(a, w.Out), Taper(a - firstA, w.JoinedIn), a > side - 4) is { } error)
+                if (Pipe(w.Level, Cell(a, w.Out + 1), Cell(a, w.Out), Taper(a - firstA, w.JoinedIn), a > side - 4) is { } error)
                     return error;
             for (var b = firstB; b >= lastB; b--)
-                if (Pipe(w, Cell(side, b), Cell(side - 1, b), Taper(b - lastB, w.JoinedOut), b > w.Out - 3) is { } error)
+                if (Pipe(w.Level, Cell(side, b), Cell(side - 1, b), Taper(b - lastB, w.JoinedOut), b > w.Out - 3) is { } error)
                     return error;
             var cornerCells = Enumerable.Range(lastA + 1, w.Radius).Select(a => Cell(a, w.Out + 1))
                 .Concat(Enumerable.Range(firstB + 1, w.Radius - 1).Select(b => Cell(side, b))).ToArray();
