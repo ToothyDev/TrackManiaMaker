@@ -222,7 +222,7 @@ public class TrackTypeTests
         foreach (var seed in FullspeedSeeds)
         {
             var spec = Generate("fullspeed", seed);
-            var walled = spec.Pieces.Where(p => p.Path?.Any(s => s.Wall is not null) == true).ToList();
+            var walled = spec.Pieces.Where(p => p.Path?.Any(s => s.Wall is not null && s.Pipe is null) == true).ToList();
             Assert.NotEmpty(walled);
             var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
             Assert.True(result.Valid, ValidationJson.WriteString(result));
@@ -237,7 +237,7 @@ public class TrackTypeTests
         var u = path.FindIndex(s => s.UTurn == true);
         Assert.Contains(path.Skip(u + 1), s => s.Turn != AreaTurn.Straight && s.Turn != path[u].Turn);
         // The joined U-turn (two walled turns with a wall between) is no longer generated.
-        Assert.All(FullspeedSeeds, seed => Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Path?.Count(s => s.Wall is not null && s.UTurn is null) > 1));
+        Assert.All(FullspeedSeeds, seed => Assert.DoesNotContain(Generate("fullspeed", seed).Pieces, p => p.Path?.Count(s => s.Wall is not null && s.Pipe is null && s.UTurn is null) > 1));
     }
 
     /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113): seed 68 (generator 0.48.0) has one, and the track is valid.</summary>

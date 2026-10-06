@@ -141,6 +141,15 @@ for the roadmap.
   "radius": 2`, size 2, task 10.5g) on a 1-cell-wide area: two 1-cell lanes side by side that touch, as
   your maps build it; the area then turns away from its entry lane on the floor. Fullspeed tracks weigh it
   9 against 16 for radius 3, as your maps; the long areas it needs often don't fit, so it comes out rarer still.
+- ✅ **Quarter pipes along a straight** (task 10.6): a straight step of a platform area can have a
+  row of circuit quarter pipes beside it on one side (`{"straight": 6, "pipe": "left"}`, optionally
+  `"wall": 4` for a wall on them), standing where the border would be. In your maps such rows sit
+  beside the floor going into or out of a bend: at full speed (300–650 km/h) the car brushes the
+  pipe's lower part on the outside of the bend, keeps its speed and comes back down a few degrees
+  further round. The driving line stays on the floor, so the speed doesn't change. Fullspeed tracks
+  add one to about a third of their platform areas (the quarter pipe's weight against the area's),
+  on the outside of a turn on the floor, or on either side of a straight area; mostly bare, sometimes
+  with a 4-high wall, as in your maps.
 - ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
   them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
   "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two

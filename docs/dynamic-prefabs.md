@@ -49,7 +49,7 @@ An **element** is what happens between two stretches of at least 0.5 s of plain 
 |---|---|---|---|---|---|---|---|
 | **Wall U-turn** (wallride, one wall contact, 120°+) | 334 | 148 | 193° | 54 % | 481 / 578 | 0.92 | fixed road layouts only |
 | **Wall 90° turn** | 72 | 47 | 109° | 47 % | 150 / 543 | 0.95 | fixed road layouts only |
-| **Along a quarter pipe** (banked edge, < 60°) | 472 | 171 | 6° | 48 % | 228 / 498 | 0.95 | no |
+| **Along a quarter pipe** (banked edge, < 60°)¹ | 472 | 171 | 6° | 48 % | 228 / 498 | 0.95 | no |
 | **Pipe to pipe** across floor or air (the quarter-pipe "loop" with a gap) | 276 | 136 | 133° | 55–66 % | 301–409 / 566–571 | 0.90–0.91 | no |
 | **Pipe to pipe through a ring** | 53 | 33 | 141° | 60 % | 494 / 595 | 0.96 | no |
 | **Pipe to pipe through a tube** | 24 | 21 | 154° | 83 % | 343 / 607 | 0.85 | no |
@@ -60,6 +60,11 @@ An **element** is what happens between two stretches of at least 0.5 s of plain 
 | Ramp / jump | 349 | 144 | 1° | 31 % | 227 / 469 | 1.01 | yes (blocks, decision 124) |
 | Hole / bump | 197 | 82 | 5° | 26 % | 131 / 284 | 1.03 | yes (blocks) |
 | Ring checkpoint | 137 | 71 | 1° | 44 % | 192 / 410 | 1.00 | yes (decision 132) |
+
+¹ Task 10.6 (decision 155) looked closer: ~365 of these go head-on into a pipe with the loop end on it, over the
+top and down another pipe facing the other way (a pipe loop over a wall, task 10.7b); the turn reads small because
+the car comes out heading the same way. Only ~75 rides (60 maps) really run along a row: the car brushes its lower
+part on the outside of a bend at ~490 km/h, turning 10–50° and keeping its speed.
 
 What this shows:
 

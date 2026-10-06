@@ -87,12 +87,15 @@ public sealed record SpecPiece
 /// and the line comes back on a lane right beside the one it came in on.
 /// A walled corner's curved wall has a <see cref="Radius"/> (task 10.5f, decision 153): 3 (the default) or 2, the
 /// size of the area's corner parts it is stacked from; a smooth 180° is radius 3.
+/// A flat straight step may have a <see cref="Pipe"/> (task 10.6, decision 155): the area's quarter pipes in a row
+/// beside the band on that side, one per cell of the step, in place of the border, with a <see cref="Wall"/> of that
+/// many levels on them (none by default). The line stays on the band: the car may brush the pipes (the user's maps).
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
     int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null,
-    int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null, int? Radius = null);
+    int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null, int? Radius = null, AreaSide? Pipe = null);
 
-/// <summary>Which side of the driving line a sideways slope lies on.</summary>
+/// <summary>Which side of the driving line a sideways slope or a row of quarter pipes lies on.</summary>
 public enum AreaSide
 {
     Left,

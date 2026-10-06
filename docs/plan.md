@@ -1099,6 +1099,14 @@ physics data. Decisions 83–91.
   gap, "a huge variety": switching pipes mid-loop, gaining or losing a level, …). Measure
   the variants first (gap widths, flights, pipe switches, level changes, through a ring or
   tube). Likely two or three sessions.
+- [ ] **10.7b Pipe loops over a wall** (found in 10.6; user, session 50: "if pipe loops aren't already in
+  the plan, add them"). Most of what 10.1 counted as "along a quarter pipe" (turn < 60°) is this: the car
+  drives head-on (~80° to the row) into a quarter pipe with the loop-end piece stacked on it, goes up ~62 m,
+  over the top and down another quarter pipe facing the other way, onto a level ±1–6 levels away, still
+  heading the same way (~365 rides in the user's replays: entry ~550 km/h, keeping ~0.9; e.g. E01, "Race to
+  Big Apple"). Built from the area's stunt parts (`circuit-quarter-pipe`, `platform-loop-end`, the platform
+  quarter pipe beside roads). Measure the variants (with or without a wall between, how far the levels differ,
+  landing on road or platform), then lay it as an area step or a prefab. Close to 10.7 (the same pieces with a gap).
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
