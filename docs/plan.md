@@ -1154,6 +1154,12 @@ physics data. Decisions 83–91.
     4our, [GR] Night Hawk, decision 158). Measure the road builds in the user's maps first (the 10.7 scripts).
   - [ ] **10.7e Gap loops 2 wide with a lane change** (split from 10.7b: the user: rarer; 19 rides, 17 maps): measure the
     build first (`gapsig.py` with lat 1).
+  - [ ] **10.7f Arrow signs in the pipe loops** (user, session 53: the last task for the 10.7 PR): replace the
+    medium-high (2-high) walls the pipe loops stack (`platform-wall-h2`: the wall over a gap loop's gap, those in
+    lane-swap climbs and gap walls) with the area's stunt `signs` (`platform-wall-pub-h2`), the left / right arrow
+    pointing the appropriate way, "which is how it's usually done in real maps". Check in the user's maps which loop
+    walls are signs and which way their arrows point (the 10.7 scripts: `PlatformWallPub2` in the columns, its
+    direction against the pipe's), as decision 144 did for walled turns.
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
@@ -1196,6 +1202,10 @@ physics data. Decisions 83–91.
 
 ## Later (not scheduled yet)
 
+- Open road ends look abrupt (user, session 53, not in the 10.7 PR): road pieces with an open end (e.g. a floating
+  finish) are built as their "attached" version, ending abruptly, where the game would use the "unattached" version
+  whose open edge has a grate. Find how the game picks the unattached look (block variant or flag, GBX.NET) and use it
+  wherever a road end joins nothing.
 - AI mode: agent-facing docs for the spec + validator errors; MCP server wrapper.
 - Blocks without connectors: concrete platform blocks that form a drivable surface by
   being placed next to each other, their walls/decorations, the checkpoint without road
