@@ -676,7 +676,7 @@ public static class AreaLayouts
                     unbanded.Add(points.Count - 1);
                 surfaces.Add(climb == 0 ? LineRow.Flat(level) : new LineRow(level, 0, levelAfter, 0, a / LoopCells, 1.0 / LoopCells));
             }
-            pipeLoops.Add(new PipeLoop(Across(0, 0), Across(1, 0), Across(0, sigma), Across(1, sigma), level, levelAfter, from, points.Count - 1));
+            pipeLoops.Add(new PipeLoop(Across(0, 0), Across(1, 0), Across(0, sigma), Across(1, sigma), level, levelAfter, from, points.Count - 1, toward));
             if (climb != 0)
                 sideways = true;
             (px, pz, level) = (px + hx * LoopCells + sigma * lx, pz + hz * LoopCells + sigma * lz, levelAfter);
@@ -1348,7 +1348,9 @@ public static class AreaLayouts
                 levels[cell] = y;
             }
             var (up, down) = (Math.Max(0, l.LevelAfter - l.Level), Math.Max(0, l.Level - l.LevelAfter));
-            if (Pipe(l.Level, l.EntryPipe, l.EntryFloor, up, owner: "A lane-swap loop's", top: true) is { } entryError)
+            // The entry column (the one the car drives at) shows an arrow to the side it swaps to (task 10.7f, decision 164).
+            var arrow = l.Toward == AreaSide.Left ? "left" : "right";
+            if (Pipe(l.Level, l.EntryPipe, l.EntryFloor, up, owner: "A lane-swap loop's", top: true, sign: arrow) is { } entryError)
                 return entryError;
             if (Pipe(l.LevelAfter, l.ExitPipe, l.ExitFloor, down, owner: "A lane-swap loop's", top: true) is { } exitError)
                 return exitError;
@@ -1372,8 +1374,10 @@ public static class AreaLayouts
         }
         // A quarter pipe with its wall (height levels) stacked on top, facing the floor cell beside it (which must be the floor at the
         // turn's level), or facing an empty cell (air) where a lane stops short of a corner.
-        // A loop's pipe (top) carries the loop end on its wall.
-        string? Pipe(int y, (int X, int Z) cell, (int X, int Z) floor, int height, bool air = false, string owner = "A walled turn's", bool top = false)
+        // A loop's pipe (top) carries the loop end on its wall. A sign (a skin name): the wall's lowest piece is the area's stunt
+        // sign showing it, where the wall is tall enough (task 10.7f, decision 164: real maps' sign stands at the foot).
+        string? Pipe(int y, (int X, int Z) cell, (int X, int Z) floor, int height, bool air = false, string owner = "A walled turn's", bool top = false,
+            string? sign = null)
         {
             var stunt = area.Stunt!;
             if (air ? !empty.Contains(floor) : !levels.TryGetValue(floor, out var at) || at != y)
@@ -1385,9 +1389,9 @@ public static class AreaLayouts
             var facing = Side(floor.X - cell.X, floor.Z - cell.Z);
             stuntBlocks.Add(new PrefabBlock(stunt.Pipe, cell.X, y, cell.Z, facing));
             var wallY = y + stunt.WallLevel;
-            foreach (var wall in height == 0 ? [] : AreaStunt.Stack(stunt.Walls, height)!)
+            foreach (var (wall, skin) in AreaStunt.SignedStack(stunt, height, sign))
             {
-                stuntBlocks.Add(new PrefabBlock(wall, cell.X, wallY, cell.Z, facing));
+                stuntBlocks.Add(new PrefabBlock(wall, cell.X, wallY, cell.Z, facing, skin));
                 wallY += AreaStunt.Height(wall);
             }
             if (top)
@@ -2073,10 +2077,11 @@ public static class AreaLayouts
 
     /// <summary>
     /// A lane-swap pipe loop being laid out (task 10.7a): the entry lane's floor and the entry pipe past it, the exit pipe
-    /// beside the entry lane's floor and the exit lane's floor past it, the two lanes' levels, and its line points.
+    /// beside the entry lane's floor and the exit lane's floor past it, the two lanes' levels, its line points, and the side
+    /// the car swaps to.
     /// </summary>
     private sealed record PipeLoop((int X, int Z) EntryFloor, (int X, int Z) EntryPipe, (int X, int Z) ExitPipe, (int X, int Z) ExitFloor,
-        int Level, int LevelAfter, int From, int To);
+        int Level, int LevelAfter, int From, int To, AreaSide Toward);
 
     /// <summary>The smallest range holding both (an empty range, Lo > Hi, holds nothing).</summary>
     private static (int Lo, int Hi) Cover((int Lo, int Hi) a, (int Lo, int Hi) b) =>

@@ -5,7 +5,8 @@ namespace TrackManiaMaker.Core.Maps;
 
 /// <summary>
 /// One block as stored in a map file: game block name, grid coordinate, rotation
-/// (North/East/South/West), ground flag and the variant numbers the game stores with it.
+/// (North/East/South/West), ground flag and the variant numbers the game stores with it, and the skin (the game file of
+/// the picture it shows, e.g. a sign's arrow, task 10.7f), if any.
 /// </summary>
 public sealed record MapBlock(
     string Name,
@@ -15,7 +16,8 @@ public sealed record MapBlock(
     string Direction,
     bool IsGround = false,
     byte Variant = 0,
-    byte SubVariant = 0);
+    byte SubVariant = 0,
+    string? Skin = null);
 
 /// <summary>
 /// The parts of a map file we care about; blocks are in file order. <see cref="AuthorTime"/>
@@ -52,7 +54,7 @@ public static class MapReader
         var blocks = map.GetBlocks()
             .Select(b => new MapBlock(
                 b.Name, b.Coord.X, b.Coord.Y, b.Coord.Z, b.Direction.ToString(),
-                b.IsGround, b.Variant, b.SubVariant))
+                b.IsGround, b.Variant, b.SubVariant, b.Skin?.PackDesc?.FilePath is { Length: > 0 } skin ? skin : null))
             .ToList();
         var size = map.Size;
         var authorTime = map.ChallengeParameters?.AuthorTime?.TotalMilliseconds is { } ms and > 0

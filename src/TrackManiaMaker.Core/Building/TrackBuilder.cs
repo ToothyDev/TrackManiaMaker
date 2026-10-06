@@ -75,7 +75,8 @@ public static class TrackBuilder
             b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString(),
             IsGround: b.Y == catalog.Grid.GroundY,
             Variant: (byte)b.Block.Variant,
-            SubVariant: SubVariant(blocks, i)))];
+            SubVariant: SubVariant(blocks, i),
+            Skin: b.Skin))];
     }
 
     /// <summary>

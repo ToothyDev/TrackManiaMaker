@@ -5019,10 +5019,12 @@
       ],
       "connectors": [],
       "weight": 0,
-      "description": "Straight platform wall, 2 high (the game's WallPub2 version), no road ends. The platform area's stunt sign: in real maps an arrow showing which way to go (mostly in double-thick quarter-pipe loops), never a plain wall of a walled turn (the user, decision 143). Not generated yet: for stunts only (task 10.7).",
+      "skins": {"left": "Skins\\Any\\Advertisement\\SignLeft.bik", "right": "Skins\\Any\\Advertisement\\SignRight.bik"},
+      "description": "Straight platform wall, 2 high (the game's WallPub2 version), no road ends. The platform area's stunt sign: in real maps an arrow showing which way to go (mostly in double-thick quarter-pipe loops), never a plain wall of a walled turn (the user, decision 143). Its arrow is the block's skin, one of the game's own animated signs (decision 164): laid at the foot of a lane-swap loop's entry column, the arrow showing the side the car swaps to (task 10.7f). Not generated on its own (weight 0): laid by stunts and prefabs only.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
-        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no road ends (decision 65): stands on a platform (the survey measures the cars beside it at the platform height of the cell below); cars ride on it only in wallrides (task 10.1)"}
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "no road ends (decision 65): stands on a platform (the survey measures the cars beside it at the platform height of the cell below); cars ride on it only in wallrides (task 10.1)"},
+        {"type": "survey", "ref": "docs/decisions.md", "note": "skins (decision 164): of 11,429 WallPub2 blocks in the user's maps every one is skinned; SignRight.bik (523) and SignLeft.bik (335) are the game's own arrows, on the entry column of lane-swap loops swapping right (27 rides) and left (15), never the other way"}
       ]
     },
     {

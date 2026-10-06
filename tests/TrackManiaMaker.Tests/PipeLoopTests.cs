@@ -63,14 +63,17 @@ public class PipeLoopTests
     /// <summary>
     /// A climb is a wall under one loop end, the roof level (the user's maps): up 2 = a 2-high wall under the entry pipe's loop
     /// end, the exit pipe and lane 2 levels up; down 2 = the wall under the exit pipe's loop end, the exit pipe 2 levels down.
-    /// A loop to the left swaps to +X.
+    /// A loop to the left swaps to +X. The entry pipe's wall is the area's sign, its arrow pointing left (task 10.7f, decision 164);
+    /// the exit pipe's (dropping) stays a plain wall.
     /// </summary>
     [Fact]
     public void Loop_ClimbsWithAWallUnderOneLoopEnd()
     {
         var up = Lay(1, new(AreaTurn.Straight, 1), Loop(AreaLoop.Left, 2), new(AreaTurn.Straight, 2));
         Assert.Equal([(0, 0, 2, Direction.South), (1, 2, 1, Direction.North)], Blocks(up, "circuit-quarter-pipe"));
-        Assert.Equal([(0, 5, 2, Direction.South)], Blocks(up, "platform-wall-h2"));
+        Assert.Equal([(0, 5, 2, Direction.South)], Blocks(up, "platform-wall-pub-h2"));
+        Assert.Empty(Blocks(up, "platform-wall-h2"));
+        Assert.Equal(@"Skins\Any\Advertisement\SignLeft.bik", Assert.Single(up.Variant.Blocks, b => b.Skin is not null).Skin);
         Assert.All(Blocks(up, "platform-loop-end"), b => Assert.Equal(7, b.Y));
         Assert.Contains(up.Floor, c => (c.X, c.Y, c.Z) == (1, 2, 4));
         Assert.Contains(up.Floor, c => (c.X, c.Y, c.Z) == (0, 0, 1));
@@ -78,6 +81,7 @@ public class PipeLoopTests
         var down = Lay(1, new(AreaTurn.Straight, 1), Loop(AreaLoop.Left, -2), new(AreaTurn.Straight, 2));
         Assert.Equal([(0, 0, 2, Direction.South), (1, -2, 1, Direction.North)], Blocks(down, "circuit-quarter-pipe"));
         Assert.Equal([(1, 3, 1, Direction.North)], Blocks(down, "platform-wall-h2"));
+        Assert.DoesNotContain(down.Variant.Blocks, b => b.Skin is not null);
         Assert.All(Blocks(down, "platform-loop-end"), b => Assert.Equal(5, b.Y));
         Assert.Contains(down.Floor, c => (c.X, c.Y, c.Z) == (1, -2, 4));
     }
@@ -162,7 +166,7 @@ public class PipeLoopTests
 
     /// <summary>
     /// The demo (task 10.7a): three turbos, a loop to the right at the same level, five straights, a loop to the left climbing 2;
-    /// valid, and built so: 4 pipes, 8 loop ends, one 2-high wall.
+    /// valid, and built so: 4 pipes, 8 loop ends, one 2-high wall, the sign with a left arrow (task 10.7f).
     /// </summary>
     [Fact]
     public void PipeLoopDemo_IsValid_AndBuildsItsLoops()
@@ -172,7 +176,8 @@ public class PipeLoopTests
         var blocks = TrackBuilder.ToBlocks(Demo, Stadium, Prefabs);
         Assert.Equal(4, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
         Assert.Equal(8, blocks.Count(b => b.Name == "StadiumPlatformLoopEnd"));
-        Assert.Equal(1, blocks.Count(b => b.Name == "StadiumPlatformWall2"));
+        Assert.Equal(@"Skins\Any\Advertisement\SignLeft.bik", Assert.Single(blocks, b => b.Name == "StadiumPlatformWallPub2").Skin);
+        Assert.Equal(0, blocks.Count(b => b.Name == "StadiumPlatformWall2"));
     }
 
     /// <summary>

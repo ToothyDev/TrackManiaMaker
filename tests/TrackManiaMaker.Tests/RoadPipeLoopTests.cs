@@ -30,7 +30,8 @@ public class RoadPipeLoopTests
     /// A lane-swap loop to the right climbing 2 (frame: entered from the South into x 1, driving North): the road-to-pipe
     /// piece, the entry pipe facing back at it with a 2-high wall and the loop end on it; one cell back in the lane to the
     /// right (x 0) the exit pipe 2 levels up facing on, its loop end, the road-to-pipe piece past it; a lone loop end over
-    /// each road-to-pipe piece facing as the other lane's pipe: one roof 2 × 2 at level 6, as the user's road builds.
+    /// each road-to-pipe piece facing as the other lane's pipe: one roof 2 × 2 at level 6, as the user's road builds. The entry
+    /// pipe's wall is the sign, its arrow pointing right (task 10.7f, decision 164).
     /// </summary>
     [Fact]
     public void LaneSwap_IsBuiltAsTheUsersMaps()
@@ -39,7 +40,8 @@ public class RoadPipeLoopTests
 
         Assert.Equal(Block("road-to-pipe", 1, 0, 0, Direction.South), v.Blocks[0]);
         Assert.Equal(Block("road-to-pipe", 0, 2, 1, Direction.North), v.Blocks[v.ConnectorBlocks[1]]);
-        Assert.Equal([("platform-quarter-pipe", 0), ("platform-wall-h2", 4), ("platform-loop-end", 6)], Column(v, 1, 1));
+        Assert.Equal([("platform-quarter-pipe", 0), ("platform-wall-pub-h2", 4), ("platform-loop-end", 6)], Column(v, 1, 1));
+        Assert.Equal(@"Skins\Any\Advertisement\SignRight.bik", Assert.Single(v.Blocks, b => b.Skin is not null).Skin);
         Assert.All(v.Blocks.Where(b => (b.X, b.Z) == (1, 1)), b => Assert.Equal(Direction.South, b.Direction));
         Assert.Equal([("platform-quarter-pipe", 2), ("platform-loop-end", 6)], Column(v, 0, 0));
         Assert.All(v.Blocks.Where(b => (b.X, b.Z) == (0, 0)), b => Assert.Equal(Direction.North, b.Direction));
@@ -54,7 +56,10 @@ public class RoadPipeLoopTests
         Assert.Equal((0.5, 2.0), v.Line[^1]);
     }
 
-    /// <summary>Dropping, the wall stands under the exit pipe's loop end, the roof level with the entry pipe's; to the left the exit lane is +X.</summary>
+    /// <summary>
+    /// Dropping, the wall stands under the exit pipe's loop end, the roof level with the entry pipe's; to the left the exit lane is +X.
+    /// No sign: the car doesn't drive at that column (and real maps' dropping swaps have none, decision 164).
+    /// </summary>
     [Fact]
     public void LaneSwap_Dropping_WallsTheExitPipe()
     {
@@ -64,6 +69,21 @@ public class RoadPipeLoopTests
         Assert.Equal([("platform-quarter-pipe", 2), ("platform-loop-end", 6)], Column(v, 0, 1));
         Assert.Equal([("platform-quarter-pipe", 0), ("platform-wall-h2", 4), ("platform-loop-end", 6)], Column(v, 1, 0));
         Assert.Equal((new GridCell(1, 0, 1), Direction.North), (v.Shape.Connectors[1].Cell, v.Shape.Connectors[1].Side));
+        Assert.DoesNotContain(v.Blocks, b => b.Skin is not null);
+    }
+
+    /// <summary>
+    /// The sign stands at the foot of the entry pipe's wall, the rest stacked above as the walls stack (real maps, decision 164):
+    /// climbing 4 a sign and a 2-high wall (not the plain 4-high wall), 3 a sign and a 1-high wall, 1 no sign (too low); to the
+    /// left its arrow points left.
+    /// </summary>
+    [Fact]
+    public void LaneSwap_SignAtTheFootOfTheWall()
+    {
+        Assert.Equal([("platform-quarter-pipe", 0), ("platform-wall-pub-h2", 4), ("platform-wall-h2", 6), ("platform-loop-end", 8)], Column(Swap("left", 4), 0, 1));
+        Assert.Equal([("platform-quarter-pipe", 0), ("platform-wall-pub-h2", 4), ("platform-wall-h1", 6), ("platform-loop-end", 7)], Column(Swap("left", 3), 0, 1));
+        Assert.Equal(@"Skins\Any\Advertisement\SignLeft.bik", Assert.Single(Swap("left", 4).Blocks, b => b.Skin is not null).Skin);
+        Assert.DoesNotContain(Swap("left", 1).Blocks, b => b.Skin is not null);
     }
 
     /// <summary>
@@ -272,7 +292,7 @@ public class RoadPipeLoopTests
 
         var from = V("road-lane-swap-loop-from-platform", "right", 2);
         Assert.Equal([("circuit-base", 0), ("platform-loop-end", 7)], Column(from, 1, 0));
-        Assert.Equal([("circuit-quarter-pipe", 0), ("platform-wall-h2", 5), ("platform-loop-end", 7)], Column(from, 1, 1));
+        Assert.Equal([("circuit-quarter-pipe", 0), ("platform-wall-pub-h2", 5), ("platform-loop-end", 7)], Column(from, 1, 1));
         Assert.Equal([("platform-quarter-pipe", 3), ("platform-loop-end", 7)], Column(from, 0, 0));
         Assert.Equal([("road-to-pipe", 3), ("platform-loop-end", 7)], Column(from, 0, 1));
         Assert.Equal(("platform-surface", "StadiumRoadMainClip"), (from.Shape.Connectors[0].Type, from.Shape.Connectors[1].Type));

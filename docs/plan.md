@@ -1104,7 +1104,7 @@ physics data. Decisions 83–91.
   8 bare pipes on the outside (left) of the straight before a right bend, 6 with a 4-high wall on the outside after it
   (~570 km/h). Check the rows and their border ends, and that brushing them feels natural.
   In-game test (session 51): good.
-- [ ] **10.7 Pipe loops** (user, session 51, replacing the old "pipe to pipe" 10.7 and "pipe loops" 10.7b: "these are
+- [x] **10.7 Pipe loops** (user, session 51, replacing the old "pipe to pipe" 10.7 and "pipe loops" 10.7b: "these are
   kind of the same thing, but not"; the major variants are the three below, each common in the user's full-speed maps).
   A pipe loop is the area's quarter pipe with the loop end (`platform-loop-end`) stacked on it: the car drives head-on
   into it, goes up, over the top upside down and down a second pipe facing the other way, heading on as before.
@@ -1232,12 +1232,19 @@ physics data. Decisions 83–91.
     Done (session 56b, decision 163, generator 0.57.0): physics field `wallClimb` (the user approved the schema change):
     `platform-loop-end` 256 m + 1.02 m per metre climbed or dropped, from 230 replay rides; the `climb` variant takes it.
     The demo's lane swaps simulate at 2.31 s each, as driven. Test seeds unchanged.
-  - [ ] **10.7f Arrow signs in the pipe loops** (user, session 53: the last task for the 10.7 PR): replace the
+  - [x] **10.7f Arrow signs in the pipe loops** (user, session 53: the last task for the 10.7 PR): replace the
     medium-high (2-high) walls the pipe loops stack (`platform-wall-h2`: the wall over a gap loop's gap, those in
     lane-swap climbs and gap walls, and the road pipe loops' of 10.7d) with the area's stunt `signs` (`platform-wall-pub-h2`), the left / right arrow
     pointing the appropriate way, "which is how it's usually done in real maps". Check in the user's maps which loop
     walls are signs and which way their arrows point (the 10.7 scripts: `PlatformWallPub2` in the columns, its
     direction against the pipe's), as decision 144 did for walled turns.
+    Done (session 56c, decision 164): lane swaps only (the user: focus on those). The arrow is the sign's skin (the game's
+    `SignLeft.bik` / `SignRight.bik`), at the foot of the entry column's walls where they are 2+ high (the rest above);
+    catalog `skins`, road layout `signs`, the map writer stores skins. Dropping swaps keep plain walls (no arrows in the data).
+    👤 In-game test: `demos/loop-signs/demo.Challenge.Gbx` (road lane swaps right +2, left +4, right +6, left −2 without a
+    sign) and `demos/loop-signs-fullspeed/demo.Challenge.Gbx` (fullspeed seed 29, two area lane swaps to the left): do the
+    arrows show, point the right way, and sit right?
+    In-game test (session 56c): passed (the user: "lgtm, really starting to look more and more like real actual maps").
 - [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
@@ -1280,6 +1287,9 @@ physics data. Decisions 83–91.
 
 ## Later (not scheduled yet)
 
+- Gap loop arrows (found in 10.7f, decision 164): real maps put the game's `SignUp.bik` on a gap loop up's entry column
+  (8 rides, 4 maps; downloaded up arrows in 12 more) and `SignDown.bik` on a gap loop down's exit column (3 rides). Not
+  done: the user asked for lane swaps first.
 - Open road ends look abrupt (user, session 53, not in the 10.7 PR): road pieces with an open end (e.g. a floating
   finish) are built as their "attached" version, ending abruptly, where the game would use the "unattached" version
   whose open edge has a grate. Find how the game picks the unattached look (block variant or flag, GBX.NET) and use it
