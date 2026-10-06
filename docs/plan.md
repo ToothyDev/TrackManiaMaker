@@ -1147,6 +1147,7 @@ physics data. Decisions 83–91.
     👤 In-game test: `demos/gap-loop-down/demo.Challenge.Gbx` (spec `testdata/specs/gap-loop-down-demo.spec.json`):
     five turbos on a 1-wide area 12 levels up, a gap loop dropping 6, two turbos, a gap loop dropping 5, finish
     (estimate 13.1 s). Check the hop off the ramp through the gap, the loop and coming out under the second pipe.
+    In-game test (session 53): "Yep, works nicely as expected".
   - [ ] **10.7d Road pipe loops** (user, session 53: "add these 3 pipe loop variants as road versions as well, copying
     as much as possible from the platform variants"): lane-swap loops, gap loops up and gap loops down built from roads
     (the user's road builds: e.g. the gap loops down entered from a road with a dead-end road in the gap, Route ×2, Moon,
