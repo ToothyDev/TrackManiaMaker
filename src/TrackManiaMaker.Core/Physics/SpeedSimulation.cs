@@ -246,9 +246,14 @@ public static class SpeedSimulation
             var end = i;
             while (end + 1 < n && pts[end + 1].Wall is not null && pts[end + 1].Piece == pts[i].Piece)
                 end++;
-            if (pts[end].S > pts[i].S)
+            // Spread over the run's sloped length, the length its steps are counted along: a loop that climbs
+            // (a gap loop, 5–8 levels over 2 cells) takes wallPath in all, not wallPath × slope (task 10.7g).
+            var runLength = 0.0;
+            for (var k = i; k < end; k++)
+                runLength += Step(pts[k], pts[k + 1]).Distance;
+            if (runLength > 0)
                 for (var k = i; k < end; k++)
-                    stretch[k] = Math.Max(1, runPath.Value / (pts[end].S - pts[i].S));
+                    stretch[k] = Math.Max(1, runPath.Value / runLength);
         }
         // Points where the car can't brake: in the air, or settling after a landing (flights that
         // reached road too fast; the driver then brakes before the takeoff instead, task 8.14).

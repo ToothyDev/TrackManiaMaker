@@ -3184,3 +3184,25 @@ Stadium) and asked for every drivable block in the generator.
       lift off the gas (no brake at all) is 11.8–12.3 s, into that GT3 curve, full steer, 381 down to 304 km/h. The
       simulation passed it (braking to 249 km/h on the one straight); the car, just out of the loop, needs more room
       (the user: quality-of-life work for later, not now).
+
+## Session 56 — task 10.7g: loop times on climbs (2026-10-06)
+
+162. **A pipe loop's measured path (`wallPath`) is spread over its run's sloped length, the length the simulation counts
+    its steps along, so a climbing loop takes `wallPath` in all instead of `wallPath` × its slope** (task 10.7g,
+    generator 0.56.0). Before, the stretch was `wallPath` ÷ the run's flat length, multiplied onto each sloped step: a gap
+    loop (5–8 levels over 2 cells) came out ~0.5 s too slow, a lane swap climbing 2 ~0.1 s. Flat loops are unchanged.
+    - **Against the user's replay** of the variants demo (decision 161; driven 27.64 s): the estimate is now 27.42 s (was
+      30.85). Per loop (old / new estimate / driven, s): lane swap +7 3.36 / 2.56 / 2.8, road gap up 8 3.71 / 2.63 / 3.1,
+      gap down 5 onto a platform 3.01 / 2.51 / 2.7, gap up 5 from a platform 3.30 / 2.79 / 2.8, gap down 6 from a
+      platform 2.76 / 2.22 / 2.3. The climbs of 5–6 now match; the highest (+7, +8) come out 0.2–0.5 s fast, as if their
+      real path were longer than the `wallPath` measured at lower climbs. One human run with a save, so not acted on: the
+      loop timing demo below is for a clean reading.
+    - **Loop timing demo:** `testdata/specs/loop-timing-demo.spec.json` (`demos/loop-timing/`): one straight road, north
+      over the whole 32-cell map: three turbos, a flat lane-swap loop (the control: no slope, untouched by this fix),
+      two turbos, a lane swap climbing 4, two turbos, a gap loop up 6, a turbo, a gap loop driven down 6, finish; valid,
+      estimated 17.37 s. Simulated (entry km/h, seconds through the prefab, clock at entry): lane swap 0 435, 2.46 s,
+      4.09 s; lane swap +4 491, 2.18 s, 7.60 s; gap up 6 530, 2.55 s, 11.02 s; gap down 6 492, 2.44 s, 14.33 s.
+    - **Fullspeed seeds 0–99 (30 s):** 92 tracks (8 found none); lane swaps 73 (−4 1, −2 3, −1 4, 0 4, +1 7, +2 39, +3 1,
+      +4 12, +7 1, +9 1), gap loops up 18 (+5 10, +6 7, +8 1), none down (seed 153 has one). **Test seeds:** fullspeed
+      **25, 1, 29**; gap loops up 33, 9, down 153; sloped turn 62; radius-2 smooth 180° 30; high lane swaps 0 (+7) and
+      60 (+9). Plain seeds unchanged.

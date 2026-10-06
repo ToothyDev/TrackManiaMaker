@@ -1211,10 +1211,18 @@ physics data. Decisions 83–91.
     In-game test (session 55): driven clean in 27.64 s ("Goddamn that feels oddly nice"); the replay against the
     simulation in decision 161 (each loop 0.3–0.6 s slower in the estimate than driven: task 10.7g). The user: good enough as is;
     room after a pipe loop (the one save, the curve right after the gap loop up 8) is quality-of-life work for later.
-  - [ ] **10.7g Loop times on climbs** (found in 10.7d): a loop's measured path (`wallPath`) is spread over the line's
+  - [x] **10.7g Loop times on climbs** (found in 10.7d): a loop's measured path (`wallPath`) is spread over the line's
     flat length but counted along its sloped length, so a gap loop (5–8 levels over 2 cells) comes out ~0.5 s too slow in
     the estimate (platform and road alike; lane-swap loops climbing 2 ~0.1 s). Count it over the sloped length; the
     fullspeed test seeds will need re-picking.
+    Done (session 56, decision 162, generator 0.56.0): spread over the run's sloped length. The variants demo now
+    estimates 27.42 s (driven 27.64; was 30.85); climbs of 5–6 match per loop, the highest (+7, +8) come out 0.2–0.5 s
+    fast (one run with a save: not acted on). Fullspeed test seeds re-picked (25, 1, 29; gap down 153, sloped turn 62,
+    lane swap +9 on 60).
+    👤 In-game test: `demos/loop-timing/demo.Challenge.Gbx` (spec `testdata/specs/loop-timing-demo.spec.json`): one
+    straight road with a flat lane-swap loop, a lane swap climbing 4, a gap loop up 6 and one driven down 6 (estimate
+    17.37 s). The user drives it clean and sends the replay: each loop's time is read against the simulation (decision
+    162 lists the simulated entry speeds and times); if the climbing loops still differ, adjust `wallPath` per climb.
   - [ ] **10.7f Arrow signs in the pipe loops** (user, session 53: the last task for the 10.7 PR): replace the
     medium-high (2-high) walls the pipe loops stack (`platform-wall-h2`: the wall over a gap loop's gap, those in
     lane-swap climbs and gap walls, and the road pipe loops' of 10.7d) with the area's stunt `signs` (`platform-wall-pub-h2`), the left / right arrow
