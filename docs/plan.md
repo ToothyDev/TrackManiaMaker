@@ -1119,6 +1119,7 @@ physics data. Decisions 83–91.
     👤 In-game test: `demos/pipe-loop/demo.Challenge.Gbx` (spec `testdata/specs/pipe-loop-demo.spec.json`): three
     turbos, a loop to the right at the same level, five straights, a loop to the left climbing 2 (estimate 13.3 s).
     Check the roof of loop ends, that the car swaps lanes over the top and lands in the next lane, and the climb.
+    In-game test (session 51): "Yup, looks good to me".
   - [ ] **10.7b Gap loops up** (user: "you hit a single-wide quarter pipe head on, jump straight up (leaving a gap),
     then the 3 remaining quarter pipe pieces complete the loop, and you jump through the gap left by the first jump,
     leaving you higher than you were before"): a bare pipe, a gap of 1–5 levels above it, a lone loop end on top; the
