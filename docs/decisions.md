@@ -2832,7 +2832,7 @@ Stadium) and asked for every drivable block in the generator.
       rides 10.1 counted as "along a quarter pipe" (turn < 60°), **~365 are not along a pipe at all**: the car drives
       head-on (median 80° to the row) into a quarter pipe with the loop end on it, climbs ~62 m, goes over the top and
       down another pipe facing the other way onto a level 1–6 levels away, still heading the same way (so the turn read
-      small). Those are pipe loops over a wall (new task 10.7b, the user: "add them"). **Only ~75 rides in 60 maps
+      small). Those are pipe loops (new task 10.7b; the user: a pipe loop is "a quarter pipe loop that changes a level"). **Only ~75 rides in 60 maps
       really run along a row**: the car comes in at ~13° to it (median; p75 30°), at 335–620 km/h (median ~490), rides
       the pipe's lower part for ~1.3 s and 1–5 cells (climbing 0–27 m; some ride up a loop end on it to ~61 m), turns
       10–50° (median 28°) and **keeps its speed** (exit ÷ entry 0.9–1.1, median 1.0). The rows sit beside the floor at a

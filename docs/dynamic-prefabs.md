@@ -62,7 +62,7 @@ An **element** is what happens between two stretches of at least 0.5 s of plain 
 | Ring checkpoint | 137 | 71 | 1° | 44 % | 192 / 410 | 1.00 | yes (decision 132) |
 
 ¹ Task 10.6 (decision 155) looked closer: ~365 of these go head-on into a pipe with the loop end on it, over the
-top and down another pipe facing the other way (a pipe loop over a wall, task 10.7b); the turn reads small because
+top and down another pipe facing the other way (a pipe loop: a quarter-pipe loop that changes level, task 10.7b); the turn reads small because
 the car comes out heading the same way. Only ~75 rides (60 maps) really run along a row: the car brushes its lower
 part on the outside of a bend at ~490 km/h, turning 10–50° and keeping its speed.
 

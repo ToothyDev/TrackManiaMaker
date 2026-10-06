@@ -1099,8 +1099,8 @@ physics data. Decisions 83–91.
   gap, "a huge variety": switching pipes mid-loop, gaining or losing a level, …). Measure
   the variants first (gap widths, flights, pipe switches, level changes, through a ring or
   tube). Likely two or three sessions.
-- [ ] **10.7b Pipe loops over a wall** (found in 10.6; user, session 50: "if pipe loops aren't already in
-  the plan, add them"). Most of what 10.1 counted as "along a quarter pipe" (turn < 60°) is this: the car
+- [ ] **10.7b Pipe loops** (found in 10.6; user, session 50: "if pipe loops aren't already in the plan, add
+  them"; a pipe loop is "a quarter pipe loop that changes a level", exactly what 10.6 found below). Most of what 10.1 counted as "along a quarter pipe" (turn < 60°) is this: the car
   drives head-on (~80° to the row) into a quarter pipe with the loop-end piece stacked on it, goes up ~62 m,
   over the top and down another quarter pipe facing the other way, onto a level ±1–6 levels away, still
   heading the same way (~365 rides in the user's replays: entry ~550 km/h, keeping ~0.9; e.g. E01, "Race to
