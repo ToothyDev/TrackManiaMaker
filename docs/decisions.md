@@ -3180,4 +3180,7 @@ Stadium) and asked for every drivable block in the generator.
       10.7g; the rest of the gap the run's higher speeds. One human run (the user: "I had to do some magic to not hit
       the wall in one spot"), so a rough reading, not a measurement; the candidates: the GT3 curve one straight after the
       road gap loop up 8 (out at ~400 km/h, full steer, gas lifted through the curve) or the lane swap +7's exit (the car
-      landing a quarter cell from the road's edge, drifting back over five pieces).
+      landing a quarter cell from the road's edge, drifting back over five pieces). The replay settles it: the run's only
+      lift off the gas (no brake at all) is 11.8–12.3 s, into that GT3 curve, full steer, 381 down to 304 km/h. The
+      simulation passed it (braking to 249 km/h on the one straight); the car, just out of the loop, needs more room
+      (task 10.7i).
