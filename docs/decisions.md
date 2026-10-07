@@ -3335,3 +3335,14 @@ Stadium) and asked for every drivable block in the generator.
     62 / 56 / 64, 20 76 / 35 / 63. Noisy (each weight reshuffles every track: 15 gave more than 16); 14 the nearest to
     80 : 85 without overshooting. Fullspeed keeps its type's weight (3). **Test seeds** (plain): road loops 1 (one),
     106 (three); road pipe loops 121, 53, 95, 46, 79; road wallrides 101, 178.
+
+## Session 57c — tasks 10.4 and 10.8 removed (2026-10-07)
+
+168. **No tube pieces and no separate stunt-combo task: 10.4 and 10.8 are removed** (the user, session 57, after the
+    check map `demos/tube-blocks/demo.Challenge.Gbx`: every tube block raised 5 levels as the user's maps place them,
+    in their usual variants). The user: the tube blocks "aren't even drivable (except the horizontal checkpoint), the
+    others are basically just decoration"; the combos are caught by the user's check of every kind (10.9). The seven
+    tube pieces (`StadiumTube`, `StadiumTubeRoad`, `-Up`, `-Down`, `-Cross`, `-LightSystem`, `-SoundSystem`) move from
+    pending to excluded in `Stadium.coverage.json`, reason `user`. The tube-road ring checkpoint
+    (`StadiumCheckpointRingHRoad`, drivable) stays pending, now under 10.9. The earlier notes that point tubes to
+    10.4 (plan, decisions 128–132, 137) are history.
