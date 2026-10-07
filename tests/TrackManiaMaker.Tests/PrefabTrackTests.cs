@@ -191,7 +191,7 @@ public class LoopPrefabTests
 
     /// <summary>
     /// The demo (a run-up with three turbos, a loop to the left, a turbo, a loop to the right) is valid: the car doesn't
-    /// brake for its loops, and rides each as the replays (decision 165): 293 m, 0.89 of its entry speed kept.
+    /// brake for its loops, and rides each as the replays (decisions 165, 166): 293 m, 0.89 of its entry speed kept, 1.07 × the time.
     /// </summary>
     [Fact]
     public void LoopDemo_IsValid_AndRidesItsLoopsAsTheReplays()
@@ -209,6 +209,9 @@ public class LoopPrefabTests
             Assert.InRange(pieces[i].Metres, 290, 296);
             Assert.InRange(pieces[i].ExitKmh / pieces[i].EntryKmh, 0.88, 0.90);
         }
+        // 1.07 × the even speed loss's time (decision 166): the user drove them in 2.70 and 2.52 s, entering a little slower.
+        Assert.InRange(pieces[9].Seconds, 2.55, 2.65);
+        Assert.InRange(pieces[15].Seconds, 2.37, 2.47);
         var blocks = TrackBuilder.ToBlocks(spec, PrefabJsonTests.Stadium, Prefabs);
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumLoopLeft"));
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumLoopRight"));

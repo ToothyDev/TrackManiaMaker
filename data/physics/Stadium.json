@@ -764,6 +764,12 @@
         "source": "measured",
         "ref": "decision 165",
         "note": "road loop: the car's path (m, up, over the top and down) from entering the first half's road end to leaving the second's, the same 61 runs (p10 291, p90 296)"
+      },
+      "wallTime": {
+        "value": 1.07,
+        "source": "measured",
+        "ref": "decision 166",
+        "note": "road loop: the typical (median) time through it over the time its speed lost evenly along its path gives (the car slows at the top and gains it back coming down), the same 61 runs (p10 1.05, p90 1.10; 1.10 below 450 km/h entry, 1.06 above 550); the user's demo run 1.10"
       }
     },
     "road-loop-right-half": {
@@ -784,6 +790,12 @@
         "source": "measured",
         "ref": "decision 165",
         "note": "road loop: the car's path (m, up, over the top and down) from entering the first half's road end to leaving the second's, the same 61 runs (p10 291, p90 296)"
+      },
+      "wallTime": {
+        "value": 1.07,
+        "source": "measured",
+        "ref": "decision 166",
+        "note": "road loop: the typical (median) time through it over the time its speed lost evenly along its path gives (the car slows at the top and gains it back coming down), the same 61 runs (p10 1.05, p90 1.10; 1.10 below 450 km/h entry, 1.06 above 550); the user's demo run 1.10"
       }
     },
     "road-turbo": {

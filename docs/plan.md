@@ -1264,10 +1264,12 @@ physics data. Decisions 83–91.
   and path as modelled (in 455 / 488 km/h, kept 0.91 / 0.90, path 294 / 295 m), but each loop took ~0.27 s longer than
   simulated (2.70 / 2.52 s against 2.42 / 2.25): the car slows at the top and speeds up again coming down, the model
   loses the speed evenly. The user's 61 replay runs: 7 % longer than the model's timing (p10 5 %, p90 10 %): task 10.3b.
-- [ ] **10.3b Loop time** (from 10.3's in-game test): a loop's simulated time is ~7 % short of the replays' (0.15–0.3 s
+- [x] **10.3b Loop time** (from 10.3's in-game test): a loop's simulated time is ~7 % short of the replays' (0.15–0.3 s
   per loop) because the speed loss is spread evenly instead of dipping at the top. Small: a measured time factor on the
   loop half's physics (a new physics field: needs the user's OK for the schema change), or the dip modelled from the
   loop's height. Ask the user which.
+  Done (decision 166, generator 0.59.0; the user: the time factor): `wallTime` 1.07 on the loop halves; the demo's loops
+  2.59 / 2.41 s (driven 2.70 / 2.52), the track 12.0 s (driven 12.26).
 - [ ] **10.3a 👤 Loop frequency** (from 10.3): plain tracks get about one loop per 7 tracks (33 in 200, weight 9), fewer
   than road wallrides (58); the user's replays ride loops about as often as road wallrides (79 runs to ~85, decision 91).
   Raise the loop's weight, or keep it? Ask the user after the in-game test.

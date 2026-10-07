@@ -3313,3 +3313,16 @@ Stadium) and asked for every drivable block in the generator.
       against 2.42 / 2.25): the car dips to ~350–385 km/h at the top and gains it back coming down, where the model loses
       the speed evenly. Over the 61 replay runs a loop takes 1.07 × the model's time (p10 1.05, p90 1.10; 1.10 below
       450 km/h entry, 1.06 above 550). Left for task 10.3b.
+
+## Session 57b — task 10.3b: loop time (2026-10-07)
+
+166. **A ride's time can be scaled by a measured `wallTime` factor; the road loop's is 1.07** (task 10.3b, generator
+    0.59.0; the user chose this simple fix over modelling the speed dip, and approved the new physics field). A ride
+    loses its speed evenly along its path (`wallExit`, in v²), but in a road loop the car slows at the top and gains it
+    back coming down, so it is slower in the middle than that: the user's demo run took 0.28 and 0.27 s longer per loop
+    than simulated, and over the 61 replay runs a loop takes 1.07 × the even-loss time (p10 1.05, p90 1.10; 1.10 below
+    450 km/h entry, 1.06 above 550; the median, as typical driving is the baseline). New optional block field
+    `wallTime` (factor, positive; left out = 1): each step of a wall run on that block takes this many times longer
+    (the run's time only, not its speeds or metres). `road-loop-left-half` / `-right-half`: 1.07.
+    - **Demo:** loops 2.59 and 2.41 s (were 2.42 and 2.25; driven 2.70 and 2.52), the track 12.0 s (was 11.7; driven
+      12.26: the user entered both loops a little slower than simulated).

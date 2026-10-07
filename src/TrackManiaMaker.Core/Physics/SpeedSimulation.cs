@@ -240,13 +240,21 @@ public static class SpeedSimulation
         // The path grows by wallClimb metres per metre the run climbs or drops (task 10.7j: a lane swap's).
         var stretch = new double[n];
         Array.Fill(stretch, 1.0);
+        // And each step of a ride takes wallTime times longer than its speed gives (task 10.3b: a road loop's dips at the top).
+        var slower = new double[n];
+        Array.Fill(slower, 1.0);
         for (var i = 0; i < n; i++)
         {
-            if (pts[i].Wall is not { } runBlock || (i > 0 && pts[i - 1].Wall is not null && pts[i - 1].Piece == pts[i].Piece) || physics.Blocks.GetValueOrDefault(runBlock) is not { WallPath: { } runPath } runPhysics)
+            if (pts[i].Wall is not { } runBlock || (i > 0 && pts[i - 1].Wall is not null && pts[i - 1].Piece == pts[i].Piece) || physics.Blocks.GetValueOrDefault(runBlock) is not { } runPhysics)
                 continue;
             var end = i;
             while (end + 1 < n && pts[end + 1].Wall is not null && pts[end + 1].Piece == pts[i].Piece)
                 end++;
+            if (runPhysics.WallTime is { } runTime)
+                for (var k = i; k < end; k++)
+                    slower[k] = runTime.Value;
+            if (runPhysics.WallPath is not { } runPath)
+                continue;
             // Spread over the run's sloped length, the length its steps are counted along: a loop that climbs
             // (a gap loop, 5–8 levels over 2 cells) takes wallPath in all, not wallPath × slope (task 10.7g).
             var runLength = 0.0;
@@ -427,7 +435,7 @@ public static class SpeedSimulation
                     var wallNext = Math.Min(Math.Sqrt(wallRun.V0 * wallRun.V0 * (1 - share * (1 - wallRun.Keep * wallRun.Keep))), back[i0 + 1]);
                     v[i0 + 1] = wallNext;
                     var wallAvg = (speed + wallNext) / 2;
-                    time += wallAvg > 1e-6 ? wallDist * stretch[i0] / wallAvg : 0;
+                    time += wallAvg > 1e-6 ? wallDist * stretch[i0] / wallAvg * slower[i0] : 0;
                     i0++;
                     continue;
                 }
@@ -473,7 +481,7 @@ public static class SpeedSimulation
                     var (d, _) = Step(pts[i], pts[i + 1]);
                     d *= stretch[i];
                     var avg = (v[i] + v[i + 1]) / 2;
-                    seconds += avg > 1e-6 ? d / avg : 0;
+                    seconds += avg > 1e-6 ? d / avg * slower[i] : 0;
                     metres += d;
                     if (airborne[i + 1])
                         air += pts[i + 1].S - pts[i].S;
