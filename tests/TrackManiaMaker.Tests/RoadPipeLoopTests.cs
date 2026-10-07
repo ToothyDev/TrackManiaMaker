@@ -342,18 +342,18 @@ public class RoadPipeLoopTests
     }
 
     /// <summary>
-    /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.55.0, decision 161, seeds 0–159: 17
-    /// lane-swap loops on roads, 26 from a platform onto a road, 15 back, 3 gap loops on roads, 3 from a platform and 2 onto
-    /// one to 44 road wallrides; the user's replays: 61, 78, 36, 13, 3 and 12 to ~85): seed 37 a lane-swap loop from a platform
-    /// and one on roads, 50 a radius-2 road wallride, a lane-swap loop from a platform and a gap loop up from one, 45 a gap
-    /// loop up 8, 154 a gap loop onto a platform and a lane-swap loop from it, 151 lane-swap loops onto a platform and back.
+    /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.60.0, decision 167, seeds 0–199: 84
+    /// road pipe loops to 47 road wallrides and 40 road loops; the user's replays: 203 pipe loop rides from roads to ~85
+    /// road wallride runs and 80 loop rides): seed 121 a lane-swap loop from a platform and one on roads, 53 a radius-2 road
+    /// wallride and a gap loop up from a platform, 95 a gap loop on roads, 46 a gap loop onto a platform, 79 lane-swap loops
+    /// onto a platform and back.
     /// </summary>
     [Theory]
-    [InlineData(37, new[] { "road-lane-swap-loop-from-platform", "road-lane-swap-loop" })]
-    [InlineData(50, new[] { "road-wallride-r2", "road-lane-swap-loop-from-platform", "road-gap-loop-from-platform" })]
-    [InlineData(45, new[] { "road-gap-loop" })]
-    [InlineData(154, new[] { "road-gap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
-    [InlineData(151, new[] { "road-lane-swap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
+    [InlineData(121, new[] { "road-lane-swap-loop-from-platform", "road-lane-swap-loop" })]
+    [InlineData(53, new[] { "road-wallride-r2", "road-gap-loop-from-platform" })]
+    [InlineData(95, new[] { "road-gap-loop" })]
+    [InlineData(46, new[] { "road-gap-loop-to-platform" })]
+    [InlineData(79, new[] { "road-lane-swap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
     public void UntypedTrack_GetsRoadPipeLoops(int seed, string[] prefabs)
     {
         var spec = RandomGenerator.Generate(Stadium, PhysicsTestData.Table, seed, 60, Prefabs);

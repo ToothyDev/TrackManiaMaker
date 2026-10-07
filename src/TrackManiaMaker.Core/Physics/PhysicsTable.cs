@@ -59,6 +59,8 @@ public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpe
 /// smooth (cosine) dip from road end to road end, deepest in the middle. A pipe loop's measured path
 /// (<see cref="WallPath"/>, m) grows by <see cref="WallClimb"/> metres per metre the loop climbs or drops
 /// (task 10.7j, decision 163: a lane-swap loop's path is its flat one plus about its height change).
+/// A ride's time is <see cref="WallTime"/> times what its speed, lost evenly along it, gives (task 10.3b,
+/// decision 166: a road loop's car slows at the top and gains it back coming down).
 /// </summary>
 public sealed record BlockPhysics(
     PhysicsValue? MinEntrySpeed = null,
@@ -71,7 +73,8 @@ public sealed record BlockPhysics(
     PhysicsValue? Dip = null,
     PhysicsValue? WallExit = null,
     PhysicsValue? WallPath = null,
-    PhysicsValue? WallClimb = null)
+    PhysicsValue? WallClimb = null,
+    PhysicsValue? WallTime = null)
 {
     /// <summary>
     /// A block's <c>down</c> values (task 10.7c, decision 158: a gap loop driven down, keyed by its exit pipe) are kept in the

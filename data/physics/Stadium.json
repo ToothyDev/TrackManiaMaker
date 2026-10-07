@@ -752,6 +752,24 @@
         "source": "user",
         "ref": "decision 91",
         "note": "the bare minimum the user could make the loop with on a good line (in-game test); the slowest replay run that made it went in at 312 km/h (79 runs)"
+      },
+      "wallExit": {
+        "value": 0.89,
+        "source": "measured",
+        "ref": "decision 165",
+        "note": "road loop: the typical (median) share of its entry speed the car keeps from entering the first half's road end to leaving the second's, 61 replay runs on 49 maps (p10 0.86, p90 0.99; about 1.0 below 400 km/h, 0.95 at 400-500, 0.89 at 500-600, 0.86 above)"
+      },
+      "wallPath": {
+        "value": 293,
+        "source": "measured",
+        "ref": "decision 165",
+        "note": "road loop: the car's path (m, up, over the top and down) from entering the first half's road end to leaving the second's, the same 61 runs (p10 291, p90 296)"
+      },
+      "wallTime": {
+        "value": 1.07,
+        "source": "measured",
+        "ref": "decision 166",
+        "note": "road loop: the typical (median) time through it over the time its speed lost evenly along its path gives (the car slows at the top and gains it back coming down), the same 61 runs (p10 1.05, p90 1.10; 1.10 below 450 km/h entry, 1.06 above 550); the user's demo run 1.10"
       }
     },
     "road-loop-right-half": {
@@ -760,6 +778,24 @@
         "source": "user",
         "ref": "decision 91",
         "note": "the bare minimum the user could make the loop with on a good line (in-game test); the slowest replay run that made it went in at 312 km/h (79 runs)"
+      },
+      "wallExit": {
+        "value": 0.89,
+        "source": "measured",
+        "ref": "decision 165",
+        "note": "road loop: the typical (median) share of its entry speed the car keeps from entering the first half's road end to leaving the second's, 61 replay runs on 49 maps (p10 0.86, p90 0.99; about 1.0 below 400 km/h, 0.95 at 400-500, 0.89 at 500-600, 0.86 above)"
+      },
+      "wallPath": {
+        "value": 293,
+        "source": "measured",
+        "ref": "decision 165",
+        "note": "road loop: the car's path (m, up, over the top and down) from entering the first half's road end to leaving the second's, the same 61 runs (p10 291, p90 296)"
+      },
+      "wallTime": {
+        "value": 1.07,
+        "source": "measured",
+        "ref": "decision 166",
+        "note": "road loop: the typical (median) time through it over the time its speed lost evenly along its path gives (the car slows at the top and gains it back coming down), the same 61 runs (p10 1.05, p90 1.10; 1.10 below 450 km/h entry, 1.06 above 550); the user's demo run 1.10"
       }
     },
     "road-turbo": {

@@ -3267,3 +3267,71 @@ Stadium) and asked for every drivable block in the generator.
       climbing 2 (a sign alone), left climbing 4 (sign + 2-high wall), right climbing 6 (sign + 4-high wall), left dropping
       2 (no sign), valid, 17.0 s; `testdata/specs/loop-signs-fullspeed-demo.spec.json` (`demos/loop-signs-fullspeed/`):
       fullspeed seed 29, two area lane swaps to the left (climbing 4 and 2), each with a left arrow.
+
+## Session 57 — task 10.3: loops are generated again (2026-10-07)
+
+165. **A road loop is ridden over the top, not driven as a flat curve: the `loop` prefab is built by a `road-loop` layout
+    whose line is the loop seen from above, all of it a wall run on the loop half, with the replays' `wallExit` and
+    `wallPath`** (task 10.3, generator 0.58.0). The user (session 57): recheck seeds first, the generator changed a lot.
+    - **Why no loops:** speed was no longer the reason: 35 of 40 plain 60 s tracks reach 306+ km/h on road (fastest
+      504). A fixed-variant prefab has no line, so the physics joined its road ends with a flat line (decision 79): for
+      the loop, 4 cells sideways and back, a tight bend it braked to ~40–190 km/h for (338 km/h before a loop, 53 into
+      it), and the loop then failed its own minimum (306). In seeds 0–39 the generator simulated 111 loops; 1 passed.
+    - **Measured** on the user's 321 Stadium replays (dump tool, throw-away `loopruns.py`): every run into a
+      `StadiumLoopLeft/Right` road end out of the other half's, top reached; times and speeds interpolated where the
+      10 Hz samples cross the road-end cells' boundaries. 63 runs on 49 maps, 61 through a standard loop (exit 4 cells to
+      the side, one back). Entry 312–670 km/h (median 530; the slowest 312, as decision 91). **Kept** median 0.89 of
+      the entry speed (p10 0.86, p90 0.99), by entry: below 400 km/h ~1.0 (5 runs), 400–500 0.95, 500–600 0.89, above
+      0.86. **Path** median 293 m (p10 291, p90 296; same at every speed), 2.27 s median. **Seen from above** the car
+      drifts steadily across to the exit lane while it runs up to 1.33 cells ahead of the road ends and then 1.33 behind
+      them (a 1.33-cell radius about the road ends' row), ending at the exit's boundary heading on.
+    - **Model:** the halves as before (same blocks and road ends; the reference map test passes). The line from the
+      entry road end's middle to the exit's: across at a smoothstep (no bend at the joins; the replays drift at a
+      constant rate, but the straight road before and after is another piece), forward z = radius × sin(2π t); inside
+      the halves' cells all along. The whole line is a wall run on the loop half: no grip limit, entered at its
+      `minEntrySpeed` (278 × 1.1, as before), `wallExit` 0.89 and `wallPath` 293 on both halves (the median, as the
+      other stunts: typical driving is the baseline). The piece's own entry check is skipped where its wall run already
+      checks the same block (one error per loop, not two).
+    - **Fixed on the way:** a wall run started only where the point before had no wall, so a stunt's ride right after
+      another's (seed 1: a lane-swap pipe loop straight into a road loop) was taken as part of the first's: the second
+      skipped its entry check, kept no speed loss and its path (179 m at 289 km/h, valid). A run now starts afresh on
+      each piece.
+    - **Generator** (0.58.0, the same seed can now give another track): plain seeds 0–199 at 60 s all find a track; 33
+      loops in 29 tracks (20 lane-swap loops on roads, 28 from a platform, 23 onto one, 11 gap loops, 58 road
+      wallrides); the user's replays ride loops about as often as road wallrides (79 to ~85), so the loop's weight (9) may
+      want raising: task 10.3a asks the user. Fullspeed (weight 3) seeds 0–159 at 30 s: 15 loops in 9 of 147 tracks.
+      No run-up rule or loop track type needed. Generation time about the same (one at a time, 0.57.0 → 0.58.0): plain
+      seeds 0–29 at 60 s 158 → 150 s in all, fullspeed 0–14 at 30 s 304 → 317 s (seeds move both ways, the tracks
+      differ; fullspeed 9, which finds none, 37 → 60 s).
+    - **Test seeds:** fullspeed **25, 1, 130** (29 lost its row and lane swap); gap loops up 23, 70; high lane swaps 0 (+7),
+      137 (+9); road loops plain 0 (one), 16 (three), fullspeed 45; road pipe loops plain 137 and 22 (for 37 and 154).
+    - **Demo:** `testdata/specs/road-loop-demo.spec.json` (`demos/road-loop/`): start, three turbos, a loop to the left
+      (in 462, out 411 km/h, 2.42 s), a turbo, a loop to the right (497 → 442, 2.25 s), finish; valid, 11.7 s. Without its
+      turbos both loops fail their minimum (258 and 286 km/h).
+    - **In-game test** (the user's replay, 12.26 s, no respawn; estimate 11.7 s; "fit enough"): both loops as modelled in
+      speed and path (left 455 → 415 km/h, 294 m; right 488 → 440, 295 m) but 0.28 and 0.27 s slower (2.70 / 2.52 s
+      against 2.42 / 2.25): the car dips to ~350–385 km/h at the top and gains it back coming down, where the model loses
+      the speed evenly. Over the 61 replay runs a loop takes 1.07 × the model's time (p10 1.05, p90 1.10; 1.10 below
+      450 km/h entry, 1.06 above 550). Left for task 10.3b.
+
+## Session 57b — task 10.3b: loop time (2026-10-07)
+
+166. **A ride's time can be scaled by a measured `wallTime` factor; the road loop's is 1.07** (task 10.3b, generator
+    0.59.0; the user chose this simple fix over modelling the speed dip, and approved the new physics field). A ride
+    loses its speed evenly along its path (`wallExit`, in v²), but in a road loop the car slows at the top and gains it
+    back coming down, so it is slower in the middle than that: the user's demo run took 0.28 and 0.27 s longer per loop
+    than simulated, and over the 61 replay runs a loop takes 1.07 × the even-loss time (p10 1.05, p90 1.10; 1.10 below
+    450 km/h entry, 1.06 above 550; the median, as typical driving is the baseline). New optional block field
+    `wallTime` (factor, positive; left out = 1): each step of a wall run on that block takes this many times longer
+    (the run's time only, not its speeds or metres). `road-loop-left-half` / `-right-half`: 1.07.
+    - **Demo:** loops 2.59 and 2.41 s (were 2.42 and 2.25; driven 2.70 and 2.52), the track 12.0 s (was 11.7; driven
+      12.26: the user entered both loops a little slower than simulated).
+
+167. **Plain tracks weigh the road loop 14 (was 9), so they get about as many loops as road wallrides, as the user's
+    replays ride them** (task 10.3a, generator 0.60.0; the user: "about as often as in the real maps", "we don't have to
+    be hyper-accurate"). The replays: 80 loop rides (entered through a road end, top reached) on 63 maps to ~85 road
+    wallride runs (decisions 91, 159); 29 loops in 17 of the 132 maps. Plain seeds 0–199 at 60 s, loops / road wallrides
+    / road pipe loops by the loop's weight: 9 31 / 58 / 84, 13 37 / 47 / 80, **14 40 / 47 / 84**, 15 69 / 45 / 77, 16
+    62 / 56 / 64, 20 76 / 35 / 63. Noisy (each weight reshuffles every track: 15 gave more than 16); 14 the nearest to
+    80 : 85 without overshooting. Fullspeed keeps its type's weight (3). **Test seeds** (plain): road loops 1 (one),
+    106 (three); road pipe loops 121, 53, 95, 46, 79; road wallrides 101, 178.

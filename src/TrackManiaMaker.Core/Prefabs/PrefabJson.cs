@@ -31,7 +31,7 @@ public static partial class PrefabJson
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
     private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
     private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "layout", "sources", "unconfirmed"];
-    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road", "landing", "platformPipe", "platform", "ramp", "signs"];
+    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road", "landing", "platformPipe", "platform", "ramp", "signs", "left", "right"];
     private static readonly string[] ParamFields = ["name", "options", "weights", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
@@ -207,7 +207,7 @@ public static partial class PrefabJson
     {
         var f = new Reader(Fields(element, path, LayoutFields, id), path, id);
         var kind = f.RequiredText("kind");
-        string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind];
+        string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind, RoadLoops.Kind];
         if (!kinds.Contains(kind))
             throw new PrefabFormatException("prefab.invalid-value", path + "/kind", $"Unknown layout kind '{kind}'. Known: {string.Join(", ", kinds)}.", id);
         CatalogBlock Part(JsonElement value, string partPath)
@@ -228,6 +228,20 @@ public static partial class PrefabJson
             if (parameters.Select(p => p.Name).Order(StringComparer.Ordinal).SequenceEqual(names.Order(StringComparer.Ordinal)) is false)
                 throw new PrefabFormatException("prefab.invalid-value", path.Replace("/layout", "/params"),
                     $"A {kind} layout takes the parameters {string.Join(", ", names)}.", id);
+        }
+        if (kind == RoadLoops.Kind)
+        {
+            // A classic road loop (task 10.3, decision 165).
+            var (left, right) = (Part(f.Required("left"), path + "/left"), Part(f.Required("right"), path + "/right"));
+            Takes(RoadLoops.Params);
+            foreach (var when in combinations)
+            {
+                var (variant, error) = RoadLoops.Build(id, left, right, when);
+                if (variant is null)
+                    throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(when)}: {error}", id);
+                yield return variant;
+            }
+            yield break;
         }
         if (kind != RoadWallrides.Kind)
         {

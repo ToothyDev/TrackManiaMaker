@@ -4,8 +4,8 @@
   "prefabs": [
     {
       "id": "loop",
-      "description": "Road loop made of two loop halves that touch at the top. Entered from the South, it comes out facing North again, 4 cells to the side (left = +X, right = -X) and 2 cells back.",
-      "weight": 9,
+      "description": "Road loop made of two loop halves that touch at the top. Entered from the South, it comes out facing North again, 4 cells to the side (left = +X, right = -X) and 1 cell back. Built by the road-loop layout (task 10.3), with the line the user's replays drive.",
+      "weight": 14,
       "params": [
         {
           "name": "side",
@@ -16,90 +16,11 @@
           "default": "left"
         }
       ],
-      "variants": [
-        {
-          "when": {
-            "side": "left"
-          },
-          "blocks": [
-            {
-              "block": "road-loop-left-half",
-              "x": 0,
-              "y": 0,
-              "z": 2,
-              "direction": "North"
-            },
-            {
-              "block": "road-loop-left-half",
-              "x": 2,
-              "y": 0,
-              "z": 0,
-              "direction": "South"
-            }
-          ],
-          "connectors": [
-            {
-              "block": 0,
-              "x": 0,
-              "y": 0,
-              "z": 2,
-              "side": "South",
-              "type": "StadiumRoadMainClip",
-              "flow": "in"
-            },
-            {
-              "block": 1,
-              "x": 4,
-              "y": 0,
-              "z": 1,
-              "side": "North",
-              "type": "StadiumRoadMainClip",
-              "flow": "out"
-            }
-          ]
-        },
-        {
-          "when": {
-            "side": "right"
-          },
-          "blocks": [
-            {
-              "block": "road-loop-right-half",
-              "x": 2,
-              "y": 0,
-              "z": 2,
-              "direction": "North"
-            },
-            {
-              "block": "road-loop-right-half",
-              "x": 0,
-              "y": 0,
-              "z": 0,
-              "direction": "South"
-            }
-          ],
-          "connectors": [
-            {
-              "block": 0,
-              "x": 4,
-              "y": 0,
-              "z": 2,
-              "side": "South",
-              "type": "StadiumRoadMainClip",
-              "flow": "in"
-            },
-            {
-              "block": 1,
-              "x": 0,
-              "y": 0,
-              "z": 1,
-              "side": "North",
-              "type": "StadiumRoadMainClip",
-              "flow": "out"
-            }
-          ]
-        }
-      ],
+      "layout": {
+        "kind": "road-loop",
+        "left": "road-loop-left-half",
+        "right": "road-loop-right-half"
+      },
       "sources": [
         {
           "type": "reference-map",
