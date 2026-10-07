@@ -1480,15 +1480,17 @@ public static class AreaLayouts
             gatePoints.Add((through[0], through[^1], gateId));
             if (t.Catch == 1)
                 return null;
-            if (stunt.Signs.Count == 0)
-                return $"Area '{area.Id}' has no sign (stunt signs) to shut a turnaround's lane in beside its checkpoint.";
-            var sign = stunt.Signs.MinBy(AreaStunt.Height)!;
+            // Both signs point the way the row stands from the lane in (the user, session 58): the car going in sees the arrow
+            // towards the row, the car coming back towards the checkpoint (on the same side for it).
+            var arrow = (t.Ox, t.Oz) == (t.Hz, -t.Hx) ? "right" : "left";
+            if (stunt.Signs.Where(b => b.Skins.ContainsKey(arrow)).MinBy(AreaStunt.Height) is not { } sign)
+                return $"Area '{area.Id}' has no sign (stunt signs) with a '{arrow}' skin to shut a turnaround's lane in beside its checkpoint.";
             foreach (var (a, facing) in new[] { (gateA, back), (gateA + 1, on) })
             {
                 var cell = Cell(a, 0);
                 if (!levels.TryGetValue(cell, out var y) || y != t.Level || strips.ContainsKey(cell) || gates.ContainsKey(cell))
                     return $"A turnaround's sign at ({cell.X}, {cell.Z}) needs plain floor in the lane in.";
-                stuntBlocks.Add(new PrefabBlock(sign, cell.X, y + 1, cell.Z, facing));
+                stuntBlocks.Add(new PrefabBlock(sign, cell.X, y + 1, cell.Z, facing, sign.Skins[arrow]));
                 if (y + AreaStunt.Height(sign) > y + area.Clearance)
                     airColumns.Add((cell, y + area.Clearance + 1, y + AreaStunt.Height(sign)));
             }

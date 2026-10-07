@@ -1285,7 +1285,8 @@ physics data. Decisions 83–91.
     `testdata/specs/turnaround-demo.spec.json` (`demos/turnaround/`).
   - [x] 👤 in-game test of the demo (works; the checkpoint was easy to miss): checkpoints and 1-wide catches as the maps
     build them (decision 170).
-  - [ ] 👤 in-game test of the second demo, tune.
+  - [x] 👤 in-game test of the second demo (works; signs to show arrows, decision 171).
+  - [ ] 👤 in-game test of both sides (`demos/turnaround/`, `demos/turnaround-left/`), the sign arrows.
   - [ ] the generator places it (turning away after it, a checkpoint after the catch), then tests and seed runs.
 - [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
   real maps for any that are missing (also covers the combos of the removed 10.8, and the tube-road ring checkpoint

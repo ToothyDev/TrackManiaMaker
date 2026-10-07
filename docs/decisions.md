@@ -3402,3 +3402,14 @@ Stadium) and asked for every drivable block in the generator.
     - **Demo** (replaces the first): a 2-wide turnaround to the left with its checkpoint and signs (entered ~490 km/h), two
       right turns, three turbos, a 1-wide turnaround to the right with its checkpoint (~600 km/h), a left turn away, finish;
       valid, estimated 25.1 s.
+
+171. **The signs shutting a 2-wide turnaround's lane in carry an arrow to the row's side; turnarounds come both ways** (task
+    10.10; the user's test of the second demo: checkpoints, signs and the 1-wide catch work and "drive better", though they
+    take some of the pipe run-up; both demo turnarounds had the row on the car's right). Both signs get the area sign's
+    `right` skin (`SignRight`) when the row stands on the car's right going in, `left` when on its left: the car going in
+    sees the arrow towards the turnaround, the car coming back (from the other side) towards the checkpoint. "Which side"
+    in the user's words is the row's side going in; in the spec it follows from the turn and the catch: a 2-wide catch
+    `left` / 1-wide `right` = row on the right, a 2-wide `right` / 1-wide `left` = row on the left. The checkpoint stays 6
+    cells back (the user: fair if the maps do it so, decision 170). **Demos:** `turnaround-demo` (row on the right, both
+    catches) and `turnaround-left-demo` (`demos/turnaround-left/`, the same track mirrored: row on the left), each valid,
+    estimated 25.1 s.
