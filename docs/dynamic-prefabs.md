@@ -56,7 +56,7 @@ An **element** is what happens between two stretches of at least 0.5 s of plain 
 | Pipe + ramp / tube / ring (in any order) | ~250 | ~100 | 29–180° | 53–90 % | | 0.91–0.98 | no |
 | **Road loop** | 51 | 44 | 5° | 2 % | 394 / 509 | 0.92 | yes (prefab, rare, 10.3) |
 | **Road loop into a quarter pipe** | 35 | 30 | 32° | 74 % | 441 / 524 | 0.86 | no |
-| **Tube** | 424 | 121 | 6° | 20 % | 101 / 308 | 1.02 | no (10.4) |
+| **Tube** | 424 | 121 | 6° | 20 % | 101 / 308 | 1.02 | no (10.4, removed: decision 168) |
 | Ramp / jump | 349 | 144 | 1° | 31 % | 227 / 469 | 1.01 | yes (blocks, decision 124) |
 | Hole / bump | 197 | 82 | 5° | 26 % | 131 / 284 | 1.03 | yes (blocks) |
 | Ring checkpoint | 137 | 71 | 1° | 44 % | 192 / 410 | 1.00 | yes (decision 132) |
@@ -184,7 +184,7 @@ In order of how common they are, and how much they give fullspeed tracks:
 | 2 | **Along a quarter pipe** (banked edge) | `{"straight": n, "pipe": "left", "height": h}`: a quarter-pipe row (walls on top optional) beside the band | The car rides up the edge on a turn. The simplest kind, and the most common element. |
 | 3 | **Pipe to pipe** (the quarter-pipe "loop") | `{"pipeJump": "left", "gap": g, "over": "floor" \| "air" \| "ring", "levels": ±k, "switch": true/false}` | Up one pipe, across a gap of g cells, onto another pipe, usually turning 130–150°. Variants you named: switching pipes mid-loop (`switch`), gaining or losing a level (`levels`), a ring or tube in the gap. Measure the flight (gap widths, air time, landing) first. |
 | 4 | **Road loop run-up** (10.3) | the loop prefab as today, plus a planned run-up (turbos, downhill) | Loops need ~306 km/h. Maybe also a loop into a quarter pipe (35 elements). |
-| 5 | **Tubes** (10.4) | tube road pieces as blocks or a small kind of their own | 424 elements, mostly slow (median 308 km/h), little turning. |
+| 5 | **Tubes** (10.4, removed: decision 168) | tube road pieces as blocks or a small kind of their own | 424 elements, mostly slow (median 308 km/h), little turning. |
 | 6 | **Pipe + tube / ramp / ring combos** | from the maps, only if the kinds above don't already cover them | ~250 elements, very varied. Decided after 1–3. |
 
 Task 10.2 ("prefabs from your maps") becomes this list: each row is filled from your
@@ -245,8 +245,8 @@ In file order in `docs/plan.md`. Task numbers already in use keep their meaning 
   road, the loop's other three quarters; the car comes back through the gap higher up, decision 157), **10.7c** the same
   driven down (done, decision 158: from a platform floor over a small ramp through an air gap, no roads), **10.7d** the pipe loops from roads, **10.7e** gap loops 2 wide with a lane change (rarer).
 - **10.3** loops again: the run-up, and maybe loop → quarter pipe (kind 4).
-- **10.4** tubes (kind 5).
-- **10.8** combos (kind 6), only what the others leave uncovered (review with you first).
+- ~~**10.4** tubes (kind 5)~~ and ~~**10.8** combos (kind 6)~~: removed (user, session 57, decision 168): the tube
+  pieces aren't drivable, basically decoration; combos are left to the user's check of every kind (10.9).
 - **10.9 👤** the user checks every kind at the end for any that are missing (user,
   session 42: "wallrides alone make up a huge chunk").
 

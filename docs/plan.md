@@ -1275,13 +1275,9 @@ physics data. Decisions 83–91.
   Raise the loop's weight, or keep it? Ask the user after the in-game test.
   Done (decision 167, generator 0.60.0; the user: "about as often as in the real maps", not hyper-accurate): weight 14,
   plain seeds 0–199 at 60 s 40 loops in 35 tracks to 47 road wallrides (the replays: 80 to ~85).
-- [ ] **10.4 Stadium tubes** (was 9.15, from 9.14; user, session 35: part of the prefab
-  rework): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`, `TubeRoadLightSystem/SoundSystem`, `StadiumTube` —
-  drivable (cars cross them in 8–25 replays). (`StadiumPlatformRoad`, which joins them, is excluded: decision 130.)
-- [ ] **10.8 Stunt combos** (proposed in 10.1, kind 6): pipe + tube / ramp / ring combinations
-  that 10.5–10.7 and 10.3–10.4 leave uncovered (e.g. pipe to pipe through a ring or tube). Review with the user first.
 - [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
-  real maps for any that are missing.
+  real maps for any that are missing (also covers the combos of the removed 10.8, and the tube-road ring checkpoint
+  `StadiumCheckpointRingHRoad`, the one drivable piece of the removed 10.4; decision 168).
 
 ## Phase 11 — Generation speed (user, session 10: "it really really eats time")
 
