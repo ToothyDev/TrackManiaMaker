@@ -191,6 +191,17 @@ for the roadmap.
   (the one you drive at) gets the game's animated arrow sign at its foot, pointing the way the loop
   swaps, as in real maps (where the wall is at least 2 high). Catalog blocks can list `skins` and maps
   are written with them.
+- ✅ **Turnarounds** (task 10.10): a turn of a 1-cell-wide platform area can be a **turnaround**
+  (`{"left": 1, "turnaround": 8, "checkpoint": "platform-checkpoint"}`): a row of quarter pipes with
+  loop ends that you drive up, and at its end a catch of the same columns facing back that sends you
+  back the way you came, on the lane right beside the one you came in on, as in 37 turnarounds driven
+  in 29 of your maps. The catch is 2 lanes wide (the row beside the lane in, the checkpoint 3 cells back
+  on the lane back, two arrow signs shutting the lane in beside it) or 1 wide (`"catch": 1`: the row
+  beside the lane back, the checkpoint at the catch's foot), turning back either way. It needs about
+  440 km/h; the car keeps about 94 % of its speed. Fullspeed tracks lay one in about one track in six;
+  the area ends with the lane back, and the track leads away from beside the lane in. Demos:
+  `demos/turnaround/`, `demos/turnaround-left/`, a generated one in `demos/turnaround-generated/`.
+  Generator 0.61.0 (same seed, other fullspeed tracks).
 - ✅ **Lane-swap loop paths by climb** (task 10.7j): a lane-swap loop's path grows with how far it climbs
   or drops (256 m flat plus about 8 m per level, from 230 rides in your replays), so its time estimate
   matches your runs at any climb. Physics table field `wallClimb` (see `docs/physics-format.md`).

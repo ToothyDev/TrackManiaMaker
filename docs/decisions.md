@@ -3413,3 +3413,32 @@ Stadium) and asked for every drivable block in the generator.
     cells back (the user: fair if the maps do it so, decision 170). **Demos:** `turnaround-demo` (row on the right, both
     catches) and `turnaround-left-demo` (`demos/turnaround-left/`, the same track mirrored: row on the left), each valid,
     estimated 25.1 s.
+
+172. **A 2-wide catch's checkpoint lies 3 cells back from the catch (the signs beside it); the generator lays turnarounds in
+    fullspeed areas, which end with the lane back** (task 10.10, generator 0.61.0; the user, after the third test: move the
+    checkpoint and its signs 3 cells towards the catch, "just feels more natural" (the maps' 6 took much of the pipe run-up);
+    then tests, and a generated track to see them in action).
+    - **Checkpoint:** `TurnaroundGate` 3 (was 6): the checkpoint 3 cells back in the lane back, the signs on the lane in in
+      its row and one nearer the catch; the lane back needs at least 3 cells.
+    - **Generator:** a third of the U-turns a type's walled-turn draw makes (half its walled turns) is a turnaround
+      (`TurnaroundRarity` 3; the replays: 37 driven turnarounds to ~70 touching pairs of corner walls), where the car is fast
+      enough for it (400 km/h + 10 %): its row by the maps' counts (5–11), its catch 1 or 2 wide alike, always its
+      checkpoint (the type's checkpoint block), the side at random, on a 1-wide area: the lane in long enough for the row and
+      the car's move onto it (9 cells, 13 for a 1-wide catch) and 2 longer than the lane back; the lane back the checkpoint
+      and 1–4 more (2-wide) or the row and 1–3 more (1-wide). Nothing is added after it (turbos, slopes, checkpoints).
+    - **The area ends with the lane back** (first try: a turn on the floor away from the lane in, as the radius-2 smooth
+      180°; at full speed that turn is 10–15 cells, the area then too big to fit: 0 turnarounds in 44 tracks). The next piece
+      starts beside the lane in, so the cells beside the lane in on the lane back's side, past its end, stay open (no border,
+      the floor running into air): with the border there the next piece had to turn on its first cell (239 viable
+      turnarounds in 48 seeds, none kept). The track then leads away (in the generated tracks: off the platform, a ramp and
+      a jump, the finish), as the user's maps (a drop, a jump, another wall).
+    - **Frequency:** fullspeed seeds 0–47 (30 s, 45 tracks): 8 turnarounds (4 with a 1-wide catch), 4 smooth 180°s, 46 walled
+      corners, 30 lane-swap and 9 gap loops; most turnarounds near the end of the track (the free room the search finds last).
+    - **More seeds** (0–252): 39 turnarounds in ~190 tracks (about one in five); gap loops driven down only from seed 234
+      (234, 248, 257), no lane swap climbing exactly 9 up to 199 (32 climbs 7, 114 climbs 10).
+    - **Test seeds** (generator 0.61.0, every fullspeed track changed): main 0, 54, 57 (0 single, full-width and deeper
+      turbos, a banked hairpin, a radius-2 corner, a checkpoint in an area; 54 a turnaround); gap loops up 3 and 40, down
+      234; radius-2 smooth 180° 7; high-climbing lane swaps 32 (7) and 114 (10, the test now names 10); road loop 10;
+      sloped turn 35; turnarounds 54 and 21.
+    - **Generated demo:** fullspeed seed 21 (`testdata/specs/turnaround-generated-demo.spec.json`, `demos/turnaround-generated/`):
+      a 1-wide turnaround with a row of 8 mid-track, then off the platform onto banked road; valid, estimated 30.3 s.

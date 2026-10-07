@@ -34,7 +34,7 @@ public static class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.60.0";
+    public const string Version = "0.61.0";
 
     public const int MinSeconds = 1;
 
@@ -123,6 +123,14 @@ public static class RandomGenerator
     private static readonly (int Radius, int Weight)[] WallRadii = [(3, 357), (2, 139)];
     private static readonly (int Radius, int Weight)[] UTurnRadii = [(3, 16), (2, 9)];
     private static readonly (int Height, int Weight)[] WallHeights2 = [(2, 9), (3, 18), (4, 31)];
+
+    /// <summary>
+    /// Turnarounds (task 10.10, decision 172): one U-turn drawn in <see cref="TurnaroundRarity"/> is a turnaround (the replays: 37
+    /// driven to ~70 pairs of touching corner walls); its row's quarter pipes by the user's maps (5–11, decision 169), its catch 1
+    /// or 2 wide alike (17 : 13), always with its checkpoint (the user: so it can't be skipped).
+    /// </summary>
+    private const int TurnaroundRarity = 3;
+    private static readonly (int Pipes, int Weight)[] TurnaroundRows = [(5, 2), (6, 3), (7, 9), (8, 9), (9, 5), (10, 6), (11, 1)];
 
     /// <summary>
     /// The wall on a straight's row of quarter pipes (task 10.6, decision 155), weighted by the user's free rows of circuit
@@ -832,12 +840,19 @@ public static class RandomGenerator
                 var straightArea = wall is null && (kind == 0 || fit is null);
                 // A pipe loop (lane-swap, task 10.7a, or gap, task 10.7b) in a straight area: its lanes are 1 cell wide.
                 var loop = straightArea ? PickLoop(area, kmh, entryY) : null;
+                // A turnaround's area ends with its lane back, shorter than its lane in: nothing is added after it (task 10.10).
+                var turnaround = wall is { Turnaround: > 0 };
                 if (loop is { } pipeLoop)
                 {
                     width = 1;
                     steps.Add(new AreaStep(AreaTurn.Straight, random.Next(MinLoopStraight, MaxLoopStraight + 1)));
                     steps.Add(new AreaStep(AreaTurn.Straight, Areas.AreaLayouts.LoopCells, Loop: pipeLoop.Kind, Climb: pipeLoop.Climb == 0 ? null : pipeLoop.Climb));
                     steps.Add(new AreaStep(AreaTurn.Straight, random.Next(MinLoopStraight, MaxLoopStraight + 1)));
+                }
+                else if (wall is { Turnaround: > 0 } around)
+                {
+                    width = 1;
+                    TurnaroundSteps(steps, area, around.Turnaround, around.Catch, kind == 1 ? AreaTurn.Left : AreaTurn.Right);
                 }
                 else if (wall is not null)
                 {
@@ -878,7 +893,7 @@ public static class RandomGenerator
                 }
                 // A strip (a turbo, decision 97), as often as the type weighs the strip block against
                 // the area: in a straight area anywhere, else after the turns (not right before one).
-                if (loop is null && PickStrip(area) is { } strip)
+                if (loop is null && !turnaround && PickStrip(area) is { } strip)
                 {
                     if (straightArea)
                     {
@@ -901,7 +916,7 @@ public static class RandomGenerator
                 // over it (decision 110), sometimes driven straight up or down. In an area that
                 // turns, mostly the first turn slopes (task 8.16: real maps go down while turning;
                 // not a banked one), sometimes a straight slope after the turns.
-                if (loop is null && PickSlope(area) is { } way)
+                if (loop is null && !turnaround && PickSlope(area) is { } way)
                 {
                     var straight = random.Next(4) == 0;
                     var turning = !straightArea;
@@ -927,7 +942,7 @@ public static class RandomGenerator
                 }
                 // A checkpoint on the line (decision 104), as often as the type weighs the checkpoint
                 // blocks against the area: anywhere in a straight area, else after the turns.
-                if (loop is null && Pick(area.Checkpoints, area) is { } checkpoint)
+                if (loop is null && !turnaround && Pick(area.Checkpoints, area) is { } checkpoint)
                 {
                     var gate = new AreaStep(AreaTurn.Straight, 1, Checkpoint: checkpoint);
                     if (straightArea)
@@ -1063,7 +1078,7 @@ public static class RandomGenerator
         /// No random number is drawn for a type without the pipe. <paramref name="turnAway"/>: the car can take a turn on the
         /// floor after it (a radius-2 smooth 180° needs one).
         /// </summary>
-        private (int Height, int Radius, bool UTurn)? PickWall(CatalogArea area, double kmh, bool turnAway)
+        private (int Height, int Radius, bool UTurn, int Turnaround, int Catch)? PickWall(CatalogArea area, double kmh, bool turnAway)
         {
             if (area.Stunt is not { } stunt)
                 return null;
@@ -1072,8 +1087,17 @@ public static class RandomGenerator
                 return null;
             bool Fast(int radius) => physics.Blocks.GetValueOrDefault(Areas.AreaLayouts.WallPhysicsBlock(stunt, radius))?.MinEntrySpeed is not { } entry
                 || kmh >= entry * physics.Margins.MinSpeed.Value;
-            // Half the walled turns are a smooth 180° (task 10.5d).
+            // Half the walled turns are a smooth 180° (task 10.5d), a third of those a turnaround (task 10.10) where the car is
+            // fast enough for it.
             var uturn = random.Next(2) == 1;
+            if (uturn && stunt.Top is not null && random.Next(TurnaroundRarity) == 0)
+            {
+                if (physics.Blocks.GetValueOrDefault(stunt.Pipe.Id + TrackManiaMaker.Core.Physics.BlockPhysics.TurnaroundSuffix)?.MinEntrySpeed is { } least
+                    && kmh < least * physics.Margins.MinSpeed.Value)
+                    return null;
+                var rowPick = random.Next(TurnaroundRows.Sum(r => r.Weight));
+                return (0, 0, true, TurnaroundRows.First(r => (rowPick -= r.Weight) < 0).Pipes, random.Next(2) + 1);
+            }
             // A radius-2 smooth 180° needs a turn on the floor after it (its exit lane touches its entry lane, task 10.5g).
             var radii = (uturn ? UTurnRadii : WallRadii).Where(r => stunt.CornersOf(r.Radius).Count > 0 && Fast(r.Radius) && (!uturn || r.Radius != 2 || turnAway)).ToList();
             if (radii.Count == 0)
@@ -1085,7 +1109,7 @@ public static class RandomGenerator
             if (walls.Count == 0)
                 return null;
             var pick = random.Next(walls.Sum(w => w.Weight));
-            return (walls.First(w => (pick -= w.Weight) < 0).Height, radius, uturn);
+            return (walls.First(w => (pick -= w.Weight) < 0).Height, radius, uturn, 0, 0);
         }
 
         /// <summary>
@@ -1172,6 +1196,24 @@ public static class RandomGenerator
             var walls = PipeRowWalls.Where(w => w.Height == 0 || AreaStunt.Stack(stunt.Walls, w.Height) is not null).ToList();
             var pick = random.Next(walls.Sum(w => w.Weight));
             return (step, side ?? (random.Next(2) == 0 ? AreaSide.Left : AreaSide.Right), walls.First(w => (pick -= w.Weight) < 0).Height);
+        }
+
+        /// <summary>
+        /// A turnaround (task 10.10, decisions 169–172) coming back on the <paramref name="turn"/> side, with a row of
+        /// <paramref name="row"/> pipes, a catch <paramref name="catchWidth"/> wide and its checkpoint, on a 1-wide band. The lane in
+        /// is long enough for the row (a 2-wide catch's stands beside it) and for the car's move onto the row; the lane back for
+        /// the row (a 1-wide catch's) or the checkpoint and one more cell. The area ends there, its lane back shorter than its lane
+        /// in, so the next piece starts beside the lane in and the track leads away from there (as the user's maps: a drop, a jump,
+        /// another wall; a turn away on the floor inside the area at full speed made it too big to fit, decision 172).
+        /// </summary>
+        private void TurnaroundSteps(List<AreaStep> steps, CatalogArea area, int row, int catchWidth, AreaTurn turn)
+        {
+            var back = catchWidth == 2 ? Areas.AreaLayouts.TurnaroundGate + 1 + random.Next(4) : row + 1 + random.Next(3);
+            var lead = (int)Math.Ceiling(catchWidth == 2 ? Areas.AreaLayouts.TurnaroundLeave : Areas.AreaLayouts.TurnaroundLeaveFar);
+            steps.Add(new AreaStep(AreaTurn.Straight, Math.Max(Math.Max(row, lead), back + 2) + random.Next(3)));
+            steps.Add(new AreaStep(turn, Areas.AreaLayouts.TurnaroundSize, Checkpoint: area.Checkpoints.FirstOrDefault(b => type?.Weight(b.Id) > 0)?.Id ?? area.Checkpoints.FirstOrDefault()?.Id,
+                Turnaround: row, Catch: catchWidth == 2 ? null : catchWidth));
+            steps.Add(new AreaStep(AreaTurn.Straight, back));
         }
 
         /// <summary>

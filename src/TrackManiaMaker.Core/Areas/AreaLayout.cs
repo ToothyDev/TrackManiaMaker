@@ -167,10 +167,11 @@ public static class AreaLayouts
 
     /// <summary>
     /// Where a turnaround with a 2-wide catch has its checkpoint (decision 170; the user's maps: 5 of 12 two-wide catches with
-    /// a checkpoint near): in the lane back, this many cells back from the catch, with two of the area's signs back to back in
-    /// the lane in beside it and one cell nearer the catch, so the car can't come back past it on that lane.
+    /// a checkpoint near, 6 cells back): in the lane back, this many cells back from the catch, with two of the area's signs
+    /// back to back in the lane in beside it and one cell nearer the catch, so the car can't come back past it on that lane.
+    /// 3 (decision 172; the user: 3 cells nearer the catch "just feels more natural", and leaves more of the row to get on).
     /// </summary>
-    public const int TurnaroundGate = 6;
+    public const int TurnaroundGate = 3;
 
     /// <summary>
     /// How the car drives a turnaround (decision 169; the user's 38 replay runs, cells from the lanes' end and across from the
@@ -182,6 +183,9 @@ public static class AreaLayouts
 
     /// <summary>A 1-wide catch's car comes in from the lane further out (decision 170): it leaves it earlier and takes longer to reach the row.</summary>
     internal const double TurnaroundOffFar = 12.5, TurnaroundBlendFar = 7.5;
+
+    /// <summary>How far before the lanes' end the car leaves its lane for a turnaround's row (2-wide catch, 1-wide).</summary>
+    public const double TurnaroundLeave = TurnaroundOff, TurnaroundLeaveFar = TurnaroundOffFar;
 
     /// <summary>The physics a lane-swap pipe loop with loop end <paramref name="topId"/> climbing <paramref name="climb"/> levels has.</summary>
     public static string LoopPhysicsBlock(string topId, int climb) => topId + (climb >= HighLoopClimb ? Physics.BlockPhysics.ClimbSuffix : "");
@@ -1469,6 +1473,14 @@ public static class AreaLayouts
                 return taken;
             var (back, on) = (Side(-t.Hx, -t.Hz), Side(t.Hx, t.Hz));
             stuntBlocks.Add(new PrefabBlock(stunt.Top!, corner.X, roof, corner.Z, back));
+            // Where the lane back ends before the lane in, the cells beside the lane in on its side stay open (no border; decision
+            // 172): the track goes on from there beside the lane in, else it would have to turn on its first cell.
+            var end = -1;
+            while (levels.ContainsKey(Cell(end - 1, 1)))
+                end--;
+            for (var a = end - 1; levels.ContainsKey(Cell(a, 0)); a--)
+                if (!levels.ContainsKey(Cell(a, 1)) && !stuntColumns.ContainsKey(Cell(a, 1)))
+                    empty.Add(Cell(a, 1));
             if (t.Gate is not { } gateId)
                 return null;
             var gateA = t.Catch == 2 ? -TurnaroundGate : -1;
