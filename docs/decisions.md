@@ -3346,3 +3346,36 @@ Stadium) and asked for every drivable block in the generator.
     pending to excluded in `Stadium.coverage.json`, reason `user`. The tube-road ring checkpoint
     (`StadiumCheckpointRingHRoad`, drivable) stays pending, now under 10.9. The earlier notes that point tubes to
     10.4 (plan, decisions 128–132, 137) are history.
+
+## Session 58 — task 10.10: turnarounds (2026-10-07)
+
+169. **A turnaround is an area turn on a 1-wide band, laid as the user's maps build it: a row of circuit quarter pipes with
+    the loop end right on each beside the entry lane, a 2-wide catch of the same columns across the lanes' end facing back,
+    a lone loop end in the corner; the car comes back on the lane right beside the one it came in on** (task 10.10, in
+    progress; the user, session 58: a row of 2-stacked quarter pipes driven up, at its end a 1–2 wide stack of quarter
+    pipes 90° offset that returns the car the way it came, usually a checkpoint right after it). Measured over the user's
+    maps and replays (dump of `docs/handoff/tools/dump/`; throw-away scripts like `docs/handoff/tools/loops/`): a replay
+    ride through a pipe column (pipe + loop end) at a row's end and the column one cell on and one across facing back
+    along the row, the car's heading reversed: **37 rides in 29 maps**, nearly all on platform floors (circuit base).
+    - **The build:** row columns `CircuitLoopStart` + `PlatformLoopEnd` straight on it (24 of 37; a wall between in 8,
+      platform pipes in 5), rows of 5–11 pipes (median 8), the far one often bare; the catch the same columns at the row's
+      level (19 of 37; ±1 level 11), 2 wide 13 times, 1 wide 17, 3+ 7; in the corner cell between row and catch a lone
+      loop end at the loop ends' height in ~10, facing as the catch (20 of 32 corner loop ends) or as the row (12).
+      Checkpoints: at the catch's foot or one cell back in the lane (~9, all 1-wide catches), on the second lane 1–6 cells back from
+      the catch with 2-wide ones (8), none near in 5.
+    - **The ride:** the car comes along the lane, leaves it ~8 cells before the catch and is over the row ~4 cells later,
+      climbs it to the loop ends' top (8.8 levels over the floor) by the row's end, goes up the catch and comes down onto
+      the lane heading back, ~1 cell further out than it came in. Before it, the car usually comes in at a slant, often
+      straight off another wall U-turn; after it, it goes back along the lane and away (a drop, a jump, another U-turn).
+    - **Spec:** `{"left": 1, "turnaround": n}` (or `right`: the side the car comes back on), n the row's pipes (at least
+      5), on a 1-wide band; a flat straight of at least n cells before it (the row stands beside it, on the other side)
+      and a flat straight after it (the lane back, which may start with the checkpoint). The two lanes touch (as the
+      radius-2 smooth 180°'s, decision 154), so it is not checked for being driven round.
+    - **Physics** (`circuit-quarter-pipe` `turnaround`, suffix `/turnaround`): from 7 cells before the catch going in to 7
+      cells before it coming back, 38 runs: slowest entry 400 km/h (SPEEEED; next 483, 491; median 590), kept 0.94 (p10
+      0.89, p90 1.08: some lanes back run downhill), path 606 m (p10 590, p90 649; 3.9 s). The car's line leaves the lane
+      8.5 cells before the end, is over the row 4 cells later, swings 0.95 cells into the catch and comes down onto the
+      exit lane's middle; that span is ridden (no grip limit), the 7.5 cells each way the wall physics.
+    - **Demo:** `testdata/specs/turnaround-demo.spec.json` (`demos/turnaround/`): three turbos on a 1-wide area, a straight
+      of 14 beside a row of 8, the turnaround to the left (entered at ~486 km/h), a checkpoint at the catch's foot, 9
+      straights back, a right turn away from the entry lane, finish; valid, estimated 14.8 s.

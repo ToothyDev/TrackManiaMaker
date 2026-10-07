@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "name": "Turnaround demo",
+  "environment": "Stadium",
+  "pieces": [
+    { "block": "road-start", "x": 20, "y": 3, "z": 0, "direction": "North" },
+    { "block": "platform-to-road", "x": 20, "y": 2, "z": 1, "direction": "South" },
+    {
+      "area": "platform-area", "x": 19, "y": 2, "z": 2, "direction": "North", "width": 1,
+      "path": [
+        { "straight": 1, "floor": "circuit-turbo" },
+        { "straight": 1 },
+        { "straight": 1, "floor": "circuit-turbo" },
+        { "straight": 1 },
+        { "straight": 1, "floor": "circuit-turbo" },
+        { "straight": 14 },
+        { "left": 1, "turnaround": 8 },
+        { "straight": 1, "checkpoint": "platform-checkpoint" },
+        { "straight": 9 },
+        { "right": 4 },
+        { "straight": 3 }
+      ]
+    },
+    { "block": "platform-to-road", "x": 28, "y": 2, "z": 7, "direction": "West" },
+    { "block": "road-finish", "x": 29, "y": 3, "z": 7, "direction": "West" }
+  ]
+}

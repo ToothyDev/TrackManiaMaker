@@ -123,6 +123,8 @@ public static class SpecJson
                             w.WriteString("loop", loop.ToString().ToLowerInvariant());
                         if (step.Climb is { } climb)
                             w.WriteNumber("climb", climb);
+                        if (step.Turnaround is { } turnaround)
+                            w.WriteNumber("turnaround", turnaround);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -303,7 +305,7 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb"];
+            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb", "turnaround"];
             var f = Fields(item, stepPath, [.. names, .. extras]);
             var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
             if (turns.Count != 1)
@@ -426,7 +428,14 @@ public static class SpecJson
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/climb", "climb goes with a pipe loop (loop): how many levels higher (or lower, negative) the car comes out.");
                 climb = Int(climbElement, stepPath + "/climb");
             }
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb));
+            int? turnaround = null;
+            if (f.TryGetValue("turnaround", out var turnaroundElement))
+            {
+                if (turn == AreaTurn.Straight || f.Keys.Any(k => extras.Contains(k) && k != "turnaround"))
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/turnaround", "A turnaround is a plain turn (the side the car comes back on): no floor, slope, checkpoint, bank, wall or loop of its own.");
+                turnaround = Int(turnaroundElement, stepPath + "/turnaround");
+            }
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb, turnaround));
         }
         return steps;
     }

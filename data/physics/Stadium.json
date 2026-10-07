@@ -521,6 +521,26 @@
         "source": "measured",
         "ref": "decision 142",
         "note": "walled turn: the typical (median) share of its entry speed the car keeps round the corner, 76 replay runs (p10 0.90, p90 0.99; 0.93 at 700+ km/h); the user: typical driving is the baseline, not bad driving"
+      },
+      "turnaround": {
+        "minEntrySpeed": {
+          "value": 400,
+          "source": "measured",
+          "ref": "decision 169",
+          "note": "turnaround (a row of circuit quarter pipes with loop ends beside the lane, a catch of the same columns across the lane's end facing back): the slowest of the user's 38 replay runs round one (29 maps) that made it, SPEEEED; next 483, 491; median 590"
+        },
+        "wallExit": {
+          "value": 0.94,
+          "source": "measured",
+          "ref": "decision 169",
+          "note": "turnaround: the typical (median) share of its speed the car keeps from 7 cells before the catch going in to 7 cells before it coming back, the same 38 runs (p10 0.89, p90 1.08)"
+        },
+        "wallPath": {
+          "value": 606,
+          "source": "measured",
+          "ref": "decision 169",
+          "note": "turnaround: the car's path (m, onto the row, up it to the loop ends, round the catch and back down onto the lane) from 7 cells before the catch going in to 7 cells before it coming back; median of the same 38 runs (p10 590, p90 649; 3.9 s)"
+        }
       }
     },
     "platform-loop-end": {

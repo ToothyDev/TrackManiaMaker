@@ -159,6 +159,20 @@ public static class AreaLayouts
     /// </summary>
     public const int HighLoopClimb = 5;
 
+    /// <summary>
+    /// A turnaround (task 10.10, decision 169): its size (the two 1-cell lanes side by side) and the fewest quarter pipes in its row
+    /// (the user's maps: 5–11, median 8; the car rides up the row from ~6 cells before the catch).
+    /// </summary>
+    public const int TurnaroundSize = 1, MinTurnaroundRow = 5;
+
+    /// <summary>
+    /// How the car drives a turnaround (decision 169; the user's 38 replay runs, cells from the lanes' end and across from the
+    /// entry lane's middle towards the exit lane): it leaves its lane TurnaroundOff cells before the end, is over the row
+    /// (TurnaroundRow across) TurnaroundBlend cells later, reaches TurnaroundReach into the catch and comes down onto the exit
+    /// lane. Its physics span (the measured wallPath) runs from TurnaroundSpan cells before the end going in to as far coming back.
+    /// </summary>
+    internal const double TurnaroundOff = 8.5, TurnaroundBlend = 4, TurnaroundRow = -1.4, TurnaroundReach = 0.95, TurnaroundSpan = 7.5;
+
     /// <summary>The physics a lane-swap pipe loop with loop end <paramref name="topId"/> climbing <paramref name="climb"/> levels has.</summary>
     public static string LoopPhysicsBlock(string topId, int climb) => topId + (climb >= HighLoopClimb ? Physics.BlockPhysics.ClimbSuffix : "");
 
@@ -341,7 +355,26 @@ public static class AreaLayouts
                 return (null, $"Path step {i}: a U-turn (uturn) is a walled turn (wall).");
             if (step.UTurn == true && step.Cells != (step.Radius ?? DefaultWallRadius))
                 return (null, $"Path step {i}: a U-turn's size is its corner walls' size, {step.Radius ?? DefaultWallRadius}, not {step.Cells}.");
-            if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
+            if (step.Turnaround is { } rowPipes)
+            {
+                // A turnaround (task 10.10, decision 169).
+                if (area.Stunt is not { Top: not null })
+                    return (null, $"Path step {i}: area '{area.Id}' has no loop end (stunt top) for a turnaround.");
+                if (step.Turn == AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Checkpoint is not null || step.Bank is not null
+                    || step.Side is not null || step.Pipe is not null || step.Wall is not null || step.Loop is not null || step.UTurn is not null || step.Radius is not null)
+                    return (null, $"Path step {i}: a turnaround is a plain turn (the side the car comes back on): no floor, slope, checkpoint, bank, pipe, wall or loop of its own.");
+                if (step.Cells != TurnaroundSize)
+                    return (null, $"Path step {i}: a turnaround's size is {TurnaroundSize} (its two lanes side by side), not {step.Cells}.");
+                if (left + right + 1 != 1)
+                    return (null, $"Path step {i}: a turnaround's lanes are 1 cell wide, not {left + right + 1}.");
+                if (rowPipes < MinTurnaroundRow)
+                    return (null, $"Path step {i}: a turnaround's row has at least {MinTurnaroundRow} quarter pipes (the car rides up it from ~6 cells before the catch), not {rowPipes}.");
+                if (i == 0 || path[i - 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null } before || before.Cells < rowPipes)
+                    return (null, $"Path step {i}: a turnaround needs a flat straight step of at least {rowPipes} cells before it (its row of quarter pipes).");
+                if (i + 1 >= path.Count || path[i + 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null })
+                    return (null, $"Path step {i}: a turnaround needs a flat straight step after it (the lane the car comes back on).");
+            }
+            else if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
                 return (null, $"Path step {i}: a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
                     $"{inside} extra cell(s) on its inside; use size {inside + 2} or more.");
         }
@@ -381,6 +414,8 @@ public static class AreaLayouts
         var slopedTurns = new List<SlopedTurn>();
         // Walled turns (task 10.5): where each starts, its frame and wall; their stunt blocks and cells.
         var walled = new List<WalledTurn>();
+        // Turnarounds (task 10.10): where each starts, its frame, row and line points.
+        var turnarounds = new List<Turnaround>();
         var stuntBlocks = new List<PrefabBlock>();
         var stuntColumns = new Dictionary<(int X, int Z), (int Lo, int Hi)>();
         var cornerColumns = new HashSet<(int X, int Z)>();
@@ -496,6 +531,29 @@ public static class AreaLayouts
                 continue;
             }
             var (sx, sz) = step.Turn == AreaTurn.Left ? (hz, -hx) : (-hz, hx);
+            if (step.Turnaround is { } rowPipes)
+            {
+                // A turnaround (task 10.10, decision 169): the line comes back on the lane right beside the one it came in on,
+                // round a half circle into the catch's row (it only carries the layout over the turn: the car's line rides the
+                // row and the catch, RideLine). Its ends lie on the lanes' end: banded, they would mark the catch's row.
+                turnarounds.Add(new Turnaround(px, pz, hx, hz, sx, sz, rowPipes, level, points.Count - 1, 0));
+                var (mx, mz) = (px + sx * 0.5, pz + sz * 0.5);
+                var n = (int)Math.Ceiling(Math.PI * 0.5 / Step);
+                unbanded.Add(points.Count - 1);
+                unbanded.Add(points.Count - 1 + n);
+                for (var k = 1; k < n; k++)
+                {
+                    var t = Math.PI * k / n;
+                    unbanded.Add(points.Count);
+                    points.Add((mx + hx * 0.5 * Math.Sin(t) - sx * 0.5 * Math.Cos(t), mz + hz * 0.5 * Math.Sin(t) - sz * 0.5 * Math.Cos(t), hx, hz, level));
+                    surfaces.Add(LineRow.Flat(level));
+                }
+                (px, pz, hx, hz) = (px + sx, pz + sz, -hx, -hz);
+                points.Add((px, pz, hx, hz, level));
+                surfaces.Add(LineRow.Flat(level));
+                turnarounds[^1] = turnarounds[^1] with { To = points.Count - 1 };
+                continue;
+            }
             if (step.UTurn == true)
             {
                 // A smooth 180° (task 10.5d): the line comes back on the lane right beside the one it came in
@@ -1244,6 +1302,9 @@ public static class AreaLayouts
         foreach (var w in walled)
             if ((w.UTurn ? UWall(w) : Wall(w)) is { } wallError)
                 return (null, wallError);
+        foreach (var t in turnarounds)
+            if (Turn(t) is { } turnError)
+                return (null, turnError);
         // A straight's row of quarter pipes (task 10.6, decision 155): the area's pipes facing the band's edge cells, as in the
         // user's maps (free rows beside the floor, mostly bare, some with a wall on them), standing in the border's place.
         foreach (var (rowCells, rowLevel, rowWall) in pipeRows)
@@ -1361,6 +1422,30 @@ public static class AreaLayouts
                 airColumns.Add((cell, y + area.Clearance + 1, roof + AreaStunt.Height(stunt.Top!) - 1));
             }
             wallPoints.Add((l.From, l.To, LoopPhysicsBlock(stunt.Top!.Id, l.LevelAfter - l.Level)));
+            return null;
+        }
+
+        // A turnaround (task 10.10, decision 169), as the user's maps build it (37 driven in 29 maps): beside the entry lane, on the
+        // side away from the turn, a row of the area's quarter pipes facing it with the loop end stacked right on each (the far one
+        // bare, as in about half the maps); past the lanes' end the catch, the same columns across both lanes facing back at them
+        // (2 wide in 13 of the 37, 1 in 17: the lane back is the second); in the corner between the row and the catch a lone loop
+        // end at the loop ends' height, facing as the catch (20 maps; 12 as the row). Frame: a along the heading going in (row 0
+        // = the catch's), c towards the exit lane (the entry lane's column 0, the row's −1).
+        string? Turn(Turnaround t)
+        {
+            var stunt = area.Stunt!;
+            (int X, int Z) Cell(int a, int c) => ((int)Math.Floor(t.X + (a + 0.5) * t.Hx + c * t.Ox), (int)Math.Floor(t.Z + (a + 0.5) * t.Hz + c * t.Oz));
+            for (var a = -t.Row; a <= -1; a++)
+                if (Pipe(t.Level, Cell(a, -1), Cell(a, 0), 0, owner: "A turnaround's", top: a > -t.Row) is { } rowError)
+                    return rowError;
+            for (var c = 0; c <= 1; c++)
+                if (Pipe(t.Level, Cell(0, c), Cell(-1, c), 0, owner: "A turnaround's", top: true) is { } catchError)
+                    return catchError;
+            var corner = Cell(0, -1);
+            var roof = t.Level + stunt.WallLevel;
+            if (Take(t.Level, corner, roof + AreaStunt.Height(stunt.Top!) - 1, owner: "A turnaround's") is { } taken)
+                return taken;
+            stuntBlocks.Add(new PrefabBlock(stunt.Top!, corner.X, roof, corner.Z, Side(-t.Hx, -t.Hz)));
             return null;
         }
 
@@ -1776,6 +1861,41 @@ public static class AreaLayouts
                 if (rideLast >= rideFirst)
                     ridePoints.Add((Math.Max(0, rideFirst - 1), Math.Min(points.Count - 1, rideLast + 1)));
             }
+            // A turnaround (task 10.10, decision 169): the car leaves the entry lane's middle TurnaroundOff cells before the lanes'
+            // end, is over the row TurnaroundBlend cells later (a smooth step), rides it to the end, swings round a half ellipse
+            // reaching TurnaroundReach into the catch and comes down onto the exit lane's middle (the user's replays). The
+            // physics span is the measured one (TurnaroundSpan cells before the end in and out): the area's quarter pipe's
+            // turnaround values; the whole move off the lane and back is its ride (no grip limit).
+            foreach (var t in turnarounds)
+            {
+                (double A, double C) Frame(int i) => ((points[i].X - t.X) * t.Hx + (points[i].Z - t.Z) * t.Hz, (points[i].X - t.X) * t.Ox + (points[i].Z - t.Z) * t.Oz);
+                (double X, double Z) At(double a, double c) => (t.X + a * t.Hx + c * t.Ox, t.Z + a * t.Hz + c * t.Oz);
+                static double Smooth(double v) => v <= 0 ? 0 : v >= 1 ? 1 : v * v * v * (v * (6 * v - 15) + 10);
+                var (rideFirst, wallFirst) = (t.From, t.From);
+                for (var i = t.From; i >= 0 && Frame(i).A >= -TurnaroundOff; i--)
+                {
+                    var a = Frame(i).A;
+                    ridden[i] = At(a, TurnaroundRow * Smooth((a + TurnaroundOff) / TurnaroundBlend));
+                    rideFirst = i;
+                    if (a >= -TurnaroundSpan)
+                        wallFirst = i;
+                }
+                var (rb, mid) = ((1 - TurnaroundRow) / 2, (1 + TurnaroundRow) / 2);
+                for (var i = t.From + 1; i < t.To; i++)
+                {
+                    var u = Math.PI * (i - t.From) / (t.To - t.From);
+                    ridden[i] = At(TurnaroundReach * Math.Sin(u), mid - rb * Math.Cos(u));
+                }
+                var (rideLast, wallLast) = (t.To, t.To);
+                for (var i = t.To; i < points.Count && Frame(i).A >= -TurnaroundOff; i++)
+                {
+                    rideLast = i;
+                    if (Frame(i).A >= -TurnaroundSpan)
+                        wallLast = i;
+                }
+                wallPoints.Add((wallFirst, wallLast, area.Stunt!.Pipe.Id + Physics.BlockPhysics.TurnaroundSuffix));
+                ridePoints.Add((Math.Max(0, rideFirst - 1), Math.Min(points.Count - 1, rideLast + 1)));
+            }
             // Overlapping walled turns ride one wall.
             wallPoints.Sort((a, b) => a.From.CompareTo(b.From));
             for (var k = wallPoints.Count - 1; k > 0; k--)
@@ -2068,6 +2188,13 @@ public static class AreaLayouts
     /// it is shared with another walled turn (a U-turn's middle wall, which doesn't taper).
     /// </summary>
     private sealed record WalledTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Size, int Out, int In, int Wall, int RunIn, int RunOut, int From, int To, int Level, bool JoinedIn, bool JoinedOut, int Radius, bool UTurn = false);
+
+    /// <summary>
+    /// A turnaround being laid out (task 10.10): where it starts (<c>X</c>, <c>Z</c>, the middle of the entry lane's end), the
+    /// heading it starts with, the side it comes back on (<c>Ox</c>, <c>Oz</c>), its row's quarter pipes, its floor's level and its
+    /// line points.
+    /// </summary>
+    private sealed record Turnaround(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Row, int Level, int From, int To);
 
     /// <summary>
     /// A gap loop being laid out (task 10.7b, driven down 10.7c): the lower floor (under the pipe on its road), the front pipe's
