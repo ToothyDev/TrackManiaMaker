@@ -3308,3 +3308,8 @@ Stadium) and asked for every drivable block in the generator.
     - **Demo:** `testdata/specs/road-loop-demo.spec.json` (`demos/road-loop/`): start, three turbos, a loop to the left
       (in 462, out 411 km/h, 2.42 s), a turbo, a loop to the right (497 → 442, 2.25 s), finish; valid, 11.7 s. Without its
       turbos both loops fail their minimum (258 and 286 km/h).
+    - **In-game test** (the user's replay, 12.26 s, no respawn; estimate 11.7 s; "fit enough"): both loops as modelled in
+      speed and path (left 455 → 415 km/h, 294 m; right 488 → 440, 295 m) but 0.28 and 0.27 s slower (2.70 / 2.52 s
+      against 2.42 / 2.25): the car dips to ~350–385 km/h at the top and gains it back coming down, where the model loses
+      the speed evenly. Over the 61 replay runs a loop takes 1.07 × the model's time (p10 1.05, p90 1.10; 1.10 below
+      450 km/h entry, 1.06 above 550). Left for task 10.3b.
