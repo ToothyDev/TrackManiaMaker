@@ -48,8 +48,9 @@ for the roadmap.
   need speed: the car must enter one at 278 km/h or more (the bare minimum you drove),
   plus a 10 % safety margin, so the generator only places them after a long enough
   run-up. The car rides a loop as your replays do (task 10.3): no braking for it, about
-  293 m over the top, keeping ~89 % of its speed; about one plain 60 s track in seven gets
-  one (also some fullspeed tracks). The old
+  293 m over the top, keeping ~89 % of its speed and taking ~7 % longer than an even
+  slowdown would (it dips at the top); plain tracks get loops about as often as road
+  wallrides, as in your replays (about one 60 s track in six has one; some fullspeed tracks too). The old
   fixed wallride prefab is gone: wallrides are now walled turns of platform areas (below), and
   on plain road tracks **road wallrides** (below).
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing

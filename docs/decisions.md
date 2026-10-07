@@ -3326,3 +3326,12 @@ Stadium) and asked for every drivable block in the generator.
     (the run's time only, not its speeds or metres). `road-loop-left-half` / `-right-half`: 1.07.
     - **Demo:** loops 2.59 and 2.41 s (were 2.42 and 2.25; driven 2.70 and 2.52), the track 12.0 s (was 11.7; driven
       12.26: the user entered both loops a little slower than simulated).
+
+167. **Plain tracks weigh the road loop 14 (was 9), so they get about as many loops as road wallrides, as the user's
+    replays ride them** (task 10.3a, generator 0.60.0; the user: "about as often as in the real maps", "we don't have to
+    be hyper-accurate"). The replays: 80 loop rides (entered through a road end, top reached) on 63 maps to ~85 road
+    wallride runs (decisions 91, 159); 29 loops in 17 of the 132 maps. Plain seeds 0–199 at 60 s, loops / road wallrides
+    / road pipe loops by the loop's weight: 9 31 / 58 / 84, 13 37 / 47 / 80, **14 40 / 47 / 84**, 15 69 / 45 / 77, 16
+    62 / 56 / 64, 20 76 / 35 / 63. Noisy (each weight reshuffles every track: 15 gave more than 16); 14 the nearest to
+    80 : 85 without overshooting. Fullspeed keeps its type's weight (3). **Test seeds** (plain): road loops 1 (one),
+    106 (three); road pipe loops 121, 53, 95, 46, 79; road wallrides 101, 178.

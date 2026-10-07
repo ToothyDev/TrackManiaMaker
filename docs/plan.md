@@ -1270,9 +1270,11 @@ physics data. Decisions 83–91.
   loop's height. Ask the user which.
   Done (decision 166, generator 0.59.0; the user: the time factor): `wallTime` 1.07 on the loop halves; the demo's loops
   2.59 / 2.41 s (driven 2.70 / 2.52), the track 12.0 s (driven 12.26).
-- [ ] **10.3a 👤 Loop frequency** (from 10.3): plain tracks get about one loop per 7 tracks (33 in 200, weight 9), fewer
+- [x] **10.3a 👤 Loop frequency** (from 10.3): plain tracks get about one loop per 7 tracks (33 in 200, weight 9), fewer
   than road wallrides (58); the user's replays ride loops about as often as road wallrides (79 runs to ~85, decision 91).
   Raise the loop's weight, or keep it? Ask the user after the in-game test.
+  Done (decision 167, generator 0.60.0; the user: "about as often as in the real maps", not hyper-accurate): weight 14,
+  plain seeds 0–199 at 60 s 40 loops in 35 tracks to 47 road wallrides (the replays: 80 to ~85).
 - [ ] **10.4 Stadium tubes** (was 9.15, from 9.14; user, session 35: part of the prefab
   rework): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`, `TubeRoadLightSystem/SoundSystem`, `StadiumTube` —
   drivable (cars cross them in 8–25 replays). (`StadiumPlatformRoad`, which joins them, is excluded: decision 130.)

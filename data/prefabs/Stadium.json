@@ -5,7 +5,7 @@
     {
       "id": "loop",
       "description": "Road loop made of two loop halves that touch at the top. Entered from the South, it comes out facing North again, 4 cells to the side (left = +X, right = -X) and 1 cell back. Built by the road-loop layout (task 10.3), with the line the user's replays drive.",
-      "weight": 9,
+      "weight": 14,
       "params": [
         {
           "name": "side",
