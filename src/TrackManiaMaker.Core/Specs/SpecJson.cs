@@ -123,6 +123,10 @@ public static class SpecJson
                             w.WriteString("loop", loop.ToString().ToLowerInvariant());
                         if (step.Climb is { } climb)
                             w.WriteNumber("climb", climb);
+                        if (step.Turnaround is { } turnaround)
+                            w.WriteNumber("turnaround", turnaround);
+                        if (step.Catch is { } catchWidth)
+                            w.WriteNumber("catch", catchWidth);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -303,7 +307,7 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb"];
+            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb", "turnaround", "catch"];
             var f = Fields(item, stepPath, [.. names, .. extras]);
             var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
             if (turns.Count != 1)
@@ -348,8 +352,8 @@ public static class SpecJson
             string? checkpoint = null;
             if (f.TryGetValue("checkpoint", out var checkpointElement))
             {
-                if (turn != AreaTurn.Straight && bank is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/checkpoint", "Only a straight step or a banked turn can have a checkpoint.");
+                if (turn != AreaTurn.Straight && bank is null && !f.ContainsKey("turnaround"))
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/checkpoint", "Only a straight step, a banked turn or a turnaround can have a checkpoint.");
                 if (floor is not null || slope is not null)
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/checkpoint", "A step has its own floor, a slope or a checkpoint, only one of them.");
                 checkpoint = checkpointElement.ValueKind == JsonValueKind.String && checkpointElement.GetString() is { Length: > 0 } text
@@ -426,7 +430,21 @@ public static class SpecJson
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/climb", "climb goes with a pipe loop (loop): how many levels higher (or lower, negative) the car comes out.");
                 climb = Int(climbElement, stepPath + "/climb");
             }
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb));
+            int? turnaround = null;
+            if (f.TryGetValue("turnaround", out var turnaroundElement))
+            {
+                if (turn == AreaTurn.Straight || f.Keys.Any(k => extras.Contains(k) && k is not ("turnaround" or "catch" or "checkpoint")))
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/turnaround", "A turnaround is a plain turn (the side the car comes back on): no floor, slope, bank, wall or loop of its own (a catch width and a checkpoint at most).");
+                turnaround = Int(turnaroundElement, stepPath + "/turnaround");
+            }
+            int? catchWidth = null;
+            if (f.TryGetValue("catch", out var catchElement))
+            {
+                if (turnaround is null)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/catch", "catch goes with a turnaround: how many lanes wide its catch is.");
+                catchWidth = Int(catchElement, stepPath + "/catch");
+            }
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb, turnaround, catchWidth));
         }
         return steps;
     }

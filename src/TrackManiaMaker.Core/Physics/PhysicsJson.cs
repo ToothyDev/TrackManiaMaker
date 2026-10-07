@@ -29,7 +29,7 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "down", "climb"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "down", "climb", "turnaround"];
     private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
@@ -122,10 +122,11 @@ public static class PhysicsJson
                 if (block.Turbo is not null && !f.ContainsKey("turbo"))
                     throw new PhysicsFormatException("physics.missing-field", "/turbo", $"Block '{id}' has a turbo, so the table needs 'turbo'.");
                 blocks[id] = block;
-                // A gap loop driven down (task 10.7c, decision 158) and a lane-swap loop climbing high (task 10.7e, decision 160):
+                // A gap loop driven down (task 10.7c, decision 158), a lane-swap loop climbing high (task 10.7e, decision 160) and a
+                // turnaround (task 10.10, keyed by the area's quarter pipe):
                 // the same wall values for that ride, kept under the block's id + DownSuffix or ClimbSuffix. A ride without its own
                 // path takes the block's (and its growth with the climb, task 10.7j).
-                foreach (var (field, suffix) in new[] { ("down", BlockPhysics.DownSuffix), ("climb", BlockPhysics.ClimbSuffix) })
+                foreach (var (field, suffix) in new[] { ("down", BlockPhysics.DownSuffix), ("climb", BlockPhysics.ClimbSuffix), ("turnaround", BlockPhysics.TurnaroundSuffix) })
                 {
                     if (!bf.TryGetValue(field, out var variantElement))
                         continue;

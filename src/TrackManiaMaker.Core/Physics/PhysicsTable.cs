@@ -88,10 +88,17 @@ public sealed record BlockPhysics(
     /// </summary>
     public const string ClimbSuffix = "/climb";
 
+    /// <summary>
+    /// A block's <c>turnaround</c> values (task 10.10: a turnaround, keyed by the area's quarter pipe) are kept in the table under
+    /// the block's id with this suffix.
+    /// </summary>
+    public const string TurnaroundSuffix = "/turnaround";
+
     /// <summary>The catalog block whose physics <paramref name="id"/> (a block id, perhaps with a suffix above) are.</summary>
     public static string BlockOf(string id) =>
         id.EndsWith(DownSuffix, StringComparison.Ordinal) ? id[..^DownSuffix.Length]
-        : id.EndsWith(ClimbSuffix, StringComparison.Ordinal) ? id[..^ClimbSuffix.Length] : id;
+        : id.EndsWith(ClimbSuffix, StringComparison.Ordinal) ? id[..^ClimbSuffix.Length]
+        : id.EndsWith(TurnaroundSuffix, StringComparison.Ordinal) ? id[..^TurnaroundSuffix.Length] : id;
 }
 
 /// <summary>

@@ -1275,6 +1275,24 @@ physics data. Decisions 83–91.
   Raise the loop's weight, or keep it? Ask the user after the in-game test.
   Done (decision 167, generator 0.60.0; the user: "about as often as in the real maps", not hyper-accurate): weight 14,
   plain seeds 0–199 at 60 s 40 loops in 35 tracks to 47 road wallrides (the replays: 80 to ~85).
+- [x] **10.10 Turnaround** (user, session 58: "probably the most complicated prefab"): a row of quarter pipes with loop
+  ends the car drives up beside its lane, a catch of the same columns 90° offset at the row's end (1–2 wide) that sends
+  it back the way it came, and usually a checkpoint right after the catch so it can't be skipped. The car leaves where
+  it came in, so the track must turn away or cross over its old path afterwards. Steps (user: get it in and tuned
+  first, tests and seed runs last):
+  - [x] measured in the user's maps and replays (37 driven in 29 maps, decision 169); area turn
+    `{"left"|"right": 1, "turnaround": n}` on a 1-wide band, physics `circuit-quarter-pipe` `turnaround`; demo
+    `testdata/specs/turnaround-demo.spec.json` (`demos/turnaround/`).
+  - [x] 👤 in-game test of the demo (works; the checkpoint was easy to miss): checkpoints and 1-wide catches as the maps
+    build them (decision 170).
+  - [x] 👤 in-game test of the second demo (works; signs to show arrows, decision 171).
+  - [x] 👤 in-game test of both sides (`demos/turnaround/`, `demos/turnaround-left/`), the sign arrows: fine; the checkpoint
+    and signs 3 cells nearer the catch (decision 172).
+  - [x] the generator places it (fullspeed; the area ends with the lane back, the track leads away from beside the lane
+    in), tests and seed runs (decision 172).
+  - [x] 👤 the user drives generated turnarounds (`demos/turnaround-generated/`): "looks good", though "still noticing
+    some funny driving line the model must use".
+  - [ ] 👤 which driving lines look funny (where in the generated track, what the car should do instead)? Ask the user.
 - [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
   real maps for any that are missing (also covers the combos of the removed 10.8, and the tube-road ring checkpoint
   `StadiumCheckpointRingHRoad`, the one drivable piece of the removed 10.4; decision 168).
