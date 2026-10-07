@@ -166,12 +166,22 @@ public static class AreaLayouts
     public const int TurnaroundSize = 1, MinTurnaroundRow = 5;
 
     /// <summary>
+    /// Where a turnaround with a 2-wide catch has its checkpoint (decision 170; the user's maps: 5 of 12 two-wide catches with
+    /// a checkpoint near): in the lane back, this many cells back from the catch, with two of the area's signs back to back in
+    /// the lane in beside it and one cell nearer the catch, so the car can't come back past it on that lane.
+    /// </summary>
+    public const int TurnaroundGate = 6;
+
+    /// <summary>
     /// How the car drives a turnaround (decision 169; the user's 38 replay runs, cells from the lanes' end and across from the
     /// entry lane's middle towards the exit lane): it leaves its lane TurnaroundOff cells before the end, is over the row
-    /// (TurnaroundRow across) TurnaroundBlend cells later, reaches TurnaroundReach into the catch and comes down onto the exit
+    /// (TurnaroundOnRow past its middle) TurnaroundBlend cells later, reaches TurnaroundReach into the catch and comes down onto the exit
     /// lane. Its physics span (the measured wallPath) runs from TurnaroundSpan cells before the end going in to as far coming back.
     /// </summary>
-    internal const double TurnaroundOff = 8.5, TurnaroundBlend = 4, TurnaroundRow = -1.4, TurnaroundReach = 0.95, TurnaroundSpan = 7.5;
+    internal const double TurnaroundOff = 8.5, TurnaroundBlend = 4, TurnaroundOnRow = 0.4, TurnaroundReach = 0.95, TurnaroundSpan = 7.5;
+
+    /// <summary>A 1-wide catch's car comes in from the lane further out (decision 170): it leaves it earlier and takes longer to reach the row.</summary>
+    internal const double TurnaroundOffFar = 12.5, TurnaroundBlendFar = 7.5;
 
     /// <summary>The physics a lane-swap pipe loop with loop end <paramref name="topId"/> climbing <paramref name="climb"/> levels has.</summary>
     public static string LoopPhysicsBlock(string topId, int climb) => topId + (climb >= HighLoopClimb ? Physics.BlockPhysics.ClimbSuffix : "");
@@ -204,7 +214,7 @@ public static class AreaLayouts
             if (step.Bank is null && step.Checkpoint is { } checkpointId && !area.Checkpoints.Any(b => b.Id == checkpointId))
                 return (null, $"Path step {i}: '{checkpointId}' is not a checkpoint block of area '{area.Id}' " +
                     $"(checkpoints: {(area.Checkpoints.Count == 0 ? "none" : string.Join(", ", area.Checkpoints.Select(b => b.Id)))}).");
-            if (step.Bank is null && step.Checkpoint is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null))
+            if (step.Bank is null && step.Turnaround is null && step.Checkpoint is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null))
                 return (null, $"Path step {i}: a checkpoint sits on a straight step without a floor or slope of its own.");
             if (step.Slope is not null && area.Slope is null)
                 return (null, $"Path step {i}: area '{area.Id}' has no slope pieces.");
@@ -360,19 +370,26 @@ public static class AreaLayouts
                 // A turnaround (task 10.10, decision 169).
                 if (area.Stunt is not { Top: not null })
                     return (null, $"Path step {i}: area '{area.Id}' has no loop end (stunt top) for a turnaround.");
-                if (step.Turn == AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Checkpoint is not null || step.Bank is not null
+                if (step.Turn == AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Bank is not null
                     || step.Side is not null || step.Pipe is not null || step.Wall is not null || step.Loop is not null || step.UTurn is not null || step.Radius is not null)
-                    return (null, $"Path step {i}: a turnaround is a plain turn (the side the car comes back on): no floor, slope, checkpoint, bank, pipe, wall or loop of its own.");
+                    return (null, $"Path step {i}: a turnaround is a plain turn (the side the car comes back on): no floor, slope, bank, pipe, wall or loop of its own.");
+                var catchWidth = step.Catch ?? 2;
+                if (catchWidth is not (1 or 2))
+                    return (null, $"Path step {i}: a turnaround's catch is 1 or 2 lanes wide, not {catchWidth}.");
                 if (step.Cells != TurnaroundSize)
                     return (null, $"Path step {i}: a turnaround's size is {TurnaroundSize} (its two lanes side by side), not {step.Cells}.");
                 if (left + right + 1 != 1)
                     return (null, $"Path step {i}: a turnaround's lanes are 1 cell wide, not {left + right + 1}.");
                 if (rowPipes < MinTurnaroundRow)
                     return (null, $"Path step {i}: a turnaround's row has at least {MinTurnaroundRow} quarter pipes (the car rides up it from ~6 cells before the catch), not {rowPipes}.");
-                if (i == 0 || path[i - 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null } before || before.Cells < rowPipes)
-                    return (null, $"Path step {i}: a turnaround needs a flat straight step of at least {rowPipes} cells before it (its row of quarter pipes).");
-                if (i + 1 >= path.Count || path[i + 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null })
-                    return (null, $"Path step {i}: a turnaround needs a flat straight step after it (the lane the car comes back on).");
+                // A 2-wide catch's row stands beside the lane in, a 1-wide's beside the lane back; a 2-wide catch's checkpoint lies
+                // TurnaroundGate cells back in the lane back.
+                var (needIn, needOut) = catchWidth == 2 ? (rowPipes, step.Checkpoint is null ? 1 : TurnaroundGate) : (1, rowPipes);
+                if (i == 0 || path[i - 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null } before || before.Cells < needIn)
+                    return (null, $"Path step {i}: a turnaround needs a flat straight step of at least {needIn} cell(s) before it{(catchWidth == 2 ? " (its row of quarter pipes)" : "")}.");
+                if (i + 1 >= path.Count || path[i + 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null } after || after.Cells < needOut)
+                    return (null, $"Path step {i}: a turnaround needs a flat straight step of at least {needOut} cell(s) after it (the lane the car comes back on" +
+                        $"{(catchWidth == 1 ? ", its row of quarter pipes beside it" : step.Checkpoint is null ? "" : ", its checkpoint")}).");
             }
             else if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
                 return (null, $"Path step {i}: a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
@@ -536,7 +553,7 @@ public static class AreaLayouts
                 // A turnaround (task 10.10, decision 169): the line comes back on the lane right beside the one it came in on,
                 // round a half circle into the catch's row (it only carries the layout over the turn: the car's line rides the
                 // row and the catch, RideLine). Its ends lie on the lanes' end: banded, they would mark the catch's row.
-                turnarounds.Add(new Turnaround(px, pz, hx, hz, sx, sz, rowPipes, level, points.Count - 1, 0));
+                turnarounds.Add(new Turnaround(px, pz, hx, hz, sx, sz, rowPipes, step.Catch ?? 2, step.Checkpoint, level, points.Count - 1, 0));
                 var (mx, mz) = (px + sx * 0.5, pz + sz * 0.5);
                 var n = (int)Math.Ceiling(Math.PI * 0.5 / Step);
                 unbanded.Add(points.Count - 1);
@@ -1425,27 +1442,56 @@ public static class AreaLayouts
             return null;
         }
 
-        // A turnaround (task 10.10, decision 169), as the user's maps build it (37 driven in 29 maps): beside the entry lane, on the
-        // side away from the turn, a row of the area's quarter pipes facing it with the loop end stacked right on each (the far one
-        // bare, as in about half the maps); past the lanes' end the catch, the same columns across both lanes facing back at them
-        // (2 wide in 13 of the 37, 1 in 17: the lane back is the second); in the corner between the row and the catch a lone loop
-        // end at the loop ends' height, facing as the catch (20 maps; 12 as the row). Frame: a along the heading going in (row 0
-        // = the catch's), c towards the exit lane (the entry lane's column 0, the row's −1).
+        // A turnaround (task 10.10, decisions 169 and 170), as the user's maps build it (37 driven in 29 maps): a row of the area's
+        // quarter pipes facing a lane with the loop end stacked right on each (the far one bare, as in about half the maps); past
+        // the lanes' end the catch, the same columns facing back; in the corner between the row and the catch a lone loop end at
+        // the loop ends' height, facing as the catch (20 maps; 12 as the row). A 2-wide catch (13 of the 37) stands across both
+        // lanes, its row beside the lane in (the car comes back further out); a 1-wide one (17) across the lane back only, its
+        // row beside that lane (the car comes in from further out and back beside the row). Frame: a along the heading going in
+        // (row 0 = the catch's), c towards the lane back (the lane in's column 0, the lane back's 1).
+        // The checkpoint (decision 170): a 1-wide catch's at its foot in the lane back (the user's maps: at the foot or 1–2 cells
+        // back, 14 of 17); a 2-wide catch's TurnaroundGate cells back in the lane back, the area's sign twice back to back on the
+        // lane in beside it and one cell nearer the catch (facing away from each other), so the lane in is shut there.
         string? Turn(Turnaround t)
         {
             var stunt = area.Stunt!;
             (int X, int Z) Cell(int a, int c) => ((int)Math.Floor(t.X + (a + 0.5) * t.Hx + c * t.Ox), (int)Math.Floor(t.Z + (a + 0.5) * t.Hz + c * t.Oz));
+            var rowLane = t.Catch == 2 ? 0 : 1;
             for (var a = -t.Row; a <= -1; a++)
-                if (Pipe(t.Level, Cell(a, -1), Cell(a, 0), 0, owner: "A turnaround's", top: a > -t.Row) is { } rowError)
+                if (Pipe(t.Level, Cell(a, t.RowColumn), Cell(a, rowLane), 0, owner: "A turnaround's", top: a > -t.Row) is { } rowError)
                     return rowError;
-            for (var c = 0; c <= 1; c++)
+            for (var c = 2 - t.Catch; c <= 1; c++)
                 if (Pipe(t.Level, Cell(0, c), Cell(-1, c), 0, owner: "A turnaround's", top: true) is { } catchError)
                     return catchError;
-            var corner = Cell(0, -1);
+            var corner = Cell(0, t.RowColumn);
             var roof = t.Level + stunt.WallLevel;
             if (Take(t.Level, corner, roof + AreaStunt.Height(stunt.Top!) - 1, owner: "A turnaround's") is { } taken)
                 return taken;
-            stuntBlocks.Add(new PrefabBlock(stunt.Top!, corner.X, roof, corner.Z, Side(-t.Hx, -t.Hz)));
+            var (back, on) = (Side(-t.Hx, -t.Hz), Side(t.Hx, t.Hz));
+            stuntBlocks.Add(new PrefabBlock(stunt.Top!, corner.X, roof, corner.Z, back));
+            if (t.Gate is not { } gateId)
+                return null;
+            var gateA = t.Catch == 2 ? -TurnaroundGate : -1;
+            var gate = Cell(gateA, 1);
+            if (!levels.TryGetValue(gate, out var gateLevel) || gateLevel != t.Level || strips.ContainsKey(gate) || gates.ContainsKey(gate))
+                return $"A turnaround's checkpoint at ({gate.X}, {gate.Z}) needs plain floor in the lane back.";
+            gates[gate] = (area.Checkpoints.First(b => b.Id == gateId), back);
+            var through = Enumerable.Range(t.To, points.Count - t.To).Where(i => ((int)Math.Floor(points[i].X), (int)Math.Floor(points[i].Z)) == gate).ToList();
+            gatePoints.Add((through[0], through[^1], gateId));
+            if (t.Catch == 1)
+                return null;
+            if (stunt.Signs.Count == 0)
+                return $"Area '{area.Id}' has no sign (stunt signs) to shut a turnaround's lane in beside its checkpoint.";
+            var sign = stunt.Signs.MinBy(AreaStunt.Height)!;
+            foreach (var (a, facing) in new[] { (gateA, back), (gateA + 1, on) })
+            {
+                var cell = Cell(a, 0);
+                if (!levels.TryGetValue(cell, out var y) || y != t.Level || strips.ContainsKey(cell) || gates.ContainsKey(cell))
+                    return $"A turnaround's sign at ({cell.X}, {cell.Z}) needs plain floor in the lane in.";
+                stuntBlocks.Add(new PrefabBlock(sign, cell.X, y + 1, cell.Z, facing));
+                if (y + AreaStunt.Height(sign) > y + area.Clearance)
+                    airColumns.Add((cell, y + area.Clearance + 1, y + AreaStunt.Height(sign)));
+            }
             return null;
         }
 
@@ -1871,23 +1917,25 @@ public static class AreaLayouts
                 (double A, double C) Frame(int i) => ((points[i].X - t.X) * t.Hx + (points[i].Z - t.Z) * t.Hz, (points[i].X - t.X) * t.Ox + (points[i].Z - t.Z) * t.Oz);
                 (double X, double Z) At(double a, double c) => (t.X + a * t.Hx + c * t.Ox, t.Z + a * t.Hz + c * t.Oz);
                 static double Smooth(double v) => v <= 0 ? 0 : v >= 1 ? 1 : v * v * v * (v * (6 * v - 15) + 10);
+                // Over the row: past its middle, away from the lanes. A 1-wide catch's car comes in from the lane further out.
+                var onRow = t.RowColumn + Math.Sign(t.RowColumn) * TurnaroundOnRow;
+                var (leave, blend) = t.Catch == 2 ? (TurnaroundOff, TurnaroundBlend) : (TurnaroundOffFar, TurnaroundBlendFar);
                 var (rideFirst, wallFirst) = (t.From, t.From);
-                for (var i = t.From; i >= 0 && Frame(i).A >= -TurnaroundOff; i--)
+                for (var i = t.From; i >= 0 && Frame(i).A >= -leave; i--)
                 {
                     var a = Frame(i).A;
-                    ridden[i] = At(a, TurnaroundRow * Smooth((a + TurnaroundOff) / TurnaroundBlend));
+                    ridden[i] = At(a, onRow * Smooth((a + leave) / blend));
                     rideFirst = i;
                     if (a >= -TurnaroundSpan)
                         wallFirst = i;
                 }
-                var (rb, mid) = ((1 - TurnaroundRow) / 2, (1 + TurnaroundRow) / 2);
                 for (var i = t.From + 1; i < t.To; i++)
                 {
                     var u = Math.PI * (i - t.From) / (t.To - t.From);
-                    ridden[i] = At(TurnaroundReach * Math.Sin(u), mid - rb * Math.Cos(u));
+                    ridden[i] = At(TurnaroundReach * Math.Sin(u), onRow + (1 - onRow) * (1 - Math.Cos(u)) / 2);
                 }
                 var (rideLast, wallLast) = (t.To, t.To);
-                for (var i = t.To; i < points.Count && Frame(i).A >= -TurnaroundOff; i++)
+                for (var i = t.To; i < points.Count && Frame(i).A >= -leave; i++)
                 {
                     rideLast = i;
                     if (Frame(i).A >= -TurnaroundSpan)
@@ -2191,10 +2239,14 @@ public static class AreaLayouts
 
     /// <summary>
     /// A turnaround being laid out (task 10.10): where it starts (<c>X</c>, <c>Z</c>, the middle of the entry lane's end), the
-    /// heading it starts with, the side it comes back on (<c>Ox</c>, <c>Oz</c>), its row's quarter pipes, its floor's level and its
-    /// line points.
+    /// heading it starts with, the side it comes back on (<c>Ox</c>, <c>Oz</c>), its row's quarter pipes, its catch's width, its
+    /// checkpoint, its floor's level and its line points.
     /// </summary>
-    private sealed record Turnaround(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Row, int Level, int From, int To);
+    private sealed record Turnaround(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Row, int Catch, string? Gate, int Level, int From, int To)
+    {
+        /// <summary>The row's column (c, towards the lane back): beside the lane in for a 2-wide catch, beside the lane back for a 1-wide one.</summary>
+        public int RowColumn => Catch == 2 ? -1 : 2;
+    }
 
     /// <summary>
     /// A gap loop being laid out (task 10.7b, driven down 10.7c): the lower floor (under the pipe on its road), the front pipe's

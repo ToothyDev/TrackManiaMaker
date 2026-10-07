@@ -3379,3 +3379,26 @@ Stadium) and asked for every drivable block in the generator.
     - **Demo:** `testdata/specs/turnaround-demo.spec.json` (`demos/turnaround/`): three turbos on a 1-wide area, a straight
       of 14 beside a row of 8, the turnaround to the left (entered at ~486 km/h), a checkpoint at the catch's foot, 9
       straights back, a right turn away from the entry lane, finish; valid, estimated 14.8 s.
+
+170. **A turnaround's checkpoint goes where the user's maps put it, and the catch may be 1 or 2 wide; with a 2-wide catch two
+    signs shut the lane in beside the checkpoint** (task 10.10; the user's in-game test of the first demo: "works", but on a
+    blind run they came back down the nearer lane and missed the checkpoint at the catch's foot; "copy" the maps' pattern;
+    1-wide catches too, "more variety is always nice"; their run 13.55 s against 14.8 estimated, cutting the last corner).
+    Over the 35 driven turnarounds with a 1- or 2-wide catch, where the car comes back and the checkpoint lies:
+    - **1-wide catch** (21 runs): the car comes back in the lane beside the row (0.8–1.3 cells from the row's middle in 18),
+      having come in from further out (1–4 cells, slanting in). The checkpoint at the catch's foot or 1–2 cells back in
+      that lane (14). So the row stands beside the lane back and the catch spans it only; the lane in is the outer one; the
+      checkpoint at the foot (a gate the car can't miss: it lands in it). The car's line leaves the lane in 12.5 cells before
+      the end and is over the row 7.5 cells later.
+    - **2-wide catch** (14 runs): the car comes back 1.4–2 cells out (the outer lane). The checkpoint in the outer lane 4–6
+      cells back (−5 relative to the row's end in 5, Lost on Street, A nice Xmas ×2, Happy Birthday Tiger; −4, −6, −2, −3
+      in others), and in 6 maps the inner lane beside it **shut by two `PlatformWallPub2` back to back** standing on the floor
+      (the one nearer the catch facing it, the other facing away; often on a 1-high border, sometimes a `CircuitRampSmall1x1`
+      in the checkpoint cell). Laid so: the checkpoint 6 cells back from the catch in the lane back, the area's sign
+      (`platform-wall-pub-h2`) on the lane in's floor in the checkpoint's row facing away from the catch and one row nearer
+      facing it. The border and the ramp are left out.
+    - **Spec:** a turnaround step may add `"catch": 1|2` (default 2) and `"checkpoint"`, laid as above (a 2-wide catch's needs
+      a straight of at least 6 after it, a 1-wide catch's row a straight of at least n after it).
+    - **Demo** (replaces the first): a 2-wide turnaround to the left with its checkpoint and signs (entered ~490 km/h), two
+      right turns, three turbos, a 1-wide turnaround to the right with its checkpoint (~600 km/h), a left turn away, finish;
+      valid, estimated 25.1 s.

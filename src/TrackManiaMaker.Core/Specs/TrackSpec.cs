@@ -94,12 +94,14 @@ public sealed record SpecPiece
 /// loop in the same lane (task 10.7b), the car coming out <see cref="Climb"/> levels higher (or lower).
 /// A turn of size 1 on a 1-wide band may be a <see cref="Turnaround"/> (task 10.10): a row of that many quarter pipes with
 /// loop ends beside the straight before it, a 2-wide catch of the same columns across the lanes' end facing back, and the
-/// line coming back on the lane right beside the one it came in on (the turn's side).
+/// line coming back on the lane right beside the one it came in on (the turn's side). Its <see cref="Catch"/> is 2 wide (the
+/// default) or 1 wide (the row then stands beside the lane back, the catch across that lane only), and it may lay a
+/// <see cref="Checkpoint"/> in the lane back where the user's maps put it.
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
     int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null,
     int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null, int? Radius = null, AreaSide? Pipe = null,
-    AreaLoop? Loop = null, int? Climb = null, int? Turnaround = null);
+    AreaLoop? Loop = null, int? Climb = null, int? Turnaround = null, int? Catch = null);
 
 /// <summary>
 /// A pipe loop on an area's straight: a lane-swap loop to the lane on the left or right (task 10.7a, decision 156), or a gap

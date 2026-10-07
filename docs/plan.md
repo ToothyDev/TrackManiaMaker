@@ -1283,7 +1283,9 @@ physics data. Decisions 83–91.
   - [x] measured in the user's maps and replays (37 driven in 29 maps, decision 169); area turn
     `{"left"|"right": 1, "turnaround": n}` on a 1-wide band, physics `circuit-quarter-pipe` `turnaround`; demo
     `testdata/specs/turnaround-demo.spec.json` (`demos/turnaround/`).
-  - [ ] 👤 in-game test of the demo, tune.
+  - [x] 👤 in-game test of the demo (works; the checkpoint was easy to miss): checkpoints and 1-wide catches as the maps
+    build them (decision 170).
+  - [ ] 👤 in-game test of the second demo, tune.
   - [ ] the generator places it (turning away after it, a checkpoint after the catch), then tests and seed runs.
 - [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
   real maps for any that are missing (also covers the combos of the removed 10.8, and the tube-road ring checkpoint
