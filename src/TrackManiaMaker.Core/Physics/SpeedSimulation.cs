@@ -242,7 +242,7 @@ public static class SpeedSimulation
         Array.Fill(stretch, 1.0);
         for (var i = 0; i < n; i++)
         {
-            if (pts[i].Wall is not { } runBlock || (i > 0 && pts[i - 1].Wall is not null) || physics.Blocks.GetValueOrDefault(runBlock) is not { WallPath: { } runPath } runPhysics)
+            if (pts[i].Wall is not { } runBlock || (i > 0 && pts[i - 1].Wall is not null && pts[i - 1].Piece == pts[i].Piece) || physics.Blocks.GetValueOrDefault(runBlock) is not { WallPath: { } runPath } runPhysics)
                 continue;
             var end = i;
             while (end + 1 < n && pts[end + 1].Wall is not null && pts[end + 1].Piece == pts[i].Piece)
@@ -408,8 +408,9 @@ public static class SpeedSimulation
                 }
 
                 // Onto a walled turn (task 10.5, decision 142): it must be entered fast enough, and round it
-                // the car keeps the measured share of its speed, losing it evenly (in v²) along the corner.
-                if (p.Wall is { } wallBlock && (i0 == 0 || pts[i0 - 1].Wall is null))
+                // the car keeps the measured share of its speed, losing it evenly (in v²) along the corner. A run starts
+                // afresh on each piece: one stunt's ride right after another's (a road loop after a pipe loop) is its own.
+                if (p.Wall is { } wallBlock && (i0 == 0 || pts[i0 - 1].Wall is null || pts[i0 - 1].Piece != p.Piece))
                 {
                     var end = i0;
                     while (end + 1 < n && pts[end + 1].Wall is not null && pts[end + 1].Piece == p.Piece)
@@ -492,7 +493,9 @@ public static class SpeedSimulation
                     if ((v[worst] - Allowed(worst)) * kmh > ToleranceKmh && !(boostOver[worst] && prefabs?[piece] == true))
                         problems.Add(new PhysicsProblem("curve-speed", piece, v[worst] * kmh, Allowed(worst) * kmh));
                 }
-                if (physics.Blocks.TryGetValue(entryBlocks?[piece] ?? blocks[piece].Id, out var bp) && bp.MinEntrySpeed is { } minEntry)
+                // A piece whose wall run starts at its entry on the same block (a road loop) was judged there already.
+                var entryBlock = entryBlocks?[piece] ?? blocks[piece].Id;
+                if (pts[first].Wall != entryBlock && physics.Blocks.TryGetValue(entryBlock, out var bp) && bp.MinEntrySpeed is { } minEntry)
                 {
                     var needed = minEntry * physics.Margins.MinSpeed;
                     if (v[first] * kmh < needed - ToleranceKmh)

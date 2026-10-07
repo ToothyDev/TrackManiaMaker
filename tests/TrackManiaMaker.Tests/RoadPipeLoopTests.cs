@@ -342,17 +342,17 @@ public class RoadPipeLoopTests
     }
 
     /// <summary>
-    /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.55.0, decision 161, seeds 0–159: 17
-    /// lane-swap loops on roads, 26 from a platform onto a road, 15 back, 3 gap loops on roads, 3 from a platform and 2 onto
-    /// one to 44 road wallrides; the user's replays: 61, 78, 36, 13, 3 and 12 to ~85): seed 37 a lane-swap loop from a platform
-    /// and one on roads, 50 a radius-2 road wallride, a lane-swap loop from a platform and a gap loop up from one, 45 a gap
-    /// loop up 8, 154 a gap loop onto a platform and a lane-swap loop from it, 151 lane-swap loops onto a platform and back.
+    /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.58.0, decision 165, seeds 0–199: 20
+    /// lane-swap loops on roads, 28 from a platform onto a road, 23 back, 1 gap loop on roads, 8 from a platform and 2 onto
+    /// one to 58 road wallrides and 33 road loops; the user's replays: 61, 78, 36, 13, 3 and 12 to ~85): seed 137 a lane-swap
+    /// loop from a platform and one on roads, 50 a radius-2 road wallride, a lane-swap loop from a platform and a gap loop up
+    /// from one, 45 a gap loop up 8, 22 a gap loop onto a platform, 151 lane-swap loops onto a platform and back.
     /// </summary>
     [Theory]
-    [InlineData(37, new[] { "road-lane-swap-loop-from-platform", "road-lane-swap-loop" })]
+    [InlineData(137, new[] { "road-lane-swap-loop-from-platform", "road-lane-swap-loop" })]
     [InlineData(50, new[] { "road-wallride-r2", "road-lane-swap-loop-from-platform", "road-gap-loop-from-platform" })]
     [InlineData(45, new[] { "road-gap-loop" })]
-    [InlineData(154, new[] { "road-gap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
+    [InlineData(22, new[] { "road-gap-loop-to-platform" })]
     [InlineData(151, new[] { "road-lane-swap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
     public void UntypedTrack_GetsRoadPipeLoops(int seed, string[] prefabs)
     {

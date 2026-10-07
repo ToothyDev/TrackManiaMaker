@@ -1245,12 +1245,24 @@ physics data. Decisions 83–91.
     sign) and `demos/loop-signs-fullspeed/demo.Challenge.Gbx` (fullspeed seed 29, two area lane swaps to the left): do the
     arrows show, point the right way, and sit right?
     In-game test (session 56c): passed (the user: "lgtm, really starting to look more and more like real actual maps").
-- [ ] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
+- [x] **10.3 Loops are generated again** (was 9.11). They need ~306 km/h (278 bare minimum,
   user, + 10 %); no loop in 15 plain and 10 fullspeed seeds at 60 s (decision 91). Options:
   let the generator build a run-up (turbos, downhill) before a loop on purpose, or a
   loop-friendly track type. Ask the user.
   *Session 35: still none in 40 seeds at 60 s (20 untyped, 20 tech; tech is capped at 250 km/h
   and has no loop weight, so it never can). User: out of the 8.x/9.x PR, with the prefab rework.*
+  Session 57 (user: recheck seeds first, the generator changed a lot): speed was no longer the problem (35 of 40 plain
+  tracks reach 306+ km/h on road), but the physics modelled the loop as one flat sideways curve (it had no line) and
+  braked to ~40–190 km/h for it, so every loop then failed its own minimum. Done (decision 165, generator 0.58.0): the
+  `loop` prefab is built by a `road-loop` layout with the line the user's replays drive (61 runs), ridden over the top
+  with no grip limit, `wallExit` 0.89 and `wallPath` 293 m measured; a stunt's ride right after another's is now its
+  own (it was merged into the first and skipped its checks). No run-up rule or track type needed: plain seeds 0–199 at
+  60 s 33 loops in 29 tracks (58 road wallrides, 82 road pipe loops), fullspeed seeds 0–159 15 in 9 of 147 tracks.
+  👤 In-game test: `demos/road-loop/demo.Challenge.Gbx` (three turbos, a loop to the left at ~460 km/h, a turbo, a
+  loop to the right at ~500 km/h, finish; estimated 11.7 s): do both loops drive cleanly, and is the time close?
+- [ ] **10.3a 👤 Loop frequency** (from 10.3): plain tracks get about one loop per 7 tracks (33 in 200, weight 9), fewer
+  than road wallrides (58); the user's replays ride loops about as often as road wallrides (79 runs to ~85, decision 91).
+  Raise the loop's weight, or keep it? Ask the user after the in-game test.
 - [ ] **10.4 Stadium tubes** (was 9.15, from 9.14; user, session 35: part of the prefab
   rework): `StadiumTubeRoad`, `TubeRoadUp/Down/Cross`, `TubeRoadLightSystem/SoundSystem`, `StadiumTube` —
   drivable (cars cross them in 8–25 replays). (`StadiumPlatformRoad`, which joins them, is excluded: decision 130.)
@@ -1429,6 +1441,9 @@ physics data. Decisions 83–91.
     samples); dirt uses road numbers for now (decision 88). More dirt replays would help.
 16. **Blocks left out (decision 87):** `StadiumPlatformRoad`, platform slopes starting a
     level below their block, ring checkpoints, platform ramps/bumps, terrain driving.
+17. **Fullspeed at 60 s** (seen in session 57): no fullspeed seed of 0–19 finds a 60 s track (all give up; at the
+    default 30 s 16 of 20 do). Decision 91's check found some at 60 s back then. Not looked into: is 60 s fullspeed
+    wanted, and should the search get more room for it?
 
 ## Answered (session 2)
 
