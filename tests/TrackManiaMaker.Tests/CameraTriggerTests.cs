@@ -2,7 +2,6 @@ using GBX.NET;
 using GBX.NET.Engines.Game;
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Catalog;
-using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Maps;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
@@ -21,46 +20,48 @@ public class CameraTriggerTests
     private static IReadOnlyList<CameraClip> Clips(TrackSpec spec) => TrackBuilder.CameraClips(spec, Stadium, Prefabs, PhysicsTestData.Table);
 
     /// <summary>
-    /// The road wallride demo: one first-person clip covering every cell of each prefab (and the cell above), a reset clip
-    /// after it that shares no cell with it; the same clips every time.
+    /// The road wallride demo (decision 174): first person on top of each wallride's first row of quarter pipes (the whole
+    /// row, 5–9 pipes) and nowhere else, as the user's maps lay it; a reset after it, at least a cell away; the same every time.
     /// </summary>
     [Fact]
-    public void RoadWallride_CoversTheWholePrefab_AndResetsAfterIt()
+    public void RoadWallride_FirstPersonOnTheEntryRow_ResetAfterIt()
     {
         var spec = Spec("road-wallride-demo");
         var clips = Clips(spec);
 
         Assert.Equal([CameraTriggers.FirstPersonClip, CameraTriggers.ResetClip], clips.Select(c => c.Name));
-        var on = clips[0].Cells.ToHashSet();
-        var off = clips[1].Cells.ToHashSet();
         Assert.True(clips[0].FirstPerson);
         Assert.False(clips[1].FirstPerson);
-        Assert.NotEmpty(off);
-        Assert.Empty(on.Intersect(off));
-
-        var prefabCells = spec.Pieces.Select((p, i) => (p, i)).Where(x => x.p.Prefab is not null)
-            .SelectMany(x =>
-            {
-                var (variant, _, _) = Prefabs.Find(x.p.Prefab!)!.Resolve(x.p.Params);
-                return Placement.Place(variant!.Shape, x.p).Cells;
-            }).ToList();
-        Assert.NotEmpty(prefabCells);
-        Assert.All(prefabCells.Where(c => c.Y + 1 < Stadium.Grid.SizeY), c => Assert.Contains(c with { Y = c.Y + 1 }, on));
+        var pipes = TrackBuilder.ToBlocks(spec, Stadium, Prefabs).Where(b => b.Name == "StadiumPlatformLoopStart")
+            .Select(b => new GridCell(b.X, b.Y + 1, b.Z)).ToHashSet();
+        var on = clips[0].Cells;
+        Assert.All(on, c => Assert.Contains(c, pipes));
+        var prefabs = spec.Pieces.Count(p => p.Prefab is not null);
+        Assert.InRange(on.Count, 5 * prefabs, 9 * prefabs);
+        Assert.NotEmpty(clips[1].Cells);
+        Assert.All(clips[1].Cells, r => Assert.DoesNotContain(on, c => Math.Abs(c.X - r.X) <= 1 && Math.Abs(c.Y - r.Y) <= 1 && Math.Abs(c.Z - r.Z) <= 1));
 
         Assert.Equal(clips[0].Cells, Clips(spec)[0].Cells);
         Assert.Equal(clips[1].Cells, Clips(spec)[1].Cells);
     }
 
-    /// <summary>The generated turnaround demo: every quarter pipe of its long walled corner and its turnaround is covered.</summary>
+    /// <summary>
+    /// The generated turnaround demo: the walled corner's whole run-in row of quarter pipes (11, along x = 31) and the
+    /// turnaround's row are first person; its two road loops (no quarter pipes) get a strip at their entrance.
+    /// </summary>
     [Fact]
-    public void AreaStunts_CoverEveryQuarterPipe()
+    public void AreaStunts_CoverTheirEntryRows()
     {
         var spec = Spec("turnaround-generated-demo");
         var on = Clips(spec)[0].Cells.ToHashSet();
-        var pipes = TrackBuilder.ToBlocks(spec, Stadium, Prefabs).Where(b => b.Name == "StadiumCircuitLoopStart").ToList();
+        var pipes = TrackBuilder.ToBlocks(spec, Stadium, Prefabs).Where(b => b.Name == "StadiumCircuitLoopStart")
+            .Select(b => new GridCell(b.X, b.Y + 1, b.Z)).ToList();
 
-        Assert.NotEmpty(pipes);
-        Assert.All(pipes, p => Assert.Contains(new GridCell(p.X, p.Y + 1, p.Z), on));
+        var runIn = pipes.Where(p => p.X == 31).ToList();
+        Assert.Equal(11, runIn.Count);
+        Assert.All(runIn, p => Assert.Contains(p, on));
+        Assert.True(pipes.Count(on.Contains) > runIn.Count, "the turnaround's row");
+        Assert.Contains(on, c => !pipes.Contains(c));
     }
 
     /// <summary>A track without stunts gets no clips.</summary>

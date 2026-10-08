@@ -49,7 +49,7 @@ public static class TrackBuilder
     }
 
     /// <summary>
-    /// The camera clips of a track (task 10.11, decision 173): first person through every stunt, back after it
+    /// The camera clips of a track (task 10.11, decision 173): first person from the quarter pipes at every stunt's entrance, back after it
     /// (<see cref="CameraTriggers"/>). The track must be valid (every piece joins the next).
     /// </summary>
     public static IReadOnlyList<CameraClip> CameraClips(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs, PhysicsTable physics)
@@ -62,8 +62,9 @@ public static class TrackBuilder
         var stunts = new AreaStunt?[spec.Pieces.Count];
         foreach (var (i, layout, _) in areas)
             stunts[i] = layout.Area.Stunt;
-        var spaces = shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]).Cells).ToList();
-        return CameraTriggers.Place(spec, line, expanded, stunts, spaces, physics, catalog.Grid);
+        var pipes = catalog.Areas.Select(a => a.Stunt).OfType<AreaStunt>()
+            .SelectMany(s => s.Gap is { } gap ? new[] { s.Pipe.Id, gap.Pipe.Id } : [s.Pipe.Id]).ToHashSet();
+        return CameraTriggers.Place(spec, line, expanded, stunts, pipes, physics, catalog.Grid);
     }
 
     /// <summary>Each piece's shape and prefab variant (areas placed, prefabs not), and the areas with their layouts.</summary>

@@ -3468,3 +3468,20 @@ Stadium) and asked for every drivable block in the generator.
       list per variant.
     - **No spec change, no generator change:** the same specs, the same tracks; `build` adds the clips when the
       environment has a physics table (the line needs it).
+
+174. **First person from the stunt's first row of quarter pipes, as the user's maps lay it** (task 10.11, replaces
+    decision 173's "cover the whole stunt"; the user, after the first test: a strip at the entrance is plenty, "see how the
+    maps do it and copy that"; you only respawn at the last checkpoint, or start over).
+    - **The maps** (103 maps with a first-person or reset clip, 2,736 first-person cells): 1,765 lie on or in a quarter pipe
+      (most one level above it, where the car drives), ~400 in the air, ~360 on the run-up (platform, road, turbos,
+      checkpoints). The cells come in lines 1 wide and 1 high, 1–9 long (662 groups: 196 single cells, most of the rest
+      2–12). Of 362 rows of 3+ quarter pipes with first-person cells, 155 are covered whole and 108 more than half; 162
+      more rows have only reset cells (the rows the car comes back over). Reset cells: mostly the floor after the stunt
+      (567 on platform, 125 on road) and the exit pipes (436).
+    - **So:** CamChange = one level above every quarter pipe of the first row the line meets in each stunt (within 2 cells
+      beside it: a walled turn's lane runs 2 cells from its row), the whole row (the pipes joined side by side at its
+      level): the run-in row of a walled turn, a road wallride or a turnaround, a pipe loop's entry pipe. A stunt without
+      quarter pipes (the road loop) gets the line's cells from 1 cell before it to 1 cell in, those beside them and one
+      level up. Every stunt gets its own (also inside a joined stretch); CamReset as before (the line's cells 1.5 cells past
+      a stretch), at least one cell away from any first-person cell. Quarter pipes are the catalog areas' stunt pipes
+      (circuit and platform quarter pipe; the road prefabs use the platform one).
