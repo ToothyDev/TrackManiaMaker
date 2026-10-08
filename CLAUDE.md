@@ -18,7 +18,7 @@ data, not code).
 | Need | Look in |
 |---|---|
 | What to do now | `docs/plan.md` (open work only; **Next up** line) and this branch's handoff in `docs/handoff/`, if any |
-| Why something is the way it is | `docs/decisions/README.md` (index), then `docs/decisions/NNN.md` |
+| Why something is the way it is | `grep -i` the index `docs/decisions/README.md` (2–3 keywords), then `docs/decisions/NNN.md`; no hit → read the index whole |
 | Finished tasks | `docs/archive/plan-done.md` (`grep -n` the task id) |
 | Formats | `docs/spec-format.md`, `catalog-format.md`, `prefab-format.md`, `physics-format.md` |
 | Generator topics | `docs/track-types.md`, `platform-areas.md`, `dynamic-prefabs.md` |
@@ -48,7 +48,8 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
    "Done" = builds + all tests pass.
 4. Tick the task in `docs/plan.md`; add or split tasks if something was learned (ids are stable,
    never renumber). If what the tool can do or how it is used changed, update `README.md` too.
-5. Record non-obvious design decisions: next free `docs/decisions/NNN.md` plus its index line.
+5. Record non-obvious design decisions: next free `docs/decisions/NNN.md` plus its index line (read the
+   index whole first, so nothing is duplicated or contradicted).
 6. PR not finished? Write or update its handoff (`handoff` skill). Handoffs exist only on PR branches;
    before the merge the `finish-pr` skill moves their lasting facts out and deletes them.
 7. Commit and push. Summarize for the user in plain language (they review plans and results, not C#
