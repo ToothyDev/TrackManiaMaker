@@ -17,7 +17,7 @@ data, not code).
 
 | Need | Look in |
 |---|---|
-| What to do now | `docs/plan.md` (open work only; **Next up** line) and the handoff it names in `docs/handoff/` |
+| What to do now | `docs/plan.md` (open work only; **Next up** line) and this branch's handoff in `docs/handoff/`, if any |
 | Why something is the way it is | `docs/decisions/README.md` (index), then `docs/decisions/NNN.md` |
 | Finished tasks | `docs/archive/plan-done.md` (`grep -n` the task id) |
 | Formats | `docs/spec-format.md`, `catalog-format.md`, `prefab-format.md`, `physics-format.md` |
@@ -49,7 +49,8 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
 4. Tick the task in `docs/plan.md`; add or split tasks if something was learned (ids are stable,
    never renumber). If what the tool can do or how it is used changed, update `README.md` too.
 5. Record non-obvious design decisions: next free `docs/decisions/NNN.md` plus its index line.
-6. Work left over? Write or update its handoff (`handoff` skill). Delete handoffs of finished tasks.
+6. PR not finished? Write or update its handoff (`handoff` skill). Handoffs exist only on PR branches;
+   before the merge the `finish-pr` skill moves their lasting facts out and deletes them.
 7. Commit and push. Summarize for the user in plain language (they review plans and results, not C#
    idioms), including anything to test in-game. Test maps sent to the user are always named
    `demo.Challenge.Gbx` (decision 54).

@@ -10,9 +10,9 @@ and carries the findings in text, so nobody re-runs the research or re-opens raw
 
 ## Rules
 
-- One handoff per open task: `docs/handoff/<task id>-<short-name>.md`. Update it instead of writing
-  a second one; delete it when the task is done (git history keeps it). Link it from the task in
-  `docs/plan.md`.
+- Handoffs live on a PR's branch only; `main` keeps `docs/handoff/` empty (README aside). One per PR or
+  task: `docs/handoff/<task id>-<short-name>.md`. Update it instead of writing a second one. The
+  `finish-pr` skill moves its lasting facts elsewhere and deletes it before the merge.
 - **Read first** lists only what is needed: task ids, decision numbers, and code as
   `file: class/function` or a line range. Never "read decisions" or "read the plan".
 - Put numbers in text: key measurements, medians, counts, what a replay showed. Link a raw file only
@@ -20,8 +20,8 @@ and carries the findings in text, so nobody re-runs the research or re-opens raw
 - Describe screenshots in one sentence each. Keep an image file only when the picture itself matters
   (an in-game look the user must judge), and say what it shows.
 - Quote the user where their words constrain the work.
-- Keep it under ~150 lines. Facts that stay true after the task (physics numbers, how real maps build
-  something) belong in a decision or the topic doc, not only here.
+- Keep it under ~150 lines. Facts that stay true after the PR (physics numbers, how real maps build
+  something) go into a decision or the topic doc as soon as they are known; the handoff points to them.
 
 ## Template
 

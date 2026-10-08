@@ -16,7 +16,8 @@ a plan with open work only, one handoff per open task. No generator behaviour ch
 - 12.1 ✅ lean workflow in `CLAUDE.md`; `scripts/branch-status.sh` SessionStart hook: full history,
   fast-forward to the remote branch, report a diverged branch or one behind `main` (decision 178).
 - 12.2 ✅ `docs/decisions/NNN.md` + index; finished phases in `docs/archive/plan-done.md` (decision 179).
-- 12.3 ✅ skills `handoff` (template) and `data-repo`; finished wallride handoffs deleted (last in git
+- 12.3 ✅ skills `handoff` (template), `data-repo` and `finish-pr` (pre-merge cleanup; handoffs are
+  branch-only, `main` keeps `docs/handoff/` empty); finished wallride handoffs deleted (last in git
   commit 80e2141); research scripts moved to `tools/research/`; `CLAUDE.md` rewritten around a
   "where things are" table.
 - User (2026-10-08): full creative liberty over the docs and `CLAUDE.md`; follow Claude Code best practice.
@@ -37,7 +38,8 @@ a plan with open work only, one handoff per open task. No generator behaviour ch
    they divide cleanly) into `partial` classes by topic, e.g. `RandomGenerator.Wallrides.cs`. Pure
    moves: no code edits beyond `partial` and usings; full test suite green; generated specs unchanged.
 2. 12.5: re-measure the startup cost of a realistic task (what a session reads to begin it) and record
-   before/after in a decision. Then delete this handoff and archive Phase 12.
+   before/after in a decision.
+3. Before the merge: `/finish-pr` (archives Phase 12, deletes this handoff).
 
 ## Open questions for the user
 - Switch the repository to "Squash and merge" only? (Settings → General → Pull Requests.)
