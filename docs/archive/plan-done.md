@@ -1341,6 +1341,20 @@ physics data. Decisions 83–91.
   running the whole track so far. Further gains would change the tracks (see decision 138).
 
 
+## Phase 12 — Knowledge base for a smaller token budget (user, 2026-10-08)
+
+- [x] **12.1 Leaner `CLAUDE.md`, branch-sync hook** (decision 178).
+- [x] **12.2 Split decisions and archive the plan**: one file per decision with an index, finished
+  phases and closed questions to `docs/archive/plan-done.md`, `plan.md` holds only open work
+  (decision 179).
+- [x] **12.3 Handoff format and cleanup**: `handoff` and `data-repo` skills, finished handoffs deleted,
+  research scripts in `tools/research/`, `CLAUDE.md` rewritten (decision 180).
+- [x] **12.4 Split large code files** (`RandomGenerator.cs`, `SpeedSimulation.cs`, `DrivingLine.cs`,
+  `AreaLayout.cs`) into partial classes by topic; pure moves, specs unchanged (decision 181).
+- [x] **12.5 Re-measure** the startup cost of a typical task: a wallride-style task ~74k → ~18k tokens
+  (decision 182).
+- 12.6 (split `Lay`, optional) moved to the backlog as L21.
+
 ## Closed open questions
 
 Numbers are kept; the open ones stay in `docs/plan.md`.
