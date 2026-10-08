@@ -52,7 +52,11 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
    index whole first, so nothing is duplicated or contradicted).
 6. PR not finished? Write or update its handoff (`handoff` skill). Handoffs exist only on PR branches;
    before the merge the `finish-pr` skill moves their lasting facts out and deletes them.
-7. Commit and push. Summarize for the user in plain language (they review plans and results, not C#
+7. Commit and push. Before the first push, rename a session's random branch (e.g.
+   `claude/charming-brahmagupta-0olbf5`) to say what it holds: `claude/<task id>-<few-words>`, or
+   `claude/<few-words>` without a plan task (`claude/12.3-loop-prefabs`, `claude/gitignore-pycache`;
+   lowercase, hyphens). Scope unclear or no good name → ask the user first. Once a branch is pushed or
+   has a PR, keep its name. Summarize for the user in plain language (they review plans and results, not C#
    idioms), including anything to test in-game. Test maps sent to the user are always named
    `demo.Challenge.Gbx` (decision 54).
 
