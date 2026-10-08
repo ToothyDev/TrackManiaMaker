@@ -1,7 +1,7 @@
 # Handoff: cut the tokens a session reads before it can work
 
-**Status:** waiting. Start only when the open PR backlog is cleared, so the moves and splits below don't
-conflict with work in flight. This is a docs/structure pass and changes no generator behaviour.
+**Status:** in progress (session of 2026-10-08; the PR backlog is clear). This is a docs/structure pass
+and changes no generator behaviour.
 
 ## Why
 
@@ -59,6 +59,41 @@ finding things, not in reading what is needed.
      methods) into the docs they belong to, leaving a one-line pointer.
 9. **Session habits.** Use one task per session. Long sessions resend the whole conversation every turn;
    caching makes it cheaper but it still counts.
+
+10. **User's additions (2026-10-08), with the verdict on each.**
+    - *Defined workflow / best practices* (iterate fast, full test suite last): **yes**, part of point 8.
+      While iterating run only the affected tests (`dotnet test --filter <Class>`); the full suite
+      (~3 min, 680+ tests) runs once before the commit.
+    - *Read code narrowly* (grep the exact function, read its 50–100 lines): **yes**, a `CLAUDE.md` rule.
+    - *Research scripts print summaries* (counts, medians, a few example rows, lines cut to ~150 chars):
+      **yes**, a `CLAUDE.md` rule.
+    - *Quiet commands* (`| tail -n 1` on `git pull`, `7z x`, build and test output; only the needed part
+      of `simulate`): **yes**, a `CLAUDE.md` rule.
+    - *Short findings notes in the repo* (build pattern, physics numbers, written early): **yes**, but as
+      the handoff's "Findings / data" section rather than a new kind of file. Decision 169 already does
+      some of this. Long-lived facts (physics numbers) go into the doc they belong to.
+    - *Cheaper sub-agents to soak up tokens*: **mostly no.** A sub-agent starts cold and re-reads what
+      the main session already knows, so it usually costs more in total. Use one only for a broad search
+      or a large data sweep where just the summary has to come back. Not a default.
+    - *Fewer commits before merge*: **settings change, user side.** Commits cost almost no tokens. To get
+      one commit per PR on `main`, merge PRs with GitHub's "Squash and merge" (it can be made the only
+      allowed method in the repository settings). Sessions keep committing normally.
+    - *Branches seem behind in cloud sessions*: **cause found.** A cloud session clones only its own
+      branch, so it does not see `main` unless it fetches it. A branch reused from an earlier session was
+      cut from an older `main` (this one from 09-30, before PR #11 merged). Fix: a SessionStart hook
+      fetches `main` and says how many commits the branch is behind, and the workflow says to merge
+      `main` first when it is. Prefer one fresh branch per task.
+
+## Order (decided 2026-10-08)
+
+Cheapest wins first, so every later session already benefits:
+
+1. ✅ (decision 178) **`CLAUDE.md` + session habits** (points 8, 9, 10): handoff-first workflow, narrow reads, quiet
+   commands, summary-only scripts, targeted tests while iterating, the "behind main" hook.
+2. **Archive + index + headings** for `plan.md` and `decisions.md` (points 1–3, 7). Biggest saving.
+3. **Handoff format and cleanup** (points 4, 5): fold old handoffs, describe screenshots in text.
+4. **Split large code files** (point 6): pure moves, tests stay green.
+5. **Re-measure** the startup cost and record the before/after in a decision.
 
 ## Proposed fixed handoff format
 

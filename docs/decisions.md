@@ -3534,3 +3534,13 @@ Stadium) and asked for every drivable block in the generator.
     sideways with 3+ empty cells between, heights kept (185 blocks; `topview.png`, drawn North up and East (−X) right,
     shows where each is). A first version took every block near the path (1,007): too full, the user said. For viewing in the editor: no start or finish. Pure pipe stunts
     (wallrides, pipe loops, turnarounds) were taken as covered; finer variants inside them were not looked for.
+
+178. **Session workflow for a smaller token budget** (token-reduction handoff, step 1, session of 2026-10-08). `CLAUDE.md`
+    now starts sessions from a handoff, forbids whole-file reads of `plan.md` / `decisions.md`, asks for quiet command
+    output and summary-only research scripts, and runs targeted tests while iterating with the full suite once at the end.
+    The data-repo details moved to `docs/data-repo.md`, since only some tasks need them and `CLAUDE.md` is paid for every
+    session. A second SessionStart hook (`scripts/branch-status.sh`) fetches `main` and reports how far behind the branch
+    is: cloud sessions clone only their own branch, and reused branches were silently cut from an old `main`. Sub-agents are
+    not used to "soak up" tokens by default: they start cold and re-read context, which usually costs more in total; only a
+    broad search or a data sweep whose summary alone must come back is worth one. One commit per PR on `main` is a GitHub
+    setting (squash merge), not a session rule.

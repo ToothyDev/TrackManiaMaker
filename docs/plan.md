@@ -5,8 +5,8 @@ prerequisites are met, does it, ensures `dotnet build` + `dotnet test` pass, tic
 and updates this file if something was learned. If the task changes what the tool can
 do or how it is used, it also updates `README.md` (task 0.4).
 
-**Next up:** Phase 10 (dynamic prefabs, user, session 42: a multi-session PR, one kind of
-stunt element per session, `docs/dynamic-prefabs.md`). Next: **10.5d** (wallride fixes after the second in-game test; handoff in `docs/handoff/wallrides-10.5d.md`), then **10.5c** (road-level wallrides).
+**Next up:** the token-reduction pass (`docs/handoff/token-reduction.md`, see its "Order" section);
+Phase 10 is done.
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 

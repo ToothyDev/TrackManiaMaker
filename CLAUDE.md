@@ -6,18 +6,9 @@ map files. Every track must pass deterministic, codified validators (geometry +
 physics) before it is built.
 
 Full brief: `docs/brief.md` · Roadmap: `docs/plan.md` · Decisions: `docs/decisions.md`
-Spec format: `docs/spec-format.md` (once written) · Catalog: `data/` (once created)
+Spec format: `docs/spec-format.md` · Catalog: `data/`
 
-The user's maps and replays (for surveys and physics measurements) are in the private
-repository `ToothyDev/TrackManiaMakerData` (7z archives, see its README): attach it with
-`add_repo` and clone it when a task needs them, extract into a scratch directory — never
-ask the user to upload them again, and never copy them into this repository.
-Extract with `7z x` (`apt-get install -y p7zip-full`); replay files there are named
-`*.Replay.gbx` (lowercase), and the collection holds other environments too. The survey
-(`survey`, README) rebuilds `data/raw/stadium-survey.json`; `python3 scripts/stadium-catalog.py`
-then rebuilds `data/catalog/Stadium.json`. One-off measurements (decisions 88–91, 93) were done
-with throw-away scripts or a small C# console project referencing `TrackManiaMaker.Core`
-(`ReplayReader.Read`, `BlockShapes.Place`); the methods are in the decisions.
+The user's maps and replays (surveys, physics measurements): `docs/data-repo.md`.
 
 ## Architecture (one pipeline, everything flows through the track spec)
 
@@ -36,29 +27,44 @@ Language: C# / .NET 10 (LTS). Map I/O: GBX.NET (NuGet).
 ## Build / test
 
 ```
-dotnet build
-dotnet test
+dotnet build -v q 2>&1 | tail -n 3
+dotnet test --filter <TestClass> 2>&1 | tail -n 3     # while iterating: only the affected tests
+dotnet test 2>&1 | tail -n 3                          # once, before committing (~3 min)
 dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 ```
 
-In cloud sessions the .NET 10 SDK is installed automatically by a SessionStart hook
-(`scripts/install-dotnet.sh`, apt package `dotnet-sdk-10.0`, decision 26). If `dotnet`
-is still missing, run `CLAUDE_CODE_REMOTE=true scripts/install-dotnet.sh` manually.
+In cloud sessions SessionStart hooks install the .NET 10 SDK (`scripts/install-dotnet.sh`,
+decision 26; if `dotnet` is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and report
+whether the branch is behind `main` (`scripts/branch-status.sh`).
 
 ## Workflow for every session
 
-1. Open `docs/plan.md`, take the **first unchecked task** (skip tasks marked 👤 that
-   are waiting on the user; tell the user they are pending).
-2. Do only that task. Keep changes small.
-3. Make sure `dotnet build` and `dotnet test` pass. "Done" = builds + all tests pass.
-4. Tick the task in `docs/plan.md`. If something was learned, update the plan
-   (add/split/reorder tasks, add open questions).
-   If the task changes what the tool can do or how it is used, update `README.md`
-   (user-facing: features + usage) in the same commit.
+1. If the hook says the branch is behind `main`, `git merge origin/main` first. Prefer one fresh
+   branch per task.
+2. Start from the handoff in `docs/handoff/` that the user or the plan's **Next up** line names, and
+   read only what it lists. Without a handoff, take the first unchecked task in `docs/plan.md`
+   (skip 👤 tasks waiting on the user and tell them they are pending).
+3. Do only that task. Keep changes small. Iterate with targeted tests; run the full suite once at
+   the end. "Done" = builds + all tests pass.
+4. Tick the task in `docs/plan.md` and update the plan if something was learned. If the task changes
+   what the tool can do or how it is used, update `README.md` in the same commit.
 5. Record any non-obvious design decision in `docs/decisions.md`.
-6. Commit and push. Summarize for the user in plain language (they review plans and
-   results, not C# idioms), including anything they need to test in-game.
-   Test maps sent to the user are always named `demo.Challenge.Gbx` (decision 54).
+6. If work remains, write or update its handoff (findings and numbers in text, so the next session
+   need not redo the research); delete handoffs that are finished or replaced.
+7. Commit and push. Summarize for the user in plain language (they review plans and results, not C#
+   idioms), including anything to test in-game. Test maps sent to the user are always named
+   `demo.Challenge.Gbx` (decision 54).
+
+## Reading and output (token budget)
+
+- Never open `docs/plan.md` or `docs/decisions.md` whole: `grep -n` for the task or decision number,
+  then read that line range. The same for large code files: grep the exact function or class and read
+  its 50–100 lines.
+- Keep command output short: `| tail -n 1` on `git pull`, `7z x` and installs; `tail` or `grep` on
+  build, test and `simulate` output for the lines that matter.
+- Scripts that sweep data print summaries (counts, medians, a few example rows, lines ≤ ~150 chars).
+- Describe screenshots in text in the handoff; open an image only when the picture itself matters.
+- Sub-agents only for a broad search or data sweep where just the summary must come back.
 
 ## Hard rules
 
@@ -73,7 +79,6 @@ is still missing, run `CLAUDE_CODE_REMOTE=true scripts/install-dotnet.sh` manual
   No `System.Random` without an explicit seed, no dictionary-order or time dependence.
 - Validator output is structured JSON: piece index, check id, what failed, by how much.
 - Environment (Stadium, …) is a data dimension. Never hardcode "Stadium" in logic.
-- Budget is limited: don't read large dependency sources or big files unless needed;
-  prefer focused tasks. Look up simple, googleable facts with web search instead of
+- Budget is limited: don't read large dependency sources; prefer focused tasks. Look up simple, googleable facts with web search instead of
   asking the user. No speculative abstractions beyond `docs/brief.md`.
 - Non-goals: TM2020 (never), GUI/website, machine learning.
