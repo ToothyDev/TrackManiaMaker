@@ -18,3 +18,6 @@ user to upload them again, and never copy them into this repository.
   the methods are in the decisions.
 - Research scripts over the collection print summaries (counts, medians, a handful of example
   rows, lines cut to ~150 characters), never one line per map.
+- Write what a sweep or measurement found (how the maps build it, the physics numbers) into the
+  handoff or a decision right away, a few lines, before moving on (decision 169 is the model), so
+  later turns and sessions never need the raw data again.

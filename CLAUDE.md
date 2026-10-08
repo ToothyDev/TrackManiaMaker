@@ -59,8 +59,9 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
 
 - Read narrowly: index line → one decision file; grep the exact function or class and read its
   50–100 lines, not the whole file. Never open `docs/archive/plan-done.md` whole.
-- Keep output short: `| tail -n 1` on `git pull`, `7z x`, installs; `tail`/`grep` on build, test and
-  `simulate` output for the lines that matter.
+- Keep output short: `| tail -n 1` on `git pull`, `7z x`, installs; `tail`/`grep` on build and test
+  output; `simulate` piped through `jq -c '.pieces[]|[.pieceIndex,.block,.entryKmh,.exitKmh,.minKmh,.limitKmh]'`
+  (one line per piece, ~¼ of the JSON).
 - Scripts that sweep data print summaries (counts, medians, a few example rows, lines ≤ ~150 chars).
 - Open images only when the picture itself matters; otherwise rely on the handoff's description.
 - Sub-agents only for a broad search or data sweep where just the summary must come back.
