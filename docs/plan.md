@@ -6,7 +6,7 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (`12.6`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** 12.5 (see Phase 12).
+**Next up:** `/finish-pr` for Phase 12 (12.6 is optional and waits on the user).
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
@@ -22,7 +22,8 @@ Handoff: `docs/handoff/12-knowledge-base.md` (the why, the user's additions with
   research scripts in `tools/research/`, `CLAUDE.md` rewritten (decision 180).
 - [x] **12.4 Split large code files** (`RandomGenerator.cs`, `SpeedSimulation.cs`, `DrivingLine.cs`,
   `AreaLayout.cs`) into partial classes by topic; pure moves, specs unchanged (decision 181).
-- [ ] **12.5 Re-measure** the startup cost of a typical task; record the before/after in a decision.
+- [x] **12.5 Re-measure** the startup cost of a typical task: a wallride-style task ~74k → ~18k tokens
+  (decision 182).
 - [ ] **12.6 👤 Split `AreaLayouts.Lay`** (optional, user to decide): its ~40 local functions share its
   locals, so splitting by topic means a layouter class with fields (a refactor, not a move; decision 181).
 

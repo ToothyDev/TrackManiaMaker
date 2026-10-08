@@ -399,3 +399,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 - [179](179.md) One file per decision with an index; plan.md holds only open work
 - [180](180.md) Skills for on-demand procedures, one handoff per open task, CLAUDE.md as a map
 - [181](181.md) Large code files split into partial classes by topic; `Lay` stays one method
+- [182](182.md) Startup cost re-measured after the restructure: ~74k → ~18k tokens for a wallride-style task

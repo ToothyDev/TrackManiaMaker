@@ -1,6 +1,6 @@
 # Handoff: 12 Knowledge base for a smaller token budget
 
-**Status:** ready (12.5 next) · **Task:** Phase 12 in docs/plan.md · **Generator version:** unchanged
+**Status:** ready to merge (12.6 optional, waits on the user) · **Task:** Phase 12 in docs/plan.md · **Generator version:** unchanged
 
 ## Goal
 A session can start a typical task after reading a few k tokens instead of tens of thousands, and the
@@ -42,8 +42,7 @@ a plan with open work only, one handoff per open task. No generator behaviour ch
 - `handoff-cleared` status (decision 180) stays pending on this PR until `/finish-pr`; that is expected.
 
 ## Next steps
-1. 12.5: re-measure the startup cost of a realistic task (what a session reads to begin it) and record
-   before/after in a decision.
+1. 12.5 ✅ startup cost re-measured: wallride-style task ~74k → ~18k tokens, lean ~13k (decision 182).
 2. Before the merge: `/finish-pr` (archives Phase 12, deletes this handoff).
 
 ## Open questions for the user
