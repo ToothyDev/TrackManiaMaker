@@ -17,11 +17,14 @@ namespace TrackManiaMaker.Core.Building;
 /// </summary>
 public static class CameraTriggers
 {
-    /// <summary>How far before and into a stunt without quarter pipes its entry strip reaches, in cells along the line.</summary>
-    public const double LeadCells = 1;
+    /// <summary>How far before a stunt its run-up strip starts, in cells along the line.</summary>
+    public const double LeadCells = 2;
 
     /// <summary>How far after a stunt the cells that switch it back reach, in cells along the line.</summary>
     public const double TailCells = 1.5;
+
+    /// <summary>How far after a stunt the reset cells may move on when its space covers the nearer ones (cells).</summary>
+    public const double MaxTailCells = 6;
 
     /// <summary>How far beside the line (cells) a quarter pipe counts as met (a walled turn's lane runs 2 cells from its row).</summary>
     public const int PipeReach = 2;
@@ -34,9 +37,10 @@ public static class CameraTriggers
 
     /// <param name="expanded">The track's blocks (prefabs expanded, without the areas' border pieces).</param>
     /// <param name="stunts">Per piece, its area's stunt parts (null = not an area or none).</param>
+    /// <param name="spaces">Per piece, the cells it takes (its placed shape: a prefab's blocks and the air between them).</param>
     /// <param name="pipes">The quarter pipes' block ids (the catalog's area stunts' pipes, which the road prefabs use too).</param>
     public static IReadOnlyList<CameraClip> Place(TrackSpec spec, DrivingLine line, IReadOnlyList<ExpandedBlock> expanded,
-        IReadOnlyList<AreaStunt?> stunts, IReadOnlySet<string> pipes, PhysicsTable physics, CatalogGrid grid)
+        IReadOnlyList<AreaStunt?> stunts, IReadOnlyList<IReadOnlyList<GridCell>> spaces, IReadOnlySet<string> pipes, PhysicsTable physics, CatalogGrid grid)
     {
         var width = physics.CellWidth.Value;
         var height = physics.CellHeight.Value;
@@ -120,25 +124,20 @@ public static class CameraTriggers
                 foreach (var c in row)
                     onCells.Add(c with { Y = c.Y + 1 });
             }
-            else
-                for (var i = 0; i < points.Count; i++)
-                    if (Math.Abs(points[i].S - points[first].S) <= lead)
-                        foreach (var n in Around(cells[i], vertical: false))
-                            AddWithAbove(onCells, n);
+            // The run-up (decision 175: the user found the pipes alone a little late; the maps lay 1–2 cells of it): the line's
+            // cells from LeadCells before the stunt to its start (a cell into it where it has no quarter pipes) and one level up.
+            var into = met is null ? width : 0;
+            for (var i = 0; i < points.Count; i++)
+                if (points[i].S >= points[first].S - lead && points[i].S <= points[first].S + into)
+                    AddWithAbove(onCells, cells[i]);
         }
 
-        // The stretches the camera is first person on (lead + stunts), and the reset cells' points (the tail).
+        // The stretches the camera is first person on (lead + stunts).
         var covered = new bool[points.Count];
-        var off = new bool[points.Count];
         foreach (var (first, last) in spans)
             for (var i = 0; i < points.Count; i++)
-            {
-                var s = points[i].S;
-                if (s >= points[first].S - lead && s <= points[last].S)
+                if (points[i].S >= points[first].S - lead && points[i].S <= points[last].S)
                     covered[i] = true;
-                else if (s > points[last].S && s <= points[last].S + tail)
-                    off[i] = true;
-            }
 
         // Where the car drives outside the stunts, the camera must not switch.
         for (var i = 0; i < points.Count; i++)
@@ -148,13 +147,28 @@ public static class CameraTriggers
                 onCells.Remove(cells[i] with { Y = cells[i].Y + 1 });
             }
 
-        // The reset cells keep a cell away from any first-person cell (the next stunt's entry pipe may lie right after one).
-        var nearOn = onCells.SelectMany(c => Around(c, vertical: true)).ToHashSet();
+        // The reset cells, as the maps lay them (on the exit pipe or a cell past it, at the car's level): the line's cells
+        // after each stretch and one level up, but never in a stunt's space (decision 175: a loop reaches over the line
+        // after it, and the car flew through the reset mid-loop): not in a column of a stunt part or prefab from a level
+        // below it to a level above it, and a cell away from any first-person cell (the next stunt's run-up may lie right
+        // after one). Where that leaves none, further on.
+        var blocked = onCells.SelectMany(c => Around(c, vertical: true)).ToHashSet();
+        foreach (var column in stuntCells.Keys.Concat(Enumerable.Range(0, spaces.Count).Where(i => isPrefab[i]).SelectMany(i => spaces[i]))
+            .GroupBy(c => (c.X, c.Z)))
+            for (var y = column.Min(c => c.Y) - 1; y <= column.Max(c => c.Y) + 1; y++)
+                blocked.Add(new GridCell(column.Key.X, y, column.Key.Z));
         var offCells = new HashSet<GridCell>();
-        for (var i = 0; i < points.Count; i++)
-            if (off[i])
-                foreach (var n in Around(cells[i], vertical: false))
-                    AddWithAbove(offCells, n, nearOn);
+        foreach (var (_, last) in spans)
+            for (var reach = tail; reach <= MaxTailCells * width; reach += width)
+            {
+                var found = new HashSet<GridCell>();
+                for (var i = last + 1; i < points.Count && points[i].S <= points[last].S + reach; i++)
+                    AddWithAbove(found, cells[i], blocked);
+                if (found.Count == 0)
+                    continue;
+                offCells.UnionWith(found);
+                break;
+            }
 
         return
         [

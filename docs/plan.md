@@ -1304,7 +1304,10 @@ physics data. Decisions 83–91.
     track in-game records one (the editor then lets the user edit the clips too).
   - [x] 👤 the user: a strip at the entrance is plenty, "see how the maps do it and copy that": first person now on top
     of each stunt's first row of quarter pipes, as the maps (decision 174). Demos rebuilt.
-  - [ ] 👤 in-game re-check of the three rebuilt demos (same files): first person still from each stunt on?
+  - [x] 👤 re-check: the generated demo fine; the pipe loops and road wallrides switched a little late, and a reset cut into a
+    pipe loop (the car hit it mid-loop). Fixed as the maps lay them (decision 175): 2 cells of run-up, resets one cell wide
+    on the line past the stunt, never in a loop's column.
+  - [ ] 👤 in-game re-check of the rebuilt demos (same files).
 - [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
   real maps for any that are missing (also covers the combos of the removed 10.8, and the tube-road ring checkpoint
   `StadiumCheckpointRingHRoad`, the one drivable piece of the removed 10.4; decision 168).

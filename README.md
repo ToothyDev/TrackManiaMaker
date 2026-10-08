@@ -241,10 +241,10 @@ for the roadmap.
   in on. Plain tracks lay them about as often as your maps have them (one every ~4 minutes of
   driving), the speed choosing which fits; tech tracks (250 km/h at most) and dirt tracks never do yet.
 - ✅ **First person through stunts** (task 10.11): `build` adds two camera clips to the map, as most
-  of your maps have them (MediaTracker): "CamChange" switches to the in-car camera on a line of cells
-  on top of the first row of quarter pipes each stunt meets (the whole row; a road loop, which has
-  none, gets a short strip at its entrance), and stays so; "CamReset" (an empty clip) right after the
-  stunt switches back to your own camera. Stunts less than 6 cells apart stay first person in
+  of your maps have them (MediaTracker): "CamChange" switches to the in-car camera on its 2 cells of
+  run-up and a line of cells on top of the first row of quarter pipes each stunt meets (the whole row;
+  a road loop, which has none, a cell into it), and stays so; "CamReset" (an empty clip) on the road
+  right after the stunt, never inside a loop, switches back to your own camera. Stunts less than 6 cells apart stay first person in
   between. The track itself is unchanged.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight

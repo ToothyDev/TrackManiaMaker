@@ -20,8 +20,8 @@ public class CameraTriggerTests
     private static IReadOnlyList<CameraClip> Clips(TrackSpec spec) => TrackBuilder.CameraClips(spec, Stadium, Prefabs, PhysicsTestData.Table);
 
     /// <summary>
-    /// The road wallride demo (decision 174): first person on top of each wallride's first row of quarter pipes (the whole
-    /// row, 5–9 pipes) and nowhere else, as the user's maps lay it; a reset after it, at least a cell away; the same every time.
+    /// The road wallride demo (decisions 174, 175): first person on top of each wallride's first row of quarter pipes (the
+    /// whole row, 5–9 pipes) and on its run-up, as the user's maps lay it; a reset after it, at least a cell away; the same every time.
     /// </summary>
     [Fact]
     public void RoadWallride_FirstPersonOnTheEntryRow_ResetAfterIt()
@@ -35,9 +35,9 @@ public class CameraTriggerTests
         var pipes = TrackBuilder.ToBlocks(spec, Stadium, Prefabs).Where(b => b.Name == "StadiumPlatformLoopStart")
             .Select(b => new GridCell(b.X, b.Y + 1, b.Z)).ToHashSet();
         var on = clips[0].Cells;
-        Assert.All(on, c => Assert.Contains(c, pipes));
         var prefabs = spec.Pieces.Count(p => p.Prefab is not null);
-        Assert.InRange(on.Count, 5 * prefabs, 9 * prefabs);
+        Assert.InRange(on.Count(pipes.Contains), 5 * prefabs, 9 * prefabs);
+        Assert.InRange(on.Count(c => !pipes.Contains(c)), 2 * prefabs, 8 * prefabs); // the run-ups (decision 175)
         Assert.NotEmpty(clips[1].Cells);
         Assert.All(clips[1].Cells, r => Assert.DoesNotContain(on, c => Math.Abs(c.X - r.X) <= 1 && Math.Abs(c.Y - r.Y) <= 1 && Math.Abs(c.Z - r.Z) <= 1));
 
@@ -62,6 +62,23 @@ public class CameraTriggerTests
         Assert.All(runIn, p => Assert.Contains(p, on));
         Assert.True(pipes.Count(on.Contains) > runIn.Count, "the turnaround's row");
         Assert.Contains(on, c => !pipes.Contains(c));
+    }
+
+    /// <summary>
+    /// The pipe loop demo (decision 175): no reset cell lies in a loop's column (where the car flies mid-loop: the user's first
+    /// test hit one there), every loop's entry pipe is first person.
+    /// </summary>
+    [Fact]
+    public void PipeLoops_ResetsStayOutOfTheLoops()
+    {
+        var spec = Spec("pipe-loop-variants-demo");
+        var clips = Clips(spec);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
+        var loopColumns = blocks.Where(b => b.Name is "StadiumPlatformLoopEnd" or "StadiumPlatformLoopStart").Select(b => (b.X, b.Z)).ToHashSet();
+
+        Assert.NotEmpty(clips[1].Cells);
+        Assert.All(clips[1].Cells, c => Assert.DoesNotContain((c.X, c.Z), loopColumns));
+        Assert.True(clips[0].Cells.Count(c => loopColumns.Contains((c.X, c.Z))) >= spec.Pieces.Count(p => p.Prefab is not null));
     }
 
     /// <summary>A track without stunts gets no clips.</summary>

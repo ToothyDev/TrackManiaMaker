@@ -3485,3 +3485,16 @@ Stadium) and asked for every drivable block in the generator.
       level up. Every stunt gets its own (also inside a joined stretch); CamReset as before (the line's cells 1.5 cells past
       a stretch), at least one cell away from any first-person cell. Quarter pipes are the catalog areas' stunt pipes
       (circuit and platform quarter pipe; the road prefabs use the platform one).
+
+175. **First person from 2 cells of run-up; resets one cell wide on the line past the stunt, never in a loop's column**
+    (task 10.11; the user's second test: the pipe loops and road wallrides switched "a little late", and a reset cut into a
+    pipe loop, the car hitting it mid-loop; "just look at the way real maps place em").
+    - **The maps** (cells within 8 of a quarter pipe): first-person cells on the pipes 2,148, 1 cell from them 366, 2 cells 128,
+      3+ 83 (a run-up of 1–2 cells), one level above the pipe 1,810 or at its level 359; reset cells on a pipe 1,102 (the exit
+      pipe), 1 cell from one 984, at the pipe's level 731 or one above 1,023: at the car's level as it leaves, not higher.
+    - **So:** besides the entry row (decision 174), the line's cells from `LeadCells` (2) before each stunt to its start and
+      one level up, one cell wide (no cells beside them, as the maps' 1-wide lines). The reset: the line's cells 1.5 cells
+      past a stretch and one level up, one cell wide, never in the column of a stunt part (area stunt blocks) or prefab
+      (its whole shape) from a level below it to a level above it, nor next to a first-person cell; where that leaves none,
+      a cell further on, up to `MaxTailCells` (6). The lane-swap loop's descent passes over the cell beside its entry pipe,
+      where the line runs on after the exit pipe: the reset had stood there.
