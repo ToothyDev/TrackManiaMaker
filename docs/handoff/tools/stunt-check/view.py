@@ -25,6 +25,6 @@ for it in P:
     import math
     xs=[s[1]/32+it['dx'] for s in e if it['t0']-1<=s[0]<=it['t1']+1]; zs=[s[3]/32+it['dz'] for s in e if it['t0']-1<=s[0]<=it['t1']+1]
     ax.plot(xs,zs,color='orange',lw=1)
-ax.set_xlim(0,32);ax.set_ylim(0,32);ax.set_aspect('equal');ax.set_xlabel('x (block)');ax.set_ylabel('z (block)')
-ax.set_title('demo map, top view: colour = height, orange = the replay\'s car (from 1 s before)')
+ax.set_xlim(32,0);ax.set_ylim(0,32);ax.set_aspect('equal');ax.set_xlabel('x (block)   ← West (+X)      East (−X) →');ax.set_ylabel('z (block)   North (+Z) ↑')
+ax.set_title('stunt check, top view (North up, East right): colour = height, orange = the replay\'s car (from 1 s before)')
 plt.savefig(sys.argv[1],dpi=90,bbox_inches='tight')

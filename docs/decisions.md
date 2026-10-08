@@ -3529,7 +3529,8 @@ Stadium) and asked for every drivable block in the generator.
     - **Road loop up onto a pipe** (the loop's exit runs up a loop end and down a quarter pipe, ~3 levels up): 27 rides,
       24 maps. **Pipe down into a road loop** (the reverse): 12 rides, 10 maps.
     - Rarer: the tube-road ring (`StadiumCheckpointRingHRoad`) 4 maps; loop + ring 3; loop + ramp 5.
-    The demo `demos/stunt-check/demo.Challenge.Gbx` copies one typical ride of each of the six kinds 1:1 (every block whose
-    cells lie within one cell of the car's path from 1 s before to 1 s after, moved whole cells sideways, heights kept,
-    1,007 blocks; `topview.png` shows where each is). For viewing in the editor: no start or finish. Pure pipe stunts
+    The demo `demos/stunt-check/demo.Challenge.Gbx` copies one typical ride of each of the six kinds 1:1: only the blocks
+    the car is in or on from 1 s before to 1 s after, plus the rest of each pipe / wall column it rides, moved whole cells
+    sideways with 3+ empty cells between, heights kept (185 blocks; `topview.png`, drawn North up and East (−X) right,
+    shows where each is). A first version took every block near the path (1,007): too full, the user said. For viewing in the editor: no start or finish. Pure pipe stunts
     (wallrides, pipe loops, turnarounds) were taken as covered; finer variants inside them were not looked for.

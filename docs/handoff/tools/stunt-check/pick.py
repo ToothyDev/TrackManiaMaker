@@ -15,7 +15,7 @@ items.sort(key=lambda i:-(i['box'][1]-i['box'][0]+1)*(i['box'][3]-i['box'][2]+1)
 occ=set()
 for it in items:
     w=it['box'][1]-it['box'][0]+1; h=it['box'][3]-it['box'][2]+1
-    spot=next((x,z) for z in range(33-h) for x in range(33-w) if not any((a,b) in occ for a in range(x-1,x+w+1) for b in range(z-1,z+h+1)))
+    spot=next((x,z) for z in range(33-h) for x in range(33-w) if not any((a,b) in occ for a in range(x-3,x+w+3) for b in range(z-3,z+h+3)))
     x,z=spot
     occ|={(a,b) for a in range(x,x+w) for b in range(z,z+h)}
     it['dx']=x-it['box'][0]; it['dz']=z-it['box'][2]; it['at']=(x,z,w,h)
