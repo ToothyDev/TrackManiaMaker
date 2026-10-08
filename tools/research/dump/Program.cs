@@ -17,7 +17,10 @@ foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories
         } else if (f.EndsWith(".Replay.gbx", StringComparison.OrdinalIgnoreCase)) {
             var r = ReplayReader.Read(f); if (r.Map is null || r.Map.Environment != "Stadium") continue;
             o = new { file = f, kind = "replay", name = r.Map.Name, race = r.RaceTime?.TotalSeconds, blocks = Blocks(r.Map),
-                s = r.Samples.Select(s => new[] { s.Time, s.Position.X, s.Position.Y, s.Position.Z, s.Velocity.X, s.Velocity.Y, s.Velocity.Z, s.Gas, s.Brake, s.Steer }).ToList() };
+                s = r.Samples.Select(s => new[] { s.Time, s.Position.X, s.Position.Y, s.Position.Z, s.Velocity.X, s.Velocity.Y, s.Velocity.Z, s.Gas, s.Brake, s.Steer }
+                    // 10-20: rotation (x, y, z, w), spin (x, y, z), sideways speed, wheels on the ground and sliding (bit masks FL, FR, RR, RL), decision 184
+                    .Concat(s.Attitude is { } a ? new[] { a.Rotation.X, a.Rotation.Y, a.Rotation.Z, a.Rotation.W, a.AngularVelocity.X, a.AngularVelocity.Y, a.AngularVelocity.Z, a.SideSpeed,
+                        a.Wheels.Select((w, k) => w.OnGround ? 1 << k : 0).Sum(), a.Wheels.Select((w, k) => w.Sliding ? 1 << k : 0).Sum() } : []).ToArray()).ToList() };
         } else continue;
         File.WriteAllText(Path.Combine(outDir, $"{i++:D4}.json"), JsonSerializer.Serialize(o));
     } catch (Exception e) { Console.Error.WriteLine($"{f}: {e.Message}"); }

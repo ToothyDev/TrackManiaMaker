@@ -6,9 +6,7 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (e.g. `13.1`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** no phase open; pick from the backlog with the user.
-
-Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
+**Next up:** none scheduled; pick from the backlog with the user.
 
 ## Backlog (not scheduled yet)
 

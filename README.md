@@ -70,8 +70,9 @@ for the roadmap.
   drivers do), a turbo boosting it (braking on a turbo only takes the braking minus the
   boost off, so a turbo right before a tight turn fails), the engine
   off after a free-wheel block until the next checkpoint — must not fly off a crest
-  (or off the step from platform to road, which launches the car at speed) over or just
-  before a curve or diagonal, over a checkpoint, or land with too little road to brake for
+  (or off the step from platform to road, which launches the car at speed) over a curve,
+  diagonal or stunt, or land so close before a curve or stunt that the car hasn't settled yet
+  (it needs longer the more sideways and the harder it touches down), over a checkpoint, or land with too little road to brake for
   what follows, take off anywhere inside a platform area (e.g. a down slope taken
   straight on at speed), arrive at a curve too fast after a flight (a
   banked curve uses its own measured top speed, not a formula, also on the road just
@@ -441,7 +442,9 @@ Give a folder instead of a file to measure all Stadium replays in it together (e
 whole `Autosaves` folder); then only the numbers are written, not the samples.
 
 A replay records the car's position, speed and your gas/brake/steering 10 times a
-second. The command prints what it could measure from that: top speed, gravity while
+second, and how the car lies: each sample in the output also has its rotation, spin, which wheels are on the
+ground (`wheelsDown`, front left, front right, rear right, rear left: `"1100"` = only the front ones) and sliding,
+and how far it points away from its path (`slipDegrees`) — that's how a sideways landing shows. The command prints what it could measure from that: top speed, gravity while
 flying, and on flat road the acceleration at full throttle, the braking and the
 cornering grip, each by speed. These numbers feed the physics table.
 

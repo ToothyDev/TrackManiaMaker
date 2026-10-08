@@ -83,6 +83,21 @@ public class PhysicsJsonTests
     }
 
     [Fact]
+    public void Landing_IsRead_AndARideLandingNeedsBothValues()
+    {
+        // (decision 183) how cars land: the table's spins and settling, a tilt block's own spin, a gap loop's exit landing.
+        var table = PhysicsJson.Read(StadiumJson);
+        Assert.Equal((0.11, 7.0, 0.3), (table.Landing!.RoadSpin.Value, table.Landing.SettlePerDegree.Value, table.Landing.HitShare.Value));
+        Assert.Equal(0.33, table.Blocks["tilt-transition2-left"].TakeoffSpin!.Value);
+        Assert.Equal(8 + 7 * 20 + 2 * 3.0, table.Landing.Settle(8, slip: 35, hit: 3), 6);
+
+        var e = Broken(j => j["blocks"]!["platform-quarter-pipe"]!.AsObject().Remove("exitImpact"));
+
+        Assert.Equal("physics.missing-field", e.CheckId);
+        Assert.Equal("/blocks/platform-quarter-pipe", e.Path);
+    }
+
+    [Fact]
     public void WallClimb_NeedsAWallPath()
     {
         // (task 10.7j) wallClimb grows a block's wallPath, so it needs one.

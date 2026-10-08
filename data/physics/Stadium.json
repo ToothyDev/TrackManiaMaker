@@ -465,6 +465,12 @@
         "source": "user",
         "ref": "docs/decisions/",
         "note": "the user: the same dip as the flat bump, only banked (the replay: ~1.6-1.8 m, the car drifting across the bank, decision 132)"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "checkpoint-ring": {
@@ -621,6 +627,18 @@
           "ref": "decision 158",
           "note": "gap loop driven down: the car's path (m, through the gap, up the second pipe, over the top, down the front pipe and out under the second pipe) over the loop's 2 cells to the floor past it; median of the same 10 runs (p10 287, p90 312; 2.3 s)"
         }
+      },
+      "exitSlip": {
+        "value": 6.2,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "gap loop up: the car comes out through the gap in the air and lands on the floor; how far turned against its path (deg): p75 of 68 upright landings after leaving a pipe (median 1.6; the user's pipe loop demo, road gap loop up: 10.7 and a bouncy 1.6 s to settle)"
+      },
+      "exitImpact": {
+        "value": 9.0,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "the same: speed into the road at touchdown (m/s), p75 of the 68 (median 3.9; the demo's road gap loop up 26)"
       }
     },
     "circuit-turbo": {
@@ -669,6 +687,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 25 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "dirt-hill-tilt-corner-left": {
@@ -677,6 +701,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 9 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "dirt-hill-tilt-corner-right": {
@@ -685,6 +715,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 5 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "dirt-turbo": {
@@ -900,6 +936,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 25 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-corner-down-left": {
@@ -908,6 +950,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 48 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-corner-down-right": {
@@ -916,6 +964,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 44 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-corner-up-left": {
@@ -924,6 +978,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 51 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-corner-up-right": {
@@ -932,6 +992,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 41 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-curve-gt2": {
@@ -940,6 +1006,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 38 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-curve-gt2-down-left": {
@@ -948,6 +1020,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 16 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-curve-gt2-down-right": {
@@ -956,6 +1034,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 27 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-curve-gt2-up-left": {
@@ -964,6 +1048,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 23 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-curve-gt2-up-right": {
@@ -972,6 +1062,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 22 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-curve-gt3": {
@@ -980,6 +1076,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 22 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-curve-gt4": {
@@ -988,6 +1090,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 29 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
       }
     },
     "tilt-transition2-curve-left": {
@@ -996,6 +1104,12 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 15 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.33,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto a tilt transition (the road twisting away under the car): spin p75 of 39 takeoffs (median 0.12, p90 0.74; the user's Random fullspeed 21 launch over two transitions spun 0.26 and landed 14.6 deg sideways at a loop's foot)"
       }
     },
     "tilt-transition2-curve-right": {
@@ -1004,6 +1118,156 @@
         "source": "measured",
         "ref": "decision 90",
         "note": "banked curve: 90th percentile of the top speeds of 11 runs through it on the ground"
+      },
+      "takeoffSpin": {
+        "value": 0.33,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto a tilt transition (the road twisting away under the car): spin p75 of 39 takeoffs (median 0.12, p90 0.74; the user's Random fullspeed 21 launch over two transitions spun 0.26 and landed 14.6 deg sideways at a loop's foot)"
+      }
+    },
+    "dirt-hill-tilt-corner-out": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "dirt-hill-tilt-straight": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "dirt-hill-tilt-to-dirt-left": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "dirt-hill-tilt-to-dirt-right": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "road-hole-pillar-tilt": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "road-hole-tilt": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "tilt-diag-2x2": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "tilt-diag-2x2-mirror": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "tilt-diag-3x2": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "tilt-diag-3x2-mirror": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "tilt-straight": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "tilt-stretch": {
+      "takeoffSpin": {
+        "value": 0.86,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto tilted road: spin p75 of 41 takeoffs (median 0.15, p90 0.97)"
+      }
+    },
+    "tilt-transition1-left": {
+      "takeoffSpin": {
+        "value": 0.33,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto a tilt transition (the road twisting away under the car): spin p75 of 39 takeoffs (median 0.12, p90 0.74; the user's Random fullspeed 21 launch over two transitions spun 0.26 and landed 14.6 deg sideways at a loop's foot)"
+      }
+    },
+    "tilt-transition1-right": {
+      "takeoffSpin": {
+        "value": 0.33,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto a tilt transition (the road twisting away under the car): spin p75 of 39 takeoffs (median 0.12, p90 0.74; the user's Random fullspeed 21 launch over two transitions spun 0.26 and landed 14.6 deg sideways at a loop's foot)"
+      }
+    },
+    "tilt-transition2-diag-left": {
+      "takeoffSpin": {
+        "value": 0.33,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto a tilt transition (the road twisting away under the car): spin p75 of 39 takeoffs (median 0.12, p90 0.74; the user's Random fullspeed 21 launch over two transitions spun 0.26 and landed 14.6 deg sideways at a loop's foot)"
+      }
+    },
+    "tilt-transition2-diag-right": {
+      "takeoffSpin": {
+        "value": 0.33,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto a tilt transition (the road twisting away under the car): spin p75 of 39 takeoffs (median 0.12, p90 0.74; the user's Random fullspeed 21 launch over two transitions spun 0.26 and landed 14.6 deg sideways at a loop's foot)"
+      }
+    },
+    "tilt-transition2-left": {
+      "takeoffSpin": {
+        "value": 0.33,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto a tilt transition (the road twisting away under the car): spin p75 of 39 takeoffs (median 0.12, p90 0.74; the user's Random fullspeed 21 launch over two transitions spun 0.26 and landed 14.6 deg sideways at a loop's foot)"
+      }
+    },
+    "tilt-transition2-right": {
+      "takeoffSpin": {
+        "value": 0.33,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "taking off from or onto a tilt transition (the road twisting away under the car): spin p75 of 39 takeoffs (median 0.12, p90 0.74; the user's Random fullspeed 21 launch over two transitions spun 0.26 and landed 14.6 deg sideways at a loop's foot)"
       }
     }
   },
@@ -1109,6 +1373,50 @@
           "note": "11 runs at 600-700 km/h"
         }
       ]
+    }
+  },
+  "landing": {
+    "roadSpin": {
+      "value": 0.11,
+      "source": "measured",
+      "ref": "decision 183",
+      "note": "spin about the car's up axis in the air (rad/s) taking off from plain road: the 1-in-4 worst (p75) of 1,350 flat and sloped takeoffs (flat median 0.03, p90 0.26; sloped p75 0.06), the user's 321 Stadium replays + 2 (decision 183): 1,988 flights at 200 km/h or more (0.3 s+ with no wheel down); the car keeps it, so it lands turned by spin x airtime (yaw x airtime vs slip at touchdown: 10-20 deg -> slip median 10.8)"
+    },
+    "curveSpin": {
+      "value": 0.15,
+      "source": "measured",
+      "ref": "decision 183",
+      "note": "the same taking off from a curve: p75 of 89 (median 0.12, p90 0.44)"
+    },
+    "diagonalSpin": {
+      "value": 0.19,
+      "source": "measured",
+      "ref": "decision 183",
+      "note": "the same taking off from a diagonal: p75 of 21 (median 0.07, p90 0.26)"
+    },
+    "settlePerDegree": {
+      "value": 7,
+      "source": "measured",
+      "ref": "decision 183",
+      "note": "metres of road the car needs to settle (4 wheels down, none sliding, spin < 1 rad/s, slip < 3 deg) per degree it touches down sideways: median settling 39 m at 0-1 deg, 79 m at 4-8, 130 m at 8-15, 168 m at 15-30 (110 landings on plain road with 3 s of plain road after)"
+    },
+    "maxSlip": {
+      "value": 20,
+      "source": "measured",
+      "ref": "decision 183",
+      "note": "slip beyond this (deg) needs no more road: settling levels off (median 168 m at 15-30 deg; 7 x 20 = 140 m more than a straight landing)"
+    },
+    "settlePerImpact": {
+      "value": 2,
+      "source": "measured",
+      "ref": "decision 183",
+      "note": "metres more per m/s the car hits the road with along its own up axis at touchdown: landing straight, median settling 33 m below 3 m/s, 53 m at 3-10, 63 m above 10 (110 landings on plain road; noisy)"
+    },
+    "hitShare": {
+      "value": 0.3,
+      "source": "measured",
+      "ref": "decision 183",
+      "note": "the car's real hit along its own up axis over its path's speed into the road (it pitches with its path in the air): 871 touchdowns, path-vs-road 10-20 m/s -> real hit median 2.7, p75 5.6; 20+ -> 5.0, 7.9 (p75 about 0.3 of the path's)"
     }
   }
 }

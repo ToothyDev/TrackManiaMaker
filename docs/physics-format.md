@@ -56,8 +56,9 @@ In short (details in decisions 74–76):
    doesn't brake before a gap for what lies beyond (as with launches, decision 108).
    A piece that ends at a gap starts no crest flight of its own (the model's rise up to
    a ramp's lip would otherwise throw the car before the lip).
-4. **Rules** (the checks): a flight must not pass over a curve or land right before one
-   (`physics.landing`), must not pass a checkpoint or the finish higher than the gate
+4. **Rules** (the checks): a flight must not pass over a curve or a stunt or land before the car
+   has settled ahead of one (`physics.landing`, decision 183: settling takes longer the more sideways and the harder the
+   car touches down; the same after a ride that ends in the air, `physics.ride-landing`), must not pass a checkpoint or the finish higher than the gate
    (`physics.gate-overflight`), must not take off inside a platform area
    (`physics.area-takeoff`, decision 105; a jump taking off at an area's exit is not
    one); a jump over a gap must reach the road after the gap even with only `jumpSpeed`
@@ -79,7 +80,9 @@ flights (and from loops and jumps that need speed). That is by design: it is
 what makes a track undrivable in practice.
 
 `simulate` marks a jump's flight with `"jump": true` and, when it lands after a gap,
-gives the angle it meets the road at (`"landingDegrees"`).
+gives the angle it meets the road at (`"landingDegrees"`). Every flight that lands gives its touchdown (`"slipDegrees"`,
+`"impactMs"`, the hit along the car's up axis) and, when a curve or stunt comes too soon, the road it needs
+(`"settleMetres"`).
 
 ## File
 
@@ -116,6 +119,7 @@ Every value is an object `{ "value": <number>, "source": ..., "ref": ..., "note"
 | `blocks` | object | Optional. Extra facts per catalog block id, below. |
 | `surfaces` | object | Optional. Per connector type, where the road surface really is (decision 88), below. A connector type not in the catalog is an error. |
 | `turbo` | object | Optional, but required if any block has a `turbo`. What a turbo does (decision 89), below. |
+| `landing` | object | Optional. How cars land and settle (decision 183), below; left out, a landing needs only the margins' `landingClearance`. |
 
 `acceleration`, `braking` and `cornerGrip` are curves: `{ "points": [ { "speed": 0, "value": 15.8, "source": ... }, ... ] }`.
 Points go up in speed and start at 0; between points the value changes in a straight
@@ -147,6 +151,8 @@ low speeds are measured and high speeds are guessed.
 | `wallPath` | m | Where the car rides this block's stunt along a line that only carries it across (a lane-swap pipe loop's 2 cells, task 10.7a, decision 156), the car's real path there: the run's line (counted along its slope, task 10.7g) is stretched to this length for the time (and metres). `platform-loop-end`: 256 m for a flat lane swap (fit over 230 replay runs, up, over the top and down); `platform-quarter-pipe`: a gap loop's 2 cells, 302 m (44 replay runs); its `down`: a gap loop driven down, 289 m (10 replay runs). A `down` or `climb` without its own `wallPath` takes the block's (and its `wallClimb`): `platform-loop-end` `climb` does. |
 | `wallClimb` | m per m | Needs `wallPath` (task 10.7j, decision 163): the path grows by this many metres per metre the run climbs or drops (the height between its first and last point on the stunt). `platform-loop-end`: 1.02 (a lane swap's path is 256 m + 8.2 m per level, up or down alike, 230 replay runs). |
 | `wallTime` | factor (> 0) | Where the car rides this block's stunt (task 10.3b, decision 166): its time there is this many times what its speed gives when lost evenly along the ride (`wallExit`), as the car really slows at the top of a loop and gains it back coming down. Left out: 1. `road-loop-left-half` / `-right-half`: 1.07 (61 replay runs; a road loop's speed dips at its top). |
+| `takeoffSpin` | rad/s (≥ 0) | How fast the car spins about its up axis taking off from this block or onto it (decision 183), instead of the table's `landing` spin: a tilted road twisting away under it. Tilt transitions 0.33, tilted road 0.86 (the worst 1-in-4 of the user's replays). |
+| `exitSlip`, `exitImpact` | degrees, m/s | Both or neither. A ride on this block ends in the air (decision 183: a gap loop up, `platform-quarter-pipe`): the car comes down on the road after it this far turned against its path and this fast into the road along its up axis (6.2°, 9 m/s: p75 of 68 pipe exits), and needs road to settle as after a flight (`physics.ride-landing`). |
 
 A block id that isn't in the catalog is an error.
 
@@ -184,6 +190,19 @@ pass it (median 15.8 m, decision 132).
 
 A block's `turbo` value (above) scales this table's acceleration; the boost time
 always comes straight from `seconds`.
+
+`landing` (decision 183): the car keeps spinning in the air at the rate it took off with, so it touches down turned
+against its path by spin × airtime (its **slip**), and hits the road with part of its path's speed into it. After touching
+down it needs road to settle: the margins' `landingClearance` plus the two terms below. No curve or stunt (where a ride
+starts) may come before that (`physics.landing`); a diagonal only within `landingClearance`.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `roadSpin`, `curveSpin`, `diagonalSpin` | rad/s | The spin taking off from plain road, a curve or a diagonal (a block's own `takeoffSpin` wins). Measured: the worst 1-in-4 takeoffs (0.11, 0.15, 0.19). |
+| `settlePerDegree` | m per degree | Road the car needs per degree of slip (7). |
+| `maxSlip` | degrees | Slip beyond this needs no more road (20: settling levels off). |
+| `settlePerImpact` | m per m/s | Road per m/s the car hits the road with along its own up axis (2). |
+| `hitShare` | factor (0–1) | That hit as a share of the path's speed into the road: the car pitches with its path in the air (0.3). |
 
 ## Where numbers come from
 

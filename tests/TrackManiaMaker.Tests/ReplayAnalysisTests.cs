@@ -89,6 +89,21 @@ public class RealReplayTests
         Assert.InRange(s.TopSpeedKmh, 330, 345);
     }
 
+    /// <summary>The samples carry how the car lies and its wheels (decision 183): driving off, upright on four wheels; in the air, on none.</summary>
+    [Fact]
+    public void Replay_ReadsTheCarsAttitude()
+    {
+        var replay = ReplayReader.Read(Replay("physics-test.Replay.Gbx"));
+
+        Assert.All(replay.Samples, s => Assert.Equal(4, s.Attitude!.Wheels.Count));
+        // (the first samples are the car dropping onto the start)
+        var driving = replay.Samples.First(s => s.SpeedKmh > 50).Attitude!;
+        Assert.All(driving.Wheels, w => Assert.True(w.OnGround && !w.Sliding));
+        Assert.True(driving.Rotation.Rotate(new Vec3(0, 1, 0)).Y > 0.99, "upright");
+        Assert.Contains(replay.Samples, s => s.Attitude!.Wheels.All(w => !w.OnGround));
+        Assert.InRange(ReplayAnalysis.Slip(replay.Samples.First(s => s.SpeedKmh > 50)), 0, 5);
+    }
+
     /// <summary>The user drove TrackMaster's 014 in 23.64 s; the careful simulated run is close.</summary>
     [Fact]
     public void TrackMasterReplay_MatchesTheSimulation()

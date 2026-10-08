@@ -56,11 +56,14 @@ public static class SpeedProfileJson
                     Number(w, "landingKmh", f.LandingKmh);
                     if (f.Gap)
                         Number(w, "landingDegrees", f.LandingAngle);
+                    Number(w, "slipDegrees", f.Slip);
+                    Number(w, "impactMs", f.Impact);
                 }
                 if (f.CurveHit is { } curve)
                 {
                     w.WriteNumber("curvePiece", curve);
                     Number(w, "curveGapMetres", f.CurveGap);
+                    Number(w, "settleMetres", f.CurveRoom);
                 }
                 if (f.GateMissed is { } gate)
                 {

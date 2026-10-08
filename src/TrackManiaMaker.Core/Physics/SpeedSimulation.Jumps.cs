@@ -27,7 +27,7 @@ public static partial class SpeedSimulation
         return (line.Points[i].Grade + physics.Blocks[blocks[piece].Id].Launch!.Value, piece);
     }
 
-    private static (Flight Flight, int LandingPoint)? Fly(DrivingLine line, PhysicsTable physics, int from, double speed, bool[] airborne, double[] v,
+    private static (Flight Flight, int LandingPoint)? Fly(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int from, double speed, bool[] airborne, double[] v,
         double[] limit, double[] back, (double Grade, int Piece)? launch = null, bool jump = false, IReadOnlyDictionary<GridCell, int>? solid = null,
         IReadOnlyDictionary<GridCell, int>? walls = null)
     {
@@ -110,23 +110,54 @@ public static partial class SpeedSimulation
             v[landing] = Math.Max(0, vh * roadCos + vzEnd * pts[landing].Grade * roadCos);
         }
 
-        // Curves flown over or starting within the clearance after landing.
+        // How the car touches down (decision 183): it keeps the spin it took off with, so it lands turned against its path by
+        // that spin × its airtime, and hits the road with the part of its velocity across the road. Settling takes the
+        // landing clearance plus room for both.
         var clearUntil = pts[end].S + (landing < 0 ? 0 : physics.Margins.LandingClearance);
+        double slip = 0, impact = 0, room = landing < 0 ? 0 : physics.Margins.LandingClearance.Value;
+        if (landing >= 0 && physics.Landing is { } settle)
+        {
+            var takeoff = launch?.Piece ?? start.Piece;
+            var spin = TakeoffSpin(line, blocks, physics, settle, takeoff, pts[Math.Min(from + 1, end)].Piece);
+            slip = Math.Min(90, spin * tEnd * 180 / Math.PI);
+            var grade = pts[landing].Grade;
+            impact = Math.Max(0, (vh * grade - vzEnd) / Math.Sqrt(1 + grade * grade));
+            impact *= settle.HitShare;
+            room = settle.Settle(room, slip, impact);
+        }
+
+        // Curves and stunts flown over or starting before the car has settled after landing: it can't steer or ride a wall
+        // well while it still slides and bounces (decision 183; a stunt is where a ride starts). Diagonals don't mind (real
+        // runs keep their speed there either way): they only need the landing clearance.
+        var settleUntil = Math.Max(pts[end].S + room, clearUntil);
         int? curve = null;
         var gap = 0.0;
+        var stunt = false;
         // (a launch takes off at the next piece's entry, so that piece counts too)
         var after = launch is null ? start.Piece + 1 : start.Piece;
         for (var piece = after; piece < line.Kinds.Count; piece++)
         {
             var pieceStart = pts[line.FirstPoint[piece]].S;
-            if (pieceStart >= clearUntil)
+            if (pieceStart >= settleUntil)
                 break;
-            if (line.Kinds[piece] == PieceKind.Curve || line.Shifts[piece])
+            if (line.Kinds[piece] == PieceKind.Curve || (line.Shifts[piece] && pieceStart < clearUntil))
             {
-                (curve, gap) = (piece, pieceStart - pts[end].S);
+                // (a prefab ridden as a stunt, e.g. a loop, may also count as a curve piece)
+                (curve, gap, stunt) = (piece, pieceStart - pts[end].S, pts[line.FirstPoint[piece]].Wall is not null);
                 break;
             }
         }
+        if (landing >= 0)
+            for (var j = from + 1; j < pts.Count && pts[j].S < settleUntil; j++)
+            {
+                if (curve is not null && pts[j].S >= pts[end].S + gap)
+                    break;
+                if (pts[j].Wall is { } wall && (pts[j - 1].Wall != wall || pts[j - 1].Piece != pts[j].Piece))
+                {
+                    (curve, gap, stunt) = (pts[j].Piece, pts[j].S - pts[end].S, true);
+                    break;
+                }
+            }
 
         // Road reached too fast (task 8.14): flown over faster than it can be driven (no steering
         // in the air), within the landing clearance faster than it can be driven, or, from the
@@ -210,9 +241,25 @@ public static partial class SpeedSimulation
 
         var kmh = PhysicsTable.KmhPerMs;
         var flight = new Flight(launch?.Piece ?? start.Piece, speed * kmh, pts[end].S - start.S, highest,
-            landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, gate, gateHeight, speedHit, hitKmh, hitLimit,
+            landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, room, slip, impact, stunt, gate, gateHeight, speedHit, hitKmh, hitLimit,
             jump, overGap, shortPiece, neededSpeed * kmh, angle, blocked, blockedPiece, blockedByWall, ringMissed, ringOffset);
         return (flight, end);
+    }
+
+    /// <summary>
+    /// How fast the car spins about its up axis leaving the road (rad/s, decision 183): a block's own <c>takeoffSpin</c> where it
+    /// takes off from it or onto it (a tilted road twisting away under the car), else the table's spin for a curve, a diagonal or
+    /// plain road.
+    /// </summary>
+    private static double TakeoffSpin(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, LandingPhysics settle, int takeoff, int next)
+    {
+        double? own = null;
+        foreach (var piece in new[] { takeoff, next })
+            if (physics.Blocks.TryGetValue(blocks[piece].Id, out var bp) && bp.TakeoffSpin is { } s)
+                own = Math.Max(own ?? 0, s);
+        if (own is { } spin)
+            return spin;
+        return line.Kinds[takeoff] == PieceKind.Curve ? settle.CurveSpin : line.Shifts[takeoff] ? settle.DiagonalSpin : settle.RoadSpin;
     }
 
     /// <summary>

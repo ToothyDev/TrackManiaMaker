@@ -90,14 +90,16 @@ public class RingTests
         var original = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "jump-test.spec.json")));
         TrackSpec WithRing(int y) => new() { Environment = original.Environment, Pieces = [.. original.Pieces.Take(13), Piece("checkpoint-ring", 22, y, 12), .. original.Pieces.Skip(13)] };
 
-        var error = Assert.Single(ValidateWithPhysics(WithRing(3)).Errors);
+        // (jump-test's landings are refused since decision 183: the curves come before the car has settled; not this test's subject)
+        static IEnumerable<ValidationIssue> Rings(ValidationResult r) => r.Errors.Where(e => e.CheckId != "physics.landing");
+        var error = Assert.Single(Rings(ValidateWithPhysics(WithRing(3))));
 
         Assert.Equal("physics.jump-ring", error.CheckId);
         Assert.Equal(13, error.PieceIndex);
         Assert.True((double)error.Actual!["offsetMetres"]! > 0);
 
         var passed = ValidateWithPhysics(WithRing(4));
-        Assert.True(passed.Valid, ValidationJson.WriteString(passed));
+        Assert.Empty(Rings(passed));
     }
 
     [Fact]
@@ -108,7 +110,8 @@ public class RingTests
 
         var result = ValidateWithPhysics(spec);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        // Only its landings are refused (decision 183: as jump-test's, the curves come before the car has settled).
+        Assert.All(result.Errors, e => Assert.Equal("physics.landing", e.CheckId));
         Assert.Equal([6, 14], spec.Pieces.Select((p, i) => (p, i)).Where(a => a.p.Block == "checkpoint-ring").Select(a => a.i));
         Assert.Equal([5, 13], result.Profile!.Flights.Where(f => f.Jump).Select(f => f.TakeoffPiece));
     }
@@ -139,7 +142,8 @@ public class RingTests
         var weights = new Dictionary<string, int>(tech.Weights) { ["road-ramp-low"] = 6, ["road-ramp"] = 3 };
         var type = tech with { Gaps = 40, Rings = 100, StartHeight = 3, Weights = weights };
 
-        var spec = RandomGenerator.Generate(Stadium, Table, 18, 30, prefabs, type);
+        // (seed 103, generator 0.62.0: seed 18's jump lands too close to a curve to settle since decision 183)
+        var spec = RandomGenerator.Generate(Stadium, Table, 103, 30, prefabs, type);
 
         var ring = spec.Pieces.ToList().FindIndex(p => p.Block == "checkpoint-ring");
         Assert.True(ring > 0);

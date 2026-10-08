@@ -69,6 +69,22 @@ public static class ReplayJson
                 Number(w, "gas", s.Gas);
                 Number(w, "brake", s.Brake);
                 Number(w, "steer", s.Steer);
+                if (s.Attitude is { } a)
+                {
+                    // How the car lies (decision 183): rotation, spin (rad/s), wheels down and sliding (front left, front right,
+                    // rear right, rear left: "1101"), and how far it points away from its path, horizontally (degrees).
+                    w.WriteStartArray("rotation");
+                    foreach (var c in new[] { a.Rotation.X, a.Rotation.Y, a.Rotation.Z, a.Rotation.W })
+                        w.WriteNumberValue(Math.Round(c, 4));
+                    w.WriteEndArray();
+                    w.WriteStartArray("spin");
+                    foreach (var c in new[] { a.AngularVelocity.X, a.AngularVelocity.Y, a.AngularVelocity.Z })
+                        w.WriteNumberValue(Math.Round(c, 3));
+                    w.WriteEndArray();
+                    w.WriteString("wheelsDown", string.Concat(a.Wheels.Select(x => x.OnGround ? '1' : '0')));
+                    w.WriteString("wheelsSliding", string.Concat(a.Wheels.Select(x => x.Sliding ? '1' : '0')));
+                    Number(w, "slipDegrees", ReplayAnalysis.Slip(s));
+                }
                 w.WriteEndObject();
             }
             w.WriteEndArray();

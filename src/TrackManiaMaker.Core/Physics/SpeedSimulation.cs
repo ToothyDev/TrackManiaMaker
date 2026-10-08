@@ -297,7 +297,7 @@ public static partial class SpeedSimulation
                 if (launch is not null || (i0 > 0 && !p.Gap && p.Wall is null && !jumpsFrom.Contains(p.Piece) && !launches[p.Piece]
                     && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade)))
                 {
-                    var flight = Fly(line, physics, i0, speed, airborne, v, limit, back, launch, jump, solid, walls);
+                    var flight = Fly(line, blocks, physics, i0, speed, airborne, v, limit, back, launch, jump, solid, walls);
                     if (flight is null && launch is { Piece: var launcher } && barriers.Contains(launcher))
                         grounded.Add(launcher);
                     if (flight is not null)
@@ -306,9 +306,13 @@ public static partial class SpeedSimulation
                         flights.Add(f);
                         if (f.CurveHit is not null)
                             problems.Add(new PhysicsProblem("landing", f.TakeoffPiece, f.SpeedKmh, 0, f));
-                        else if (f.SpeedHit is not null)
+                        // A crest flight that reaches road too fast is braked for in the next round; also when it lands with
+                        // the landing clearance to the next curve but not the room to settle (decision 183), as braking makes it
+                        // land sooner and straighter. Over a curve or within the clearance it stays an error (decision 108).
+                        if (f.SpeedHit is not null && (f.CurveHit is null || f.CurveGap >= physics.Margins.LandingClearance))
                         {
-                            problems.Add(new PhysicsProblem("landing-speed", f.TakeoffPiece, f.SpeedHitKmh, f.SpeedHitLimitKmh, f));
+                            if (f.CurveHit is null)
+                                problems.Add(new PhysicsProblem("landing-speed", f.TakeoffPiece, f.SpeedHitKmh, f.SpeedHitLimitKmh, f));
                             if (launch is null)
                             {
                                 var settled = flight.Value.LandingPoint;
@@ -435,6 +439,28 @@ public static partial class SpeedSimulation
             if (stuckAt >= 0)
                 problems.Add(new PhysicsProblem("stuck", pts[stuckAt].Piece, 0, 0));
 
+            // A ride that ends in the air (a gap loop up, decision 183) lands the car on the road after it as measured: no curve,
+            // diagonal or stunt before it has settled.
+            for (var i = 0; i + 1 < n; i++)
+            {
+                if (pts[i].Wall is not { } ride || (pts[i + 1].Wall == ride && pts[i + 1].Piece == pts[i].Piece)
+                    || physics.Landing is not { } settle || !physics.Blocks.TryGetValue(ride, out var rp) || rp.ExitSlip is not { } exitSlip)
+                    continue;
+                var exitImpact = rp.ExitImpact!.Value;
+                var room = settle.Settle(physics.Margins.LandingClearance, exitSlip, exitImpact);
+                for (var j = i + 1; j < n && pts[j].S < pts[i].S + room; j++)
+                {
+                    var starts = pts[j].Piece != pts[j - 1].Piece && (line.Kinds[pts[j].Piece] == PieceKind.Curve
+                        || (line.Shifts[pts[j].Piece] && pts[j].S - pts[i].S < physics.Margins.LandingClearance));
+                    var stunt = pts[j].Wall is { } w && (pts[j - 1].Wall != w || pts[j - 1].Piece != pts[j].Piece);
+                    if (!starts && !stunt)
+                        continue;
+                    var landed = new Flight(pts[i].Piece, v[i] * PhysicsTable.KmhPerMs, 0, 0, pts[i].Piece, v[i] * PhysicsTable.KmhPerMs,
+                        CurveHit: pts[j].Piece, CurveGap: pts[j].S - pts[i].S, CurveRoom: room, Slip: exitSlip, Impact: exitImpact, StuntHit: !starts);
+                    problems.Add(new PhysicsProblem("ride-landing", pts[i].Piece, landed.SpeedKmh, 0, landed));
+                    break;
+                }
+            }
             problems.Sort((a, b) => a.PieceIndex != b.PieceIndex ? a.PieceIndex.CompareTo(b.PieceIndex) : string.CompareOrdinal(a.Kind, b.Kind));
             return (new SpeedProfile(pieces, flights, problems, stuckAt >= 0 ? double.PositiveInfinity : totalSeconds, totalMetres), grounded, tooFast);
         }

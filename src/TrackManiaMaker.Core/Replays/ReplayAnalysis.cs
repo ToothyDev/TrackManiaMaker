@@ -54,6 +54,21 @@ public static class ReplayAnalysis
     /// <summary>Width of the speed bands in km/h.</summary>
     public const double BandWidthKmh = 25;
 
+    /// <summary>
+    /// How far the car points away from its path, seen from above (degrees, 0–180; decision 183: a car lands this far turned
+    /// when it spun in the air); 0 without attitude or when it barely moves.
+    /// </summary>
+    public static double Slip(CarSample s)
+    {
+        if (s.Attitude is not { } a || s.Velocity.Horizontal < 1)
+            return 0;
+        var f = a.Rotation.Rotate(new Vec3(0, 0, 1));
+        if (Math.Sqrt(f.X * f.X + f.Z * f.Z) < 0.1)
+            return 0;
+        var v = s.Velocity;
+        return Math.Abs(Math.Atan2(f.X * v.Z - f.Z * v.X, f.X * v.X + f.Z * v.Z)) * 180 / Math.PI;
+    }
+
     /// <summary>Which share of cornering samples may be below the reported grip (sharp steering, not every curve is at the limit).</summary>
     public const double CorneringPercentile = 0.9;
 

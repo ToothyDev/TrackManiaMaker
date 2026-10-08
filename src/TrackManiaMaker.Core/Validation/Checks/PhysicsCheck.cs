@@ -64,17 +64,34 @@ public static class PhysicsCheck
             case "landing":
             {
                 var f = p.Flight!;
-                var need = physics.Margins.LandingClearance.Value;
+                // The road the car needs to settle after touching down (decision 183): more the more it lands sideways or hard.
+                var need = f.CurveRoom;
+                var what = f.StuntHit ? "stunt" : "curve or diagonal";
+                var touchdown = f.Slip > 0 || f.Impact > 0 ? $", touching down about {R(f.Slip)}° sideways and {R(f.Impact)} m/s into the road" : "";
                 var where = f.CurveGap < 0
-                    ? $"flies over the curve or diagonal at piece {f.CurveHit}"
-                    : $"lands {R(f.CurveGap)} m before the curve or diagonal at piece {f.CurveHit} (needs {R(need)} m of road to settle)";
+                    ? $"flies over the {what} at piece {f.CurveHit}"
+                    : $"lands {R(f.CurveGap)} m before the {what} at piece {f.CurveHit} (needs {R(need)} m of road to settle{touchdown})";
                 return new ValidationIssue("physics.landing",
                     $"Piece {p.PieceIndex} ('{id}'): at {R(f.SpeedKmh)} km/h the car takes off here and {where}. " +
-                    "Add straight road before the curve, or make the car slower here.",
+                    $"Add straight road before the {what}, or make the car slower here.",
                     p.PieceIndex, path,
-                    Expected: new() { ["landingClearanceMetres"] = R(need) },
-                    Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["flightMetres"] = R(f.Metres), ["curvePiece"] = f.CurveHit, ["curveGapMetres"] = R(f.CurveGap) },
+                    Expected: new() { ["settleMetres"] = R(need) },
+                    Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["flightMetres"] = R(f.Metres), ["curvePiece"] = f.CurveHit, ["curveGapMetres"] = R(f.CurveGap),
+                        ["slipDegrees"] = R(f.Slip), ["impactMs"] = R(f.Impact) },
                     Delta: new() { ["metres"] = R(need - f.CurveGap) });
+            }
+            case "ride-landing":
+            {
+                var f = p.Flight!;
+                var what = f.StuntHit ? "stunt" : "curve or diagonal";
+                return new ValidationIssue("physics.ride-landing",
+                    $"Piece {p.PieceIndex} ('{id}'): the car comes out of this stunt through the air and lands about {R(f.Slip)}° sideways and " +
+                    $"{R(f.Impact)} m/s into the road, then needs {R(f.CurveRoom)} m of road to settle, but the {what} at piece {f.CurveHit} starts " +
+                    $"{R(f.CurveGap)} m after it. Add straight road after the stunt.",
+                    p.PieceIndex, path,
+                    Expected: new() { ["settleMetres"] = R(f.CurveRoom) },
+                    Actual: new() { ["curvePiece"] = f.CurveHit, ["curveGapMetres"] = R(f.CurveGap) },
+                    Delta: new() { ["metres"] = R(f.CurveRoom - f.CurveGap) });
             }
             case "landing-speed":
             {

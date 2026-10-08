@@ -20,7 +20,9 @@ public sealed record PieceSpeed(
 /// <see cref="Metres"/> (horizontally), up to <see cref="Height"/> above the road, and lands in
 /// <see cref="LandingPiece"/> (null = not before the finish line) at <see cref="LandingKmh"/>.
 /// <see cref="CurveHit"/>: the first curve or diagonal it flies over or lands closer to than the landing
-/// clearance, with <see cref="CurveGap"/> = metres from the landing to that curve (negative =
+/// clearance, or a stunt (where a ride starts) it lands too close to: the car needs <see cref="CurveRoom"/> metres of road to
+/// settle, as it touches down <see cref="Slip"/> degrees turned against its path and <see cref="Impact"/> m/s into the road
+/// (decision 183; <see cref="StuntHit"/>: the hit is a stunt's ride, not a curve); with <see cref="CurveGap"/> = metres from the landing to that curve (negative =
 /// flown over). <see cref="GateMissed"/>: the first checkpoint or finish it flies over higher
 /// than the gate, at <see cref="GateHeight"/> above the road. <see cref="SpeedHit"/>: the piece
 /// the car reaches worst too fast (task 8.14) at <see cref="SpeedHitKmh"/>: flown over (it can't
@@ -49,6 +51,10 @@ public sealed record Flight(
     double LandingKmh,
     int? CurveHit = null,
     double CurveGap = 0,
+    double CurveRoom = 0,
+    double Slip = 0,
+    double Impact = 0,
+    bool StuntHit = false,
     int? GateMissed = null,
     double GateHeight = 0,
     int? SpeedHit = null,
