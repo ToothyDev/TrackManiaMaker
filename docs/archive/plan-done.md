@@ -1339,11 +1339,6 @@ physics data. Decisions 83–91.
   (~1 s, mostly start-up) unchanged. What's left: in fullspeed, laying out areas (now on all
   cores) and the physics (~half each); in the other types the physics (~80 %), each simulation
   running the whole track so far. Further gains would change the tracks (see decision 138).
-- [x] **11.4 Fullspeed generation speed** (user, session 63: "see what gains you can find, quantify them"). Done
-  (decision 185): profile (areas ~35 %, physics ~47 %, 97 % of laid-out layouts discarded); exact reuse of each piece's
-  road and of the racing line between simulations, specs byte-identical (fullspeed sweep −7 % with 4 runs at once;
-  seed 5 alone 34 → ~29 s). Lazy area laying measured at −35 % but changes tracks → backlog L23; incremental speed
-  simulation → L24.
 
 
 ## Phase 12 — Knowledge base for a smaller token budget (user, 2026-10-08)

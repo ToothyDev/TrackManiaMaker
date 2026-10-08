@@ -6,7 +6,21 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (e.g. `13.1`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** none scheduled; pick from the backlog with the user.
+**Next up:** 11.5 (this PR, 11.x speed; handoff `docs/handoff/11.4-fullspeed-speed.md`).
+
+## Phase 11 (again): generation speed (this PR)
+
+Speed numbers before and after each change are kept in the PR description (user, session 63).
+
+- [x] **11.4 Fullspeed: where the time goes, exact physics reuse, lazy area laying** (decision 185).
+- [ ] **11.5 Incremental speed simulation** (decision 185): reuse the last simulation's forward and backward passes up
+  to the changed piece, exactly (forward pass resumed from a saved state before it, backward pass stopped where it meets
+  the last run's values). ~⅓ of fullspeed time after 11.4; large change (flights, boosts, free wheel, walls, repeat rounds).
+- [ ] **11.6 Give up on hopeless start spots sooner** (decisions 184, 185): most fullspeed time goes to start spots that
+  run out of their 20,000 placements. Measure where a failing spot's placements go, then try ways to drop it earlier
+  (e.g. a smaller budget per spot, more spots); judge by time per found track and found tracks over seeds 0–23 at
+  equal track statistics. Changes tracks (version bump).
+
 
 ## Backlog (not scheduled yet)
 
@@ -106,12 +120,6 @@ when they become a task (say "from L7").
 - **L22** Tube-road ring checkpoint (`StadiumCheckpointRingHRoad`, drivable; decision 168 kept it when the tubes went):
   the user (2026-10-08): "would only ever be part of a prefab, but never fully randomly generated". Rare in real maps
   (4 maps, decision 177). Needs a prefab that carries it; never a weighted piece on its own.
-- **L23** Lazy area laying (task 11.4, decision 185; user to decide): lays out only the area layouts whose footprint fits,
-  −35 % fullspeed generation time, ~half the memory, same track statistics, but every fullspeed seed gives another
-  track (version bump; 11 fullspeed tests need new seeds). Patch: `docs/handoff/lazy-areas.patch` on the 11.4 PR branch.
-- **L24** Incremental speed simulation (decision 185): reuse the last simulation's forward and backward passes up to the
-  changed piece, exactly. ~22 % of fullspeed time today; large change (flights, boosts, walls, repeat rounds).
-
 ## Open questions
 
 Numbers are stable; closed ones are in the archive.

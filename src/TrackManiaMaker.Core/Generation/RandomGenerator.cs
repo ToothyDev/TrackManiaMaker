@@ -34,7 +34,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.62.0";
+    public const string Version = "0.63.0";
 
     public const int MinSeconds = 1;
 
@@ -278,6 +278,13 @@ public static partial class RandomGenerator
             var options = lip ? jumps : gap ? jumps.Concat(Options(last, parts)) : Options(last, parts);
             foreach (var candidate in options)
             {
+                // A try that can't fit, found before it was laid out (task 11.4): it costs a placement all the same.
+                if (candidate is null)
+                {
+                    if (--budget < 0)
+                        return false;
+                    continue;
+                }
                 // A ring that leads nowhere leaves no trace (task 9.17): the search goes on with the
                 // budgets and random numbers it had before, as if no ring had been tried.
                 var undo = catalog.IsRing(candidate.Block) ? (budget, simulations, random.State) : default((int, int, (ulong, ulong, ulong, ulong))?);
@@ -424,7 +431,7 @@ public static partial class RandomGenerator
         }
 
         /// <summary>Every way to attach one of <paramref name="parts"/> to the road end(s) of <paramref name="last"/>, in random order.</summary>
-        private IEnumerable<Candidate> Options(Candidate last, List<Part> parts)
+        private IEnumerable<Candidate?> Options(Candidate last, List<Part> parts)
         {
             var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
             var order = parts.ToList();
@@ -433,51 +440,17 @@ public static partial class RandomGenerator
                 order = [.. order.Where(preferred), .. order.Where(p => !preferred(p))];
             foreach (var part in order)
             {
+                if (part.Area is { } area)
+                {
+                    foreach (var option in AreaOptions(last, part, area, exits))
+                        yield return option;
+                    continue;
+                }
                 var options = new List<Candidate>();
                 var weights = new List<int>();
-                // An area's entry is flat and of its connector type: when no road end takes that, its
-                // layouts are still drawn (the same random numbers) but not laid out (task 11.1).
-                var shapes = part.Area is { } area
-                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.Fits(e.Type, area.ConnectorType) && Placement.Reverse(Incline.Flat) == e.Incline), entryY: exits.Select(e => e.Cell.Y).DefaultIfEmpty(int.MaxValue).Max()).Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
-                    : [.. part.Shapes.Select(s => (s.Shape, s.Variant, (AreaLayout?)null))];
-                foreach (var (block, variant, layout) in shapes)
+                foreach (var (block, variant) in part.Shapes)
                 foreach (var exit in exits)
-                    foreach (var direction in block.Directions)
-                    {
-                        var atOrigin = Place(block, 0, 0, 0, direction);
-                        foreach (var entry in atOrigin.Connectors)
-                        {
-                            if (!entry.CanEnter || entry.Side != Placement.Opposite(exit.Side)
-                                || (block.IntendedEntry is { } intended && entry.Index != intended))
-                                continue;
-                            var target = exit.Target;
-                            var piece = new SpecPiece
-                            {
-                                Block = variant is null ? block.Id : null,
-                                Prefab = variant is null || layout is not null ? null : part.Prefab!.Id,
-                                Area = layout?.Area.Id,
-                                Width = layout?.Width,
-                                Shift = layout is null || layout.Shift == 0 ? null : layout.Shift,
-                                Path = layout?.Path,
-                                Params = variant is null || variant.When.Count == 0 ? null : new SortedDictionary<string, ParamValue>(variant.When.ToDictionary(), StringComparer.Ordinal),
-                                X = target.X - entry.Cell.X,
-                                Y = target.Y - entry.Cell.Y,
-                                Z = target.Z - entry.Cell.Z,
-                                Direction = direction,
-                            };
-                            var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
-                            var placedEntry = placed.Connectors[entry.Index];
-                            // Only the joint the validator follows: pieces touching through several road ends
-                            // (wide platform curves) would otherwise be simulated along another line (decision 129).
-                            if (catalog.Fits(exit.Type, placedEntry.Type) && Placement.Reverse(placedEntry.Incline) == exit.Incline
-                                && TrackPath.Joint(last.Placed, last.Entry, placed, catalog.IntoAir) is { Jump: false } joint
-                                && joint.Exit.Index == exit.Index && joint.Entry.Index == placedEntry.Index)
-                            {
-                                options.Add(new Candidate(block, layout is null ? variant?.Placed(piece) : Areas.AreaLayouts.Place(layout, piece), piece, placed, placedEntry, Layout: layout));
-                                weights.Add(part.Prefab is { WeighsOptions: true } weighed && variant is not null ? weighed.VariantWeight(variant) : 1);
-                            }
-                        }
-                    }
+                    Attach(last, part, block, variant, null, exit, options, weights);
                 // A prefab that weighs its options (task 10.7h, decision 161) tries its variants in a weighted order.
                 if (part.Prefab is { WeighsOptions: true })
                     WeightedShuffle(options, weights);
@@ -485,6 +458,118 @@ public static partial class RandomGenerator
                     random.Shuffle(options);
                 foreach (var option in options)
                     yield return option;
+            }
+        }
+
+        /// <summary>
+        /// Every way to attach a layout of <paramref name="area"/> to the road ends of <paramref name="last"/>, in random
+        /// order (task 11.4): drawn as before, each (layout, road end) a try; a try whose footprint
+        /// (<see cref="Areas.AreaLayouts.Footprint"/>) leaves the map or runs into the track so far is a null (it
+        /// costs a placement, as a candidate that doesn't fit does) and its layout is never laid out; the others are
+        /// laid out (side by side), one that can't be is left out.
+        /// </summary>
+        private IEnumerable<Candidate?> AreaOptions(Candidate last, Part part, CatalogArea area, List<WorldConnector> exits)
+        {
+            var eligible = exits.Where(e => catalog.Fits(e.Type, area.ConnectorType) && Placement.Reverse(Incline.Flat) == e.Incline).ToList();
+            var drawn = DrawLayouts(area, exitKmh[^1], eligible.Count > 0, entryY: exits.Select(e => e.Cell.Y).DefaultIfEmpty(int.MaxValue).Max());
+            var tries = new List<(int Drawn, WorldConnector Exit)>(drawn.Count * eligible.Count);
+            for (var j = 0; j < drawn.Count; j++)
+                foreach (var exit in eligible)
+                    tries.Add((j, exit));
+            random.Shuffle(tries);
+            var footprints = new Dictionary<List<AreaStep>, List<(int X, int Z)>>(ReferenceEqualityComparer.Instance);
+            var fits = new bool[tries.Count];
+            var toLay = new List<int>();
+            for (var k = 0; k < tries.Count; k++)
+            {
+                var steps = drawn[tries[k].Drawn].Steps;
+                if (!footprints.TryGetValue(steps, out var footprint))
+                    footprints[steps] = footprint = Areas.AreaLayouts.Footprint(steps);
+                fits[k] = FootprintFits(area, footprint, tries[k].Exit);
+                if (fits[k] && !toLay.Contains(tries[k].Drawn))
+                    toLay.Add(tries[k].Drawn);
+            }
+            var laid = LayAll(area, [.. toLay.Select(j => drawn[j])]);
+            var layouts = new Dictionary<int, AreaLayout?>();
+            for (var i = 0; i < toLay.Count; i++)
+                layouts[toLay[i]] = laid[i];
+            var options = new List<Candidate>();
+            var weights = new List<int>();
+            for (var k = 0; k < tries.Count; k++)
+            {
+                if (!fits[k])
+                {
+                    yield return null;
+                    continue;
+                }
+                if (layouts[tries[k].Drawn] is not { } layout)
+                    continue;
+                options.Clear();
+                Attach(last, part, layout.Shape, layout.Variant, layout, tries[k].Exit, options, weights);
+                foreach (var option in options)
+                    yield return option;
+            }
+        }
+
+        /// <summary>Whether an area's <paramref name="footprint"/> entered through <paramref name="exit"/> stays inside the map and off the track so far (floor and clearance).</summary>
+        private bool FootprintFits(CatalogArea area, List<(int X, int Z)> footprint, WorldConnector exit)
+        {
+            var grid = catalog.Grid;
+            // The area is entered from the South of its own grid at (0, 0, 0): turned so that its entry faces the road end.
+            var direction = Directions.First(d => Placement.Turn(Direction.South, (int)d) == Placement.Opposite(exit.Side));
+            var target = exit.Target;
+            foreach (var (x, z) in footprint)
+            {
+                var turned = Placement.Turned(new GridCell(x, 0, z), direction);
+                for (var y = 0; y <= area.Clearance; y++)
+                {
+                    var cell = new GridCell(target.X + turned.X, target.Y + y, target.Z + turned.Z);
+                    if (cell.X < 0 || cell.X >= grid.SizeX || cell.Z < 0 || cell.Z >= grid.SizeZ
+                        || cell.Y < grid.GroundY || cell.Y >= grid.SizeY || solid.ContainsKey(cell))
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>Every way to attach a shape (<paramref name="block"/>, a prefab's <paramref name="variant"/> or an area's <paramref name="layout"/>) to <paramref name="exit"/> of <paramref name="last"/>.</summary>
+        private void Attach(Candidate last, Part part, CatalogBlock block, PrefabVariant? variant, AreaLayout? layout, WorldConnector exit, List<Candidate> options, List<int> weights)
+        {
+            foreach (var direction in block.Directions)
+            {
+                var atOrigin = Place(block, 0, 0, 0, direction);
+                foreach (var entry in atOrigin.Connectors)
+                {
+                    if (!entry.CanEnter || entry.Side != Placement.Opposite(exit.Side)
+                        || (block.IntendedEntry is { } intended && entry.Index != intended))
+                        continue;
+                    var target = exit.Target;
+                    var piece = new SpecPiece
+                    {
+                        Block = variant is null ? block.Id : null,
+                        Prefab = variant is null || layout is not null ? null : part.Prefab!.Id,
+                        Area = layout?.Area.Id,
+                        Width = layout?.Width,
+                        Shift = layout is null || layout.Shift == 0 ? null : layout.Shift,
+                        Path = layout?.Path,
+                        Params = variant is null || variant.When.Count == 0 ? null : new SortedDictionary<string, ParamValue>(variant.When.ToDictionary(), StringComparer.Ordinal),
+                        X = target.X - entry.Cell.X,
+                        Y = target.Y - entry.Cell.Y,
+                        Z = target.Z - entry.Cell.Z,
+                        Direction = direction,
+                    };
+                    var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
+                    var placedEntry = placed.Connectors[entry.Index];
+                    // Only the joint the validator follows: pieces touching through several road ends
+                    // (wide platform curves) would otherwise be simulated along another line (decision 129).
+                    if (catalog.Fits(exit.Type, placedEntry.Type) && Placement.Reverse(placedEntry.Incline) == exit.Incline
+                        && TrackPath.Joint(last.Placed, last.Entry, placed, catalog.IntoAir) is { Jump: false } joint
+                        && joint.Exit.Index == exit.Index && joint.Entry.Index == placedEntry.Index)
+                    {
+                        options.Add(new Candidate(block, layout is null ? variant?.Placed(piece) : Areas.AreaLayouts.Place(layout, piece), piece, placed, placedEntry, Layout: layout));
+                        weights.Add(part.Prefab is { WeighsOptions: true } weighed && variant is not null ? weighed.VariantWeight(variant) : 1);
+                    }
+                }
             }
         }
 

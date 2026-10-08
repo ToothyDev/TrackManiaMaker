@@ -411,4 +411,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Session 63 — task 11.4: fullspeed generation speed (2026-10-08)
 
-- [185](185.md) Fullspeed generation: where the time goes; the physics line is reused exactly (no output change), lazy area laying measured (−35 %) but changes tracks (L23)
+- [185](185.md) Fullspeed generation: where the time goes; the physics line is reused exactly (no output change), areas laid out only where their footprint fits (−35 %, generator 0.63.0)

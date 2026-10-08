@@ -119,9 +119,9 @@ for the roadmap.
   half the driven distance on dirt). A type is data
   ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`): how
   often each block or prefab is picked, plus optional speed and surface rules. Only the
-  dirt type uses dirt. Fullspeed tracks take longer to generate (5 s to 2.5 min for 30 s
-  of driving), and about a third of the seeds find none (after 1.5–2.5 minutes): try another seed or
-  a shorter time.
+  dirt type uses dirt. Fullspeed tracks take longer to generate (a few seconds to about a minute
+  for 30 s of driving, typically ~20 s), and about one seed in thirteen finds none (after about a minute): try
+  another seed or a shorter time.
 - ✅ **Wallrides** (tasks 10.5, 10.5b, 10.5d): a turn of a platform area can be **walled**
   (`{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}` in the path, the wall's height in levels,
   at least 2): circuit quarter pipes line the corner's outside, with straight walls stacked on

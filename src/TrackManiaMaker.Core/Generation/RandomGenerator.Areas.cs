@@ -23,7 +23,11 @@ public static partial class RandomGenerator
         /// <param name="straightOnly">Lay out only those a jump can land on (<see cref="Straight"/>: no turn, no
         /// checkpoint); the others are still drawn. Laying out is costly and a jump would drop them anyway.</param>
         /// <param name="entryY">The level the area is entered at (the road end before it): a gap loop is driven down only where its drop fits above the ground.</param>
-        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue)
+        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue) =>
+            [.. LayAll(area, DrawLayouts(area, kmh, lay, straightOnly, entryY)).OfType<AreaLayout>()];
+
+        /// <summary>The (width, steps, shift) of <see cref="AreaLayouts"/>, drawn but not laid out.</summary>
+        private List<(int Width, List<AreaStep> Steps, int Shift)> DrawLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue)
         {
             var fit = TurnFit(kmh + AreaSpeedHeadroomKmh);
             var wanted = new List<(int Width, List<AreaStep> Steps, int Shift)>();
@@ -163,7 +167,7 @@ public static partial class RandomGenerator
                 foreach (var shift in new[] { 0, min, max }.Distinct())
                     wanted.Add((width, steps, shift));
             }
-            return LayAll(area, wanted);
+            return wanted;
         }
 
         /// <summary>
@@ -173,7 +177,7 @@ public static partial class RandomGenerator
         /// machine's cores (task 11.3); the results then go into <c>laidOut</c> in order, the first of
         /// equal ones kept, as if laid out one after the other.
         /// </summary>
-        private List<AreaLayout> LayAll(CatalogArea area, List<(int Width, List<AreaStep> Steps, int Shift)> wanted)
+        private List<AreaLayout?> LayAll(CatalogArea area, List<(int Width, List<AreaStep> Steps, int Shift)> wanted)
         {
             // Each one's tries, key and layout, the shorter banked turbos after the first.
             var tries = new List<(string Key, AreaLayout? Layout)>[wanted.Count];
@@ -196,15 +200,14 @@ public static partial class RandomGenerator
             var fresh = Enumerable.Range(0, wanted.Count).Where(j => !laidOut.ContainsKey(LayoutKey(area, wanted[j].Width, wanted[j].Steps, wanted[j].Shift))).ToList();
             if (fresh.Count > 1)
                 Parallel.ForEach(fresh, j => tries[j] = Tries(wanted[j]));
-            var layouts = new List<AreaLayout>();
+            var layouts = new List<AreaLayout?>(wanted.Count);
             for (var j = 0; j < wanted.Count; j++)
             {
                 AreaLayout? layout = null;
                 foreach (var (key, made) in tries[j] ?? Tries(wanted[j]))
                     if (!laidOut.TryGetValue(key, out layout))
                         laidOut[key] = layout = made;
-                if (layout is not null)
-                    layouts.Add(layout);
+                layouts.Add(layout);
             }
             return layouts;
         }
