@@ -90,7 +90,7 @@ Cheapest wins first, so every later session already benefits:
 
 1. ✅ (decision 178) **`CLAUDE.md` + session habits** (points 8, 9, 10): handoff-first workflow, narrow reads, quiet
    commands, summary-only scripts, targeted tests while iterating, the "behind main" hook.
-2. **Archive + index + headings** for `plan.md` and `decisions.md` (points 1–3, 7). Biggest saving.
+2. ✅ (decision 179, one file per decision instead of headings) **Archive + index + headings** for `plan.md` and `decisions.md` (points 1–3, 7). Biggest saving.
 3. **Handoff format and cleanup** (points 4, 5): fold old handoffs, describe screenshots in text.
 4. **Split large code files** (point 6): pure moves, tests stay green.
 5. **Re-measure** the startup cost and record the before/after in a decision.

@@ -320,4 +320,4 @@ blocks (the three circuit ramps are in since task 9.5), and terrain
   (grass, dirt, water) — see open question 16. Their matching walls and decorations,
   the checkpoint without road, and scenery such as castles and trees also stay out for
   now; a spec is a chain of connected pieces, so these need their own rules first (see
-  "Later" in the plan).
+  the backlog in the plan).

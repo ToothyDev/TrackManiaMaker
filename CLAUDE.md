@@ -5,7 +5,8 @@ preset track elements (prefabs) into valid, drivable tracks and writes real `.Gb
 map files. Every track must pass deterministic, codified validators (geometry +
 physics) before it is built.
 
-Full brief: `docs/brief.md` · Roadmap: `docs/plan.md` · Decisions: `docs/decisions.md`
+Full brief: `docs/brief.md` · Open work: `docs/plan.md` (finished: `docs/archive/`) ·
+Decisions: `docs/decisions/` (index: `README.md`, one file each)
 Spec format: `docs/spec-format.md` · Catalog: `data/`
 
 The user's maps and replays (surveys, physics measurements): `docs/data-repo.md`.
@@ -49,7 +50,7 @@ decision 26; if `dotnet` is still missing, run it with `CLAUDE_CODE_REMOTE=true`
    the end. "Done" = builds + all tests pass.
 4. Tick the task in `docs/plan.md` and update the plan if something was learned. If the task changes
    what the tool can do or how it is used, update `README.md` in the same commit.
-5. Record any non-obvious design decision in `docs/decisions.md`.
+5. Record any non-obvious design decision as `docs/decisions/NNN.md` plus its index line.
 6. If work remains, write or update its handoff (findings and numbers in text, so the next session
    need not redo the research); delete handoffs that are finished or replaced.
 7. Commit and push. Summarize for the user in plain language (they review plans and results, not C#
@@ -58,9 +59,9 @@ decision 26; if `dotnet` is still missing, run it with `CLAUDE_CODE_REMOTE=true`
 
 ## Reading and output (token budget)
 
-- Never open `docs/plan.md` or `docs/decisions.md` whole: `grep -n` for the task or decision number,
-  then read that line range. The same for large code files: grep the exact function or class and read
-  its 50–100 lines.
+- Decisions: read the index line, then only `docs/decisions/NNN.md` for the ones you need. Archived tasks:
+  `grep -n` the id in `docs/archive/plan-done.md` and read that range. Large code files: grep the exact
+  function or class and read its 50–100 lines.
 - Keep command output short: `| tail -n 1` on `git pull`, `7z x` and installs; `tail` or `grep` on
   build, test and `simulate` output for the lines that matter.
 - Scripts that sweep data print summaries (counts, medians, a few example rows, lines ≤ ~150 chars).
@@ -74,7 +75,7 @@ decision 26; if `dotnet` is still missing, run it with `CLAUDE_CODE_REMOTE=true`
 - **Don't change the spec format or the catalog schema** unless the task says so.
 - **"Done" means the solution builds and all tests pass.**
 - **If a task is ambiguous, stop and ask** instead of guessing.
-- **Record non-obvious design decisions** and their reasons in `docs/decisions.md`
+- **Record non-obvious design decisions** and their reasons in `docs/decisions/`
   so they don't get undone later.
 - Everything must be deterministic: same seed + same inputs → identical spec and map.
   No `System.Random` without an explicit seed, no dictionary-order or time dependence.
