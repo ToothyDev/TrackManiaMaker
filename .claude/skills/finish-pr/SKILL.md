@@ -1,6 +1,6 @@
 ---
 name: finish-pr
-description: Prepare the current branch's PR for merging into main - move lasting findings out of the handoff, tidy the plan, delete the handoff. Use when the user says the PR is ready to merge, or invokes /finish-pr.
+description: Prepare the current branch's PR for merging into main - move lasting findings out of the handoff, tidy the plan, delete the handoff, retitle the PR. Use when the user says the PR is ready to merge, or invokes /finish-pr.
 ---
 
 # Finishing a PR
@@ -22,5 +22,9 @@ merge, nothing in the handoff may be lost that a later session would need.
    cites go to `tools/research/`.
 5. `README.md` up to date with what the tool can do and how it is used.
 6. `dotnet build` and the full `dotnet test` pass. Commit ("Finish PR: …") and push.
-7. Tell the user in plain language what moved where and that the PR is ready to merge (the
+7. Rewrite the PR's title and description (GitHub tools) to match what the whole PR does now, not what
+   it set out to do: read `git log --oneline origin/main..HEAD` and the diff stat. Title: short, what
+   changed. Description: plain-language summary by topic, decisions added, anything to test in-game.
+   With "Squash and merge" the title becomes the commit on `main`, so it must be right.
+8. Tell the user in plain language what moved where and that the PR is ready to merge (the
    `handoff-cleared` status turns green on this push).

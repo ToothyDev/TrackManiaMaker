@@ -1,6 +1,6 @@
 # Handoff: 12 Knowledge base for a smaller token budget
 
-**Status:** ready (12.4 next) · **Task:** Phase 12 in docs/plan.md · **Generator version:** unchanged
+**Status:** ready (12.5 next) · **Task:** Phase 12 in docs/plan.md · **Generator version:** unchanged
 
 ## Goal
 A session can start a typical task after reading a few k tokens instead of tens of thousands, and the
@@ -9,7 +9,7 @@ a plan with open work only, one handoff per open task. No generator behaviour ch
 
 ## Read first (only these)
 - docs/plan.md Phase 12
-- decisions 178, 179
+- decisions 178, 179, 181
 - `CLAUDE.md` (already in context)
 
 ## State now
@@ -20,6 +20,9 @@ a plan with open work only, one handoff per open task. No generator behaviour ch
   branch-only, `main` keeps `docs/handoff/` empty); finished wallride handoffs deleted (last in git
   commit 80e2141); research scripts moved to `tools/research/`; `CLAUDE.md` rewritten around a
   "where things are" table.
+- 12.4 ✅ generator and physics files split into partial classes by topic; `Lay` moved to its own
+  file but not split (its local functions share its locals; optional task 12.6). Specs unchanged (decision 181).
+- `finish-pr` skill now also retitles and rewrites the PR description (user, 2026-10-08).
 - User (2026-10-08): full creative liberty over the docs and `CLAUDE.md`; follow Claude Code best practice.
 
 ## Findings / data
@@ -34,12 +37,9 @@ a plan with open work only, one handoff per open task. No generator behaviour ch
 - `handoff-cleared` status (decision 180) stays pending on this PR until `/finish-pr`; that is expected.
 
 ## Next steps
-1. 12.4: split `AreaLayout.cs` and `RandomGenerator.cs` (then `SpeedSimulation.cs`, `DrivingLine.cs` if
-   they divide cleanly) into `partial` classes by topic, e.g. `RandomGenerator.Wallrides.cs`. Pure
-   moves: no code edits beyond `partial` and usings; full test suite green; generated specs unchanged.
-2. 12.5: re-measure the startup cost of a realistic task (what a session reads to begin it) and record
+1. 12.5: re-measure the startup cost of a realistic task (what a session reads to begin it) and record
    before/after in a decision.
-3. Before the merge: `/finish-pr` (archives Phase 12, deletes this handoff).
+2. Before the merge: `/finish-pr` (archives Phase 12, deletes this handoff).
 
 ## Open questions for the user
 - Make `handoff-cleared` a required status check for `main` (Settings → Rules → Rulesets, or Branches).
