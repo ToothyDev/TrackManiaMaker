@@ -64,7 +64,10 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
   (one line per piece, ~¼ of the JSON).
 - Scripts that sweep data print summaries (counts, medians, a few example rows, lines ≤ ~150 chars).
 - Open images only when the picture itself matters; otherwise rely on the handoff's description.
-- Sub-agents only for a broad search or data sweep where just the summary must come back.
+- Big reads that fold into a few lines go to the `scout` agent (Haiku): ~5k+ tokens read, no judgment
+  needed (data sweeps, long logs, "where is X"). With `model: "sonnet"` for ~20k+ tokens whose summary
+  needs understanding. Never for edits, design decisions or reads under ~5k; brief it with exactly what
+  to return; open the cited line yourself before a returned fact drives a decision.
 - One task per session: long sessions resend the whole conversation every turn.
 
 ## Hard rules
