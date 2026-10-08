@@ -1,79 +1,86 @@
 # TrackManiaMaker
 
-Procedural track generator for **TrackMania Nations Forever (TMNF)**. It stitches
-preset track elements (prefabs) into valid, drivable tracks and writes real `.Gbx`
-map files. Every track must pass deterministic, codified validators (geometry +
-physics) before it is built.
-
-Full brief: `docs/brief.md` · Roadmap: `docs/plan.md` · Decisions: `docs/decisions.md`
-Spec format: `docs/spec-format.md` (once written) · Catalog: `data/` (once created)
-
-The user's maps and replays (for surveys and physics measurements) are in the private
-repository `ToothyDev/TrackManiaMakerData` (7z archives, see its README): attach it with
-`add_repo` and clone it when a task needs them, extract into a scratch directory — never
-ask the user to upload them again, and never copy them into this repository.
-Extract with `7z x` (`apt-get install -y p7zip-full`); replay files there are named
-`*.Replay.gbx` (lowercase), and the collection holds other environments too. The survey
-(`survey`, README) rebuilds `data/raw/stadium-survey.json`; `python3 scripts/stadium-catalog.py`
-then rebuilds `data/catalog/Stadium.json`. One-off measurements (decisions 88–91, 93) were done
-with throw-away scripts or a small C# console project referencing `TrackManiaMaker.Core`
-(`ReplayReader.Read`, `BlockShapes.Place`); the methods are in the decisions.
-
-## Architecture (one pipeline, everything flows through the track spec)
+Procedural track generator for **TrackMania Nations Forever (TMNF)**. It stitches preset track
+elements (prefabs) into valid, drivable tracks and writes real `.Gbx` map files. Every track must
+pass deterministic, codified validators (geometry + physics) before it is built.
 
 ```
 generator (random now, AI agent later) → track spec (JSON) → validator → builder (GBX.NET) → .Gbx
 ```
 
-- `src/TrackManiaMaker.Core` – spec model, catalog loading, prefabs, validator, physics, generator, builder.
-- `src/TrackManiaMaker.Cli` – commands `generate`, `validate`, `build`.
-- `tests/TrackManiaMaker.Tests` – xUnit tests.
-- `data/` – block catalog, prefab definitions, physics table (JSON), map templates
-  (`data/templates/`, decision 30). Data, not code.
+C# / .NET 10, map I/O with GBX.NET. `src/TrackManiaMaker.Core` (spec, catalog, prefabs, validator,
+physics, generator, builder) · `src/TrackManiaMaker.Cli` (`generate`, `validate`, `build`, …) ·
+`tests/TrackManiaMaker.Tests` (xUnit) · `data/` (catalog, prefabs, physics table, map templates:
+data, not code).
 
-Language: C# / .NET 10 (LTS). Map I/O: GBX.NET (NuGet).
+## Where things are
+
+| Need | Look in |
+|---|---|
+| What to do now | `docs/plan.md` (open work only; **Next up** line) and this branch's handoff in `docs/handoff/`, if any |
+| Why something is the way it is | `grep -i` the index `docs/decisions/README.md` (2–3 keywords), then `docs/decisions/NNN.md`; no hit → read the index whole |
+| Finished tasks | `docs/archive/plan-done.md` (`grep -n` the task id) |
+| Formats | `docs/spec-format.md`, `catalog-format.md`, `prefab-format.md`, `physics-format.md` |
+| Generator topics | `docs/track-types.md`, `platform-areas.md`, `dynamic-prefabs.md` |
+| Goals and non-goals | `docs/brief.md` |
+| The user's maps and replays | the `data-repo` skill |
+| Past research scripts | `tools/research/` |
 
 ## Build / test
 
 ```
-dotnet build
-dotnet test
+dotnet build -v q 2>&1 | tail -n 3
+dotnet test --filter <TestClass> 2>&1 | tail -n 3     # while iterating: only the affected tests
+dotnet test 2>&1 | tail -n 3                          # once, before committing (~3 min)
 dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 ```
 
-In cloud sessions the .NET 10 SDK is installed automatically by a SessionStart hook
-(`scripts/install-dotnet.sh`, apt package `dotnet-sdk-10.0`, decision 26). If `dotnet`
-is still missing, run `CLAUDE_CODE_REMOTE=true scripts/install-dotnet.sh` manually.
+Cloud sessions: SessionStart hooks install the .NET 10 SDK (`scripts/install-dotnet.sh`; if `dotnet`
+is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/branch-status.sh`).
 
-## Workflow for every session
+## Session workflow
 
-1. Open `docs/plan.md`, take the **first unchecked task** (skip tasks marked 👤 that
-   are waiting on the user; tell the user they are pending).
-2. Do only that task. Keep changes small.
-3. Make sure `dotnet build` and `dotnet test` pass. "Done" = builds + all tests pass.
-4. Tick the task in `docs/plan.md`. If something was learned, update the plan
-   (add/split/reorder tasks, add open questions).
-   If the task changes what the tool can do or how it is used, update `README.md`
-   (user-facing: features + usage) in the same commit.
-5. Record any non-obvious design decision in `docs/decisions.md`.
-6. Commit and push. Summarize for the user in plain language (they review plans and
-   results, not C# idioms), including anything they need to test in-game.
-   Test maps sent to the user are always named `demo.Challenge.Gbx` (decision 54).
+1. Trust the start hook's `branch-status:` lines: none means history and branch are current, so
+   don't re-pull. If it reports a diverged branch or one behind `main`, merge as it says first.
+2. Take the task **Next up** names (or the first unchecked one; skip 👤 tasks waiting on the user
+   and say so). If it has a handoff, read that and only what it lists.
+3. Do only that task, in small steps. Iterate with targeted tests; run the full suite once at the end.
+   "Done" = builds + all tests pass.
+4. Tick the task in `docs/plan.md`; add or split tasks if something was learned (ids are stable,
+   never renumber). If what the tool can do or how it is used changed, update `README.md` too.
+5. Record non-obvious design decisions: next free `docs/decisions/NNN.md` plus its index line (read the
+   index whole first, so nothing is duplicated or contradicted).
+6. PR not finished? Write or update its handoff (`handoff` skill). Handoffs exist only on PR branches;
+   before the merge the `finish-pr` skill moves their lasting facts out and deletes them.
+7. Commit and push. Summarize for the user in plain language (they review plans and results, not C#
+   idioms), including anything to test in-game. Test maps sent to the user are always named
+   `demo.Challenge.Gbx` (decision 54).
+
+## Token budget
+
+- Read narrowly: index line → one decision file; grep the exact function or class and read its
+  50–100 lines, not the whole file. Never open `docs/archive/plan-done.md` whole.
+- Keep output short: `| tail -n 1` on `git pull`, `7z x`, installs; `tail`/`grep` on build and test
+  output; `simulate` piped through `jq -c '.pieces[]|[.pieceIndex,.block,.entryKmh,.exitKmh,.minKmh,.limitKmh]'`
+  (one line per piece, ~¼ of the JSON).
+- Scripts that sweep data print summaries (counts, medians, a few example rows, lines ≤ ~150 chars).
+- Open images only when the picture itself matters; otherwise rely on the handoff's description.
+- Big reads that fold into a few lines go to the `scout` agent (Haiku): ~5k+ tokens read, no judgment
+  needed (data sweeps, long logs, "where is X"). With `model: "sonnet"` for ~20k+ tokens whose summary
+  needs understanding. Never for edits, design decisions or reads under ~5k; brief it with exactly what
+  to return; open the cited line yourself before a returned fact drives a decision.
+- One task per session: long sessions resend the whole conversation every turn.
 
 ## Hard rules
 
-- **Never invent TrackMania block names, sizes, or behavior.** Only use what is in the
-  catalog. If something is missing, add it to "Open questions" in `docs/plan.md` and ask.
+- **Never invent TrackMania block names, sizes, or behavior.** Only use what is in the catalog. If
+  something is missing, add it to the open questions in `docs/plan.md` and ask.
 - **Don't change the spec format or the catalog schema** unless the task says so.
-- **"Done" means the solution builds and all tests pass.**
 - **If a task is ambiguous, stop and ask** instead of guessing.
-- **Record non-obvious design decisions** and their reasons in `docs/decisions.md`
-  so they don't get undone later.
-- Everything must be deterministic: same seed + same inputs → identical spec and map.
-  No `System.Random` without an explicit seed, no dictionary-order or time dependence.
+- Everything is deterministic: same seed + same inputs → identical spec and map. No `System.Random`
+  without an explicit seed, no dictionary-order or time dependence.
 - Validator output is structured JSON: piece index, check id, what failed, by how much.
 - Environment (Stadium, …) is a data dimension. Never hardcode "Stadium" in logic.
-- Budget is limited: don't read large dependency sources or big files unless needed;
-  prefer focused tasks. Look up simple, googleable facts with web search instead of
-  asking the user. No speculative abstractions beyond `docs/brief.md`.
+- Look up simple, googleable facts with web search instead of asking the user. No speculative
+  abstractions beyond `docs/brief.md`.
 - Non-goals: TM2020 (never), GUI/website, machine learning.

@@ -1,0 +1,233 @@
+using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Geometry;
+
+namespace TrackManiaMaker.Core.Physics;
+
+public static partial class SpeedSimulation
+{
+    /// <summary>
+    /// A ballistic flight from point <paramref name="from"/> at <paramref name="speed"/> (m/s),
+    /// following the line's horizontal direction. Marks the points in the air, sets their
+    /// speeds and returns where the car lands; null when it never gets more than the bump
+    /// height above the road (a bump, not a flight).
+    /// </summary>
+    /// <summary>
+    /// The launch at point <paramref name="i"/>, if it is the joint where the car leaves a block
+    /// with a launch through its upper road end: the grade it takes off at and that block.
+    /// </summary>
+    /// <summary>Whether the car leaves this piece through its upper road end and the block has a launch.</summary>
+    private static bool Launches(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int piece) =>
+        line.LeavesHigher[piece] && physics.Blocks.TryGetValue(blocks[piece].Id, out var bp) && bp.Launch is not null;
+
+    private static (double Grade, int Piece)? LaunchAt(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int i)
+    {
+        var piece = line.Points[i].Piece - 1;
+        if (piece < 0 || line.FirstPoint[piece + 1] != i || !Launches(line, blocks, physics, piece))
+            return null;
+        return (line.Points[i].Grade + physics.Blocks[blocks[piece].Id].Launch!.Value, piece);
+    }
+
+    private static (Flight Flight, int LandingPoint)? Fly(DrivingLine line, PhysicsTable physics, int from, double speed, bool[] airborne, double[] v,
+        double[] limit, double[] back, (double Grade, int Piece)? launch = null, bool jump = false, IReadOnlyDictionary<GridCell, int>? solid = null,
+        IReadOnlyDictionary<GridCell, int>? walls = null)
+    {
+        var pts = line.Points;
+        var start = pts[from];
+        var startGrade = launch?.Grade ?? start.Grade;
+        var cos = 1 / Math.Sqrt(1 + startGrade * startGrade);
+        // (a car standing at a gap still falls into it: the smallest speed keeps the sums finite)
+        var vh = Math.Max(speed * cos, 1e-3);
+        var vz = speed * startGrade * cos;
+        double g = physics.Gravity;
+        var highest = 0.0;
+        var landing = -1;
+        var overGap = jump;
+        int? shortPiece = null;
+        var neededSpeed = 0.0;
+        GridCell? blocked = null;
+        var blockedPiece = -1;
+        var blockedByWall = false;
+        double cellWidth = physics.CellWidth, cellHeight = physics.CellHeight;
+        GridCell CellAt(int j, double z) =>
+            new((int)Math.Floor(pts[j].X / cellWidth), (int)Math.Floor(z / cellHeight), (int)Math.Floor(pts[j].Z / cellWidth));
+        for (var j = from + 1; j < pts.Count; j++)
+        {
+            var t = (pts[j].S - start.S) / vh;
+            var z = start.Height + vz * t - g * t * t / 2;
+            // A jump flies into no border wall, over the gap or the pieces on either side of it (task 9.5).
+            if (jump && walls is not null && blocked is null && walls.TryGetValue(CellAt(j, z), out var area))
+                (blocked, blockedPiece, blockedByWall) = (CellAt(j, z), area, true);
+            if (pts[j].Gap)
+            {
+                // No road to land on (task 9.5); nothing else may be in the way.
+                overGap = true;
+                highest = Math.Max(highest, z - pts[j].Height);
+                if (solid is not null && blocked is null && pts[j - 1].Gap)
+                {
+                    var cell = CellAt(j, z);
+                    if (solid.TryGetValue(cell, out var other) && other != pts[j].Piece)
+                        (blocked, blockedPiece) = (cell, other);
+                }
+                continue;
+            }
+            if (pts[j - 1].Gap && shortPiece is null)
+            {
+                // The road after a gap: reached even at the jumpSpeed share of the takeoff speed?
+                var min = JumpSpeed(start.Height, startGrade, pts[j].S - start.S, pts[j].Height, g);
+                if (speed * physics.Margins.JumpSpeed.Value < min - 1e-9)
+                    (shortPiece, neededSpeed) = (pts[j].Piece, min / physics.Margins.JumpSpeed.Value);
+                if (z < pts[j].Height)
+                {
+                    // Short: it hits the front of the road beyond the gap (or falls past it); the run goes on from there.
+                    landing = j;
+                    break;
+                }
+            }
+            if (z <= pts[j].Height)
+            {
+                landing = j;
+                break;
+            }
+            highest = Math.Max(highest, z - pts[j].Height);
+        }
+        if (highest <= physics.BumpHeight && !overGap)
+            return null;
+
+        var end = landing < 0 ? pts.Count - 1 : landing;
+        var tEnd = (pts[end].S - start.S) / vh;
+        var vzEnd = vz - g * tEnd;
+        for (var j = from + 1; j <= end; j++)
+        {
+            var tj = (pts[j].S - start.S) / vh;
+            var vzj = vz - g * tj;
+            airborne[j] = j < end || landing < 0;
+            v[j] = Math.Sqrt(vh * vh + vzj * vzj);
+        }
+        if (landing >= 0)
+        {
+            // Keep the part of the velocity that points along the road.
+            var roadCos = 1 / Math.Sqrt(1 + pts[landing].Grade * pts[landing].Grade);
+            v[landing] = Math.Max(0, vh * roadCos + vzEnd * pts[landing].Grade * roadCos);
+        }
+
+        // Curves flown over or starting within the clearance after landing.
+        var clearUntil = pts[end].S + (landing < 0 ? 0 : physics.Margins.LandingClearance);
+        int? curve = null;
+        var gap = 0.0;
+        // (a launch takes off at the next piece's entry, so that piece counts too)
+        var after = launch is null ? start.Piece + 1 : start.Piece;
+        for (var piece = after; piece < line.Kinds.Count; piece++)
+        {
+            var pieceStart = pts[line.FirstPoint[piece]].S;
+            if (pieceStart >= clearUntil)
+                break;
+            if (line.Kinds[piece] == PieceKind.Curve || line.Shifts[piece])
+            {
+                (curve, gap) = (piece, pieceStart - pts[end].S);
+                break;
+            }
+        }
+
+        // Road reached too fast (task 8.14): flown over faster than it can be driven (no steering
+        // in the air), within the landing clearance faster than it can be driven, or, from the
+        // clearance's end, with too little road left to brake down to what follows. The worst counts.
+        int? speedHit = null;
+        double hitKmh = 0, hitLimit = 0;
+        void Hit(int j, double at, double max)
+        {
+            if ((at - max) * PhysicsTable.KmhPerMs > Math.Max(ToleranceKmh, hitKmh - hitLimit))
+                (speedHit, hitKmh, hitLimit) = (pts[j].Piece, at * PhysicsTable.KmhPerMs, max * PhysicsTable.KmhPerMs);
+        }
+        for (var j = from + 1; j <= end; j++)
+            Hit(j, v[j], limit[j]);
+        if (landing >= 0)
+        {
+            var j = landing + 1;
+            for (; j < pts.Count && pts[j].S < clearUntil; j++)
+                Hit(j, v[landing], limit[j]);
+            if (j < pts.Count && v[landing] > back[j])
+            {
+                // The limit it can't brake down to: where the backward pass stops braking.
+                var k = j;
+                while (k + 1 < pts.Count && back[k] < limit[k])
+                    k++;
+                var needed = v[landing] - back[j];
+                if (needed * PhysicsTable.KmhPerMs > Math.Max(ToleranceKmh, hitKmh - hitLimit))
+                    (speedHit, hitKmh, hitLimit) = (pts[k].Piece, v[landing] * PhysicsTable.KmhPerMs, (v[landing] - needed) * PhysicsTable.KmhPerMs);
+            }
+        }
+
+        // Gates flown over: the car is higher than the gate above every point under it (a gate piece, decision 104: or a checkpoint in an area).
+        int? gate = null;
+        var gateHeight = 0.0;
+        foreach (var (piece, first, last) in line.Gates)
+        {
+            if (first < from || (first == from && launch is null))
+                continue;
+            if (first > end || gate is not null)
+                break;
+            var lowest = double.PositiveInfinity;
+            for (var j = first; j <= last; j++)
+            {
+                if (j > end || (j == end && landing >= 0))
+                {
+                    lowest = 0; // back on the road inside the gate piece
+                    break;
+                }
+                var tj = (pts[j].S - start.S) / vh;
+                lowest = Math.Min(lowest, start.Height + vz * tj - g * tj * tj / 2 - pts[j].Height);
+            }
+            if (lowest > physics.GateHeight)
+                (gate, gateHeight) = (piece, lowest);
+        }
+
+        // Rings flown through (task 9.17, decision 132): at every point of the ring the car is inside its
+        // opening, at its speed and at the jumpSpeed share of it (a jump mustn't only work at one speed).
+        int? ringMissed = null;
+        var ringOffset = 0.0;
+        foreach (var (piece, first, last, below, above) in line.Rings)
+        {
+            if (first <= from || first > end || ringMissed is not null)
+                continue;
+            foreach (var share in new[] { 1.0, physics.Margins.JumpSpeed.Value })
+            {
+                for (var j = first; j <= Math.Min(last, end); j++)
+                {
+                    var tj = (pts[j].S - start.S) / (vh * share);
+                    var rel = start.Height + vz * share * tj - g * tj * tj / 2 - pts[j].Height;
+                    var off = rel > above ? rel - above : rel < -below ? rel + below : 0;
+                    if (Math.Abs(off) > Math.Abs(ringOffset) + 1e-9)
+                        (ringMissed, ringOffset) = (piece, off);
+                }
+            }
+        }
+
+        // How steeply the car meets the road it lands on after a gap (task 9.5): its path's angle
+        // below the horizontal, less the road's.
+        var angle = landing >= 0 && overGap
+            ? (Math.Atan2(-vzEnd, vh) + Math.Atan(pts[landing].Grade)) * 180 / Math.PI
+            : 0;
+
+        var kmh = PhysicsTable.KmhPerMs;
+        var flight = new Flight(launch?.Piece ?? start.Piece, speed * kmh, pts[end].S - start.S, highest,
+            landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, gate, gateHeight, speedHit, hitKmh, hitLimit,
+            jump, overGap, shortPiece, neededSpeed * kmh, angle, blocked, blockedPiece, blockedByWall, ringMissed, ringOffset);
+        return (flight, end);
+    }
+
+    /// <summary>
+    /// The slowest speed (m/s) at which a car taking off at <paramref name="h0"/> (m) with grade
+    /// <paramref name="grade"/> is still at or above <paramref name="h1"/> after <paramref name="d"/>
+    /// metres (horizontally) of free flight; infinite when no speed will do.
+    /// </summary>
+    public static double JumpSpeed(double h0, double grade, double d, double h1, double gravity)
+    {
+        var rise = h0 + grade * d - h1;
+        if (d <= 1e-9)
+            return rise >= -1e-9 ? 0 : double.PositiveInfinity;
+        if (rise <= 0)
+            return double.PositiveInfinity;
+        var vh = Math.Sqrt(gravity * d * d / (2 * rise));
+        return vh * Math.Sqrt(1 + grade * grade);
+    }
+}

@@ -261,7 +261,7 @@
     "landingAngle": {
       "value": 10,
       "source": "measured",
-      "ref": "docs/decisions.md",
+      "ref": "docs/decisions/",
       "note": "decision 124: 90 % of the user's clean landings (2996, speed kept) meet the road at 10.6 degrees or less, over gaps 9.9; rough ones reach 24-33"
     },
     "jumpSpeed": {
@@ -357,7 +357,7 @@
       "slopeGrade": {
         "value": 0.447,
         "source": "measured",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "the car's climb per metre as it leaves the lip, median of 49 flights off it in the user's replays (decision 124)"
       }
     },
@@ -371,7 +371,7 @@
       "slopeGrade": {
         "value": 0.226,
         "source": "measured",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "the car's climb per metre as it leaves the lip, median of 59 flights off it in the user's replays (decision 124)"
       }
     },
@@ -385,7 +385,7 @@
       "slopeGrade": {
         "value": 0.091,
         "source": "measured",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "the car's climb per metre as it leaves the lip, median of 58 flights off it in the user's replays (decision 124)"
       }
     },
@@ -399,7 +399,7 @@
       "slopeGrade": {
         "value": 0.033,
         "source": "measured",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "the car's climb per metre as it leaves the lip, median of 43 flights off it in the user's replays (decision 124)"
       }
     },
@@ -413,7 +413,7 @@
       "slopeGrade": {
         "value": 0.018,
         "source": "measured",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "the car's climb per metre as it leaves the lip, median of 29 flights off it in the user's replays (decision 124)"
       }
     },
@@ -437,7 +437,7 @@
       "height": {
         "value": 0,
         "source": "measured",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "a ring's opening: its road ends sit on the floor of its third cell, 16 m above the ring's own floor; the user's replays pass rings in the air at a median of 15.8 m above it (218 passes), and cars driving on a road through a ring are 16-17 m above it (decision 132)"
       }
     }
@@ -447,7 +447,7 @@
       "dip": {
         "value": 1.83,
         "source": "measured",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "the user's slow bump-test replay: one smooth dip 1.83 m deep across the cell, deepest mid-cell, the same both ways (decisions 132, 133)"
       }
     },
@@ -455,7 +455,7 @@
       "dip": {
         "value": 1.83,
         "source": "measured",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "a slope straight with the flat bump's dip (the user); the user's slow replay of session 39 matches it within ~0.25 m (decision 133)"
       }
     },
@@ -463,7 +463,7 @@
       "dip": {
         "value": 1.83,
         "source": "user",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "the user: the same dip as the flat bump, only banked (the replay: ~1.6-1.8 m, the car drifting across the bank, decision 132)"
       }
     },
@@ -471,13 +471,13 @@
       "ringBelow": {
         "value": 6.8,
         "source": "measured",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "the car's centre must pass at most this far below the ring's road ends (16 m above its floor): 90 % of the user's 218 passes in the air were 9.2 m or more above its floor (p10); the lowest 5 % below 7.6 (decision 132)"
       },
       "ringAbove": {
         "value": 4.7,
         "source": "measured",
-        "ref": "docs/decisions.md",
+        "ref": "docs/decisions/",
         "note": "and at most this far above them: 90 % of the passes were 20.7 m or less above the ring's floor (p90); the highest 5 % above 22.5 (decision 132)"
       }
     },
