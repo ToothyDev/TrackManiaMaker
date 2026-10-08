@@ -29,7 +29,8 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "down", "climb", "turnaround"];
+    private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
 
@@ -42,7 +43,7 @@ public static class PhysicsJson
             throw new PhysicsFormatException("physics.invalid-value", "/environment",
                 $"environment '{table.Environment}' doesn't match the file name '{catalog.Environment}'.");
         foreach (var id in table.Blocks.Keys)
-            if (catalog.Find(id) is null)
+            if (catalog.Find(BlockPhysics.BlockOf(id)) is null)
                 throw new PhysicsFormatException("physics.unknown-block", "/blocks/" + id,
                     $"Block '{id}' is not in the {catalog.Environment} catalog.");
         foreach (var type in table.Surfaces.Keys)
@@ -109,12 +110,35 @@ public static class PhysicsJson
                     OptionalValue(bf, "launch", path, v => v > 0, "positive"),
                     OptionalValue(bf, "ringBelow", path, v => v > 0, "positive"),
                     OptionalValue(bf, "ringAbove", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "dip", path, v => v > 0, "positive"));
+                    OptionalValue(bf, "dip", path, v => v > 0, "positive"),
+                    OptionalValue(bf, "wallExit", path, v => v > 0 && v <= 1, "above 0 and at most 1"),
+                    OptionalValue(bf, "wallPath", path, v => v > 0, "positive"),
+                    OptionalValue(bf, "wallClimb", path, v => v >= 0, "0 or more"),
+                    OptionalValue(bf, "wallTime", path, v => v > 0, "positive"));
+                if (block.WallClimb is not null && block.WallPath is null)
+                    throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' has 'wallClimb', which grows its 'wallPath': it needs one.");
                 if ((block.RingBelow is null) != (block.RingAbove is null))
                     throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' needs both 'ringBelow' and 'ringAbove' (a ring's opening), or neither.");
                 if (block.Turbo is not null && !f.ContainsKey("turbo"))
                     throw new PhysicsFormatException("physics.missing-field", "/turbo", $"Block '{id}' has a turbo, so the table needs 'turbo'.");
                 blocks[id] = block;
+                // A gap loop driven down (task 10.7c, decision 158), a lane-swap loop climbing high (task 10.7e, decision 160) and a
+                // turnaround (task 10.10, keyed by the area's quarter pipe):
+                // the same wall values for that ride, kept under the block's id + DownSuffix or ClimbSuffix. A ride without its own
+                // path takes the block's (and its growth with the climb, task 10.7j).
+                foreach (var (field, suffix) in new[] { ("down", BlockPhysics.DownSuffix), ("climb", BlockPhysics.ClimbSuffix), ("turnaround", BlockPhysics.TurnaroundSuffix) })
+                {
+                    if (!bf.TryGetValue(field, out var variantElement))
+                        continue;
+                    var variantPath = path + "/" + field;
+                    var vf = Fields(variantElement, variantPath, VariantFields);
+                    var variantWallPath = OptionalValue(vf, "wallPath", variantPath, v => v > 0, "positive");
+                    blocks[id + suffix] = new BlockPhysics(
+                        MinEntrySpeed: OptionalValue(vf, "minEntrySpeed", variantPath, v => v > 0, "positive"),
+                        WallExit: OptionalValue(vf, "wallExit", variantPath, v => v > 0 && v <= 1, "above 0 and at most 1"),
+                        WallPath: variantWallPath ?? block.WallPath,
+                        WallClimb: variantWallPath is null ? block.WallClimb : null);
+                }
             }
         }
 

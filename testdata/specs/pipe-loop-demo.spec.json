@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "name": "Lane-swap pipe loops demo",
+  "environment": "Stadium",
+  "pieces": [
+    { "block": "road-start", "x": 20, "y": 3, "z": 0, "direction": "North" },
+    { "block": "platform-to-road", "x": 20, "y": 2, "z": 1, "direction": "South" },
+    {
+      "area": "platform-area", "x": 18, "y": 2, "z": 2, "direction": "North", "width": 1,
+      "path": [
+        { "straight": 1, "floor": "circuit-turbo" },
+        { "straight": 1 },
+        { "straight": 1, "floor": "circuit-turbo" },
+        { "straight": 1 },
+        { "straight": 1, "floor": "circuit-turbo" },
+        { "straight": 3 },
+        { "straight": 2, "loop": "right" },
+        { "straight": 5 },
+        { "straight": 2, "loop": "left", "climb": 2 },
+        { "straight": 4 }
+      ]
+    },
+    { "block": "platform-to-road", "x": 20, "y": 4, "z": 23, "direction": "North" },
+    { "block": "road-finish", "x": 20, "y": 5, "z": 24, "direction": "North" }
+  ]
+}

@@ -83,10 +83,17 @@
     {"gameName": "StadiumSculptBridgeSuspendSlopeEnd", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 31 times in 17 maps, driven through in 2 of the user's replays"},
     {"gameName": "StadiumSculptBridgeSuspendSlopeEndMirror", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 35 times in 20 maps, driven through in 2 of the user's replays"},
     {"gameName": "StadiumSculptC", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 270 times in 42 maps, driven through in 1 of the user's replays"},
+    {"gameName": "StadiumTube", "reason": "user", "note": "tube piece: the user (session 57, decision 168) checked them in the editor: not drivable, basically decoration (task 10.4 removed); placed 7863 times in 235 maps, driven through in 9 of the user's replays"},
     {"gameName": "StadiumTubePillar", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 42398 times in 229 maps, driven through in 11 of the user's replays"},
     {"gameName": "StadiumTubePillarBranch", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 1860 times in 159 maps, driven through in 3 of the user's replays"},
     {"gameName": "StadiumTubePillarCap", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 2930 times in 131 maps, driven through in 11 of the user's replays"},
+    {"gameName": "StadiumTubeRoad", "reason": "user", "note": "tube piece: the user (session 57, decision 168) checked them in the editor: not drivable, basically decoration (task 10.4 removed); placed 3954 times in 207 maps, driven through in 25 of the user's replays"},
     {"gameName": "StadiumTubeRoadClip", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
+    {"gameName": "StadiumTubeRoadCross", "reason": "user", "note": "tube piece: the user (session 57, decision 168) checked them in the editor: not drivable, basically decoration (task 10.4 removed); placed 2665 times in 153 maps, driven through in 8 of the user's replays"},
+    {"gameName": "StadiumTubeRoadDown", "reason": "user", "note": "tube piece: the user (session 57, decision 168) checked them in the editor: not drivable, basically decoration (task 10.4 removed); placed 6582 times in 214 maps, driven through in 22 of the user's replays"},
+    {"gameName": "StadiumTubeRoadLightSystem", "reason": "user", "note": "tube piece: the user (session 57, decision 168) checked them in the editor: not drivable, basically decoration (task 10.4 removed); placed 5542 times in 163 maps, driven through in 7 of the user's replays"},
+    {"gameName": "StadiumTubeRoadSoundSystem", "reason": "user", "note": "tube piece: the user (session 57, decision 168) checked them in the editor: not drivable, basically decoration (task 10.4 removed); placed 530 times in 63 maps, driven through in 2 of the user's replays"},
+    {"gameName": "StadiumTubeRoadUp", "reason": "user", "note": "tube piece: the user (session 57, decision 168) checked them in the editor: not drivable, basically decoration (task 10.4 removed); placed 5451 times in 178 maps, driven through in 9 of the user's replays"},
     {"gameName": "StadiumTubeV1", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 12020 times in 254 maps, driven through in 22 of the user's replays"},
     {"gameName": "StadiumTubeV4", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 1342 times in 126 maps, driven through in 1 of the user's replays"},
     {"gameName": "StadiumTubeV8", "reason": "support", "note": "a pillar or support under raised blocks, not a road piece; placed 933 times in 79 maps, driven through in 0 of the user's replays"},
@@ -94,18 +101,10 @@
     {"gameName": "StadiumWaterClip", "reason": "terrain", "note": "the map's ground (dirt, grass, water) or its edge, not a track piece; driving on terrain is not modelled; placed 315 times in 63 maps, driven through in 24 of the user's replays"}
   ],
   "pending": [
-    {"gameName": "StadiumCheckpointRingHRoad", "task": "10.4", "note": "a ring checkpoint on tube road: with the tubes, in prefabs only, never generated on its own (user, session 38); placed 25 times in 10 maps, driven through in 4 of the user's replays"},
-    {"gameName": "StadiumPlatformToRoad", "task": "10.1", "note": "road to the foot of a platform quarter pipe (the survey: most cars drive from it into StadiumPlatformLoopStart); the user (session 36): best used in prefabs only. Placed 3626 times in 264 maps, driven through in 193 of the user's replays"},
-    {"gameName": "StadiumTube", "task": "10.4", "note": "placed 7863 times in 235 maps, driven through in 9 of the user's replays"},
-    {"gameName": "StadiumTubeRoad", "task": "10.4", "note": "placed 3954 times in 207 maps, driven through in 25 of the user's replays"},
-    {"gameName": "StadiumTubeRoadCross", "task": "10.4", "note": "placed 2665 times in 153 maps, driven through in 8 of the user's replays"},
-    {"gameName": "StadiumTubeRoadDown", "task": "10.4", "note": "placed 6582 times in 214 maps, driven through in 22 of the user's replays"},
-    {"gameName": "StadiumTubeRoadLightSystem", "task": "10.4", "note": "placed 5542 times in 163 maps, driven through in 7 of the user's replays"},
-    {"gameName": "StadiumTubeRoadSoundSystem", "task": "10.4", "note": "placed 530 times in 63 maps, driven through in 2 of the user's replays"},
-    {"gameName": "StadiumTubeRoadUp", "task": "10.4", "note": "placed 5451 times in 178 maps, driven through in 9 of the user's replays"}
+    {"gameName": "StadiumCheckpointRingHRoad", "task": "10.9", "note": "a ring checkpoint on tube road, drivable (the user, session 57); the tube road itself is decoration, so it waits for the user's check of every stunt kind (task 10.9); placed 25 times in 10 maps, driven through in 4 of the user's replays"}
   ],
   "unusedVariants": [
-    {"gameName": "StadiumRoadMain", "variants": [0, 1], "note": "variant 0 (no road ends: a lone piece on the grass) and 1 (one road end: the road runs out onto the grass) are only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136)"},
+    {"gameName": "StadiumRoadMain", "variants": [0], "note": "variant 0 (no road ends: a lone piece on the grass) is only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136). Variant 1 (the dead end) is catalogued for gap loops (task 10.7b, decision 157)"},
     {"gameName": "StadiumRoadDirt", "variants": [0, 1], "note": "variant 0 (no road ends: a lone piece on the grass) and 1 (one road end: the road runs out onto the grass) are only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136)"},
     {"gameName": "StadiumRoadDirtHigh", "variants": [0, 1], "note": "variant 0 (no road ends: a lone piece on the grass) and 1 (one road end: the road runs out onto the grass) are only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136)"}
   ]

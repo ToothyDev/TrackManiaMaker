@@ -1,0 +1,124 @@
+{
+  "formatVersion": 1,
+  "name": "Wallride demo",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 28,
+      "y": 3,
+      "z": 0,
+      "direction": "North"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 28,
+      "y": 2,
+      "z": 1,
+      "direction": "South"
+    },
+    {
+      "area": "platform-area",
+      "x": 18,
+      "y": 2,
+      "z": 2,
+      "direction": "North",
+      "width": 2,
+      "path": [
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 1
+        },
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 14
+        },
+        {
+          "right": 3,
+          "wall": 4,
+          "runIn": 6,
+          "runOut": 5
+        },
+        {
+          "straight": 8
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 7,
+      "y": 2,
+      "z": 13,
+      "direction": "East",
+      "width": 2,
+      "path": [
+        {
+          "straight": 1,
+          "floor": "circuit-turbo"
+        },
+        {
+          "straight": 6
+        },
+        {
+          "right": 3,
+          "wall": 3,
+          "runIn": 5,
+          "runOut": 4
+        },
+        {
+          "straight": 8
+        }
+      ]
+    },
+    {
+      "area": "platform-area",
+      "x": 4,
+      "y": 2,
+      "z": 1,
+      "direction": "South",
+      "width": 2,
+      "path": [
+        {
+          "straight": 9
+        },
+        {
+          "left": 3,
+          "wall": 4,
+          "runIn": 5,
+          "runOut": 5,
+          "uturn": true
+        },
+        {
+          "straight": 9
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 5,
+      "y": 2,
+      "z": 13,
+      "direction": "North"
+    },
+    {
+      "block": "road-finish",
+      "x": 5,
+      "y": 3,
+      "z": 14,
+      "direction": "North"
+    }
+  ]
+}

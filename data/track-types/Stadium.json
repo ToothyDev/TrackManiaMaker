@@ -56,16 +56,13 @@
       }
     },
     "fullspeed": {
-      "description": "Very high speed on wide platform areas (at least 65 % of the driven distance on the platform or wallrides), large-radius road curves and stunts (loops, wallrides); no tight corners, no dirt.",
+      "description": "Very high speed on wide platform areas (at least 65 % of the driven distance on the platform, wallrides included), large-radius road curves and stunts (loops, walled corners and U-turns on the platform); no tight corners, no dirt.",
       "minSpeed": 180,
       "minShare": {
         "connectorTypes": [
           "platform-bank-left",
           "platform-bank-right",
           "platform-surface"
-        ],
-        "parts": [
-          "wallride"
         ],
         "percent": 65
       },
@@ -83,6 +80,7 @@
       "rings": 10,
       "weights": {
         "circuit-border-slope-straight-top": 8,
+        "circuit-quarter-pipe": 10,
         "circuit-ramp-big": 1,
         "circuit-ramp-small-1x05": 1,
         "circuit-ramp-small-1x1": 1,
@@ -93,6 +91,8 @@
         "circuit-turbo-left": 1,
         "circuit-turbo-right": 1,
         "loop": 3,
+        "platform-loop-end": 4,
+        "platform-quarter-pipe": 1,
         "platform-area": 30,
         "platform-checkpoint": 4,
         "platform-checkpoint-left": 1,
@@ -119,8 +119,7 @@
         "tilt-curve-gt4": 1,
         "tilt-straight": 1,
         "tilt-transition2-left": 1,
-        "tilt-transition2-right": 1,
-        "wallride": 3
+        "tilt-transition2-right": 1
       }
     },
     "tech": {

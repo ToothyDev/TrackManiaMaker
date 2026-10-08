@@ -56,7 +56,11 @@ public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpe
 /// has its opening: the car must pass at most <see cref="RingBelow"/> metres below and at most
 /// <see cref="RingAbove"/> metres above the height of the ring's road ends. A bump (task 9.21,
 /// decision 133) has its <see cref="Dip"/>: the road dips this many metres across the block, one
-/// smooth (cosine) dip from road end to road end, deepest in the middle.
+/// smooth (cosine) dip from road end to road end, deepest in the middle. A pipe loop's measured path
+/// (<see cref="WallPath"/>, m) grows by <see cref="WallClimb"/> metres per metre the loop climbs or drops
+/// (task 10.7j, decision 163: a lane-swap loop's path is its flat one plus about its height change).
+/// A ride's time is <see cref="WallTime"/> times what its speed, lost evenly along it, gives (task 10.3b,
+/// decision 166: a road loop's car slows at the top and gains it back coming down).
 /// </summary>
 public sealed record BlockPhysics(
     PhysicsValue? MinEntrySpeed = null,
@@ -66,7 +70,36 @@ public sealed record BlockPhysics(
     PhysicsValue? Launch = null,
     PhysicsValue? RingBelow = null,
     PhysicsValue? RingAbove = null,
-    PhysicsValue? Dip = null);
+    PhysicsValue? Dip = null,
+    PhysicsValue? WallExit = null,
+    PhysicsValue? WallPath = null,
+    PhysicsValue? WallClimb = null,
+    PhysicsValue? WallTime = null)
+{
+    /// <summary>
+    /// A block's <c>down</c> values (task 10.7c, decision 158: a gap loop driven down, keyed by its exit pipe) are kept in the
+    /// table under the block's id with this suffix.
+    /// </summary>
+    public const string DownSuffix = "/down";
+
+    /// <summary>
+    /// A block's <c>climb</c> values (task 10.7e, decision 160: a lane-swap pipe loop climbing at least
+    /// <c>AreaLayouts.HighLoopClimb</c> levels, keyed by its loop end) are kept in the table under the block's id with this suffix.
+    /// </summary>
+    public const string ClimbSuffix = "/climb";
+
+    /// <summary>
+    /// A block's <c>turnaround</c> values (task 10.10: a turnaround, keyed by the area's quarter pipe) are kept in the table under
+    /// the block's id with this suffix.
+    /// </summary>
+    public const string TurnaroundSuffix = "/turnaround";
+
+    /// <summary>The catalog block whose physics <paramref name="id"/> (a block id, perhaps with a suffix above) are.</summary>
+    public static string BlockOf(string id) =>
+        id.EndsWith(DownSuffix, StringComparison.Ordinal) ? id[..^DownSuffix.Length]
+        : id.EndsWith(ClimbSuffix, StringComparison.Ordinal) ? id[..^ClimbSuffix.Length]
+        : id.EndsWith(TurnaroundSuffix, StringComparison.Ordinal) ? id[..^TurnaroundSuffix.Length] : id;
+}
 
 /// <summary>
 /// What a turbo does (decision 89): while boosted the car accelerates at

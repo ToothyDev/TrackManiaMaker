@@ -461,7 +461,9 @@ public static class CliApp
 
             var blocks = TrackBuilder.ToBlocks(trackSpec!, catalog!, prefabs);
             var name = trackSpec!.Name ?? MapNameFromFile(specFile.Name);
-            MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec));
+            // First person through the stunts (task 10.11); without a physics table there is no driving line to place them by.
+            var clips = LoadPhysics(catalog!) is { } physics ? TrackBuilder.CameraClips(trackSpec, catalog!, prefabs, physics) : null;
+            MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec), clips);
             if (result.Warnings.Count > 0)
                 output.Write(ValidationJson.WriteString(result));
             output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks) to {outputFile.FullName}");

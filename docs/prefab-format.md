@@ -4,8 +4,8 @@
 Implemented in task 6.2.
 
 > **Very early stage.** Prefabs are foundation work, far from where the user wants them
-> to end up: only a handful of fixed layouts copied from hand-built maps (one loop, four
-> wallrides), no variety beyond that, and no speed awareness. Expect the prefab set, and
+> to end up: only a handful of fixed layouts copied from hand-built maps (one loop; the four
+> fixed wallrides were replaced by walled turns of platform areas, task 10.5), no variety beyond that, and no speed awareness. Expect the prefab set, and
 > possibly this format, to grow and change a lot later.
 
 A **prefab** is a track element made of **several** catalog blocks that must sit in one
@@ -63,7 +63,9 @@ of the same environment. The spec's `environment` picks both files.
 | `approach` | no | object | How the car must arrive (decision 81): `straightCells` (1 or more) cells of straight road right before the entry, or, if `curveParam` names a `left`/`right` parameter, a curve turning that way (straight road may lie between it and the prefab). Checked as `track.approach`; the generator follows it. |
 | `departure` | no | object | The same for the road after the exit (decision 82): `straightCells` of straight road, or a curve turning the `curveParam` way, before anything else; the finish ends it. Checked as `track.departure`. |
 | `params` | no | array | The parameters (below). None = the prefab has exactly one variant. |
-| `variants` | yes | array | One arrangement per combination of parameter values (below). |
+| `variants` | yes, unless `layout` | array | One arrangement per combination of parameter values (below). |
+| `layout` | no | object | Instead of `variants` (task 10.5c, decision 151): the variants are **built by a rule in code** from the parts named here, one for every combination of the parameters' options; the prefab then has no `variants`. `kind` names the rule: `road-wallride`, `road-lane-swap-loop`, `road-gap-loop` or `road-loop`. `road-loop` (task 10.3, decision 165): fields `left` and `right` (the loop half of each side, one road end each); parameters exactly `side` (`left`/`right`); how it is laid out: [Road loop](#road-loop). `road-wallride`: fields `pipe` (the road-level quarter pipe), `walls` and `corners` (straight and curved walls stacked on it, as an area's stunt parts, [catalog-format.md](catalog-format.md)), `toRoad` and `toRoadMirror` (the flat road-to-platform piece with one road end that the road runs into beside the pipes: the pipes on its left looking from its road end, or on its right), optional `uturn` (true: a smooth 180°, decision 152); the corners' size is the turn's radius (2 or 3 in TMNF, all corner parts the same size); parameters exactly `turn` (`left`/`right`), `wall` (the height, at least 2), `run-in` and `run-out` (the quarter pipes before and after the corner, each at least wall + 1). How it is laid out: [Road wallride](#road-wallride). A built variant also carries a driving line (on the wall) and, where its second row is short, a `departure` of straight road (room to drift back, decision 150) unless the prefab names its own. `road-lane-swap-loop` and `road-gap-loop` (task 10.7d, decision 159): fields `pipe` (the road-level quarter pipe), `walls` (stacked on it), `top` (the loop end), `toRoad` (the flat one-cell road-to-pipe piece in front of each pipe the car drives into or out of) and, for a gap loop driven down or onto a platform, `road` (the dead-end road in its gap); optional `landing` (a gap loop up onto a platform: the floor block whose road end type the exit takes);
+for a gap loop between a platform and a road (decision 161) `platform` (`entry` or `exit`), `platformPipe`, `landing` and, driven down from a platform, `ramp` (the small ramp the car takes off from); for a lane-swap loop between a platform and a road, `platform` (`entry` or `exit`: the lane on the platform), `platformPipe` (its quarter pipe) and `landing` (its floor cell); for a lane-swap loop, optionally `signs` (walls with arrow skins, task 10.7f); parameters exactly `side` (`left`/`right`) and `climb` (levels, a wall must stack to it) for a lane-swap loop, `climb` alone (not 0; negative = driven down, at least the pipe's height either way) for a gap loop. How they are laid out: [Road pipe loops](#road-pipe-loops). |
 | `sources` | yes | array | Where the arrangement comes from, same fields as in the catalog ([Provenance](catalog-format.md#provenance)). Usually a reference map built by the user. |
 | `unconfirmed` | no | array of strings | As in the catalog: informational. |
 
@@ -75,6 +77,7 @@ of the same environment. The spec's `environment` picks both files.
 |---|---|---|---|
 | `name` | yes | string | Parameter name used in specs, lowercase letters, digits and `-`, e.g. `length`. |
 | `options` | yes | array of integers or of strings | The allowed values, e.g. `[2, 4]`. Not mixed, no duplicates. |
+| `weights` | no | array of positive integers | One per option (task 10.7h, decision 161): how often the generator tries each, e.g. `[3, 1]`; a variant weighs the product of its options' weights. Default: all alike. |
 | `default` | yes | integer or string | Used when a spec leaves the parameter out. Must be one of `options`. |
 
 `variants` entries:
@@ -218,9 +221,99 @@ guessed (hard rule).
 
 | Prefab | What we know from the game data | Needed from the user |
 |---|---|---|
-| `loop` ✅ | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | Done from the user's loop map (decision 64): parameter `side` (left/right). |
-| `wallride` ✅ | `StadiumPlatformLoopStart` (quarter pipe), `StadiumPlatformGTCurve2Wall1/2/4`, `StadiumPlatformWall2/4`: no road ends. | Done from the user's hand-fixed wallrides (decision 66): parameters `angle` (90/180) and `turn` (left/right), the 4 layouts copied exactly. Stunt-block version, radius-3 walls, 270° later. |
+| `loop` ✅ | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | Done from the user's loop map (decision 64): parameter `side` (left/right); built by a `layout` with the line the replays drive (task 10.3, decision 165, [Road loop](#road-loop)). |
+| `road-wallride`, `-r2`, `-uturn` ✅ | `StadiumPlatformLoopStart`, `StadiumPlatformToRoad2`/`Mirror`, the platform walls (catalog). | Done from the user's maps and replays (tasks 10.5c, 10.5e, decisions 151, 152), built by a `layout` (below): radius 3, radius 2, a radius-3 smooth 180°. |
+| `road-lane-swap-loop` (`-from-platform`, `-to-platform`), `road-gap-loop`, `road-gap-loop-to-platform` ✅ | `StadiumPlatformLoopStart`, `StadiumPlatformLoopEnd`, `StadiumPlatformToRoad`, the platform walls, `StadiumRoadMain` (dead end). | Done from the user's maps and replays (task 10.7d, decision 159), built by a `layout` (below): the platform's pipe loops (lane-swap, gap up, gap down) from roads. |
+| `wallride` (removed) | The four fixed layouts of decision 66. | Removed in task 10.5 (decision 142, user: "a really bad stopgap"): wallrides are now walled turns of platform areas, built by rules from the area's stunt parts (spec-format.md, "Areas"; dynamic-prefabs.md). The old prefab stays in `testdata/prefabs/` for the tests of the approach/departure rules. |
 | ramp / jump | `StadiumRamp` (one road end), `StadiumRampLow`, `StadiumCircuitRampBig`, `StadiumCircuitRampSmall1x05/1x1` (no road ends). | Later, see "Gaps" below. |
+
+## Road wallride
+
+A `road-wallride` layout (task 10.5c, decision 151) lays a walled corner beside roads, as the user's
+maps build them, in the prefab's grid (entered from the South into its entry cell, driving North;
+a right turn's pipes on the left, a left turn is the mirror image):
+
+- the road runs straight into the `toRoad` piece (`toRoadMirror` on a left turn), two cells long, in
+  front of the first two pipes of row A; past it there is **no floor**: the car rides the pipes;
+- row A: `run-in` pipes facing the lane; the curved 3 × 3 corner wall stands on the pipes' top
+  (their height, 4) right after the row's last pipe, stacked to `wall` levels; row B: `run-out` pipes
+  after it, facing the lane the car leaves on;
+- each pipe carries a straight wall min(`wall`, j) high, j = pipes from its row's far end (the far
+  pipe bare, decision 146);
+- the exit piece (`toRoadMirror` on a right turn, `toRoad` on a left) lies in front of row B's last
+  two pipes, its road end the prefab's exit;
+- the line is the platform wallride's (decision 149): from the lane's middle (1.5 cells off the pipes'
+  outer side) onto the wall, 0.04 cells off it round the corner at radius 2.96, and back; where a row
+  is shorter than that move (8.5 cells before, 8.8 after) it is squeezed in, and the straight road
+  after the exit (`departure`) makes up the room after the wall (decision 150). The wall stretch is
+  the corner's: its lowest corner part's `minEntrySpeed` and `wallExit` in the physics table (radius 2
+  and 3 are taken at different speeds, decision 152); the move to and from the lane has no grip limit;
+- a smooth 180° (`uturn`): a second corner wall beside the first (its mirror image), row B's pipes
+  on the U's other side running back, the car leaving on the lane beside them (2 cells from the
+  entry lane, nothing between) over the exit piece in front of their last two pipes; the line one
+  half circle round both corner walls;
+- the shape holds the blocks and the air the car drives through (every cell under its line, up to
+  the wall's top), so nothing else is placed there.
+
+## Road pipe loops
+
+The `road-lane-swap-loop` and `road-gap-loop` layouts (task 10.7d, decision 159) lay the platform areas'
+pipe loops (decisions 156–158) as the user's maps build them from roads, in the prefab's grid (entered
+from the South into its entry cell, driving North). Every pipe the car drives into or out of has the
+`toRoad` piece in front of it, facing as the pipe (its road end away from it), at the pipe's foot:
+
+- **lane-swap** (`side`, `climb`): the entry piece, then the entry pipe facing back at it with
+  `climb` levels of wall (going up) and the loop end on it; one cell back in the lane to the `side`,
+  the exit pipe `climb` levels up facing on, with −`climb` levels of wall (going down) and its loop
+  end, then the exit piece; a lone loop end over each piece facing as the other lane's pipe, so the
+  four loop ends are one roof 2 × 2. With `signs` (optional layout field, task 10.7f, decision 164), the
+  entry pipe's wall has the sign at its foot, its arrow (`skins`) the `side`, where the wall is at least
+  as tall as the sign (the rest stacked above). With `platform`, that lane has `platformPipe` on a `landing` floor
+  cell instead, a level lower (a platform lies a level below a road at the same height; `climb` is the
+  road's levels): its taller pipe keeps the roof level at `climb` 0. The line moves over one cell across the two cells (a smoothstep:
+  no bend where the straight road joins) and rises or falls smoothly; the car rides the loop over
+  both cells (the loop end's `minEntrySpeed`, `wallExit`, `wallPath`);
+- **gap, up** (`climb` > 0): the entry piece under the exit pipe; the front pipe facing back at it,
+  walls up to the gap (two levels of air at `climb` and `climb` + 1), 3 levels of wall and the loop
+  end; the exit pipe at `climb` + 1 over the entry facing on, its loop end level with the front one;
+  the landing piece past the front column at `climb`, the exit. The car rides the loop over the first
+  two cells (the pipe's physics), rising smoothly, then drives on at the landing's level;
+- **gap, up onto a platform** (`landing`, `climb` > 0): the platform areas' gap loop (decision 157) from a road:
+  the entry piece under the exit pipe; the front pipe facing back at it, walls up to the `road` (a dead
+  end facing back) at `climb` + 1, a level of air, walls and the loop end; the exit pipe on its own
+  `road` at `climb` + 1 over the entry, facing on. The exit is the front column's far side at level
+  `climb`, of the `landing`'s road end type: the floor the car lands on is the next piece;
+- **gap, down** (`climb` < 0, the drop d = −`climb`): the entry piece at level d; the front column the
+  pipe facing on, walls up to the `road` (a dead end facing as the pipe) at level d, two levels of air,
+  a wall and the loop end; one cell on, the pipe standing at level d facing back, its loop end level with
+  the front one, over the exit piece at level 0. The car drives on into the front column, then rides
+  the loop to the cell past it (the pipe's `/down` physics), falling smoothly;
+- **between a platform and a road** (task 10.7h, decision 161; `climb` the car's levels, a platform floor
+  lying a level below a road at the same height): with `platform` `entry`, **up** the `landing` floor cell
+  at level −1, the front column `platformPipe` on it facing back, walls up to the gap (two levels of air
+  at `climb`), walls and the loop end; `platformPipe` standing at `climb` over the entry floor facing on,
+  the exit piece past the front column at `climb`; **down** (−`climb` = d) the `ramp` at the platform's
+  level d − 1 (entered from behind), the front column the pipe at level 0 facing on, walls up to the
+  platform's level, two levels of air, walls and the loop end; `platformPipe` standing on the platform's
+  level one cell on, the exit piece under it. With `platform` `exit`, **down**: the entry piece at level
+  d, the front column `platformPipe` on a `landing` floor cell at level −1, walls up to the `road` at
+  level d, two levels of air, a wall and the loop end; the pipe standing at level d one cell on, the
+  `landing` floor under it (the exit). Up onto a platform is the `landing` build above.
+- the shape holds the blocks and the air the car drives or flies through (over the pieces, the gap).
+
+## Road loop
+
+The `road-loop` layout (task 10.3, decision 165) lays the classic road loop as the user's loop map builds
+it (decision 64), in the prefab's grid (entered from the South, driving North):
+
+- the `side`'s half at (0, 0, 2) facing North (left) or (2, 0, 2) (right), its road end the entry; the same
+  half at (2, 0, 0) facing South (left) or (0, 0, 0) (right), its road end the exit, facing North 4 cells to
+  the `side` and one cell back (the entry's row continues beside the exit);
+- the line is the loop seen from above, as the user's replays drive it (61 runs): from the middle of the
+  entry's road end across to the exit's (a smoothstep, no bend where the straight road joins), a radius
+  (1.33 cells) ahead of the road ends and then a radius behind them; the car rides the loop along all of
+  it (the half's `minEntrySpeed`, `wallExit`, `wallPath`), so it never brakes for the loop as for a curve;
+- the shape holds the two halves' cells.
 
 ## Not covered (on purpose)
 

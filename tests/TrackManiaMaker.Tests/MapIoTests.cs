@@ -49,6 +49,24 @@ public class MapIoTests
         Assert.Equal("test map", info.Name);
     }
 
+    /// <summary>
+    /// A block's skin (task 10.7f, decision 164) is written as the editor stores the game's own: the skin flag, author Nadeo,
+    /// a skin node with chunk 002 only; and read back.
+    /// </summary>
+    [Fact]
+    public void Write_ThenRead_KeepsSkins()
+    {
+        const string arrow = @"Skins\Any\Advertisement\SignRight.bik";
+        MapBlock[] blocks = [.. DemoTrack.Create(straights: 1), new MapBlock("StadiumPlatformWallPub2", 5, 5, 5, "South", Skin: arrow)];
+
+        var bytes = WriteToBytes(blocks);
+
+        Assert.Equal(blocks, MapReader.Read(new MemoryStream(bytes)).Blocks);
+        var sign = Gbx.ParseNode<CGameCtnChallenge>(new MemoryStream(bytes)).GetBlocks().Single(b => b.Name == "StadiumPlatformWallPub2");
+        Assert.Equal((0x8000, "Nadeo", ""), (sign.Flags & 0x8000, sign.Author, sign.Skin!.ParentPackDesc!.FilePath));
+        Assert.Equal([0x03059002u], sign.Skin.Chunks.Select(c => c.Id));
+    }
+
     [Fact]
     public void Write_IsDeterministic()
     {
