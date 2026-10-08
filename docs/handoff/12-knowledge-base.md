@@ -24,6 +24,11 @@ a plan with open work only, one handoff per open task. No generator behaviour ch
   file but not split (its local functions share its locals; optional task 12.6). Specs unchanged (decision 181).
 - `finish-pr` skill now also retitles and rewrites the PR description (user, 2026-10-08).
 - User (2026-10-08): full creative liberty over the docs and `CLAUDE.md`; follow Claude Code best practice.
+- Session 2026-10-08 (user's token-diet ideas): `CLAUDE.md` gets a `jq -c` recipe for `simulate` (~3k → ~0.7k
+  tokens on a 47-piece track) and the `scout` rule; `.claude/agents/scout.md` (Haiku, read-only; Sonnet per call
+  for big reads that need understanding; thresholds ~5k / ~20k tokens read); the `data-repo` skill says to reuse
+  `tools/research/dump/` + `loops/common.py`, edit scripts instead of copying, and write findings down at once.
+  Already in place, no change: grep-first reads, summary-only scripts, quiet git/7z/installs.
 
 ## Findings / data
 - Startup cost measured 2026-10-02 for task 10.5d (file sizes, ≈ 4 bytes/token): lean ~20k, realistic
