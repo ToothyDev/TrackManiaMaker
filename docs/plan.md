@@ -103,6 +103,9 @@ when they become a task (say "from L7").
   script). Port that entry into the script before the catalog is next regenerated.
 - **L21** Split `AreaLayouts.Lay` (was 12.6; optional, user to decide): its ~40 local functions share its
   locals, so splitting by topic means a layouter class with fields (a refactor, not a move; decision 181).
+- **L22** Tube-road ring checkpoint (`StadiumCheckpointRingHRoad`, drivable; decision 168 kept it when the tubes went):
+  the user (2026-10-08): "would only ever be part of a prefab, but never fully randomly generated". Rare in real maps
+  (4 maps, decision 177). Needs a prefab that carries it; never a weighted piece on its own.
 
 ## Open questions
 
