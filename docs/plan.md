@@ -6,17 +6,15 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (e.g. `13.1`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** 13.2 (👤 the user decides whether the generator should lay settling road; see its note).
+**Next up:** 13.2 (handoff: `docs/handoff/13.2-settling-road.md`).
 
 ## Phase 13 — Driving situations the model simplifies (user, 2026-10-08)
 
 - [x] 13.1 Landings need road to settle (decision 183; done, see the archive once merged): the model predicts how sideways and
   hard the car touches down from what it takes off from and its airtime, and no curve or stunt may come before it has settled.
-- [ ] **13.2 Settling road in the generator** 👤 (from decision 183): the generator lays road pieces at random, so now that a
-  landing needs room before the next curve or stunt some layouts got rare. Plain 60 s seeds 0–199 (generator 0.62.0): no gap
-  loop up from a platform (its exit needs ~69 m), no smooth 180° road wallride, 7 seeds find no track (were 0); fullspeed 30 s
-  seeds 0–159: 19 find none (were 13), road loops 5 (were 15), one lane swap climbing 7+. Ask the user whether to let the generator prefer straights after a landing (e.g. a prefab's or launch's exit
-  followed by enough straight road), or leave it.
+- [ ] **13.2 Settling road in the generator** (from decision 183; handoff `docs/handoff/13.2-settling-road.md`): the
+  generator lays road at random, so now that a landing needs room before the next curve or stunt it gives up more often and
+  some layouts got rare. User: "if you think that makes the generator faster without sacrificing variety, do add that".
 
 ## Backlog (not scheduled yet)
 
