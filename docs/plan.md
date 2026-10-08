@@ -6,17 +6,17 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (e.g. `13.1`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** 13.2 (👤 the user decides whether fullspeed should get road loops back first).
+**Next up:** 13.2 (👤 the user decides whether the generator should lay settling road; see its note).
 
 ## Phase 13 — Driving situations the model simplifies (user, 2026-10-08)
 
-- [x] 13.1 Jumps landing into road loops (decision 183; done, see the archive once merged).
-- [ ] **13.2 Fullspeed road loops with a run-up** 👤 (from decision 183): fullspeed lays no road loops since a landing needs
-  100 m before one, and every fullspeed road section starts with a launch off the platform. Ask the user whether fullspeed
-  should have them back; if so, let the generator lay the run-up (≥ ~5 road cells after a launch before a loop), e.g. a
-  loop part that brings its own straights, or more straight weight right after a launch.
-
-Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
+- [x] 13.1 Landings need road to settle (decision 183; done, see the archive once merged): the model predicts how sideways and
+  hard the car touches down from what it takes off from and its airtime, and no curve or stunt may come before it has settled.
+- [ ] **13.2 Settling road in the generator** 👤 (from decision 183): the generator lays road pieces at random, so now that a
+  landing needs room before the next curve or stunt some layouts got rare. Plain 60 s seeds 0–199 (generator 0.62.0): no gap
+  loop up from a platform (its exit needs ~69 m), no smooth 180° road wallride, 7 seeds find no track (were 0); fullspeed 30 s
+  seeds 0–159: 19 find none (were 13), road loops 5 (were 15), one lane swap climbing 7+. Ask the user whether to let the generator prefer straights after a landing (e.g. a prefab's or launch's exit
+  followed by enough straight road), or leave it.
 
 ## Backlog (not scheduled yet)
 

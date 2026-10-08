@@ -193,7 +193,9 @@ public class PhysicsTests
     /// before them (task 7.9) the car is much faster there, and flies off a tilt transition
     /// (piece 72) over the GT5 curve behind it at 331 km/h — tilt transitions throw most cars
     /// into the air in the replays, so the test expects that one landing error (the turbos before
-    /// tight turns fail since task 9.9, see <see cref="TurboRightBeforeATightTurn_IsACurveSpeedError"/>).
+    /// tight turns fail since task 9.9, see <see cref="TurboRightBeforeATightTurn_IsACurveSpeedError"/>). Since decision 183 the
+    /// crests at pieces 21 (406 km/h), 32 (273 km/h) and 62 also land too close to the curves after them for a car that
+    /// touches down 7–9° sideways (a 1-in-4 takeoff) to settle.
     /// </summary>
     [Fact]
     public void CrestFlight_TheDriverBrakesBeforeIt()
@@ -203,8 +205,9 @@ public class PhysicsTests
 
         var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
 
-        var error = Assert.Single(result.Errors, e => e.CheckId != "physics.curve-speed");
-        Assert.Equal(("physics.landing", 72), (error.CheckId, error.PieceIndex));
+        Assert.Equal([21, 32, 62, 72], result.Errors.Where(e => e.CheckId != "physics.curve-speed").Select(e => Assert.IsType<int>(e.PieceIndex))
+            .Order().ToList());
+        Assert.All(result.Errors.Where(e => e.CheckId != "physics.curve-speed"), e => Assert.Equal("physics.landing", e.CheckId));
         var pieces = result.Profile!.Pieces;
         Assert.True(pieces[20].MinKmh < pieces[20].EntryKmh - 30, "brakes in the curve before the crest");
         Assert.All(result.Profile.Flights, f => Assert.Null(f.SpeedHit));

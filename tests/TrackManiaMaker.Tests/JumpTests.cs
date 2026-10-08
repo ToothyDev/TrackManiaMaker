@@ -140,7 +140,9 @@ public class JumpTests
     /// <summary>
     /// The demo sent to the user (fullspeed seed 2, generator 0.31.0): a big platform ramp over a
     /// platform-to-road onto the road, and a low road ramp onto a platform area. Both take off at the
-    /// lip (the ramp's modelled rise starts no crest flight) and land at about 6°.
+    /// lip (the ramp's modelled rise starts no crest flight) and land at about 6°. Since decision 183 both landings are refused:
+    /// the car, landing about 6° and 10° sideways after a 1-in-4 takeoff, needs 61 and 84 m to settle, and the curves come
+    /// after 35 and 77 m (the first is the GT5 curve the user found "a little sketchy but absolutely doable").
     /// </summary>
     [Fact]
     public void JumpTestSpec_JumpsOffBothRamps_AtTheirLips()
@@ -150,7 +152,7 @@ public class JumpTests
 
         var result = TrackValidator.Validate(spec, Stadium, prefabs, Table);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.Equal([(5, "physics.landing"), (12, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)));
         var jumps = result.Profile!.Flights.Where(f => f.Jump).ToList();
         Assert.Equal([5, 12], jumps.Select(f => f.TakeoffPiece));
         Assert.All(jumps, f => Assert.InRange(f.LandingAngle, 0, Table.Margins.LandingAngle.Value));

@@ -23,15 +23,16 @@ public static class PhysicsJson
     private static readonly string[] TopLevelFields =
     [
         "formatVersion", "environment", "cellWidth", "cellHeight", "gravity", "slopeGravity", "slopeGrade", "maxSpeed",
-        "acceleration", "braking", "cornerGrip", "lineOffset", "lineSmoothing", "startRun", "finishRun", "bumpHeight", "gateHeight", "margins", "blocks", "surfaces", "turbo",
+        "acceleration", "braking", "cornerGrip", "lineOffset", "lineSmoothing", "startRun", "finishRun", "bumpHeight", "gateHeight", "margins", "blocks", "surfaces", "turbo", "landing",
     ];
     private static readonly string[] ValueFields = ["value", "source", "ref", "note"];
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "landingRoom", "down", "climb", "turnaround"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "takeoffSpin", "exitSlip", "exitImpact", "down", "climb", "turnaround"];
     private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
+    private static readonly string[] LandingFields = ["roadSpin", "curveSpin", "diagonalSpin", "settlePerDegree", "maxSlip", "settlePerImpact", "hitShare"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
 
     /// <summary>The table of an environment: <c>&lt;directory&gt;/&lt;environment&gt;.json</c>; its block ids must be in the catalog.</summary>
@@ -115,7 +116,11 @@ public static class PhysicsJson
                     OptionalValue(bf, "wallPath", path, v => v > 0, "positive"),
                     OptionalValue(bf, "wallClimb", path, v => v >= 0, "0 or more"),
                     OptionalValue(bf, "wallTime", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "landingRoom", path, v => v >= 0, "0 or more"));
+                    OptionalValue(bf, "takeoffSpin", path, v => v >= 0, "0 or more"),
+                    OptionalValue(bf, "exitSlip", path, v => v is >= 0 and < 90, "0 or more, below 90 (degrees)"),
+                    OptionalValue(bf, "exitImpact", path, v => v >= 0, "0 or more"));
+                if ((block.ExitSlip is null) != (block.ExitImpact is null))
+                    throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' needs both 'exitSlip' and 'exitImpact' (how its ride lands), or neither.");
                 if (block.WallClimb is not null && block.WallPath is null)
                     throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' has 'wallClimb', which grows its 'wallPath': it needs one.");
                 if ((block.RingBelow is null) != (block.RingAbove is null))
@@ -179,7 +184,21 @@ public static class PhysicsJson
             Blocks = blocks,
             Surfaces = surfaces,
             Turbo = f.TryGetValue("turbo", out var turboElement) ? ReadTurbo(turboElement) : null,
+            Landing = f.TryGetValue("landing", out var landingElement) ? ReadLanding(landingElement) : null,
         };
+    }
+
+    private static LandingPhysics ReadLanding(JsonElement element)
+    {
+        var lf = Fields(element, "/landing", LandingFields);
+        return new LandingPhysics(
+            Value(lf, "roadSpin", "/landing", v => v >= 0, "0 or more"),
+            Value(lf, "curveSpin", "/landing", v => v >= 0, "0 or more"),
+            Value(lf, "diagonalSpin", "/landing", v => v >= 0, "0 or more"),
+            Value(lf, "settlePerDegree", "/landing", v => v >= 0, "0 or more"),
+            Value(lf, "maxSlip", "/landing", v => v is >= 0 and <= 90, "0 to 90 (degrees)"),
+            Value(lf, "settlePerImpact", "/landing", v => v >= 0, "0 or more"),
+            Value(lf, "hitShare", "/landing", v => v is >= 0 and <= 1, "0 to 1"));
     }
 
     private static TurboPhysics ReadTurbo(JsonElement element)

@@ -403,4 +403,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Session 61 — jumps landing into loops (2026-10-08)
 
-- [183](183.md) A flight must land at least 100 m before a road loop (`landingRoom`), and not fly into it
+- [183](183.md) A landing needs road to settle, more the more sideways and hard the car touches down (`landing`, `takeoffSpin`); curves and stunts must wait

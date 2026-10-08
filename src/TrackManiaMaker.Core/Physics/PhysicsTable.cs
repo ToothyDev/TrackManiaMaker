@@ -60,9 +60,10 @@ public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpe
 /// (<see cref="WallPath"/>, m) grows by <see cref="WallClimb"/> metres per metre the loop climbs or drops
 /// (task 10.7j, decision 163: a lane-swap loop's path is its flat one plus about its height change).
 /// A ride's time is <see cref="WallTime"/> times what its speed, lost evenly along it, gives (task 10.3b,
-/// decision 166: a road loop's car slows at the top and gains it back coming down). A flight must land at least
-/// <see cref="LandingRoom"/> metres before the block's ride starts, and not fly over it (decision 183: real maps leave a
-/// road loop 80 m and more after a landing; landing on its upswing costs the car a third of its speed).
+/// decision 166: a road loop's car slows at the top and gains it back coming down). How a car lands (decision 183): taking off
+/// from this block (or onto it) it spins about its up axis at <see cref="TakeoffSpin"/> rad/s (a tilted road twisting away under
+/// it), instead of the table's <see cref="LandingPhysics"/> spin; and a ride on this block that ends in the air (a gap loop up)
+/// comes down on the road after it <see cref="ExitSlip"/> degrees sideways and <see cref="ExitImpact"/> m/s into it.
 /// </summary>
 public sealed record BlockPhysics(
     PhysicsValue? MinEntrySpeed = null,
@@ -77,7 +78,9 @@ public sealed record BlockPhysics(
     PhysicsValue? WallPath = null,
     PhysicsValue? WallClimb = null,
     PhysicsValue? WallTime = null,
-    PhysicsValue? LandingRoom = null)
+    PhysicsValue? TakeoffSpin = null,
+    PhysicsValue? ExitSlip = null,
+    PhysicsValue? ExitImpact = null)
 {
     /// <summary>
     /// A block's <c>down</c> values (task 10.7c, decision 158: a gap loop driven down, keyed by its exit pipe) are kept in the
@@ -123,6 +126,24 @@ public sealed record SurfacePhysics(PhysicsValue Height, PhysicsValue? SlopeGrad
 /// pure data, so measured numbers replace estimates without code changes (decision 8).
 /// Units: metres, seconds, m/s² — except speeds, which are km/h like the game shows them.
 /// </summary>
+/// <summary>
+/// How a car lands and settles (decision 183). It keeps spinning in the air at the rate it took off with, so it touches down
+/// turned against its path by that spin × the airtime: <see cref="RoadSpin"/>, <see cref="CurveSpin"/> or
+/// <see cref="DiagonalSpin"/> (rad/s, by what it takes off from; a block's own <c>takeoffSpin</c> wins). After touching
+/// down it needs the margins' landing clearance of road to settle, plus <see cref="SettlePerDegree"/> metres per degree
+/// it lands sideways (up to <see cref="MaxSlip"/> degrees: beyond, settling takes no longer) and <see cref="SettlePerImpact"/>
+/// metres per m/s it hits the road with along its own up axis: <see cref="HitShare"/> of its path's speed into the road (it
+/// pitches with its path in the air).
+/// </summary>
+public sealed record LandingPhysics(PhysicsValue RoadSpin, PhysicsValue CurveSpin, PhysicsValue DiagonalSpin, PhysicsValue SettlePerDegree,
+    PhysicsValue MaxSlip, PhysicsValue SettlePerImpact, PhysicsValue HitShare)
+{
+    /// <summary>The road (m) the car needs after touching down <paramref name="slip"/> degrees sideways, hitting the road at
+    /// <paramref name="hit"/> m/s along its up axis, beyond the landing clearance <paramref name="clearance"/>.</summary>
+    public double Settle(double clearance, double slip, double hit) =>
+        clearance + SettlePerDegree * Math.Min(slip, MaxSlip) + SettlePerImpact * Math.Max(0, hit);
+}
+
 public sealed record PhysicsTable
 {
     public const int CurrentFormatVersion = 1;
@@ -189,6 +210,9 @@ public sealed record PhysicsTable
 
     /// <summary>What a turbo block does; needed when a block has a turbo.</summary>
     public TurboPhysics? Turbo { get; init; }
+
+    /// <summary>How cars land and settle (decision 183); null = a landing needs only the margins' landing clearance.</summary>
+    public LandingPhysics? Landing { get; init; }
 
     /// <summary>Per connector type: where the road surface is at such a road end (none listed = on the cell floor).</summary>
     public IReadOnlyDictionary<string, SurfacePhysics> Surfaces { get; init; } = new Dictionary<string, SurfacePhysics>();

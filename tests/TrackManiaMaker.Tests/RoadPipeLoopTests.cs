@@ -212,7 +212,9 @@ public class RoadPipeLoopTests
     /// The variants demo (task 10.7h): a road lane-swap loop climbing 7 and a road gap loop up 8 (neither in the user's
     /// replays), a gap loop driven down from a road onto a platform (5), one up from the platform onto a road (5) and one
     /// driven down from a platform onto a road (6): valid, every prefab built, and as fast as the user's replay of it
-    /// (27.64 s, decision 161) now that a climbing loop's path counts along its sloped line (task 10.7g; was 30.8 s).
+    /// (27.64 s, decision 161) now that a climbing loop's path counts along its sloped line (task 10.7g; was 30.8 s). Since
+    /// decision 183 the road gap loop up (15) is refused: the car comes out of it through the air, lands about 6° sideways and
+    /// needs 69 m to settle, and the GT3 curve (17) comes after 64 m (the user's replay: a bouncy 1.6 s landing into it).
     /// </summary>
     [Fact]
     public void VariantsDemo_IsValid()
@@ -220,7 +222,9 @@ public class RoadPipeLoopTests
         var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "pipe-loop-variants-demo.spec.json")));
 
         var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        var error = Assert.Single(result.Errors);
+        Assert.Equal((15, "physics.ride-landing"), (error.PieceIndex, error.CheckId));
+        Assert.Empty(result.Warnings);
         Assert.Equal(["road-lane-swap-loop", "road-gap-loop", "road-gap-loop-to-platform", "road-gap-loop-from-platform", "road-gap-loop-from-platform"],
             spec.Pieces.Where(p => p.Prefab is not null).Select(p => p.Prefab));
         Assert.InRange(result.Profile!.Seconds, 26.6, 28.6);
@@ -344,16 +348,17 @@ public class RoadPipeLoopTests
     /// <summary>
     /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.60.0, decision 167, seeds 0–199: 84
     /// road pipe loops to 47 road wallrides and 40 road loops; the user's replays: 203 pipe loop rides from roads to ~85
-    /// road wallride runs and 80 loop rides): seed 121 a lane-swap loop from a platform and one on roads, 53 a radius-2 road
-    /// wallride and a gap loop up from a platform, 95 a gap loop on roads, 46 a gap loop onto a platform, 79 lane-swap loops
-    /// onto a platform and back.
+    /// road wallride runs and 80 loop rides). Generator 0.62.0 (decision 183; seeds 0–199: 64 road pipe loops, none a gap loop up
+    /// from a platform, whose exit landing needs ~69 m of road to settle): seed 9 a lane-swap loop from a platform and one on
+    /// roads, 3 a radius-2 road wallride and a lane-swap loop from a platform, 91 a gap loop on roads, 135 a gap loop onto a
+    /// platform (and a road wallride), 123 lane-swap loops onto a platform and back.
     /// </summary>
     [Theory]
-    [InlineData(121, new[] { "road-lane-swap-loop-from-platform", "road-lane-swap-loop" })]
-    [InlineData(53, new[] { "road-wallride-r2", "road-gap-loop-from-platform" })]
-    [InlineData(95, new[] { "road-gap-loop" })]
-    [InlineData(46, new[] { "road-gap-loop-to-platform" })]
-    [InlineData(79, new[] { "road-lane-swap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
+    [InlineData(9, new[] { "road-lane-swap-loop-from-platform", "road-lane-swap-loop" })]
+    [InlineData(3, new[] { "road-wallride-r2", "road-lane-swap-loop-from-platform" })]
+    [InlineData(91, new[] { "road-gap-loop" })]
+    [InlineData(135, new[] { "road-gap-loop-to-platform", "road-wallride" })]
+    [InlineData(123, new[] { "road-lane-swap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
     public void UntypedTrack_GetsRoadPipeLoops(int seed, string[] prefabs)
     {
         var spec = RandomGenerator.Generate(Stadium, PhysicsTestData.Table, seed, 60, Prefabs);
