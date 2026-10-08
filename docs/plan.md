@@ -1293,15 +1293,15 @@ physics data. Decisions 83–91.
   - [x] 👤 the user drives generated turnarounds (`demos/turnaround-generated/`): "looks good", though "still noticing
     some funny driving line the model must use".
   - [x] ~~which driving lines look funny?~~ Dropped (user, session 59: "just a comment", not important).
-- [ ] **10.11 Camera switching** (user, session 59): real maps switch the camera to first person before a stunt
+- [x] **10.11 Camera switching** (user, session 59): real maps switch the camera to first person before a stunt
   (typically pipes) and back after it with MediaTracker triggers; every prefab and area stunt gets them, the trigger
   zones covering the whole stunt (the user: "make sure they can't be missed", a whole row of quarter pipes, not only
   the driving line). Done in code (decision 173): `build` writes a "CamChange" (in-car camera) and a "CamReset" clip.
   Demos: `demos/camera/` (generated fullspeed seed 21: a walled corner with long pipe rows, a turnaround, two road
   loops), `demos/camera-pipe-loops/` (road lane-swap and gap loops), `demos/camera-road-wallride/`.
-  - [ ] 👤 in-game test: does the camera switch to first person before each stunt, stay so through it (also the long
-    walled corner and the turnaround, longer than the clip's 3 s), and switch back after it? Too early / too late?
-    Is staying first person between stunts less than 6 cells apart right (the demo's loops, the corner and turnaround)?
+  - [x] 👤 in-game test (session 59): "works really nice" on all three demos (the first first person from just after the
+    start to almost the finish: its stunts are less than 6 cells apart). The clips need no ghost of ours: validating the
+    track in-game records one (the editor then lets the user edit the clips too).
 - [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
   real maps for any that are missing (also covers the combos of the removed 10.8, and the tube-road ring checkpoint
   `StadiumCheckpointRingHRoad`, the one drivable piece of the removed 10.4; decision 168).
