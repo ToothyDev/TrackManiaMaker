@@ -179,15 +179,22 @@ public sealed partial class DrivingLine
         // (the generator simulates thousands of tracks; growing it cost more than filling it, task 11.3).
         var segments = new SegmentShape[blocks.Count];
         var estimate = 1;
+        var memo = Memo is { } kept && ReferenceEquals(kept.Physics, physics) ? kept : Memo = new PieceMemo(physics);
+        memo.Trim();
         for (var i = 0; i < blocks.Count; i++)
         {
-            var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
-            var segment = area
-                ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], rows?[i], physics)
-                : Segment(ends[i].Entry, ends[i].Exit, physics);
-            // A bump (task 9.21, decision 133): its road dips between its road ends.
-            if (!area && ends[i] is { Entry: not null, Exit: not null } && physics.Blocks.TryGetValue(blocks[i].Id, out var bumpPhysics) && bumpPhysics.Dip is { } dip)
-                segment = segment with { Dip = dip };
+            var key = new SegmentKey(ends[i].Entry, ends[i].Exit, lines?[i], knots?[i], rows?[i], blocks[i].Id);
+            if (!memo.Segments.TryGetValue(key, out var segment))
+            {
+                var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
+                segment = area
+                    ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], rows?[i], physics)
+                    : Segment(ends[i].Entry, ends[i].Exit, physics);
+                // A bump (task 9.21, decision 133): its road dips between its road ends.
+                if (!area && ends[i] is { Entry: not null, Exit: not null } && physics.Blocks.TryGetValue(blocks[i].Id, out var bumpPhysics) && bumpPhysics.Dip is { } dip)
+                    segment = segment with { Dip = dip };
+                memo.Segments[key] = segment;
+            }
             segments[i] = segment;
             estimate += Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
         }
@@ -217,10 +224,6 @@ public sealed partial class DrivingLine
 
             var n = Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
             var last = i + 1 == blocks.Count;
-            var effectAt = new Dictionary<int, string>();
-            if (effects?[i] is { } pieceEffects && segment.Poly is { } poly)
-                foreach (var (point, block) in pieceEffects)
-                    effectAt.TryAdd(Math.Clamp((int)Math.Ceiling(poly.Along(point) / segment.Length * n - 1e-9), 0, n - 1), block);
             if (gates?[i] is { } pieceGates && segment.Poly is { } gatePoly)
                 foreach (var (from, to, _) in pieceGates)
                     gatePoints.Add((i, centre.Count + Math.Clamp((int)Math.Ceiling(gatePoly.Along(from) / segment.Length * n - 1e-9), 0, n - 1),
@@ -229,27 +232,10 @@ public sealed partial class DrivingLine
                 rings.Add((i, centre.Count, centre.Count + n - (last ? 0 : 1), ringPhysics!.RingBelow!.Value, ringPhysics.RingAbove!.Value));
             else if (kinds[i] == PieceKind.Gate)
                 gatePoints.Add((i, centre.Count, centre.Count + n - (last ? 0 : 1)));
-            var wallFrom = new List<(int From, int To, string Block)>();
-            if (walls?[i] is { } pieceWalls && segment.Poly is { } wallPoly)
-                foreach (var (from, to, block) in pieceWalls)
-                    wallFrom.Add((Math.Clamp((int)Math.Ceiling(wallPoly.Along(from) / segment.Length * n - 1e-9), 0, n),
-                        Math.Clamp((int)Math.Floor(wallPoly.Along(to) / segment.Length * n + 1e-9), 0, n), block));
-            var rideFrom = new List<(int From, int To)>();
-            if (rides?[i] is { } pieceRides && segment.Poly is { } ridePoly)
-                foreach (var (from, to) in pieceRides)
-                    rideFrom.Add((Math.Clamp((int)Math.Floor(ridePoly.Along(from) / segment.Length * n + 1e-9), 0, n),
-                        Math.Clamp((int)Math.Ceiling(ridePoly.Along(to) / segment.Length * n - 1e-9), 0, n)));
-            for (var k = 0; k < n + (last ? 1 : 0); k++)
-            {
-                string? wall = null;
-                foreach (var w in wallFrom)
-                    if (k >= w.From && k <= w.To)
-                        wall = w.Block;
-                var ride = false;
-                foreach (var r in rideFrom)
-                    ride |= k >= r.From && k <= r.To;
-                centre.Add(segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k), Gap = ring, Wall = wall, Ride = ride });
-            }
+            var pointsKey = new PointsKey(segment, i, last, ring, effects?[i], walls?[i], rides?[i]);
+            if (!memo.Points.TryGetValue(pointsKey, out var piecePoints))
+                memo.Points[pointsKey] = piecePoints = PiecePoints(segment, i, n, last, ring, effects?[i], walls?[i], rides?[i]);
+            centre.AddRange(piecePoints);
 
             if (!last && ends[i].Exit is { } exit && ends[i + 1].Entry is { } entry && IsGap(exit, entry, physics))
             {
@@ -267,6 +253,87 @@ public sealed partial class DrivingLine
             }
         }
         return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints, areas, leavesHigher, shifts) { Jumps = jumps, Rings = rings };
+    }
+
+    /// <summary>
+    /// Piece <paramref name="i"/>'s points of the centre line, <paramref name="n"/> steps along its
+    /// <paramref name="segment"/> (and its end point too if it is the <paramref name="last"/> piece),
+    /// with the blocks whose effect the car gets, the walls and the rides along it.
+    /// </summary>
+    private static CentrePoint[] PiecePoints(SegmentShape segment, int i, int n, bool last, bool ring, IReadOnlyList<(int Point, string Block)>? effects,
+        IReadOnlyList<(int From, int To, string Block)>? walls, IReadOnlyList<(int From, int To)>? rides)
+    {
+        var effectAt = new Dictionary<int, string>();
+        if (effects is not null && segment.Poly is { } poly)
+            foreach (var (point, block) in effects)
+                effectAt.TryAdd(Math.Clamp((int)Math.Ceiling(poly.Along(point) / segment.Length * n - 1e-9), 0, n - 1), block);
+        var wallFrom = new List<(int From, int To, string Block)>();
+        if (walls is not null && segment.Poly is { } wallPoly)
+            foreach (var (from, to, block) in walls)
+                wallFrom.Add((Math.Clamp((int)Math.Ceiling(wallPoly.Along(from) / segment.Length * n - 1e-9), 0, n),
+                    Math.Clamp((int)Math.Floor(wallPoly.Along(to) / segment.Length * n + 1e-9), 0, n), block));
+        var rideFrom = new List<(int From, int To)>();
+        if (rides is not null && segment.Poly is { } ridePoly)
+            foreach (var (from, to) in rides)
+                rideFrom.Add((Math.Clamp((int)Math.Floor(ridePoly.Along(from) / segment.Length * n + 1e-9), 0, n),
+                    Math.Clamp((int)Math.Ceiling(ridePoly.Along(to) / segment.Length * n - 1e-9), 0, n)));
+        var points = new CentrePoint[n + (last ? 1 : 0)];
+        for (var k = 0; k < points.Length; k++)
+        {
+            string? wall = null;
+            foreach (var w in wallFrom)
+                if (k >= w.From && k <= w.To)
+                    wall = w.Block;
+            var ride = false;
+            foreach (var r in rideFrom)
+                ride |= k >= r.From && k <= r.To;
+            points[k] = segment.At(i, (double)k / n) with { Effect = effectAt.GetValueOrDefault(k), Gap = ring, Wall = wall, Ride = ride };
+        }
+        return points;
+    }
+
+    /// <summary>
+    /// Each piece's road and centre points from earlier calls on this thread (task 11.4): the generator simulates its
+    /// track again for every piece it tries, the pieces before unchanged. Exact: the same inputs give the same values.
+    /// Keys hold the pieces' lines, knots and the like by reference (a candidate's own lists).
+    /// </summary>
+    [ThreadStatic] private static PieceMemo? Memo;
+
+    private sealed class PieceMemo(PhysicsTable physics)
+    {
+        /// <summary>Entries kept before starting over (a generator run tries tens of thousands of pieces).</summary>
+        private const int Limit = 20_000;
+
+        public PhysicsTable Physics { get; } = physics;
+        public Dictionary<SegmentKey, SegmentShape> Segments { get; } = [];
+        public Dictionary<PointsKey, CentrePoint[]> Points { get; } = new(PointsKey.Comparer);
+
+        public void Trim()
+        {
+            if (Segments.Count > Limit || Points.Count > Limit)
+            {
+                Segments.Clear();
+                Points.Clear();
+            }
+        }
+    }
+
+    /// <summary>What a piece's road depends on (the block for a bump's dip).</summary>
+    private readonly record struct SegmentKey(WorldConnector? Entry, WorldConnector? Exit, object? Line, object? Knots, object? Rows, string Block);
+
+    /// <summary>What a piece's centre points depend on besides its road (that one compared by reference: it comes from <see cref="PieceMemo.Segments"/>).</summary>
+    private readonly record struct PointsKey(SegmentShape Segment, int Piece, bool Last, bool Ring, object? Effects, object? Walls, object? Rides)
+    {
+        public static readonly IEqualityComparer<PointsKey> Comparer = new ByReference();
+
+        private sealed class ByReference : IEqualityComparer<PointsKey>
+        {
+            public bool Equals(PointsKey a, PointsKey b) => ReferenceEquals(a.Segment, b.Segment) && a.Piece == b.Piece && a.Last == b.Last && a.Ring == b.Ring
+                && ReferenceEquals(a.Effects, b.Effects) && ReferenceEquals(a.Walls, b.Walls) && ReferenceEquals(a.Rides, b.Rides);
+
+            public int GetHashCode(PointsKey k) => HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(k.Segment), k.Piece, k.Last,
+                System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(k.Effects));
+        }
     }
 
     /// <summary>
@@ -294,20 +361,39 @@ public sealed partial class DrivingLine
     /// <summary>A point of the road's centre line: position (m) and height profile.</summary>
     private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature, string? Effect = null, bool Gap = false, string? Wall = null, bool Ride = false);
 
-    /// <summary>Smooths the centre line into the racing line and measures distances and turn radii along it.</summary>
+    /// <summary>
+    /// Smooths the centre line into the racing line and measures distances and turn radii along it.
+    /// Where the centre line starts as the last call's on this thread (the generator simulates its track again for
+    /// every piece it tries), the work on the part that comes out the same is kept (task 11.4): each moving-average
+    /// pass resumes where its window first reaches a changed point, with the running sums it had there, so every
+    /// value is worked out by the same operations as before and comes out bit for bit the same.
+    /// </summary>
     private static List<LinePoint> Race(List<CentrePoint> centre, PhysicsTable physics)
     {
         var n = centre.Count;
+        var window = physics.LineSmoothing.Value;
+        var offset = physics.LineOffset.Value;
+        var pad = (int)Math.Ceiling(window * SmoothingPasses / Step);
+        var m = n + 2 * pad;
+        var r = Smoothing is { } kept && kept.Window == window && kept.Offset == offset && kept.Pad == pad ? kept : Smoothing = new RaceState(window, offset, pad);
+        r.Ensure(m);
+
+        // How many points lead as last time: the padding before them is the same if the first two are.
+        var same = 0;
+        var compared = Math.Min(n, r.N);
+        while (same < compared && SameBits(centre[same], r.Centre[same]))
+            same++;
+        if (same < 2)
+            same = 0;
+        var valid = same == 0 ? 0 : pad + same;
+        if (same == n && n == r.N)
+            valid = m;
 
         // Continue the line straight beyond both ends, so the moving average isn't cut off there.
-        var window = physics.LineSmoothing.Value;
-        var pad = (int)Math.Ceiling(window * SmoothingPasses / Step);
         var (sx, sz) = Unit(centre[1].X - centre[0].X, centre[1].Z - centre[0].Z);
         var (ex, ez) = Unit(centre[n - 1].X - centre[n - 2].X, centre[n - 1].Z - centre[n - 2].Z);
-        var m = n + 2 * pad;
-        var x = new double[m];
-        var z = new double[m];
-        for (var i = 0; i < m; i++)
+        var (x, z, cs) = (r.X[0], r.Z[0], r.Cs);
+        for (var i = valid; i < m; i++)
         {
             if (i < pad)
                 (x[i], z[i]) = (centre[0].X - sx * Step * (pad - i), centre[0].Z - sz * Step * (pad - i));
@@ -316,52 +402,122 @@ public sealed partial class DrivingLine
             else
                 (x[i], z[i]) = (centre[i - pad].X, centre[i - pad].Z);
         }
-        var cs = new double[m];
-        for (var i = 1; i < m; i++)
+        for (var i = Math.Max(1, valid); i < m; i++)
             cs[i] = cs[i - 1] + Math.Sqrt(Sq(x[i] - x[i - 1]) + Sq(z[i] - z[i - 1]));
 
-        if (window > 0)
+        var passes = window > 0 ? SmoothingPasses : 0;
+        for (var pass = 0; pass < passes; pass++)
         {
-            for (var pass = 0; pass < SmoothingPasses; pass++)
+            var (inX, inZ, outX, outZ) = (r.X[pass], r.Z[pass], r.X[pass + 1], r.Z[pass + 1]);
+            var (los, his, sumsX, sumsZ) = (r.Lo[pass], r.Hi[pass], r.SumX[pass], r.SumZ[pass]);
+            // Kept: the points whose window ended before the first changed input (it read nothing past it).
+            var from = 0;
+            if (valid >= m)
+                from = m;
+            else
+                while (from < valid && from < r.M && his[from] < valid)
+                    from++;
+            int lo = 0, hi = 0;
+            double sumX = 0, sumZ = 0;
+            if (from > 0 && from < m)
+                (lo, hi, sumX, sumZ) = (los[from - 1], his[from - 1], sumsX[from - 1], sumsZ[from - 1]);
+            for (var i = from; i < m; i++)
             {
-                var (nx, nz) = (new double[m], new double[m]);
-                int lo = 0, hi = 0;
-                double sumX = 0, sumZ = 0;
-                for (var i = 0; i < m; i++)
-                {
-                    while (hi < m && cs[hi] <= cs[i] + window) { sumX += x[hi]; sumZ += z[hi]; hi++; }
-                    while (cs[lo] < cs[i] - window) { sumX -= x[lo]; sumZ -= z[lo]; lo++; }
-                    (nx[i], nz[i]) = (sumX / (hi - lo), sumZ / (hi - lo));
-                }
-                (x, z) = (nx, nz);
+                while (hi < m && cs[hi] <= cs[i] + window) { sumX += inX[hi]; sumZ += inZ[hi]; hi++; }
+                while (cs[lo] < cs[i] - window) { sumX -= inX[lo]; sumZ -= inZ[lo]; lo++; }
+                (outX[i], outZ[i]) = (sumX / (hi - lo), sumZ / (hi - lo));
+                (los[i], his[i], sumsX[i], sumsZ[i]) = (lo, hi, sumX, sumZ);
             }
+            valid = from;
         }
-        x = x[pad..(pad + n)];
-        z = z[pad..(pad + n)];
+        var (fx, fz) = (r.X[passes], r.Z[passes]);
 
         // Never further from the centre line than the offset limit (once, after smoothing:
-        // clamping between passes makes the line trace the road's inner edge).
-        var offset = physics.LineOffset.Value;
-        for (var i = 0; i < n; i++)
+        // clamping between passes makes the line trace the road's inner edge). Then the distance
+        // along it and the turn radius, which reads RadiusSpan points either side.
+        var keep = Math.Clamp(Math.Min(valid - pad, same) - RadiusSpan, 0, Math.Min(n, r.Points.Count));
+        if (valid >= m)
+            keep = n;
+        var (lx, lz) = (r.LineX, r.LineZ);
+        for (var i = Math.Max(0, keep - RadiusSpan); i < n; i++)
         {
-            var (dx, dz) = (x[i] - centre[i].X, z[i] - centre[i].Z);
+            var (px, pz) = (fx[pad + i], fz[pad + i]);
+            var (dx, dz) = (px - centre[i].X, pz - centre[i].Z);
             var d = Math.Sqrt(dx * dx + dz * dz);
-            if (d > offset)
-                (x[i], z[i]) = (centre[i].X + dx * offset / d, centre[i].Z + dz * offset / d);
+            (lx[i], lz[i]) = d > offset ? (centre[i].X + dx * offset / d, centre[i].Z + dz * offset / d) : (px, pz);
         }
 
         var points = new List<LinePoint>(n);
-        double s = 0;
-        for (var i = 0; i < n; i++)
+        for (var i = 0; i < keep; i++)
+            points.Add(r.Points[i]);
+        var s = keep > 0 ? r.Points[keep - 1].S : 0;
+        for (var i = keep; i < n; i++)
         {
             if (i > 0)
-                s += Math.Sqrt(Sq(x[i] - x[i - 1]) + Sq(z[i] - z[i - 1]));
+                s += Math.Sqrt(Sq(lx[i] - lx[i - 1]) + Sq(lz[i] - lz[i - 1]));
             var (a, b) = (Math.Max(0, i - RadiusSpan), Math.Min(n - 1, i + RadiusSpan));
-            var radius = Circumradius(x[a], z[a], x[i], z[i], x[b], z[b]);
+            var radius = Circumradius(lx[a], lz[a], lx[i], lz[i], lx[b], lz[b]);
             var c = centre[i];
-            points.Add(new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect, c.Gap, x[i], z[i], c.Wall, c.Ride));
+            points.Add(new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect, c.Gap, lx[i], lz[i], c.Wall, c.Ride));
         }
+
+        r.N = n;
+        r.M = m;
+        if (r.Centre.Length < n)
+            r.Centre = new CentrePoint[Math.Max(n, r.Centre.Length * 2)];
+        centre.CopyTo(0, r.Centre, 0, n);
+        r.Points = points;
         return points;
+    }
+
+    /// <summary>Whether two centre points are the same down to the bit (a −0 and a 0 can lead elsewhere).</summary>
+    private static bool SameBits(in CentrePoint a, in CentrePoint b) =>
+        a.Piece == b.Piece && Bits(a.X) == Bits(b.X) && Bits(a.Z) == Bits(b.Z) && Bits(a.Height) == Bits(b.Height) && Bits(a.Grade) == Bits(b.Grade)
+        && Bits(a.Curvature) == Bits(b.Curvature) && a.Effect == b.Effect && a.Gap == b.Gap && a.Wall == b.Wall && a.Ride == b.Ride;
+
+    private static long Bits(double v) => BitConverter.DoubleToInt64Bits(v);
+
+    /// <summary><see cref="Race"/>'s last call on this thread: its centre line, every pass's points and running sums, and its racing line.</summary>
+    [ThreadStatic] private static RaceState? Smoothing;
+
+    private sealed class RaceState(double window, double offset, int pad)
+    {
+        public double Window { get; } = window;
+        public double Offset { get; } = offset;
+        public int Pad { get; } = pad;
+        public int N { get; set; }
+        public int M { get; set; }
+        public CentrePoint[] Centre { get; set; } = [];
+        public List<LinePoint> Points { get; set; } = [];
+        public double[][] X { get; } = new double[SmoothingPasses + 1][];
+        public double[][] Z { get; } = new double[SmoothingPasses + 1][];
+        public double[] Cs { get; private set; } = [];
+        public int[][] Lo { get; } = new int[SmoothingPasses][];
+        public int[][] Hi { get; } = new int[SmoothingPasses][];
+        public double[][] SumX { get; } = new double[SmoothingPasses][];
+        public double[][] SumZ { get; } = new double[SmoothingPasses][];
+        public double[] LineX { get; private set; } = [];
+        public double[] LineZ { get; private set; } = [];
+
+        /// <summary>Room for <paramref name="m"/> padded points, what is kept copied over.</summary>
+        public void Ensure(int m)
+        {
+            if (Cs.Length >= m)
+                return;
+            var size = Math.Max(m, Cs.Length * 2);
+            static T[] Grow<T>(T[]? a, int size)
+            {
+                var b = new T[size];
+                a?.CopyTo(b, 0);
+                return b;
+            }
+            for (var p = 0; p <= SmoothingPasses; p++)
+                (X[p], Z[p]) = (Grow(X[p], size), Grow(Z[p], size));
+            for (var p = 0; p < SmoothingPasses; p++)
+                (Lo[p], Hi[p], SumX[p], SumZ[p]) = (Grow(Lo[p], size), Grow(Hi[p], size), Grow(SumX[p], size), Grow(SumZ[p], size));
+            Cs = Grow(Cs, size);
+            (LineX, LineZ) = (Grow(LineX, size), Grow(LineZ, size));
+        }
     }
 
     /// <summary>Radius of the circle through three points (infinite when they lie on a line).</summary>

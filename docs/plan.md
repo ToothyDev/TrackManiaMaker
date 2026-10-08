@@ -106,6 +106,11 @@ when they become a task (say "from L7").
 - **L22** Tube-road ring checkpoint (`StadiumCheckpointRingHRoad`, drivable; decision 168 kept it when the tubes went):
   the user (2026-10-08): "would only ever be part of a prefab, but never fully randomly generated". Rare in real maps
   (4 maps, decision 177). Needs a prefab that carries it; never a weighted piece on its own.
+- **L23** Lazy area laying (task 11.4, decision 185; user to decide): lays out only the area layouts whose footprint fits,
+  −35 % fullspeed generation time, ~half the memory, same track statistics, but every fullspeed seed gives another
+  track (version bump; 11 fullspeed tests need new seeds). Patch: `docs/handoff/lazy-areas.patch` on the 11.4 PR branch.
+- **L24** Incremental speed simulation (decision 185): reuse the last simulation's forward and backward passes up to the
+  changed piece, exactly. ~22 % of fullspeed time today; large change (flights, boosts, walls, repeat rounds).
 
 ## Open questions
 
