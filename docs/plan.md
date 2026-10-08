@@ -6,13 +6,13 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (e.g. `13.1`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** 13.2 (handoff: `docs/handoff/13.2-settling-road.md`).
+**Next up:** none scheduled; PR ToothyDev/TrackManiaMaker#13 (13.1, 13.2) is ready for `finish-pr`.
 
 ## Phase 13 — Driving situations the model simplifies (user, 2026-10-08)
 
 - [x] 13.1 Landings need road to settle (decision 183; done, see the archive once merged): the model predicts how sideways and
   hard the car touches down from what it takes off from and its airtime, and no curve or stunt may come before it has settled.
-- [ ] **13.2 Settling road in the generator** (from decision 183; handoff `docs/handoff/13.2-settling-road.md`): the
+- [x] 13.2 Settling road in the generator (decision 184: measured, no change kept; neither way was faster): the
   generator lays road at random, so now that a landing needs room before the next curve or stunt it gives up more often and
   some layouts got rare. User: "if you think that makes the generator faster without sacrificing variety, do add that".
 

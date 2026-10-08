@@ -404,3 +404,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 61 — jumps landing into loops (2026-10-08)
 
 - [183](183.md) A landing needs road to settle, more the more sideways and hard the car touches down (`landing`, `takeoffSpin`); curves and stunts must wait
+
+## Session 62 — settling road in the generator (2026-10-08)
+
+- [184](184.md) The generator stays blind to settling road: pruning and "curves last" measured, neither faster (search runs out of placements, not simulations)
