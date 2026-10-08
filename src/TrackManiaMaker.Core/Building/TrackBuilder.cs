@@ -2,6 +2,7 @@ using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Maps;
+using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
@@ -33,6 +34,40 @@ public static class TrackBuilder
 
     /// <param name="prefabs">The environment's prefabs; null = none (tracks of blocks only).</param>
     public static IReadOnlyList<MapBlock> ToBlocks(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs = null)
+    {
+        var (shapes, variants, areas) = Resolve(spec, catalog, prefabs);
+        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))], catalog.IntoAir, jumps: true);
+        var occupied = shapes.SelectMany((s, i) => Placement.Place(s, spec.Pieces[i]).Cells).ToHashSet();
+        var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path).Concat(AreaBorders.Place(areas, occupied, catalog.Grid, path)).ToList();
+        var blocks = expanded.Select(b => b.Block).ToArray();
+        return [.. expanded.Select((b, i) => new MapBlock(
+            b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString(),
+            IsGround: b.Y == catalog.Grid.GroundY,
+            Variant: (byte)b.Block.Variant,
+            SubVariant: SubVariant(blocks, i),
+            Skin: b.Skin))];
+    }
+
+    /// <summary>
+    /// The camera clips of a track (task 10.11, decision 173): first person through every stunt, back after it
+    /// (<see cref="CameraTriggers"/>). The track must be valid (every piece joins the next).
+    /// </summary>
+    public static IReadOnlyList<CameraClip> CameraClips(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs, PhysicsTable physics)
+    {
+        var (shapes, variants, areas) = Resolve(spec, catalog, prefabs);
+        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))], catalog.IntoAir, jumps: true);
+        var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path);
+        var placedVariants = variants.Select((v, i) => spec.Pieces[i].Prefab is not null ? v?.Placed(spec.Pieces[i]) : v).ToList();
+        var line = TrackPhysics.Line(shapes, path, physics, placedVariants);
+        var stunts = new AreaStunt?[spec.Pieces.Count];
+        foreach (var (i, layout, _) in areas)
+            stunts[i] = layout.Area.Stunt;
+        var spaces = shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]).Cells).ToList();
+        return CameraTriggers.Place(spec, line, expanded, stunts, spaces, physics, catalog.Grid);
+    }
+
+    /// <summary>Each piece's shape and prefab variant (areas placed, prefabs not), and the areas with their layouts.</summary>
+    private static (CatalogBlock[] Shapes, PrefabVariant?[] Variants, List<(int, AreaLayout, SpecPiece)> Areas) Resolve(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs)
     {
         if (spec.Environment != catalog.Environment)
             throw new BuildException("build.environment",
@@ -66,17 +101,7 @@ public static class TrackBuilder
                 throw new BuildException("build.invalid-param", $"Piece {i}: {error}", i);
             (shapes[i], variants[i]) = (variant.Shape, variant);
         }
-
-        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))], catalog.IntoAir, jumps: true);
-        var occupied = shapes.SelectMany((s, i) => Placement.Place(s, spec.Pieces[i]).Cells).ToHashSet();
-        var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path).Concat(AreaBorders.Place(areas, occupied, catalog.Grid, path)).ToList();
-        var blocks = expanded.Select(b => b.Block).ToArray();
-        return [.. expanded.Select((b, i) => new MapBlock(
-            b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString(),
-            IsGround: b.Y == catalog.Grid.GroundY,
-            Variant: (byte)b.Block.Variant,
-            SubVariant: SubVariant(blocks, i),
-            Skin: b.Skin))];
+        return (shapes, variants, areas);
     }
 
     /// <summary>
