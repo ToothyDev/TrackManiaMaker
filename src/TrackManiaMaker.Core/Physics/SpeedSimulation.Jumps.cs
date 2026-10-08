@@ -128,6 +128,24 @@ public static partial class SpeedSimulation
             }
         }
 
+        // A stunt that needs road after a landing (decision 183: a road loop) flown over or starting within that room:
+        // the car must be settled on the road before it rides up. The nearer of it and a curve counts.
+        var room = 0.0;
+        var maxRoom = physics.Blocks.Values.Max(b => b.LandingRoom?.Value ?? 0);
+        if (landing >= 0 && maxRoom > 0)
+            for (var j = from + 1; j < pts.Count && pts[j].S < pts[end].S + maxRoom; j++)
+            {
+                if (curve is not null && pts[j].S >= pts[end].S + gap)
+                    break;
+                if (pts[j].Wall is not { } wall || (pts[j - 1].Wall == wall && pts[j - 1].Piece == pts[j].Piece))
+                    continue;
+                if (physics.Blocks.TryGetValue(wall, out var bp) && bp.LandingRoom is { } needed && pts[j].S < pts[end].S + needed)
+                {
+                    (curve, gap, room) = (pts[j].Piece, pts[j].S - pts[end].S, needed.Value);
+                    break;
+                }
+            }
+
         // Road reached too fast (task 8.14): flown over faster than it can be driven (no steering
         // in the air), within the landing clearance faster than it can be driven, or, from the
         // clearance's end, with too little road left to brake down to what follows. The worst counts.
@@ -210,7 +228,7 @@ public static partial class SpeedSimulation
 
         var kmh = PhysicsTable.KmhPerMs;
         var flight = new Flight(launch?.Piece ?? start.Piece, speed * kmh, pts[end].S - start.S, highest,
-            landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, gate, gateHeight, speedHit, hitKmh, hitLimit,
+            landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, room, gate, gateHeight, speedHit, hitKmh, hitLimit,
             jump, overGap, shortPiece, neededSpeed * kmh, angle, blocked, blockedPiece, blockedByWall, ringMissed, ringOffset);
         return (flight, end);
     }

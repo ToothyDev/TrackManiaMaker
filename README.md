@@ -71,7 +71,7 @@ for the roadmap.
   boost off, so a turbo right before a tight turn fails), the engine
   off after a free-wheel block until the next checkpoint — must not fly off a crest
   (or off the step from platform to road, which launches the car at speed) over or just
-  before a curve or diagonal, over a checkpoint, or land with too little road to brake for
+  before a curve or diagonal, into or less than 100 m before a road loop, over a checkpoint, or land with too little road to brake for
   what follows, take off anywhere inside a platform area (e.g. a down slope taken
   straight on at speed), arrive at a curve too fast after a flight (a
   banked curve uses its own measured top speed, not a formula, also on the road just

@@ -61,6 +61,8 @@ public static class SpeedProfileJson
                 {
                     w.WriteNumber("curvePiece", curve);
                     Number(w, "curveGapMetres", f.CurveGap);
+                    if (f.CurveRoom > 0)
+                        Number(w, "curveRoomMetres", f.CurveRoom);
                 }
                 if (f.GateMissed is { } gate)
                 {

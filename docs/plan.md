@@ -6,7 +6,15 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (e.g. `13.1`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** no phase open; pick from the backlog with the user.
+**Next up:** 13.2 (👤 the user decides whether fullspeed should get road loops back first).
+
+## Phase 13 — Driving situations the model simplifies (user, 2026-10-08)
+
+- [x] 13.1 Jumps landing into road loops (decision 183; done, see the archive once merged).
+- [ ] **13.2 Fullspeed road loops with a run-up** 👤 (from decision 183): fullspeed lays no road loops since a landing needs
+  100 m before one, and every fullspeed road section starts with a launch off the platform. Ask the user whether fullspeed
+  should have them back; if so, let the generator lay the run-up (≥ ~5 road cells after a launch before a loop), e.g. a
+  loop part that brings its own straights, or more straight weight right after a launch.
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 

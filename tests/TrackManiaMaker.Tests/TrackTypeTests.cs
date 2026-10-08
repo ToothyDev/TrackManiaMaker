@@ -24,7 +24,7 @@ public class TrackTypeTests
         Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
             RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
 
-    /// <summary>Seeds the fullspeed tests use: seeds that give a 30 s track (generator 0.61.0, task 10.10: 0 with single, full-width and deeper turbos, a banked hairpin, a radius-2 walled corner, a checkpoint in an area, a row of quarter pipes and a lane-swap loop climbing 2; 54 with a turnaround, turbos, a checkpoint in an area, a walled turn, a row and a pipe loop; 57 with a radius-2 walled corner, a checkpoint in an area, a row and a lane-swap loop climbing 2). Seeds 3 and 40 have a gap loop up each, 234 a gap loop down; 35 a sloped turn; 7 a radius-2 smooth 180°; 32 and 114 a lane-swap loop climbing 7 and 10; 10 a road loop; 21 a turnaround mid-track.</summary>
+    /// <summary>Seeds the fullspeed tests use: seeds that give a 30 s track (generator 0.61.0, task 10.10: 0 with single, full-width and deeper turbos, a banked hairpin, a radius-2 walled corner, a checkpoint in an area, a row of quarter pipes and a lane-swap loop climbing 2; 54 with a turnaround, turbos, a checkpoint in an area, a walled turn, a row and a pipe loop; 57 with a radius-2 walled corner, a checkpoint in an area, a row and a lane-swap loop climbing 2). Generator 0.62.0 (decision 183): seeds 3 and 2 have a gap loop up each, 76 a gap loop down; 35 a sloped turn; 7 a radius-2 smooth 180°; 126 and 114 a lane-swap loop climbing 9 and 10; 12 a turnaround; none a road loop.</summary>
     private static readonly int[] FullspeedSeeds = [0, 54, 57];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
@@ -302,13 +302,13 @@ public class TrackTypeTests
     }
 
     /// <summary>
-    /// Fullspeed lays gap loops too (task 10.7b, decision 157): seeds 3 and 40 (generator 0.61.0) have one each, a 2-cell straight step of a
+    /// Fullspeed lays gap loops too (task 10.7b, decision 157): seeds 3 and 2 (generator 0.62.0) have one each, a 2-cell straight step of a
     /// 1-wide straight area climbing 5 to 8, a straight before and after it; the tracks are valid (so entered fast enough).
     /// </summary>
     [Fact]
     public void Fullspeed_LaysGapLoops()
     {
-        foreach (var seed in new[] { 3, 40 })
+        foreach (var seed in new[] { 3, 2 })
         {
             var spec = Generate("fullspeed", seed);
             var piece = Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.Loop == AreaLoop.Gap) == true);
@@ -323,13 +323,13 @@ public class TrackTypeTests
     }
 
     /// <summary>
-    /// Fullspeed drives some gap loops down (task 10.7c, decision 158), where the area lies high enough: seed 234 (generator 0.61.0) has one,
+    /// Fullspeed drives some gap loops down (task 10.7c, decision 158), where the area lies high enough: seed 76 (generator 0.62.0) has one,
     /// a 2-cell straight step of a 1-wide straight area dropping 4 to 7, a straight before and after it; valid.
     /// </summary>
     [Fact]
     public void Fullspeed_LaysGapLoopsDown()
     {
-        foreach (var seed in new[] { 234 })
+        foreach (var seed in new[] { 76 })
         {
             var spec = Generate("fullspeed", seed);
             var piece = Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.Loop == AreaLoop.Gap && s.Climb < 0) == true);
@@ -343,13 +343,13 @@ public class TrackTypeTests
     }
 
     /// <summary>
-    /// Fullspeed lays lane-swap loops climbing high (task 10.7e, decision 160): seeds 32 and 114 (generator 0.61.0) climb 7 and 10,
+    /// Fullspeed lays lane-swap loops climbing high (task 10.7e, decision 160): seeds 126 and 114 (generator 0.62.0) climb 9 and 10,
     /// entered fast enough for the loop end's <c>climb</c> physics (the tracks are valid).
     /// </summary>
     [Fact]
     public void Fullspeed_LaysHighClimbingLaneSwaps()
     {
-        foreach (var (seed, climb) in new[] { (32, 7), (114, 10) })
+        foreach (var (seed, climb) in new[] { (126, 9), (114, 10) })
         {
             var spec = Generate("fullspeed", seed);
             Assert.Contains(spec.Pieces.SelectMany(p => p.Path ?? []), s => s.Loop is AreaLoop.Left or AreaLoop.Right && s.Climb == climb);
@@ -359,17 +359,17 @@ public class TrackTypeTests
     }
 
     /// <summary>
-    /// Fullspeed lays road loops (task 10.3, decision 165; generator 0.58.0, seeds 0–159: 15 in 9 of 147 tracks): seed 10 (generator 0.61.0) has
-    /// one, entered fast enough (the track is valid).
+    /// Fullspeed lays no road loops since decision 183 (generator 0.62.0, seeds 0–159: none in 149 tracks; 0.58.0: 15 in 9): each
+    /// fullspeed road section starts with a launch off the platform, and its loops came 1–3 pieces after it, landing 17–30 m before
+    /// the loop, which the user found hard to drive. The old seed 10 track (a loop 3 pieces after the launch) is refused now.
     /// </summary>
     [Fact]
-    public void Fullspeed_LaysRoadLoops()
+    public void Fullspeed_LaysNoRoadLoopsRightAfterALaunch()
     {
         var spec = Generate("fullspeed", 10);
 
-        Assert.Single(spec.Pieces, p => p.Prefab == "loop");
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        Assert.DoesNotContain(spec.Pieces, p => p.Prefab == "loop");
+        Assert.True(TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Valid);
     }
 
     /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113): seed 35 (generator 0.61.0) has one, and the track is valid.</summary>
@@ -386,14 +386,14 @@ public class TrackTypeTests
     }
 
     /// <summary>
-    /// Fullspeed lays turnarounds (task 10.10, decision 172): seeds 54 and 21 (generator 0.61.0) have one each, on a 1-wide area: a
-    /// flat straight in longer than the straight back (the area ends with the lane back), always with its checkpoint; valid (so
-    /// entered fast enough). Seed 21 is the generated demo.
+    /// Fullspeed lays turnarounds (task 10.10, decision 172): seeds 54 and 12 (generator 0.62.0) have one each, on a 1-wide area: a flat straight in
+    /// longer than the straight back (the area ends with the lane back), always with its checkpoint; valid (so entered fast enough).
+    /// (Seed 21, the generated demo, lost its track to decision 183: its jump landed right before a road loop.)
     /// </summary>
     [Fact]
     public void Fullspeed_LaysTurnarounds()
     {
-        foreach (var seed in new[] { 54, 21 })
+        foreach (var seed in new[] { 54, 12 })
         {
             var spec = Generate("fullspeed", seed);
             var piece = Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.Turnaround is not null) == true);
@@ -406,7 +406,6 @@ public class TrackTypeTests
             var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
             Assert.True(result.Valid, ValidationJson.WriteString(result));
         }
-        Assert.Equal(SpecJson.WriteString(ValidatorTestData.ReadSpec("turnaround-generated-demo.spec.json")), SpecJson.WriteString(Generate("fullspeed", 21)));
     }
 
     [Theory]

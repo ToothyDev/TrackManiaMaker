@@ -60,7 +60,9 @@ public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpe
 /// (<see cref="WallPath"/>, m) grows by <see cref="WallClimb"/> metres per metre the loop climbs or drops
 /// (task 10.7j, decision 163: a lane-swap loop's path is its flat one plus about its height change).
 /// A ride's time is <see cref="WallTime"/> times what its speed, lost evenly along it, gives (task 10.3b,
-/// decision 166: a road loop's car slows at the top and gains it back coming down).
+/// decision 166: a road loop's car slows at the top and gains it back coming down). A flight must land at least
+/// <see cref="LandingRoom"/> metres before the block's ride starts, and not fly over it (decision 183: real maps leave a
+/// road loop 80 m and more after a landing; landing on its upswing costs the car a third of its speed).
 /// </summary>
 public sealed record BlockPhysics(
     PhysicsValue? MinEntrySpeed = null,
@@ -74,7 +76,8 @@ public sealed record BlockPhysics(
     PhysicsValue? WallExit = null,
     PhysicsValue? WallPath = null,
     PhysicsValue? WallClimb = null,
-    PhysicsValue? WallTime = null)
+    PhysicsValue? WallTime = null,
+    PhysicsValue? LandingRoom = null)
 {
     /// <summary>
     /// A block's <c>down</c> values (task 10.7c, decision 158: a gap loop driven down, keyed by its exit pipe) are kept in the

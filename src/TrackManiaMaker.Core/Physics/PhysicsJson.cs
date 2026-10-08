@@ -29,7 +29,7 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "down", "climb", "turnaround"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "landingRoom", "down", "climb", "turnaround"];
     private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
@@ -114,7 +114,8 @@ public static class PhysicsJson
                     OptionalValue(bf, "wallExit", path, v => v > 0 && v <= 1, "above 0 and at most 1"),
                     OptionalValue(bf, "wallPath", path, v => v > 0, "positive"),
                     OptionalValue(bf, "wallClimb", path, v => v >= 0, "0 or more"),
-                    OptionalValue(bf, "wallTime", path, v => v > 0, "positive"));
+                    OptionalValue(bf, "wallTime", path, v => v > 0, "positive"),
+                    OptionalValue(bf, "landingRoom", path, v => v >= 0, "0 or more"));
                 if (block.WallClimb is not null && block.WallPath is null)
                     throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' has 'wallClimb', which grows its 'wallPath': it needs one.");
                 if ((block.RingBelow is null) != (block.RingAbove is null))

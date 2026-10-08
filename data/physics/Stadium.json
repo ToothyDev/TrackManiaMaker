@@ -790,6 +790,12 @@
         "source": "measured",
         "ref": "decision 166",
         "note": "road loop: the typical (median) time through it over the time its speed lost evenly along its path gives (the car slows at the top and gains it back coming down), the same 61 runs (p10 1.05, p90 1.10; 1.10 below 450 km/h entry, 1.06 above 550); the user's demo run 1.10"
+      },
+      "landingRoom": {
+        "value": 100,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "road loop: road a flight must land on before the loop (and not fly into it): of 11 replay runs landing (0.4 s+ in the air, 250 km/h+) and then reaching a loop within 3 s, the nearest landed 80 m before it, p10 102 m, median 218 (1.0 s p10); the user's run that landed on the loop's foot kept 0.73 of its speed and topped out at 255 km/h (clean runs ~400)"
       }
     },
     "road-loop-right-half": {
@@ -816,6 +822,12 @@
         "source": "measured",
         "ref": "decision 166",
         "note": "road loop: the typical (median) time through it over the time its speed lost evenly along its path gives (the car slows at the top and gains it back coming down), the same 61 runs (p10 1.05, p90 1.10; 1.10 below 450 km/h entry, 1.06 above 550); the user's demo run 1.10"
+      },
+      "landingRoom": {
+        "value": 100,
+        "source": "measured",
+        "ref": "decision 183",
+        "note": "road loop: road a flight must land on before the loop (and not fly into it): of 11 replay runs landing (0.4 s+ in the air, 250 km/h+) and then reaching a loop within 3 s, the nearest landed 80 m before it, p10 102 m, median 218 (1.0 s p10); the user's run that landed on the loop's foot kept 0.73 of its speed and topped out at 255 km/h (clean runs ~400)"
       }
     },
     "road-turbo": {

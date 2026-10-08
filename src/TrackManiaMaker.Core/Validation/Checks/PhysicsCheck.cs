@@ -64,13 +64,15 @@ public static class PhysicsCheck
             case "landing":
             {
                 var f = p.Flight!;
-                var need = physics.Margins.LandingClearance.Value;
+                // A stunt with its own room after a landing (decision 183: a road loop), or a curve or diagonal.
+                var need = f.CurveRoom > 0 ? f.CurveRoom : physics.Margins.LandingClearance.Value;
+                var what = f.CurveRoom > 0 ? "stunt" : "curve or diagonal";
                 var where = f.CurveGap < 0
-                    ? $"flies over the curve or diagonal at piece {f.CurveHit}"
-                    : $"lands {R(f.CurveGap)} m before the curve or diagonal at piece {f.CurveHit} (needs {R(need)} m of road to settle)";
+                    ? $"flies over the {what} at piece {f.CurveHit}"
+                    : $"lands {R(f.CurveGap)} m before the {what} at piece {f.CurveHit} (needs {R(need)} m of road to settle)";
                 return new ValidationIssue("physics.landing",
                     $"Piece {p.PieceIndex} ('{id}'): at {R(f.SpeedKmh)} km/h the car takes off here and {where}. " +
-                    "Add straight road before the curve, or make the car slower here.",
+                    $"Add straight road before the {what}, or make the car slower here.",
                     p.PieceIndex, path,
                     Expected: new() { ["landingClearanceMetres"] = R(need) },
                     Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["flightMetres"] = R(f.Metres), ["curvePiece"] = f.CurveHit, ["curveGapMetres"] = R(f.CurveGap) },

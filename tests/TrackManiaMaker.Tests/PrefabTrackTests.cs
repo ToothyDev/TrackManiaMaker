@@ -233,12 +233,13 @@ public class LoopPrefabTests
 
     /// <summary>
     /// 60 s untyped tracks get road loops again (task 10.3, decision 165), about as often as road wallrides (task 10.3a,
-    /// decision 167; generator 0.60.0, seeds 0–199: 40 loops in 35 tracks to 47 road wallrides): seed 1 has one, 106 three;
+    /// decision 167; generator 0.60.0, seeds 0–199: 40 loops in 35 tracks to 47 road wallrides): seed 1 has one, 106 two (generator
+    /// 0.62.0; three before decision 183 refused a loop right after a landing);
     /// each entered fast enough (the tracks are valid).
     /// </summary>
     [Theory]
     [InlineData(1, 1)]
-    [InlineData(106, 3)]
+    [InlineData(106, 2)]
     public void UntypedTrack_GetsRoadLoops(int seed, int loops)
     {
         var spec = RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 60, Prefabs);
@@ -246,6 +247,25 @@ public class LoopPrefabTests
         Assert.Equal(loops, spec.Pieces.Count(p => p.Prefab == "loop"));
         var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Prefabs, PhysicsTestData.Table);
         Assert.True(result.Valid, ValidationJson.WriteString(result));
+    }
+
+    /// <summary>
+    /// "Random fullspeed 21", the generated turnaround demo (generator 0.61.0; decision 183): the platform-to-road throws the car over two tilt transitions and it
+    /// lands at the foot of a road loop (the user's replay: on its upswing, 490 km/h in, 255 at the top, 0.73 kept). A road loop
+    /// needs 100 m of road after a landing (real maps: 80 m and more), so the track is refused.
+    /// </summary>
+    [Fact]
+    public void JumpLandingRightBeforeALoop_IsRefused()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "turnaround-generated-demo.spec.json")));
+
+        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Prefabs, PhysicsTestData.Table);
+
+        var error = Assert.Single(result.Errors);
+        Assert.Equal((6, "physics.landing"), (error.PieceIndex, error.CheckId));
+        var flight = result.Profile!.Flights.First(f => f.TakeoffPiece == 6);
+        Assert.Equal((9, 100.0), (flight.CurveHit, flight.CurveRoom));
+        Assert.InRange(flight.CurveGap, 0, 30);
     }
 
     [Fact]

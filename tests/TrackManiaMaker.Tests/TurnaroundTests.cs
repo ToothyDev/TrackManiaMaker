@@ -132,13 +132,13 @@ public class TurnaroundTests
     }
 
     /// <summary>
-    /// The demos (the row on the car's right, and mirrored on its left; each a 2-wide and a 1-wide catch) and the generated one
-    /// are valid and build their turnarounds; without the turbos the car is too slow for the first one.
+    /// The demos (the row on the car's right, and mirrored on its left; each a 2-wide and a 1-wide catch) are valid and build their
+    /// turnarounds; without the turbos the car is too slow for the first one. (The generated demo is refused since decision 183: its
+    /// jump lands right before a road loop.)
     /// </summary>
     [Theory]
     [InlineData("turnaround-demo.spec.json", 2)]
     [InlineData("turnaround-left-demo.spec.json", 2)]
-    [InlineData("turnaround-generated-demo.spec.json", 1)]
     public void Demos_AreValid(string name, int turnarounds)
     {
         var spec = ReadSpec(name);
