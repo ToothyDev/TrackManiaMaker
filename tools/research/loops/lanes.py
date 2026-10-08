@@ -1,6 +1,6 @@
 # Lane-swap / gap loops: what lies in the entry lane before the entry pipe and in the exit lane after the exit pipe,
 # at the pipes' base level and one below. Prints counts of signatures.
-import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/docs/handoff/tools/loops')
+import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
 from loops import *
 typ,lat=sys.argv[1],int(sys.argv[2])
 R=json.load(open('surf.json'))

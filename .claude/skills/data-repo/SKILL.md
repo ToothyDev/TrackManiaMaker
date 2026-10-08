@@ -1,4 +1,8 @@
-# The user's maps and replays (data repository)
+---
+name: data-repo
+description: How to get and use the user's own TrackMania maps and replays (private repo ToothyDev/TrackManiaMakerData) for surveys, catalog rebuilds and physics measurements. Use whenever a task needs real maps or replays.
+---
+
 
 The user's maps and replays (for surveys and physics measurements) are in the private
 repository `ToothyDev/TrackManiaMakerData` (7z archives, see its README). Attach it with

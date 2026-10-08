@@ -1,7 +1,7 @@
 # Task 10.7h: which pipe-loop variants exist in the user's replays: every ride (lane swap: lateral 1; gap loop: lateral 0),
 # the surface the car drives on before and after it (road / platform), and the climb (car level on that surface after minus
 # before). Prints (kind, surfaces) -> climb: rides (maps).
-import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/docs/handoff/tools/loops')
+import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
 from loops import *
 R=json.load(open('rides2.json'))
 by=collections.defaultdict(list)

@@ -1,6 +1,6 @@
 # Gap loops (1 wide): the lane along the gap column's frame (a-1 back column, a0 front column) at the lower level
 # (front pipe base) and the upper level (back pipe base), one below each too.
-import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/docs/handoff/tools/loops')
+import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
 from loops import *
 typ=sys.argv[1]
 R=json.load(open('surf.json'))

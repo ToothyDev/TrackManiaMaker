@@ -1,0 +1,43 @@
+# Handoff: 12 Knowledge base for a smaller token budget
+
+**Status:** ready (12.4 next) · **Task:** Phase 12 in docs/plan.md · **Generator version:** unchanged
+
+## Goal
+A session can start a typical task after reading a few k tokens instead of tens of thousands, and the
+docs follow common Claude Code practice: a lean `CLAUDE.md`, on-demand skills, an index for decisions,
+a plan with open work only, one handoff per open task. No generator behaviour changes.
+
+## Read first (only these)
+- docs/plan.md Phase 12
+- decisions 178, 179
+- `CLAUDE.md` (already in context)
+
+## State now
+- 12.1 ✅ lean workflow in `CLAUDE.md`; `scripts/branch-status.sh` SessionStart hook: full history,
+  fast-forward to the remote branch, report a diverged branch or one behind `main` (decision 178).
+- 12.2 ✅ `docs/decisions/NNN.md` + index; finished phases in `docs/archive/plan-done.md` (decision 179).
+- 12.3 ✅ skills `handoff` (template) and `data-repo`; finished wallride handoffs deleted (last in git
+  commit 80e2141); research scripts moved to `tools/research/`; `CLAUDE.md` rewritten around a
+  "where things are" table.
+- User (2026-10-08): full creative liberty over the docs and `CLAUDE.md`; follow Claude Code best practice.
+
+## Findings / data
+- Startup cost measured 2026-10-02 for task 10.5d (file sizes, ≈ 4 bytes/token): lean ~20k, realistic
+  ~45k, everything ~75k; `decisions.md` whole ~80k (317 KB by 10-08), `plan.md` whole ~25k (95 KB).
+- After 12.2: decision index 20 KB (~5k tokens), `plan.md` 11 KB (~3k).
+- Large code files (KB): `Areas/AreaLayout.cs` 159, `Generation/RandomGenerator.cs` 96,
+  `Catalog/CatalogJson.cs` 47, `Physics/SpeedSimulation.cs` 44, `Physics/DrivingLine.cs` 36,
+  `Prefabs/PrefabJson.cs` 34, `Specs/SpecJson.cs` 31. A wallride task used ~10–15 KB of the generator.
+- The user's other ideas and the verdicts: sub-agents to "soak up" tokens — mostly no (they start cold
+  and re-read context); fewer commits — use GitHub "Squash and merge" (user-side setting), sessions
+  commit normally.
+
+## Next steps
+1. 12.4: split `AreaLayout.cs` and `RandomGenerator.cs` (then `SpeedSimulation.cs`, `DrivingLine.cs` if
+   they divide cleanly) into `partial` classes by topic, e.g. `RandomGenerator.Wallrides.cs`. Pure
+   moves: no code edits beyond `partial` and usings; full test suite green; generated specs unchanged.
+2. 12.5: re-measure the startup cost of a realistic task (what a session reads to begin it) and record
+   before/after in a decision. Then delete this handoff and archive Phase 12.
+
+## Open questions for the user
+- Switch the repository to "Squash and merge" only? (Settings → General → Pull Requests.)

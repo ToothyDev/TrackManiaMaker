@@ -397,3 +397,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 - [178](178.md) Session workflow for a smaller token budget
 - [179](179.md) One file per decision with an index; plan.md holds only open work
+- [180](180.md) Skills for on-demand procedures, one handoff per open task, CLAUDE.md as a map

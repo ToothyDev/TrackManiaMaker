@@ -1042,7 +1042,7 @@ physics data. Decisions 83–91.
   untyped, tech and dirt tracks have no platform areas, so they have had no wallrides since the old
   fixed prefab went (decision 142). A road wallride would use the road-level `platform-quarter-pipe`
   set (decision 141). Measure first how the user's maps build and drive them (the 10.1 survey: kind 1
-  wall bays next to roads; `docs/handoff/tools/`), then a layout rule and physics like 10.5, and bring
+  wall bays next to roads; `tools/research/`), then a layout rule and physics like 10.5, and bring
   back a wallride test for untyped tracks (from 9.9, decision 126).
   Done (session 48, decision 151, generator 0.45.0): the prefab `road-wallride`, built by a layout rule
   (prefab format: `layout`) as the user's and Nadeo's maps build them: road → flat road-to-platform piece
@@ -1099,7 +1099,7 @@ physics data. Decisions 83–91.
   kind of the same thing, but not"; the major variants are the three below, each common in the user's full-speed maps).
   A pipe loop is the area's quarter pipe with the loop end (`platform-loop-end`) stacked on it: the car drives head-on
   into it, goes up, over the top upside down and down a second pipe facing the other way, heading on as before.
-  Measured over the user's maps and replays (session 51, decision 156; scripts `docs/handoff/tools/loops/`): of the
+  Measured over the user's maps and replays (session 51, decision 156; scripts `tools/research/loops/`): of the
   rides through a loop end, 259 (123 maps) are lane-swap loops, 56 gap loops up, 18 gap loops down (1 wide), plus
   ~19 / ~5 gap loops 2 wide. Always check the real maps for references (user).
   - [x] **10.7a Lane-swap loops** (2 wide, the car swaps lanes mid-loop): entry pipe in one lane, exit pipe one cell

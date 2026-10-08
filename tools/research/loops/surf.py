@@ -1,5 +1,5 @@
 # For each pipe-loop ride (rides2.json): the surface under the car just before the ride and just after.
-import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/docs/handoff/tools/loops')
+import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
 from loops import *
 R=json.load(open('rides2.json'))
 by=collections.defaultdict(list)

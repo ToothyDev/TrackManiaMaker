@@ -1,6 +1,6 @@
 # Lane-swap loops between platform and road (task 10.7d): the floor in front of the entry pipe and past the exit pipe,
 # their levels, the pipes, the walls under the loop ends and the roof. Run from the folder holding json/ and rides2.json.
-import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/docs/handoff/tools/loops')
+import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
 from loops import *
 R=json.load(open('rides2.json'))
 want=collections.defaultdict(list)

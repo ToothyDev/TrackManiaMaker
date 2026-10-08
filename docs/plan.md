@@ -6,21 +6,22 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (`12.6`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** 12.3 (see Phase 12).
+**Next up:** 12.4 (see Phase 12).
 
 Legend: 👤 = needs the user (in-game test or domain input) · 📝 = doc for user review, no code
 
 ## Phase 12 — Knowledge base for a smaller token budget (user, 2026-10-08)
 
-Handoff: `docs/handoff/token-reduction.md` (the why, the user's additions with verdicts, the order).
+Handoff: `docs/handoff/12-knowledge-base.md` (the why, the user's additions with verdicts, the order).
 
 - [x] **12.1 Leaner `CLAUDE.md`, branch-sync hook** (decision 178).
 - [x] **12.2 Split decisions and archive the plan**: one file per decision with an index, finished
   phases and closed questions to `docs/archive/plan-done.md`, `plan.md` holds only open work
   (decision 179).
-- [ ] **12.3 Handoff format and cleanup**: a fixed handoff template (a skill), old handoffs folded or
-  deleted, screenshots and traces summarised in text.
-- [ ] **12.4 Split large code files** (`RandomGenerator.cs`, `SpeedSimulation.cs`, `DrivingLine.cs`) into
+- [x] **12.3 Handoff format and cleanup**: `handoff` and `data-repo` skills, finished handoffs deleted,
+  research scripts in `tools/research/`, `CLAUDE.md` rewritten (decision 180).
+- [ ] **12.4 Split large code files** (`AreaLayout.cs`, `RandomGenerator.cs`, `SpeedSimulation.cs`,
+  `DrivingLine.cs`) into
   partial classes by topic. Pure moves; tests stay green.
 - [ ] **12.5 Re-measure** the startup cost of a typical task; record the before/after in a decision.
 

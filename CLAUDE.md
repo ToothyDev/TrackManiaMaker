@@ -1,29 +1,30 @@
 # TrackManiaMaker
 
-Procedural track generator for **TrackMania Nations Forever (TMNF)**. It stitches
-preset track elements (prefabs) into valid, drivable tracks and writes real `.Gbx`
-map files. Every track must pass deterministic, codified validators (geometry +
-physics) before it is built.
-
-Full brief: `docs/brief.md` · Open work: `docs/plan.md` (finished: `docs/archive/`) ·
-Decisions: `docs/decisions/` (index: `README.md`, one file each)
-Spec format: `docs/spec-format.md` · Catalog: `data/`
-
-The user's maps and replays (surveys, physics measurements): `docs/data-repo.md`.
-
-## Architecture (one pipeline, everything flows through the track spec)
+Procedural track generator for **TrackMania Nations Forever (TMNF)**. It stitches preset track
+elements (prefabs) into valid, drivable tracks and writes real `.Gbx` map files. Every track must
+pass deterministic, codified validators (geometry + physics) before it is built.
 
 ```
 generator (random now, AI agent later) → track spec (JSON) → validator → builder (GBX.NET) → .Gbx
 ```
 
-- `src/TrackManiaMaker.Core` – spec model, catalog loading, prefabs, validator, physics, generator, builder.
-- `src/TrackManiaMaker.Cli` – commands `generate`, `validate`, `build`.
-- `tests/TrackManiaMaker.Tests` – xUnit tests.
-- `data/` – block catalog, prefab definitions, physics table (JSON), map templates
-  (`data/templates/`, decision 30). Data, not code.
+C# / .NET 10, map I/O with GBX.NET. `src/TrackManiaMaker.Core` (spec, catalog, prefabs, validator,
+physics, generator, builder) · `src/TrackManiaMaker.Cli` (`generate`, `validate`, `build`, …) ·
+`tests/TrackManiaMaker.Tests` (xUnit) · `data/` (catalog, prefabs, physics table, map templates:
+data, not code).
 
-Language: C# / .NET 10 (LTS). Map I/O: GBX.NET (NuGet).
+## Where things are
+
+| Need | Look in |
+|---|---|
+| What to do now | `docs/plan.md` (open work only; **Next up** line) and the handoff it names in `docs/handoff/` |
+| Why something is the way it is | `docs/decisions/README.md` (index), then `docs/decisions/NNN.md` |
+| Finished tasks | `docs/archive/plan-done.md` (`grep -n` the task id) |
+| Formats | `docs/spec-format.md`, `catalog-format.md`, `prefab-format.md`, `physics-format.md` |
+| Generator topics | `docs/track-types.md`, `platform-areas.md`, `dynamic-prefabs.md` |
+| Goals and non-goals | `docs/brief.md` |
+| The user's maps and replays | the `data-repo` skill |
+| Past research scripts | `tools/research/` |
 
 ## Build / test
 
@@ -34,53 +35,46 @@ dotnet test 2>&1 | tail -n 3                          # once, before committing 
 dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 ```
 
-In cloud sessions SessionStart hooks install the .NET 10 SDK (`scripts/install-dotnet.sh`,
-decision 26; if `dotnet` is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git
-(`scripts/branch-status.sh`): full history, fast-forward to the remote branch, report if behind `main`.
+Cloud sessions: SessionStart hooks install the .NET 10 SDK (`scripts/install-dotnet.sh`; if `dotnet`
+is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/branch-status.sh`).
 
-## Workflow for every session
+## Session workflow
 
-1. Trust the `branch-status:` lines from the start hook: no line means history and branch are current;
+1. Trust the start hook's `branch-status:` lines: none means history and branch are current, so
    don't re-pull. If it reports a diverged branch or one behind `main`, merge as it says first.
-   Prefer one fresh branch per task.
-2. Start from the handoff in `docs/handoff/` that the user or the plan's **Next up** line names, and
-   read only what it lists. Without a handoff, take the first unchecked task in `docs/plan.md`
-   (skip 👤 tasks waiting on the user and tell them they are pending).
-3. Do only that task. Keep changes small. Iterate with targeted tests; run the full suite once at
-   the end. "Done" = builds + all tests pass.
-4. Tick the task in `docs/plan.md` and update the plan if something was learned. If the task changes
-   what the tool can do or how it is used, update `README.md` in the same commit.
-5. Record any non-obvious design decision as `docs/decisions/NNN.md` plus its index line.
-6. If work remains, write or update its handoff (findings and numbers in text, so the next session
-   need not redo the research); delete handoffs that are finished or replaced.
+2. Take the task **Next up** names (or the first unchecked one; skip 👤 tasks waiting on the user
+   and say so). If it has a handoff, read that and only what it lists.
+3. Do only that task, in small steps. Iterate with targeted tests; run the full suite once at the end.
+   "Done" = builds + all tests pass.
+4. Tick the task in `docs/plan.md`; add or split tasks if something was learned (ids are stable,
+   never renumber). If what the tool can do or how it is used changed, update `README.md` too.
+5. Record non-obvious design decisions: next free `docs/decisions/NNN.md` plus its index line.
+6. Work left over? Write or update its handoff (`handoff` skill). Delete handoffs of finished tasks.
 7. Commit and push. Summarize for the user in plain language (they review plans and results, not C#
    idioms), including anything to test in-game. Test maps sent to the user are always named
    `demo.Challenge.Gbx` (decision 54).
 
-## Reading and output (token budget)
+## Token budget
 
-- Decisions: read the index line, then only `docs/decisions/NNN.md` for the ones you need. Archived tasks:
-  `grep -n` the id in `docs/archive/plan-done.md` and read that range. Large code files: grep the exact
-  function or class and read its 50–100 lines.
-- Keep command output short: `| tail -n 1` on `git pull`, `7z x` and installs; `tail` or `grep` on
-  build, test and `simulate` output for the lines that matter.
+- Read narrowly: index line → one decision file; grep the exact function or class and read its
+  50–100 lines, not the whole file. Never open `docs/archive/plan-done.md` whole.
+- Keep output short: `| tail -n 1` on `git pull`, `7z x`, installs; `tail`/`grep` on build, test and
+  `simulate` output for the lines that matter.
 - Scripts that sweep data print summaries (counts, medians, a few example rows, lines ≤ ~150 chars).
-- Describe screenshots in text in the handoff; open an image only when the picture itself matters.
+- Open images only when the picture itself matters; otherwise rely on the handoff's description.
 - Sub-agents only for a broad search or data sweep where just the summary must come back.
+- One task per session: long sessions resend the whole conversation every turn.
 
 ## Hard rules
 
-- **Never invent TrackMania block names, sizes, or behavior.** Only use what is in the
-  catalog. If something is missing, add it to "Open questions" in `docs/plan.md` and ask.
+- **Never invent TrackMania block names, sizes, or behavior.** Only use what is in the catalog. If
+  something is missing, add it to the open questions in `docs/plan.md` and ask.
 - **Don't change the spec format or the catalog schema** unless the task says so.
-- **"Done" means the solution builds and all tests pass.**
 - **If a task is ambiguous, stop and ask** instead of guessing.
-- **Record non-obvious design decisions** and their reasons in `docs/decisions/`
-  so they don't get undone later.
-- Everything must be deterministic: same seed + same inputs → identical spec and map.
-  No `System.Random` without an explicit seed, no dictionary-order or time dependence.
+- Everything is deterministic: same seed + same inputs → identical spec and map. No `System.Random`
+  without an explicit seed, no dictionary-order or time dependence.
 - Validator output is structured JSON: piece index, check id, what failed, by how much.
 - Environment (Stadium, …) is a data dimension. Never hardcode "Stadium" in logic.
-- Budget is limited: don't read large dependency sources; prefer focused tasks. Look up simple, googleable facts with web search instead of
-  asking the user. No speculative abstractions beyond `docs/brief.md`.
+- Look up simple, googleable facts with web search instead of asking the user. No speculative
+  abstractions beyond `docs/brief.md`.
 - Non-goals: TM2020 (never), GUI/website, machine learning.

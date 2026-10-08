@@ -1,5 +1,5 @@
 # Blocks around a pipe loop in the entry pipe's frame: a forward (travel), l lateral (toward the exit pipe), y from the entry pipe's base.
-import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/docs/handoff/tools/loops')
+import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
 from loops import *
 typ,lat=sys.argv[1],int(sys.argv[2]); B=set(sys.argv[3].split(',')); A=set(sys.argv[4].split(',')); lim=int(sys.argv[5])
 R=json.load(open('surf.json'))

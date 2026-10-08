@@ -1,5 +1,5 @@
 # Road lane-swap loops: the 2x2 block in the entry pipe's frame, all levels from the entry pipe base -1 to +10.
-import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/docs/handoff/tools/loops')
+import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
 from loops import *
 R=json.load(open('surf.json'))
 want=collections.defaultdict(list)

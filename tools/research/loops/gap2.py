@@ -1,5 +1,5 @@
 # Pipe loops (tasks 10.7e, 10.7h): both lanes, all blocks, per structure. Args: up|down, lateral offset, optional surfaces (variants.py, e.g. "plat>road").
-import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/docs/handoff/tools/loops')
+import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
 from loops import *
 typ=sys.argv[1]; lat=int(sys.argv[2]); surf=sys.argv[3] if len(sys.argv)>3 else None
 V=json.load(open("variants.json"))

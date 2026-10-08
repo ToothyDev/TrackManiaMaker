@@ -1,5 +1,5 @@
 import json,glob,collections,math
-J='json/'  # the dump of docs/handoff/tools/dump/ (one JSON per map or replay)
+J='json/'  # the dump of tools/research/dump/ (one JSON per map or replay)
 DV={'North':(0,1),'East':(-1,0),'South':(0,-1),'West':(1,0)}  # provisional
 def maps(replays_only=False, unique=True):
     seen=set()
