@@ -1314,6 +1314,11 @@ physics data. Decisions 83–91.
 - [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
   real maps for any that are missing (also covers the combos of the removed 10.8, and the tube-road ring checkpoint
   `StadiumCheckpointRingHRoad`, the one drivable piece of the removed 10.4; decision 168).
+  Session 60 (decision 177): the replays checked; not generated yet, by maps: ring checkpoint in a wallride (39), pipe
+  stunt then a ramp (62), ramp jump into a pipe (51), tube in a pipe stunt (38), road loop up onto a pipe (24), pipe down
+  into a road loop (10); the tube-road ring only 4 maps.
+  👤 The user looks at `demos/stunt-check/demo.Challenge.Gbx` (one real example of each, copied 1:1; `topview.png` shows
+  where) and picks which to add; each picked kind becomes its own task.
 
 ## Phase 11 — Generation speed (user, session 10: "it really really eats time")
 

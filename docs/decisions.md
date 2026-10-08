@@ -3510,3 +3510,26 @@ Stadium) and asked for every drivable block in the generator.
       173 also counted any line point beside an area's stunt parts, which made a pipe row beside a straight (task 10.6) a
       stunt; dropped. The entry row is still the first row of quarter pipes the stunt meets (`PipeReach`), the whole row;
       the demos are unchanged.
+
+## Session 60 — task 10.9: stunt kinds in real maps we don't generate (2026-10-08)
+
+177. **The kinds still missing, found in the replays; a 1:1 copy map for the user to judge** (task 10.9, the user: "check
+    for prefab stunts that exist in my real maps but we didn't add yet … build a map where you 1:1 copy paste them").
+    Method (`docs/handoff/tools/stunt-check/`): the 321 Stadium replays cut into elements as in decision 139 (3,207),
+    each with the blocks the car is in or on, in order; a kind is a pair of stunt blocks right after each other. Counted
+    by map (several replays of one map count once). Not yet generated, most common first:
+    - **Ring checkpoint in a wallride** (`CheckpointRingV` between quarter pipes / walls, mostly at the apex of a radius-3
+      corner): 70 rides, 39 maps; any pipe stunt with a ring in it 68 maps.
+    - **Pipe stunt then a ramp** (a quarter pipe, loop end or wall straight onto a circuit ramp): 88 rides, 62 maps; the
+      typical one a U-turn over a loop end dropping onto a small ramp, often then through a ring.
+    - **Ramp jump into a pipe**: 68 rides, 51 maps.
+    - **Tube in a pipe stunt** (a tube piece the car flies through between pipes, mostly `TubeRoadUp` in a climbing pipe
+      loop): 53 rides, 38 maps; any pipe stunt touching a tube 101 maps. Tubes as pieces were dropped (decision 168);
+      this is the combo.
+    - **Road loop up onto a pipe** (the loop's exit runs up a loop end and down a quarter pipe, ~3 levels up): 27 rides,
+      24 maps. **Pipe down into a road loop** (the reverse): 12 rides, 10 maps.
+    - Rarer: the tube-road ring (`StadiumCheckpointRingHRoad`) 4 maps; loop + ring 3; loop + ramp 5.
+    The demo `demos/stunt-check/demo.Challenge.Gbx` copies one typical ride of each of the six kinds 1:1 (every block whose
+    cells lie within one cell of the car's path from 1 s before to 1 s after, moved whole cells sideways, heights kept,
+    1,007 blocks; `topview.png` shows where each is). For viewing in the editor: no start or finish. Pure pipe stunts
+    (wallrides, pipe loops, turnarounds) were taken as covered; finer variants inside them were not looked for.
