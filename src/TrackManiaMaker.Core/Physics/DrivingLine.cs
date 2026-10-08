@@ -63,11 +63,11 @@ public sealed partial class DrivingLine
     /// <summary>Turns wider than this radius (m) count as straight.</summary>
     public const double StraightRadius = 10_000;
 
-    private DrivingLine(IReadOnlyList<LinePoint> points, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint, IReadOnlyList<(int Piece, int First, int Last)> gates,
+    private DrivingLine(LinePoint[] points, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint, IReadOnlyList<(int Piece, int First, int Last)> gates,
         IReadOnlyList<bool> areas, IReadOnlyList<bool> leavesHigher, IReadOnlyList<bool> shifts)
     {
         Shifts = shifts;
-        Points = points;
+        Points = PointArray = points;
         Kinds = kinds;
         FirstPoint = firstPoint;
         Gates = gates;
@@ -76,6 +76,15 @@ public sealed partial class DrivingLine
     }
 
     public IReadOnlyList<LinePoint> Points { get; }
+
+    /// <summary><see cref="Points"/> as an array (never changed once made), for the speed passes to read in place.</summary>
+    internal LinePoint[] PointArray { get; }
+
+    /// <summary>
+    /// The first <c>Count</c> points are copies of the line <c>From</c>'s (the last racing line made on this thread, task 11.4):
+    /// the speed simulation need not compare them (task 11.5).
+    /// </summary>
+    internal (LinePoint[]? From, int Count) SameAs { get; private init; }
 
     /// <summary>Per piece: curve, gate or plain road.</summary>
     public IReadOnlyList<PieceKind> Kinds { get; }
@@ -252,7 +261,8 @@ public sealed partial class DrivingLine
                         k == 0 ? Grade(exit, physics) : slope, 0, Gap: true));
             }
         }
-        return new DrivingLine(Race(centre, physics), kinds, firstPoint, gatePoints, areas, leavesHigher, shifts) { Jumps = jumps, Rings = rings };
+        var (points, sameAs) = Race(centre, physics);
+        return new DrivingLine(points, kinds, firstPoint, gatePoints, areas, leavesHigher, shifts) { Jumps = jumps, Rings = rings, SameAs = sameAs };
     }
 
     /// <summary>
@@ -368,7 +378,7 @@ public sealed partial class DrivingLine
     /// pass resumes where its window first reaches a changed point, with the running sums it had there, so every
     /// value is worked out by the same operations as before and comes out bit for bit the same.
     /// </summary>
-    private static List<LinePoint> Race(List<CentrePoint> centre, PhysicsTable physics)
+    private static (LinePoint[] Points, (LinePoint[]? From, int Count) SameAs) Race(List<CentrePoint> centre, PhysicsTable physics)
     {
         var n = centre.Count;
         var window = physics.LineSmoothing.Value;
@@ -435,7 +445,7 @@ public sealed partial class DrivingLine
         // Never further from the centre line than the offset limit (once, after smoothing:
         // clamping between passes makes the line trace the road's inner edge). Then the distance
         // along it and the turn radius, which reads RadiusSpan points either side.
-        var keep = Math.Clamp(Math.Min(valid - pad, same) - RadiusSpan, 0, Math.Min(n, r.Points.Count));
+        var keep = Math.Clamp(Math.Min(valid - pad, same) - RadiusSpan, 0, Math.Min(n, r.Points.Length));
         if (valid >= m)
             keep = n;
         var (lx, lz) = (r.LineX, r.LineZ);
@@ -447,9 +457,8 @@ public sealed partial class DrivingLine
             (lx[i], lz[i]) = d > offset ? (centre[i].X + dx * offset / d, centre[i].Z + dz * offset / d) : (px, pz);
         }
 
-        var points = new List<LinePoint>(n);
-        for (var i = 0; i < keep; i++)
-            points.Add(r.Points[i]);
+        var points = new LinePoint[n];
+        Array.Copy(r.Points, points, keep);
         var s = keep > 0 ? r.Points[keep - 1].S : 0;
         for (var i = keep; i < n; i++)
         {
@@ -458,7 +467,7 @@ public sealed partial class DrivingLine
             var (a, b) = (Math.Max(0, i - RadiusSpan), Math.Min(n - 1, i + RadiusSpan));
             var radius = Circumradius(lx[a], lz[a], lx[i], lz[i], lx[b], lz[b]);
             var c = centre[i];
-            points.Add(new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect, c.Gap, lx[i], lz[i], c.Wall, c.Ride));
+            points[i] = new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect, c.Gap, lx[i], lz[i], c.Wall, c.Ride);
         }
 
         r.N = n;
@@ -466,8 +475,9 @@ public sealed partial class DrivingLine
         if (r.Centre.Length < n)
             r.Centre = new CentrePoint[Math.Max(n, r.Centre.Length * 2)];
         centre.CopyTo(0, r.Centre, 0, n);
+        var copied = r.Points;
         r.Points = points;
-        return points;
+        return (points, (keep > 0 ? copied : null, keep));
     }
 
     /// <summary>Whether two centre points are the same down to the bit (a −0 and a 0 can lead elsewhere).</summary>
@@ -488,7 +498,7 @@ public sealed partial class DrivingLine
         public int N { get; set; }
         public int M { get; set; }
         public CentrePoint[] Centre { get; set; } = [];
-        public List<LinePoint> Points { get; set; } = [];
+        public LinePoint[] Points { get; set; } = [];
         public double[][] X { get; } = new double[SmoothingPasses + 1][];
         public double[][] Z { get; } = new double[SmoothingPasses + 1][];
         public double[] Cs { get; private set; } = [];

@@ -412,3 +412,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 63 — task 11.4: fullspeed generation speed (2026-10-08)
 
 - [185](185.md) Fullspeed generation: where the time goes; the physics line is reused exactly (no output change), areas laid out only where their footprint fits (−35 %, generator 0.63.0)
+
+## Session 64 — task 11.5: incremental speed simulation (2026-10-08)
+
+- [186](186.md) The speed simulation reuses the last run on its thread exactly (limits, both passes, per-piece checks; no output change): fullspeed −19 %, tech/dirt −25 %
