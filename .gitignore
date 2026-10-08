@@ -43,3 +43,7 @@ gamefiles/
 
 # Test map sent to the user (decision 54); its spec is in testdata/specs
 /demo.Challenge.Gbx
+
+# Python bytecode (tools/research scripts)
+__pycache__/
+*.pyc
