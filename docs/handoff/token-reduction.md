@@ -78,11 +78,11 @@ finding things, not in reading what is needed.
     - *Fewer commits before merge*: **settings change, user side.** Commits cost almost no tokens. To get
       one commit per PR on `main`, merge PRs with GitHub's "Squash and merge" (it can be made the only
       allowed method in the repository settings). Sessions keep committing normally.
-    - *Branches seem behind in cloud sessions*: **cause found.** A cloud session clones only its own
-      branch, so it does not see `main` unless it fetches it. A branch reused from an earlier session was
-      cut from an older `main` (this one from 09-30, before PR #11 merged). Fix: a SessionStart hook
-      fetches `main` and says how many commits the branch is behind, and the workflow says to merge
-      `main` first when it is. Prefer one fresh branch per task.
+    - *Branches seem behind / history cut off in cloud sessions*: **fixed by a hook.** A cloud session may
+      start from a shallow clone of its own branch only: it misses older history, pushes to its own remote
+      branch made after the clone, and `main` moving on. `scripts/branch-status.sh` (SessionStart)
+      unshallows, fast-forwards to the remote branch when safe, and reports a diverged branch or one behind
+      `main`. `CLAUDE.md` says to trust it rather than re-pull.
 
 ## Order (decided 2026-10-08)
 

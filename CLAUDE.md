@@ -34,13 +34,14 @@ dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 ```
 
 In cloud sessions SessionStart hooks install the .NET 10 SDK (`scripts/install-dotnet.sh`,
-decision 26; if `dotnet` is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and report
-whether the branch is behind `main` (`scripts/branch-status.sh`).
+decision 26; if `dotnet` is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git
+(`scripts/branch-status.sh`): full history, fast-forward to the remote branch, report if behind `main`.
 
 ## Workflow for every session
 
-1. If the hook says the branch is behind `main`, `git merge origin/main` first. Prefer one fresh
-   branch per task.
+1. Trust the `branch-status:` lines from the start hook: no line means history and branch are current;
+   don't re-pull. If it reports a diverged branch or one behind `main`, merge as it says first.
+   Prefer one fresh branch per task.
 2. Start from the handoff in `docs/handoff/` that the user or the plan's **Next up** line names, and
    read only what it lists. Without a handoff, take the first unchecked task in `docs/plan.md`
    (skip 👤 tasks waiting on the user and tell them they are pending).

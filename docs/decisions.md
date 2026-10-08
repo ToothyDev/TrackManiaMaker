@@ -3539,8 +3539,11 @@ Stadium) and asked for every drivable block in the generator.
     now starts sessions from a handoff, forbids whole-file reads of `plan.md` / `decisions.md`, asks for quiet command
     output and summary-only research scripts, and runs targeted tests while iterating with the full suite once at the end.
     The data-repo details moved to `docs/data-repo.md`, since only some tasks need them and `CLAUDE.md` is paid for every
-    session. A second SessionStart hook (`scripts/branch-status.sh`) fetches `main` and reports how far behind the branch
-    is: cloud sessions clone only their own branch, and reused branches were silently cut from an old `main`. Sub-agents are
+    session. A second SessionStart hook (`scripts/branch-status.sh`) syncs git: a cloud session may start from a shallow clone
+    of its own branch only, so it missed history, newer pushes to its own remote branch, and `main` moving on, and the user
+    kept having to say "pull and make sure". The hook unshallows (the repository is ~3 MB), fast-forwards to the remote
+    branch when that is safe (clean tree, nothing local ahead), and reports a diverged branch or one behind `main` instead
+    of merging: a merge can conflict and needs a session to resolve it. Sub-agents are
     not used to "soak up" tokens by default: they start cold and re-read context, which usually costs more in total; only a
     broad search or a data sweep whose summary alone must come back is worth one. One commit per PR on `main` is a GitHub
     setting (squash merge), not a session rule.
