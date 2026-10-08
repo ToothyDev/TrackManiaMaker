@@ -26,5 +26,6 @@ merge, nothing in the handoff may be lost that a later session would need.
    it set out to do: read `git log --oneline origin/main..HEAD` and the diff stat. Title: short, what
    changed. Description: plain-language summary by topic, decisions added, anything to test in-game.
    With "Squash and merge" the title becomes the commit on `main`, so it must be right.
+   If the PR is a draft, mark it ready for review (`update_pull_request` with `draft: false`).
 8. Tell the user in plain language what moved where and that the PR is ready to merge (the
    `handoff-cleared` status turns green on this push).
