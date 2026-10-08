@@ -20,17 +20,16 @@ when they become a task (say "from L7").
     levels up onto the platform. Example: "Nitro_GO_45 easyer" (#5).
   Each its own task: measure how the user's maps build and drive it first (as 10.7), then a prefab or area step.
 - **L2** Gap loop arrows (found in 10.7f, decision 164): real maps put the game's `SignUp.bik` on a gap loop up's entry column
-  (8 rides, 4 maps; downloaded up arrows in 12 more) and `SignDown.bik` on a gap loop down's exit column (3 rides). Not
-  done: the user asked for lane swaps first.
+  (8 rides, 4 maps; downloaded up arrows in 12 more) and `SignDown.bik` on a gap loop down's exit column (3 rides). Was
+  held back for the lane-swap arrows, which are done (10.7f); nothing lays these two yet.
 - **L3** Open road ends look abrupt (user, session 53, not in the 10.7 PR): road pieces with an open end (e.g. a floating
   finish) are built as their "attached" version, ending abruptly, where the game would use the "unattached" version
   whose open edge has a grate. Find how the game picks the unattached look (block variant or flag, GBX.NET) and use it
   wherever a road end joins nothing.
 - **L4** AI mode: agent-facing docs for the spec + validator errors; MCP server wrapper.
-- **L5** Blocks without connectors: concrete platform blocks that form a drivable surface by
-  being placed next to each other, their walls/decorations, the checkpoint without road
-  (ground only), scenery (castles, trees; ground only). Needs its own rules beyond a
-  chain of connected pieces (catalog doc, "Not covered").
+- **L5** Scenery (castles, trees, airships, …; ground only): blocks around the track, not driven. Today all 50 are
+  excluded as `decoration` in `Stadium.coverage.json` (decision 136). The rest of the old item is done or tracked
+  elsewhere: platform floors and walls are laid by the platform areas (Phases 8–10), the grass checkpoint is L16.
 - **L6** Other TMUF environments (bonus) — catalog + physics data per environment.
 - **L7** Area width polish (user, session 27, not in the 8.x/9.x PR): tracks randomly go super wide
   only to tighten again right after. Smooth the widths chosen for consecutive areas.
@@ -56,7 +55,8 @@ when they become a task (say "from L7").
   horizontally at 500 km/h, ~3.3 at 410, about v² × 0.0003/m). Measure drag (and gravity in
   flight, ~25 m/s² there vs the table's 24) over the replays' flights, add them to the physics
   table and the flight model, then re-check `jump-short`'s 90 % margin (it covers the overshoot
-  today) and the landing angles.
+  today) and the landing angles. Note: since decision 183 `jump-test` itself fails `physics.landing` (both jumps land
+  too close to the next curve to settle), so compare against the replay, not a fresh build of it.
 - **L12** GT5 road curve too slow in the model (user, session 32, replay of `jump-test`; not in the
   8.x/9.x PR): piece 9 (`road-curve-gt5`, right after jump 1's turbo) — the model brakes to its
   391 km/h limit, the user went 441 → 492 km/h through it at full throttle all the way to jump 2:
@@ -64,7 +64,8 @@ when they become a task (say "from L7").
   limit comes from the centre line; a racing line (cutting the curve) allows more. Check the GT
   curves' limits against replays taken flat out (racing line, not the lane centre). The banked
   area's gap in the same replay (model 644 km/h, user 493) is the user's driving, not the model:
-  draw no conclusions from it.
+  draw no conclusions from it. Since decision 183 the landing before this curve (35 m, needs 61 to settle) is refused,
+  so generated tracks no longer reach it this way; the curve limit question itself is still open.
 - **L13** Drift (user, session 30; not in the 8.x/9.x PR): above ~500 km/h, or in some situations below
   it (e.g. entering a slope while turning fast), the car starts to drift, which limits how hard
   it can turn. The physics has no drift yet; above ~500 km/h the smallest turn it allows
@@ -93,13 +94,18 @@ when they become a task (say "from L7").
   Today every cell belongs to one piece (the overlap check) and junction/crossing blocks
   are out of all track types (9.10). Needs a spec/validator rule for a piece visited twice.
 - **L19** Landing angle for every flight? (was 9.18, from 9.5; user, session 35: not in the 8.x/9.x
-  PR) Only jumps over gaps are held to the 10° landing (decision 124); crest flights and launches keep their rules, since in-game-tested
-  demos land steeper. Ask the user whether rough crest landings should fail too.
+  PR) Only jumps over gaps are held to the 10° landing (decision 124). Partly answered by decision 183: every flight,
+  crests and launches included, now needs road to settle after a rough landing (slip and hit) before a curve or stunt,
+  and a crest landing without that room is braked for. Left: ask the user whether the 10° angle should also apply to
+  crests and launches, or whether the settling rule is enough and this item can go.
 - **L20** `scripts/stadium-catalog.py` is behind `data/catalog/Stadium.json` (found 2026-10-08): rerunning it
   drops `StadiumPlatformWallPub2`'s skins and description from decision 164 (task 10.7f edited the JSON, not the
   script). Port that entry into the script before the catalog is next regenerated.
 - **L21** Split `AreaLayouts.Lay` (was 12.6; optional, user to decide): its ~40 local functions share its
   locals, so splitting by topic means a layouter class with fields (a refactor, not a move; decision 181).
+- **L22** Tube-road ring checkpoint (`StadiumCheckpointRingHRoad`, drivable; decision 168 kept it when the tubes went):
+  the user (2026-10-08): "would only ever be part of a prefab, but never fully randomly generated". Rare in real maps
+  (4 maps, decision 177). Needs a prefab that carries it; never a weighted piece on its own.
 
 ## Open questions
 

@@ -101,7 +101,7 @@
     {"gameName": "StadiumWaterClip", "reason": "terrain", "note": "the map's ground (dirt, grass, water) or its edge, not a track piece; driving on terrain is not modelled; placed 315 times in 63 maps, driven through in 24 of the user's replays"}
   ],
   "pending": [
-    {"gameName": "StadiumCheckpointRingHRoad", "task": "10.9", "note": "a ring checkpoint on tube road, drivable (the user, session 57); the tube road itself is decoration, so it waits for the user's check of every stunt kind (task 10.9); placed 25 times in 10 maps, driven through in 4 of the user's replays"}
+    {"gameName": "StadiumCheckpointRingHRoad", "task": "L22", "note": "a ring checkpoint on tube road, drivable (the user, session 57); the tube road itself is decoration; only ever part of a prefab, never generated on its own (the user, 2026-10-08; backlog L22); placed 25 times in 10 maps, driven through in 4 of the user's replays"}
   ],
   "unusedVariants": [
     {"gameName": "StadiumRoadMain", "variants": [0], "note": "variant 0 (no road ends: a lone piece on the grass) is only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136). Variant 1 (the dead end) is catalogued for gap loops (task 10.7b, decision 157)"},
