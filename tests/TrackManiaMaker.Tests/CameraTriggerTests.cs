@@ -81,6 +81,13 @@ public class CameraTriggerTests
         Assert.True(clips[0].Cells.Count(c => loopColumns.Contains((c.X, c.Z))) >= spec.Pieces.Count(p => p.Prefab is not null));
     }
 
+    /// <summary>
+    /// The pipe row demo (task 10.6): rows of quarter pipes beside straights are no stunt (the user: the car only touches them at
+    /// a curve's apex), so the track gets no clips.
+    /// </summary>
+    [Fact]
+    public void PipeRows_BesideAStraight_AreNoStunt() => Assert.Empty(Clips(Spec("pipe-row-demo")));
+
     /// <summary>A track without stunts gets no clips.</summary>
     [Fact]
     public void PlainTrack_HasNoClips() => Assert.Empty(Clips(Spec("curves-test")));

@@ -1293,7 +1293,7 @@ physics data. Decisions 83–91.
   - [x] 👤 the user drives generated turnarounds (`demos/turnaround-generated/`): "looks good", though "still noticing
     some funny driving line the model must use".
   - [x] ~~which driving lines look funny?~~ Dropped (user, session 59: "just a comment", not important).
-- [ ] **10.11 Camera switching** (user, session 59): real maps switch the camera to first person before a stunt
+- [x] **10.11 Camera switching** (user, session 59): real maps switch the camera to first person before a stunt
   (typically pipes) and back after it with MediaTracker triggers; every prefab and area stunt gets them, the trigger
   zones covering the whole stunt (the user: "make sure they can't be missed", a whole row of quarter pipes, not only
   the driving line). Done in code (decision 173): `build` writes a "CamChange" (in-car camera) and a "CamReset" clip.
@@ -1307,7 +1307,10 @@ physics data. Decisions 83–91.
   - [x] 👤 re-check: the generated demo fine; the pipe loops and road wallrides switched a little late, and a reset cut into a
     pipe loop (the car hit it mid-loop). Fixed as the maps lay them (decision 175): 2 cells of run-up, resets one cell wide
     on the line past the stunt, never in a loop's column.
-  - [ ] 👤 in-game re-check of the rebuilt demos (same files).
+  - [x] 👤 in-game re-check of the rebuilt demos: "all good now".
+  - [x] every stunt kind checked over all test specs (decision 176): the 10 prefabs and the areas' walled turns (radius 3
+    and 2), smooth 180°s, turnarounds, lane-swap and gap loops (up and down) all get first person; pipe rows beside a
+    straight none (the user: only touched at a curve's apex).
 - [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
   real maps for any that are missing (also covers the combos of the removed 10.8, and the tube-road ring checkpoint
   `StadiumCheckpointRingHRoad`, the one drivable piece of the removed 10.4; decision 168).

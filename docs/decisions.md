@@ -3498,3 +3498,15 @@ Stadium) and asked for every drivable block in the generator.
       (its whole shape) from a level below it to a level above it, nor next to a first-person cell; where that leaves none,
       a cell further on, up to `MaxTailCells` (6). The lane-swap loop's descent passes over the cell beside its entry pipe,
       where the line runs on after the exit pipe: the reset had stood there.
+
+176. **Every stunt kind gets first person; a pipe row beside a straight is no stunt** (task 10.11, the user: "we did catch
+    all prefabs?", and on pipe rows: "those specifically should not get first-person because you'll only ride them when at
+    the apex of a curve").
+    - **Check:** the triggers placed on every valid test spec, each stunt piece needing first-person cells in it: the 10
+      prefabs (loop, road wallrides radius 3 / 2 / smooth 180°, road lane-swap and gap loops and their platform variants)
+      and the areas' walled turns (radius 3 and 2), smooth 180°s, turnarounds, lane-swap loops and gap loops up and down:
+      all covered.
+    - **Stunts are only what the line marks:** a prefab, a wall or loop (`Wall`), the ride over to it (`Ride`). Decision
+      173 also counted any line point beside an area's stunt parts, which made a pipe row beside a straight (task 10.6) a
+      stunt; dropped. The entry row is still the first row of quarter pipes the stunt meets (`PipeReach`), the whole row;
+      the demos are unchanged.

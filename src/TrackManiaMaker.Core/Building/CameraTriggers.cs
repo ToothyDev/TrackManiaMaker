@@ -12,7 +12,7 @@ namespace TrackManiaMaker.Core.Building;
 /// it: a "CamChange" clip (the game camera set to the car's inside view, kept playing) triggered on a strip at every
 /// stunt's entrance, and an empty "CamReset" clip in the cells right after it, which ends the first clip (back to the
 /// player's own camera). A stunt is a prefab piece (a loop, a road wallride or pipe loop) or, in an area, a walled turn, a
-/// pipe loop or a turnaround (the line's walls and rides) or any part of the line running beside the area's quarter pipes.
+/// pipe loop or a turnaround (the line's walls and rides); a row of quarter pipes beside a straight is none.
 /// The first-person cells lie on top of the row of quarter pipes the car meets first (the whole row), as in the user's maps; a stunt without any (a road loop) gets a short strip of the line's cells at its entrance instead.
 /// </summary>
 public static class CameraTriggers
@@ -56,14 +56,9 @@ public static class CameraTriggers
 
         var points = line.Points;
         var cells = points.Select(p => new GridCell((int)Math.Floor(p.X / width), (int)Math.Floor(p.Height / height), (int)Math.Floor(p.Z / width))).ToArray();
-        bool NearStunt(int i)
-        {
-            foreach (var n in Around(cells[i], vertical: true))
-                if (stuntCells.TryGetValue(n, out var piece) && piece == points[i].Piece)
-                    return true;
-            return false;
-        }
-        var stunt = points.Select((p, i) => isPrefab[p.Piece] || p.Wall is not null || p.Ride || NearStunt(i)).ToArray();
+        // A pipe row beside a straight is no stunt (the user: the car only touches it at a curve's apex), so only what the line
+        // marks counts: a prefab, a wall or loop, the ride over to it.
+        var stunt = points.Select(p => isPrefab[p.Piece] || p.Wall is not null || p.Ride).ToArray();
 
         // Stunts in driving order, each one's run of points, and those joined where the gap between them is too short to
         // switch back and forth (JoinCells): a reset only after a joined stretch.

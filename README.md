@@ -244,7 +244,9 @@ for the roadmap.
   of your maps have them (MediaTracker): "CamChange" switches to the in-car camera on its 2 cells of
   run-up and a line of cells on top of the first row of quarter pipes each stunt meets (the whole row;
   a road loop, which has none, a cell into it), and stays so; "CamReset" (an empty clip) on the road
-  right after the stunt, never inside a loop, switches back to your own camera. Stunts less than 6 cells apart stay first person in
+  right after the stunt, never inside a loop, switches back to your own camera. Every prefab and
+  area stunt gets them; a row of quarter pipes beside a straight doesn't (you only touch it at a
+  curve's apex). Stunts less than 6 cells apart stay first person in
   between. The track itself is unchanged.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
