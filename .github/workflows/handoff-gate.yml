@@ -1,0 +1,31 @@
+# Handoffs live on PR branches only (decision 180). This sets the commit status "handoff-cleared":
+# pending (yellow, not a failure) while docs/handoff/ holds more than its README, success once
+# /finish-pr has removed the handoff. Make "handoff-cleared" a required check to block the merge.
+name: Handoff gate
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  statuses: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Report handoff status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          files=$(git ls-files docs/handoff | grep -v '^docs/handoff/README.md$' || true)
+          if [ -n "$files" ]; then
+            state=pending; desc="Handoff still on the branch: run /finish-pr before merging"
+          else
+            state=success; desc="No handoff left on the branch"
+          fi
+          echo "$state: $files"
+          gh api "repos/$REPO/statuses/$SHA" -f state="$state" -f context=handoff-cleared -f description="$desc" > /dev/null

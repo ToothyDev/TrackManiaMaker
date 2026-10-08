@@ -30,8 +30,8 @@ a plan with open work only, one handoff per open task. No generator behaviour ch
   `Catalog/CatalogJson.cs` 47, `Physics/SpeedSimulation.cs` 44, `Physics/DrivingLine.cs` 36,
   `Prefabs/PrefabJson.cs` 34, `Specs/SpecJson.cs` 31. A wallride task used ~10–15 KB of the generator.
 - The user's other ideas and the verdicts: sub-agents to "soak up" tokens — mostly no (they start cold
-  and re-read context); fewer commits — use GitHub "Squash and merge" (user-side setting), sessions
-  commit normally.
+  and re-read context, decision 178); fewer commits — the user made "Squash and merge" the only method.
+- `handoff-cleared` status (decision 180) stays pending on this PR until `/finish-pr`; that is expected.
 
 ## Next steps
 1. 12.4: split `AreaLayout.cs` and `RandomGenerator.cs` (then `SpeedSimulation.cs`, `DrivingLine.cs` if
@@ -42,4 +42,4 @@ a plan with open work only, one handoff per open task. No generator behaviour ch
 3. Before the merge: `/finish-pr` (archives Phase 12, deletes this handoff).
 
 ## Open questions for the user
-- Switch the repository to "Squash and merge" only? (Settings → General → Pull Requests.)
+- Make `handoff-cleared` a required status check for `main` (Settings → Rules → Rulesets, or Branches).

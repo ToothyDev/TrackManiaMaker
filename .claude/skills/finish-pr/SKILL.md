@@ -22,4 +22,5 @@ merge, nothing in the handoff may be lost that a later session would need.
    cites go to `tools/research/`.
 5. `README.md` up to date with what the tool can do and how it is used.
 6. `dotnet build` and the full `dotnet test` pass. Commit ("Finish PR: …") and push.
-7. Tell the user in plain language what moved where and that the PR is ready to merge.
+7. Tell the user in plain language what moved where and that the PR is ready to merge (the
+   `handoff-cleared` status turns green on this push).
