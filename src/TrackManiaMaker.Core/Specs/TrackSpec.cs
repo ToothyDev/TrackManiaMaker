@@ -76,11 +76,45 @@ public sealed record SpecPiece
 /// cells along that row and <see cref="Across"/> rows across the bank (task 8.24, decision 123; both 1 by default). A straight step may lay its <see cref="Slope"/>
 /// sideways, on one <see cref="Side"/> (decision 110): <see cref="Rows"/> slope rows beside the
 /// band that the line crosses sideways to a band as wide on their far side, higher or lower.
+/// A turn may be <see cref="Wall"/>ed (task 10.5, decisions 142 and 144): its outside is lined with the
+/// area's quarter pipes carrying a wall of that many levels (stacked from the area's walls), the
+/// curved corner wall stacked as high at the corner; the pipes run on <see cref="RunIn"/> cells beside
+/// the straight before the turn and <see cref="RunOut"/> cells beside the one after it (both 0 by
+/// default). The floor is a lane along each row of pipes, the two lanes parted by an empty diagonal at
+/// the corner and nothing inside it: the car must ride the wall round the corner (a wallride).
+/// A walled turn may be a <see cref="UTurn"/> (task 10.5d): a smooth 180° wallride, two corner walls side by
+/// side at its far end with no wall between them; <see cref="Cells"/> is then the corner walls' size (3),
+/// and the line comes back on a lane right beside the one it came in on.
+/// A walled corner's curved wall has a <see cref="Radius"/> (task 10.5f, decision 153): 3 (the default) or 2, the
+/// size of the area's corner parts it is stacked from; a smooth 180° is radius 3.
+/// A flat straight step may have a <see cref="Pipe"/> (task 10.6, decision 155): the area's quarter pipes in a row
+/// beside the band on that side, one per cell of the step, in place of the border, with a <see cref="Wall"/> of that
+/// many levels on them (none by default). The line stays on the band: the car may brush the pipes (the user's maps).
+/// A plain straight step of 2 may be a pipe <see cref="Loop"/>: a lane-swap loop to the left or right (task 10.7a) or a gap
+/// loop in the same lane (task 10.7b), the car coming out <see cref="Climb"/> levels higher (or lower).
+/// A turn of size 1 on a 1-wide band may be a <see cref="Turnaround"/> (task 10.10): a row of that many quarter pipes with
+/// loop ends beside the straight before it, a 2-wide catch of the same columns across the lanes' end facing back, and the
+/// line coming back on the lane right beside the one it came in on (the turn's side). Its <see cref="Catch"/> is 2 wide (the
+/// default) or 1 wide (the row then stands beside the lane back, the catch across that lane only), and it may lay a
+/// <see cref="Checkpoint"/> in the lane back where the user's maps put it.
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
-    int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null);
+    int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null,
+    int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null, int? Radius = null, AreaSide? Pipe = null,
+    AreaLoop? Loop = null, int? Climb = null, int? Turnaround = null, int? Catch = null);
 
-/// <summary>Which side of the driving line a sideways slope lies on.</summary>
+/// <summary>
+/// A pipe loop on an area's straight: a lane-swap loop to the lane on the left or right (task 10.7a, decision 156), or a gap
+/// loop (task 10.7b, decision 157), which comes out in the same lane through a gap in its front column.
+/// </summary>
+public enum AreaLoop
+{
+    Left,
+    Right,
+    Gap,
+}
+
+/// <summary>Which side of the driving line a sideways slope or a row of quarter pipes lies on.</summary>
 public enum AreaSide
 {
     Left,

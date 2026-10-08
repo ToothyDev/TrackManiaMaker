@@ -125,9 +125,14 @@ BANK_CORNER = ('placement: in the user\'s maps, beside the top wall\'s end of ba
 STUNT = 'no road ends (decision 65): in the replays cars ride on it rather than through it, which the physics does not model yet (task 10.1)'
 WALL = ('no road ends (decision 65): stands on a platform (the survey measures the cars beside it at the platform height of the '
         'cell below); cars ride on it only in wallrides (task 10.1)')
-SMART = {2: 'North East', 3: 'North South', 4: 'North East South', 5: 'North East South West'}
+SMART = {1: 'North', 2: 'North East', 3: 'North South', 4: 'North East South', 5: 'North East South West'}
 BLOCKS = [
     # --- plain road ---------------------------------------------------------------------------
+    ('StadiumRoadMain', 1, 'road-dead-end', 'Road dead end (smart road, variant 1): one road end, North. Not generated on its own: '
+     'the platform area\'s gap loops (task 10.7b, decision 157) lay two facing each other, one under the exit pipe and one through the gap.', {'weight': 0}),
+    ('StadiumPlatformToRoad', 0, 'road-to-pipe', 'Road to the foot of a road-level quarter pipe: one cell, flat, its road end North, the pipe '
+     'on its South side. Not generated on its own: road pipe loops (task 10.7d, decision 159) lay one in front of each pipe the car '
+     'drives into or out of, facing as that pipe.', {'weight': 0}),
     ('StadiumRoadMain', 4, 'road-junction-t', 'T junction (smart road, variant 4): road ends North, East and South.', {'weight': 0}),
     ('StadiumRoadMain', 5, 'road-crossing', 'Crossing (smart road, variant 5): road ends on all 4 sides.', {'weight': 0}),
     ('StadiumRoadMainGTDiag2x2', 0, 'road-diag-2x2', 'Diagonal S-bend: shifts the road one cell sideways over 2 cells.', {}),
@@ -456,9 +461,9 @@ BLOCKS = [
     ('StadiumCircuitLoopStart', 0, 'circuit-quarter-pipe', 'Platform quarter pipe (the circuit set), 5 high, no road ends; cars drive into it from its North side at the platform height '
      'and ride along it. For prefabs only (task 10.1).', {'weight': 0, 'note': STUNT}),
     ('StadiumPlatformLoopEnd', 0, 'platform-loop-end', 'Platform stunt piece (the game\'s PlatformLoopEnd), 4 high, no road ends; cars ride across its East and West sides '
-     'on every level. For prefabs only (task 10.1).', {'weight': 0, 'note': STUNT}),
+     'on every level. Stands on a quarter pipe like a wall: its riding face is at the South edge low down and curls forward over the top (the replays, decision 141). For stunts (dynamic prefabs) only (task 10.2).', {'weight': 0, 'note': STUNT}),
     ('StadiumPlatformWall1', 0, 'platform-wall-h1', 'Straight platform wall, 1 high, no road ends. For prefabs only (task 10.1).', {'weight': 0, 'note': WALL}),
-    ('StadiumPlatformWallPub2', 0, 'platform-wall-pub-h2', 'Straight platform wall, 2 high (the game\'s WallPub2 version), no road ends. For prefabs only (task 10.1).',
+    ('StadiumPlatformWallPub2', 0, 'platform-wall-pub-h2', "Straight platform wall, 2 high (the game's WallPub2 version), no road ends. The platform area's stunt sign: in real maps an arrow showing which way to go (mostly in double-thick quarter-pipe loops), never a plain wall of a walled turn (the user, decision 143). Not generated yet: for stunts only (task 10.7).",
      {'weight': 0, 'note': WALL}),
     ('StadiumPlatformGTCurve3Wall1', 0, 'platform-wall-curve3-h1', 'Curved platform wall (3 x 3 cells, 5 of them), 1 high, no road ends. For prefabs only (task 10.1).',
      {'weight': 0, 'note': WALL}),
@@ -762,7 +767,8 @@ def weight_of(usage, variant, smart):
         return 1
     entries = sum(e['in'] for e in usage['ends'])
     if smart:
-        variants = {int(k): v for k, v in usage['variants'].items() if int(k) in SMART}
+        # (The dead end, variant 1, is only laid by gap loops, task 10.7b: the share stays among the others.)
+        variants = {int(k): v for k, v in usage['variants'].items() if int(k) in SMART and int(k) != 1}
         total = sum(variants.values())
         entries = entries * variants.get(variant, 0) / total if total else 0
     return max(1, round(entries ** 0.5))
@@ -836,6 +842,13 @@ AREAS = [
             'bank': {'straight': 'circuit-bank-straight', 'turbos': ['circuit-turbo-left', 'circuit-turbo-right'],
                      'checkpoints': ['platform-checkpoint-left', 'platform-checkpoint-right']},
         },
+        'stunt': {'pipe': 'circuit-quarter-pipe',
+                  'walls': ['platform-wall-h1', 'platform-wall-h2', 'platform-wall-h4'],
+                  'top': 'platform-loop-end',
+                  'gap': {'pipe': 'platform-quarter-pipe', 'road': 'road-dead-end', 'ramp': 'circuit-ramp-small-1x1'},
+                  'corners': ['platform-wall-curve3-h1', 'platform-wall-curve3-h2', 'platform-wall-curve3-h4',
+                              'platform-wall-curve2-h1', 'platform-wall-curve2-h2', 'platform-wall-curve2-h4'],
+                  'signs': ['platform-wall-pub-h2']},
         'widthWeights': {'2': 20, '3': 40, '4': 16, '5': 10, '6': 6, '7': 3, '8': 2},
         'description': 'Open platform floor: circuit-base on every cell, crossed along the piece\'s own line.',
         'sources': [
@@ -851,6 +864,10 @@ AREAS = [
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': "decision 117: the curved step pieces (CircuitBorderSlopeGTCurve2…) in the user's maps; the inner Bottom ones where a row is 2+ cells shorter than the row above and flush with the row below (about 68 times, the square pieces there 32)"},
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 114: the top wall\'s ends closed by CircuitBorderSlopeDiagOutLeft/RightTop beside them (17 of 24 banks ending in a side border)'},
             {'type': 'survey', 'ref': 'docs/decisions.md', 'note': 'decision 111: banked turbos and checkpoints (CircuitTurboLeft/Right, PlatformCheckpointLeft/Right) sit in banks\' slope straight rows, driven along the bank (every banked turbo and checkpoint sits between side-by-side slopes, decision 99)'},
+            {'type': 'survey', 'ref': 'docs/decisions.md', 'note': "decision 141: stunt parts in the user's 358 Stadium maps: CircuitLoopStart has CircuitBase at its own y on its North side (4882 of its quarter pipes; PlatformLoopStart sits beside roads and platform-to-road ramps instead); walls and PlatformLoopEnd stand directly on top of it (+5 levels), turned the same way (Wall4 1159, LoopEnd 2294, Wall1/Wall2/WallPub2 627-663 times); GTCurve3Wall1/2/4 corners at the same height; in 321 replays the car climbs towards the pipe's South edge and rides the walls on their South edge"},
+            {'type': 'survey', 'ref': 'docs/decisions.md', 'note': "decision 157: gap loops (task 10.7b) in the user's maps: the front column a CircuitLoopStart with walls, a one-level gap over a dead-end road (RoadMain variant 1, facing back) and walls up to a PlatformLoopEnd; one cell back the exit PlatformLoopStart on a dead-end road facing on (42 of 42), its loop end level with the front one"},
+            {'type': 'survey', 'ref': 'docs/decisions.md', 'note': "decision 144: of the 82 GTCurve3Wall corners with circuit quarter pipes on both sides, 62 are 4 high (2: 2, 3: 7, 5: 6, 6: 4, 8: 1), stacked from the 1/2/4-high pieces highest first; the straight walls beside them are as high in 70; no PlatformLoopEnd on the pipes next to a corner. The floor is a 1-2 cell lane along each pipe row (97 % / 87 % of the cells one / two away from it), the corner's inside and the diagonal of the lanes' crossing mostly empty (the cell next to the corner 74 %)"},
+            {'type': 'survey', 'ref': 'docs/decisions.md', 'note': "decision 153: radius-2 corner walls (GTCurve2Wall1/2/4) on the circuit quarter pipes too, 139 corners in 58 of the user's maps (radius 3: 357 in 158), standing on the pipes' height with the rows ending beside the curved wall's two ends"},
             {'type': 'survey', 'ref': 'data/raw/stadium-survey.json', 'note': 'checkpoints: the cars drove from StadiumPlatformCheckpoint into StadiumCircuitBase and back (its South and North ends, 95 + 85 times the most driven neighbour), almost never across its sides (3 of 591 passes)'},
         ],
     },

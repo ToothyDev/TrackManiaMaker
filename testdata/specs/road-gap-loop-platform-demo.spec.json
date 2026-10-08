@@ -1,0 +1,143 @@
+{
+  "formatVersion": 1,
+  "name": "Road gap loop onto a platform demo",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 24,
+      "y": 1,
+      "z": 0,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 1,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 24,
+      "y": 1,
+      "z": 2,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 3,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 24,
+      "y": 1,
+      "z": 4,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 5,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 24,
+      "y": 1,
+      "z": 6,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "prefab": "road-gap-loop-to-platform",
+      "x": 24,
+      "y": 1,
+      "z": 9,
+      "direction": "North",
+      "params": {
+        "climb": 4
+      }
+    },
+    {
+      "block": "circuit-base",
+      "x": 24,
+      "y": 5,
+      "z": 11,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-turbo",
+      "x": 24,
+      "y": 5,
+      "z": 12,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-base",
+      "x": 24,
+      "y": 5,
+      "z": 13,
+      "direction": "North"
+    },
+    {
+      "block": "circuit-base",
+      "x": 24,
+      "y": 5,
+      "z": 14,
+      "direction": "North"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 24,
+      "y": 5,
+      "z": 15,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 6,
+      "z": 16,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 6,
+      "z": 17,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 6,
+      "z": 18,
+      "direction": "North"
+    },
+    {
+      "block": "road-finish",
+      "x": 24,
+      "y": 6,
+      "z": 19,
+      "direction": "North"
+    }
+  ]
+}

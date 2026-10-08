@@ -44,13 +44,15 @@ for the roadmap.
   right, like a loop's two halves ([docs/prefab-format.md](docs/prefab-format.md),
   `data/prefabs/Stadium.json`). A track description can use them as pieces; they are
   checked, built and picked by `generate` like blocks, weighted the same way. Each one
-  is copied from a map built in the game. So far: the road loop (left or right) and
-  the platform wallride (90° or 180°, left or right). Loops and wallrides need speed:
-  the car must enter a loop at 312 km/h or more and a wallride at 275 km/h or more
-  (the slowest real runs that made it), plus a 10 % safety margin, so the generator
-  only places them after a long enough run-up (in practice no generated track reaches
-  loop speed yet, task 10.3). **Very early stage:** a
-  foundation only, far from the intended variety.
+  is copied from a map built in the game. So far: the road loop (left or right). Loops
+  need speed: the car must enter one at 278 km/h or more (the bare minimum you drove),
+  plus a 10 % safety margin, so the generator only places them after a long enough
+  run-up. The car rides a loop as your replays do (task 10.3): no braking for it, about
+  293 m over the top, keeping ~89 % of its speed and taking ~7 % longer than an even
+  slowdown would (it dips at the top); plain tracks get loops about as often as road
+  wallrides, as in your replays (about one 60 s track in six has one; some fullspeed tracks too). The old
+  fixed wallride prefab is gone: wallrides are now walled turns of platform areas (below), and
+  on plain road tracks **road wallrides** (below).
 - ✅ **Build a map from a track description** (`build <spec>`): a JSON file listing
   every piece with its position ([docs/spec-format.md](docs/spec-format.md)), using
   the blocks in the catalog. The track is checked first (`validate`) and not built
@@ -61,8 +63,8 @@ for the roadmap.
   flat to sloped needs a transition piece between); everything inside the map and not below ground; ground-only/air-only
   blocks in the right place; no two pieces in the same spot; no platform floor running
   into the side wall of a slope (you could drive off behind it); every checkpoint on the
-  driven line; a checkpoint driven through backwards is a warning; a wallride needs 2
-  cells of straight road (or a curve turning its way) before it and after it. **Physics:** a
+  driven line; a checkpoint driven through backwards is a warning; a prefab may require
+  straight road (or a curve turning its way) before or after it. **Physics:** a
   simulated run — full throttle, braking for curves (never in the air, and never
   before the step from platform to road: that one is taken at full speed, as real
   drivers do), a turbo boosting it (braking on a turbo only takes the braking minus the
@@ -74,7 +76,10 @@ for the roadmap.
   straight on at speed), arrive at a curve too fast after a flight (a
   banked curve uses its own measured top speed, not a formula, also on the road just
   before it where the car already swings into it), enter a loop or
-  wallride too slowly, or fail to climb. **Jumps over gaps:** a piece may lie straight
+  wallride too slowly, or fail to climb. On a wallride the car keeps 95 % of its speed
+  round the corner (the typical run in your replays), with no grip limit (the wall holds it); its
+  line is the path your replays drive: over to the pipes well before the corner, round the curved
+  wall just off its face, and back to the lane after it. **Jumps over gaps:** a piece may lie straight
   ahead of the previous one with a gap between (further on, higher or lower), and the car
   flies over it, e.g. off a ramp; the physics checks that the car reaches the road
   beyond the gap with speed to spare, lands on it cleanly (not too steeply) and doesn't
@@ -105,16 +110,144 @@ for the roadmap.
 - ✅ **Track types** (`generate --type`): **tech** (road only: mostly tight corners,
   small curves and banked road, never faster than 250 km/h), **fullspeed** (starts up
   high, drops onto **wide platform areas** 2–8 cells across that it crosses in big
-  sweeping curves at 300–650 km/h, plus turbos, checkpoints, wallrides and big road
-  curves; at least 65 % of the distance on the platform or wallrides, never below
+  sweeping curves at 300–650 km/h, plus turbos, checkpoints, **wallrides** (walled corners
+  and U-turns on the platform) and big road curves; at least 65 % of the distance on the
+  platform, never below
   180 km/h once up to speed, onto the platform and off it at most twice each, and the
   last time off it launches straight into the finish, as in real full-speed maps) and **dirt** (at least
   half the driven distance on dirt). A type is data
   ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`): how
   often each block or prefab is picked, plus optional speed and surface rules. Only the
   dirt type uses dirt. Fullspeed tracks take longer to generate (5 s to 2.5 min for 30 s
-  of driving), and about half the seeds find none (after 1.5–2.5 minutes): try another seed or
+  of driving), and about a third of the seeds find none (after 1.5–2.5 minutes): try another seed or
   a shorter time.
+- ✅ **Wallrides** (tasks 10.5, 10.5b, 10.5d): a turn of a platform area can be **walled**
+  (`{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}` in the path, the wall's height in levels,
+  at least 2): circuit quarter pipes line the corner's outside, with straight walls stacked on
+  them to that height (e.g. 6 = a 4-high and a 2-high wall), and the curved 3 × 3 corner wall
+  stacked as high at the corner, as your maps build their corners; the quarter pipes run on
+  beside the straights before and after the corner. The platform there is 2 cells wide and is only a
+  lane along each row of pipes: the first lane ends at its last quarter pipe, the second starts after
+  the corner, and nothing lies between them (the floor just runs into the air), so the car can't skip
+  the wall by turning on the floor (a first try at the corner floor, still being worked out with you). The walls step down one level per pipe away from the corner to a bare pipe, as in real maps; corners are 2–4 high. A walled turn can also be a **smooth 180°** (`"uturn": true`): two corner walls side by side, the car coming back on a lane right beside the one it went in on, the two lanes split by border walls back to back. **A wallride can't be driven round**: no floor, border piece or quarter pipe joins the floor before it to the floor after it (checked for every walled turn).
+  The car rides round on the wall: it needs 439 km/h or more (the slowest real run, 399, plus 10 %)
+  and keeps 95 % of its speed. After the wall it lands heading into the turn's inside and needs
+  about 9 cells to drift back into its lane, so a wallride needs at least that much straight after
+  its curved wall before the area ends or turns again (fullspeed tracks leave 9 straight cells). Fullspeed tracks lay them where a turn on the flat floor would be far
+  too wide at their speed, mostly 4 high (as your maps), never 1 high, and never with the loop-end
+  piece or the advert walls (those are arrows for quarter-pipe loops, later).
+  A walled corner can use the tighter **2 × 2 corner wall** instead (`"radius": 2`, task 10.5f), as
+  about a quarter of your maps' platform corners do: the quarter pipes run one cell closer to the
+  corner on each side, the lanes stay where they are. It needs only 321 km/h (292 plus 10 %) and keeps
+  94 % of its speed; fullspeed tracks pick the radius by the car's speed (radius 2 only below 439 km/h,
+  above that mostly radius 3, as your maps). A smooth 180° can be radius 2 too (`"uturn": true,
+  "radius": 2`, size 2, task 10.5g) on a 1-cell-wide area: two 1-cell lanes side by side that touch, as
+  your maps build it; the area then turns away from its entry lane on the floor. Fullspeed tracks weigh it
+  9 against 16 for radius 3, as your maps; the long areas it needs often don't fit, so it comes out rarer still.
+- ✅ **Quarter pipes along a straight** (task 10.6): a straight step of a platform area can have a
+  row of circuit quarter pipes beside it on one side (`{"straight": 6, "pipe": "left"}`, optionally
+  `"wall": 4` for a wall on them), standing where the border would be. In your maps such rows sit
+  beside the floor going into or out of a bend: at full speed (300–650 km/h) the car brushes the
+  pipe's lower part on the outside of the bend, keeps its speed and comes back down a few degrees
+  further round. The driving line stays on the floor, so the speed doesn't change. Fullspeed tracks add
+  one to about one platform area in 15 (about one row per five wallrides, as in your maps and replays),
+  on the outside of a turn on the floor, or on either side of a straight area; mostly bare, sometimes
+  with a 4-high wall, as in your maps.
+- ✅ **Lane-swap pipe loops** (task 10.7a): a 2-cell straight step of a 1-cell-wide platform area can be
+  a pipe loop (`{"straight": 2, "loop": "right"}`) built as in your maps: the car drives head-on into a
+  circuit quarter pipe with a loop end on top, goes over the top upside down and comes down a second pipe
+  one cell back in the next lane, driving on in that lane. Four loop ends make a 2 × 2 roof. `"climb": 2`
+  (or −2, …) stacks a wall under one loop end so the car comes out that many levels higher or lower, as
+  most of your maps' loops do. It needs 334 km/h or more (the slowest real run, 304, plus 10 %), keeps
+  84 % of the speed, and takes about 2 s (the car's real path over it, 272 m, counts for the time).
+  Fullspeed tracks lay one in some straight areas, about 0.7 per wallride (your maps: ~0.6); they
+  mostly climb, since fullspeed areas often lie too close to the ground to drop.
+- ✅ **Gap loops** (task 10.7b): a 2-cell straight step of a 1-cell-wide platform area can be a gap loop
+  (`{"straight": 2, "loop": "gap", "climb": 6}`) built as in your maps: the car drives head-on into a
+  circuit quarter pipe with walls on it, goes up, over the loop end on top and down a road-level quarter
+  pipe one cell back, then drives out through a one-level gap in the first pipe's column (on a dead-end
+  road) and lands on the floor past it, 5, 6 or 8 levels higher. It needs 387 km/h or more (the slowest
+  real run, 352, plus 10 %), keeps 80 % of the speed and takes about 2.3 s (the car's real 302 m path
+  counts for the time). Fullspeed tracks lay one in some straight areas, about one per five lane-swap
+  loops (your replays: about one per 4–5).
+- ✅ **Gap loops driven down** (task 10.7c): `{"straight": 2, "loop": "gap", "climb": -5}` (−4 to −6),
+  built as your maps do from a platform floor: a small ramp right before a column of quarter pipe,
+  walls and a loop end with two levels of air at the floor's height; the car hops through, hits the
+  circuit quarter pipe standing on the floor one cell on, goes over the top and down the first column,
+  and comes out under the second pipe 4–6 levels lower. It needs 477 km/h or more (the slowest real run,
+  434, plus 10 %), keeps 86 % of the speed (its real 289 m path counts for the time). Fullspeed lays one
+  only where the area lies high enough to drop, favoured there to come near your replays' share (about
+  one down per four or five up).
+- ✅ **High-climbing lane-swap loops** (task 10.7e): the "gap loops 2 wide with a lane change" in your
+  maps turned out to be lane-swap loops with a big level change (the height filled with wall borders
+  and air instead of walls). They're counted in now: lane-swap loops climb up to 9 levels (and drop up
+  to 9), and from 5 levels up they need 464 km/h or more (the slowest real run, 422, plus 10 %), keep
+  79 % of the speed and take a longer path (312 m).
+- ✅ **Loop times on climbs** (task 10.7g): a loop that climbs (gap loops, high lane swaps) no longer
+  counts its slope on top of its measured path, so the estimate drops ~0.5 s per gap loop: the variants
+  demo now comes out at 27.4 s (your run: 27.64 s; before: 30.8 s). Generator 0.56.0 (same seed, other
+  fullspeed tracks).
+- ✅ **Arrow signs in lane-swap loops** (task 10.7f): the wall under a lane-swap loop's entry loop end
+  (the one you drive at) gets the game's animated arrow sign at its foot, pointing the way the loop
+  swaps, as in real maps (where the wall is at least 2 high). Catalog blocks can list `skins` and maps
+  are written with them.
+- ✅ **Turnarounds** (task 10.10): a turn of a 1-cell-wide platform area can be a **turnaround**
+  (`{"left": 1, "turnaround": 8, "checkpoint": "platform-checkpoint"}`): a row of quarter pipes with
+  loop ends that you drive up, and at its end a catch of the same columns facing back that sends you
+  back the way you came, on the lane right beside the one you came in on, as in 37 turnarounds driven
+  in 29 of your maps. The catch is 2 lanes wide (the row beside the lane in, the checkpoint 3 cells back
+  on the lane back, two arrow signs shutting the lane in beside it) or 1 wide (`"catch": 1`: the row
+  beside the lane back, the checkpoint at the catch's foot), turning back either way. It needs about
+  440 km/h; the car keeps about 94 % of its speed. Fullspeed tracks lay one in about one track in six;
+  the area ends with the lane back, and the track leads away from beside the lane in. Demos:
+  `demos/turnaround/`, `demos/turnaround-left/`, a generated one in `demos/turnaround-generated/`.
+  Generator 0.61.0 (same seed, other fullspeed tracks).
+- ✅ **Lane-swap loop paths by climb** (task 10.7j): a lane-swap loop's path grows with how far it climbs
+  or drops (256 m flat plus about 8 m per level, from 230 rides in your replays), so its time estimate
+  matches your runs at any climb. Physics table field `wallClimb` (see `docs/physics-format.md`).
+  Generator 0.57.0.
+- ✅ **Every pipe-loop variant in your replays** (task 10.7h): each loop's climb is drawn as often as your
+  replays have it (rides on that build, platform or road), and climbs never seen get a small share (lane
+  swaps −10 to +10, gap loops up to +8 and down to −7). Road loops' climbs are weighted too (prefab option
+  `weights`). New: `road-gap-loop-from-platform` (`"params": {"climb": 5}`: up from a platform onto a
+  road, or `-6`: driven down from a platform over a small ramp onto a road), and `road-gap-loop-to-platform`
+  now also drives down (`-5`) from a road onto a platform. A lane-swap loop climbing 5 or more is drawn
+  a third as often (the generator keeps them readily: they fill time).
+- ✅ **Road pipe loops** (task 10.7d): the three pipe loops built from roads, as your maps (and
+  Nadeo's) do, as the prefabs `road-lane-swap-loop` (`"params": {"side": "right", "climb": 2}`, climb
+  −2, 0, 1, 2 or 4) and `road-gap-loop` (`"params": {"climb": 5}`: up 5 or 6, or driven down −4 or −5).
+  The road runs into the one-cell road-to-quarter-pipe piece in front of a road-level quarter pipe;
+  the car comes out over the same piece past the second pipe and drives on along the road. A
+  lane-swap loop has the platform's 2 × 2 roof of loop ends; a gap loop up comes out through a two-level
+  gap in the first pipe's column onto the road 5–6 levels up; driven down, the car crosses a dead-end
+  road in that gap into the pipe standing one cell on and comes out under it 4–5 levels lower.
+  `road-gap-loop-to-platform` (`"params": {"climb": 4}`, 4 or 5) is the platform's gap loop entered
+  from a road: the car comes out through the gap onto a platform floor (the next piece).
+  `road-lane-swap-loop-from-platform` and `-to-platform` swap lanes between a platform (its own circuit
+  quarter pipe on the platform floor) and a road; at climb 0 they are at the same height. They drive
+  like the platform loops (334, 387 and 477 km/h needed). Plain tracks lay them about as often as
+  your replays have them: about 1.5 road pipe loops per road wallride, one gap loop per four lane swaps.
+- ✅ **Road wallrides** (tasks 10.5c, 10.5e): a wallride beside roads, as your maps (and Nadeo's) build
+  them, as the prefab `road-wallride` (`"params": {"turn": "right", "wall": 4, "run-in": 7,
+  "run-out": 7}`): the road runs into the flat road-to-quarter-pipe piece in front of the first two
+  road-level quarter pipes, then there is no floor; the car rides the pipes and walls round the
+  curved 3 × 3 corner wall on the pipes' top and back onto the road over the same piece in front of
+  the other row's last two pipes. Walls 2–4 high, stepping down away from the corner; rows of 5–9
+  pipes. It drives like a platform wallride: it needs 411 km/h or more (the slowest real run, 374,
+  plus 10 %), keeps 98 % of its speed, and needs ~9 cells of straight after the wall (its row plus
+  straight road). `road-wallride-r2` is the same round the tighter 2 × 2 corner wall: it needs only
+  321 km/h (Nadeo's slowest, 292, plus 10 %) and keeps 94 %; `road-wallride-uturn` is a smooth 180°,
+  two radius-3 corner walls side by side, the car coming back on a lane 2 cells beside the one it went
+  in on. Plain tracks lay them about as often as your maps have them (one every ~4 minutes of
+  driving), the speed choosing which fits; tech tracks (250 km/h at most) and dirt tracks never do yet.
+- ✅ **First person through stunts** (task 10.11): `build` adds two camera clips to the map, as most
+  of your maps have them (MediaTracker): "CamChange" switches to the in-car camera on its 2 cells of
+  run-up and a line of cells on top of the first row of quarter pipes each stunt meets (the whole row;
+  a road loop, which has none, a cell into it), and stays so; "CamReset" (an empty clip) on the road
+  right after the stunt, never inside a loop, switches back to your own camera. Every prefab and
+  area stunt gets them; a row of quarter pipes beside a straight doesn't (you only touch it at a
+  curve's apex). Stunts less than 6 cells apart stay first person in
+  between. The track itself is unchanged.
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).

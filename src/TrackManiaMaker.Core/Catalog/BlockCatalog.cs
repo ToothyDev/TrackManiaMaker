@@ -108,6 +108,9 @@ public sealed record CatalogArea
 
     /// <summary>The pieces an area's straight step slopes up or down with (task 8.8, decision 101), or null for none.</summary>
     public AreaSlope? Slope { get; init; }
+
+    /// <summary>The parts an area's stunts are built from (task 10.2, decision 141), or null for none.</summary>
+    public AreaStunt? Stunt { get; init; }
     public required IReadOnlyDictionary<int, int> WidthWeights { get; init; }
     public string? Description { get; init; }
     public required IReadOnlyList<CatalogSource> Sources { get; init; }
@@ -148,6 +151,78 @@ public sealed record AreaSlope(CatalogBlock Start, CatalogBlock Straight, Catalo
 /// each replacing a slope straight when turned so that its ends match the straight's (the same tilt).
 /// </summary>
 public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock> Turbos, IReadOnlyList<CatalogBlock> Checkpoints);
+
+/// <summary>
+/// The parts an area's stunts (wallrides, quarter pipes, …) are built from (task 10.2, decision 141),
+/// measured in the user's maps. <see cref="Pipe"/>: the quarter pipe, one column standing on the
+/// floor's level beside it, its North side facing the floor (the car climbs towards its South edge).
+/// <see cref="Walls"/>: straight walls, one column each, stacked directly on top of a pipe and turned
+/// the same way, their riding face on the South edge. <see cref="Top"/> (optional): a piece stacked
+/// like a wall that curls forward over the top. <see cref="Corners"/>: curved walls, each the same
+/// height in every column it covers, in the wall layer. <see cref="Signs"/> (task 10.5b, decision 144):
+/// walls stacked like the others that show a direction arrow, not laid as a plain wall. No two walls,
+/// and no two corners of the same <see cref="Radius"/> (task 10.5f), are the same height, so a stack of a
+/// given height has one make-up. None has road ends. <see cref="Gap"/> (optional, task 10.7b): a gap loop's own parts.
+/// </summary>
+public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock? Top, IReadOnlyList<CatalogBlock> Corners, IReadOnlyList<CatalogBlock> Signs,
+    StuntGap? Gap = null)
+{
+    /// <summary>How many levels a stunt part stands tall (its cells' levels, from 0).</summary>
+    public static int Height(CatalogBlock block) => block.Cells.Max(c => c.Y) + 1;
+
+    /// <summary>A corner part's radius: the size of the square its curved wall goes round (TMNF: 2 or 3).</summary>
+    public static int Radius(CatalogBlock corner) => corner.Cells.Max(c => Math.Max(c.X, c.Z)) + 1;
+
+    /// <summary>The corner parts of one radius (task 10.5f): a corner wall is stacked from these.</summary>
+    public IReadOnlyList<CatalogBlock> CornersOf(int radius) => [.. Corners.Where(c => Radius(c) == radius)];
+
+    /// <summary>The level above the floor that walls, the top and corners stand at: on top of the pipe.</summary>
+    public int WallLevel => Height(Pipe);
+
+    /// <summary>
+    /// The parts stacked to <paramref name="height"/> levels, bottom first: the highest that still
+    /// fits first (as the user's maps stack them: Wall4 + Wall2, Wall2 + Wall1; decision 144), or
+    /// null when they don't add up to it.
+    /// </summary>
+    public static IReadOnlyList<CatalogBlock>? Stack(IReadOnlyList<CatalogBlock> parts, int height)
+    {
+        var stack = new List<CatalogBlock>();
+        foreach (var part in parts.OrderByDescending(Height))
+            while (Height(part) <= height)
+            {
+                stack.Add(part);
+                height -= Height(part);
+            }
+        return height == 0 && stack.Count > 0 ? stack : null;
+    }
+
+    /// <summary>
+    /// The walls stacked to <paramref name="height"/> (none for 0), bottom up, each with its skin: with a <paramref name="sign"/>
+    /// (a skin name, task 10.7f, decision 164), the lowest piece is the stunt's sign showing it, the rest stacked above, where the
+    /// wall is tall enough for one; else plain walls.
+    /// </summary>
+    public static IReadOnlyList<(CatalogBlock Wall, string? Skin)> SignedStack(AreaStunt stunt, int height, string? sign)
+    {
+        if (height == 0)
+            return [];
+        if (sign is not null)
+            foreach (var s in stunt.Signs.OrderByDescending(Height))
+                if (s.Skins.TryGetValue(sign, out var skin) && Height(s) <= height
+                    && (Height(s) == height ? [] : Stack(stunt.Walls, height - Height(s))) is { } rest)
+                    return [(s, skin), .. rest.Select(w => (w, (string?)null))];
+        return [.. Stack(stunt.Walls, height)!.Select(w => (w, (string?)null))];
+    }
+}
+
+/// <summary>
+/// A gap loop's own parts (task 10.7b, decision 157), as the user's maps build it: <see cref="Pipe"/>, the exit pipe (a
+/// quarter pipe one column across, no road ends) standing on <see cref="Road"/>, a one-cell road with one road end on its
+/// North side (a dead end), facing the way the pipe does; a second such road, facing back, runs through the gap in the
+/// front column, where the car comes out. <see cref="Ramp"/> (optional, task 10.7c, decision 158): a gap loop driven down
+/// has no roads: the car takes off from this ramp (entered on its North side), laid on the upper floor right before the
+/// front column, over the wall's top through the gap.
+/// </summary>
+public sealed record StuntGap(CatalogBlock Pipe, CatalogBlock Road, CatalogBlock? Ramp = null);
 
 /// <summary>
 /// The border pieces beside a slope (decision 101): the one on the left or right of each slope
@@ -231,6 +306,12 @@ public sealed record CatalogBlock
 
     public string? Description { get; init; }
     public required IReadOnlyList<CatalogSource> Sources { get; init; }
+
+    /// <summary>
+    /// The pictures (skins) this block can show, by name, as the game file stored with the block (task 10.7f, decision 164:
+    /// the stunt sign's <c>left</c> and <c>right</c> arrows). Empty for blocks without.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Skins { get; init; } = new Dictionary<string, string>();
 
     /// <summary>Names of fields whose values are inferred, not confirmed (information only, decision 46).</summary>
     public IReadOnlyList<string> Unconfirmed { get; init; } = [];

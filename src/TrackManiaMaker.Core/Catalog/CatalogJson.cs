@@ -29,7 +29,9 @@ public static partial class CatalogJson
     private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner", "diagIn", "diagOut", "curves"];
     private static readonly string[] BorderCurveFields = ["block", "floor", "open"];
     private static readonly string[] CurveCellFields = ["x", "z"];
-    private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "widthWeights", "description", "sources"];
+    private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "stunt", "widthWeights", "description", "sources"];
+    private static readonly string[] StuntFields = ["pipe", "walls", "top", "corners", "signs", "gap"];
+    private static readonly string[] StuntGapFields = ["pipe", "road", "ramp"];
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
     private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
     private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top", "topLeft", "topRight", "steps", "curves"];
@@ -38,8 +40,10 @@ public static partial class CatalogJson
         select char.ToLowerInvariant(kind[0]) + kind[1..] + side + end)];
     private static readonly string[] SlopeCurveFields = [.. from kind in new[] { "in", "out" } from side in new[] { "Left", "Right" } from end in new[] { "Top", "Bottom" } select kind + side + end];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
+    /// <summary>The skins layouts ask a block for (task 10.7f): a stunt sign's arrows.</summary>
+    public static readonly string[] SkinNames = ["left", "right"];
     private static readonly string[] BlockFields =
-        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "description", "sources", "unconfirmed"];
+        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "skins", "description", "sources", "unconfirmed"];
     private static readonly string[] CellFields = ["x", "y", "z"];
     private static readonly string[] ConnectorFields = ["x", "y", "z", "side", "type", "flow", "incline"];
     private static readonly string[] SourceFields = ["type", "ref", "note"];
@@ -265,6 +269,7 @@ public static partial class CatalogJson
             }
 
         var slope = f.Optional("slope") is { } slopeElement ? ReadSlope(slopeElement, path + "/slope", type, blocks) : null;
+        var stunt = f.Optional("stunt") is { } stuntElement ? ReadStunt(stuntElement, path + "/stunt", blocks) : null;
 
         var weightsElement = f.Required("widthWeights");
         var weights = new SortedDictionary<int, int>();
@@ -305,10 +310,86 @@ public static partial class CatalogJson
             Strips = strips,
             Checkpoints = checkpoints,
             Slope = slope,
+            Stunt = stunt,
             WidthWeights = weights,
             Description = f.OptionalText("description"),
             Sources = sources,
         };
+    }
+
+    /// <summary>
+    /// An area's stunt parts (task 10.2, decision 141): the quarter pipe, walls and the top piece
+    /// are one column each (one cell across, standing on level 0), the corners the same height in
+    /// every column they cover; none has road ends; walls are listed at least once, no part twice,
+    /// and no two walls, nor two corners of one radius (task 10.5f), are the same height; signs (task 10.5b) are one column each.
+    /// </summary>
+    private static AreaStunt ReadStunt(JsonElement element, string path, List<CatalogBlock> blocks)
+    {
+        var f = new Reader(Fields(element, path, StuntFields, null), path, null);
+        var seen = new HashSet<CatalogBlock>();
+        CatalogBlock Part(string id, string partPath, bool column)
+        {
+            var block = blocks.FirstOrDefault(b => b.Id == id)
+                ?? throw new CatalogFormatException("catalog.invalid-value", partPath, $"Unknown block '{id}'.");
+            if (block.Connectors.Count > 0)
+                throw new CatalogFormatException("catalog.invalid-value", partPath, $"A stunt part has no road ends; '{id}' has.");
+            var columns = block.Cells.GroupBy(c => (c.X, c.Z)).ToList();
+            var height = AreaStunt.Height(block);
+            if (column && columns.Count != 1)
+                throw new CatalogFormatException("catalog.invalid-value", partPath, $"A quarter pipe, wall or top piece is one cell across; '{id}' is not.");
+            if (columns.Any(g => g.Count() != height || g.Min(c => c.Y) != 0))
+                throw new CatalogFormatException("catalog.invalid-value", partPath,
+                    $"A stunt part fills every column it covers from level 0 to its top; '{id}' does not.");
+            if (!seen.Add(block))
+                throw new CatalogFormatException("catalog.duplicate-value", partPath, $"'{id}' is listed twice.");
+            return block;
+        }
+        List<CatalogBlock> List(string field, bool column, bool allowEmpty)
+        {
+            var list = new List<CatalogBlock>();
+            if (f.Optional(field) is { } listElement)
+                foreach (var (e, ePath) in Array(listElement, path + "/" + field, null, allowEmpty))
+                    list.Add(Part(Text(e, ePath, null), ePath, column));
+            return list;
+        }
+        var pipe = Part(f.RequiredText("pipe"), path + "/pipe", column: true);
+        f.Required("walls");
+        var walls = List("walls", column: true, allowEmpty: false);
+        var top = f.OptionalText("top") is { } topId ? Part(topId, path + "/top", column: true) : null;
+        var corners = List("corners", column: false, allowEmpty: true);
+        var signs = List("signs", column: true, allowEmpty: true);
+        foreach (var (name, list, radius) in new[] { ("walls", walls, (Func<CatalogBlock, int>)(_ => 0)), ("corners", corners, AreaStunt.Radius) })
+            foreach (var same in list.GroupBy(b => (radius(b), AreaStunt.Height(b))).Where(g => g.Count() > 1))
+                throw new CatalogFormatException("catalog.duplicate-value", path + "/" + name,
+                    $"Two {name} are {same.Key.Item2} high ({string.Join(", ", same.Select(b => b.Id))}); each height once{(name == "corners" ? " per radius" : "")}.");
+        StuntGap? gap = null;
+        if (f.Optional("gap") is { } gapElement)
+        {
+            // A gap loop's parts (task 10.7b, decision 157): it needs the loop end (top) on both its columns.
+            var gapPath = path + "/gap";
+            if (top is null)
+                throw new CatalogFormatException("catalog.invalid-value", gapPath, "A gap loop needs the loop end (top) on its pipes.");
+            var gf = new Reader(Fields(gapElement, gapPath, StuntGapFields, null), gapPath, null);
+            var gapPipe = Part(gf.RequiredText("pipe"), gapPath + "/pipe", column: true);
+            var roadId = gf.RequiredText("road");
+            var road = blocks.FirstOrDefault(b => b.Id == roadId)
+                ?? throw new CatalogFormatException("catalog.invalid-value", gapPath + "/road", $"Unknown block '{roadId}'.");
+            if (road.Cells.Count != 1 || road.Connectors is not [{ Side: Direction.North } roadEnd] || roadEnd.Cell != new GridCell(0, 0, 0))
+                throw new CatalogFormatException("catalog.invalid-value", gapPath + "/road",
+                    $"A gap loop's road is one cell with one road end, on its North side; '{roadId}' is not.");
+            // Driven down (task 10.7c, decision 158): the ramp the car takes off from before the front column, a floor block.
+            CatalogBlock? ramp = null;
+            if (gf.OptionalText("ramp") is { } rampId)
+            {
+                ramp = blocks.FirstOrDefault(b => b.Id == rampId)
+                    ?? throw new CatalogFormatException("catalog.invalid-value", gapPath + "/ramp", $"Unknown block '{rampId}'.");
+                if (ramp.Connectors.FirstOrDefault(c => c.Side == Direction.North && c.Cell == new GridCell(0, 0, 0)) is null)
+                    throw new CatalogFormatException("catalog.invalid-value", gapPath + "/ramp",
+                        $"A gap loop's ramp is entered on its North side at its first cell; '{rampId}' is not.");
+            }
+            gap = new StuntGap(gapPipe, road, ramp);
+        }
+        return new AreaStunt(pipe, walls, top, corners, signs, gap);
     }
 
     /// <summary>
@@ -539,6 +620,18 @@ public static partial class CatalogJson
             }
         }
 
+        var skins = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        if (f.Optional("skins") is { } skinsElement)
+        {
+            foreach (var (name, skinElement) in Fields(skinsElement, path + "/skins", SkinNames, id))
+            {
+                var skin = Text(skinElement, path + "/skins/" + name, id);
+                if (skin.Length == 0)
+                    throw new CatalogFormatException("catalog.invalid-value", path + "/skins/" + name, "A skin is the game file the block shows, not empty.", id);
+                skins[name] = skin;
+            }
+        }
+
         var cost = f.OptionalInt("cost");
         if (cost < 0)
             throw new CatalogFormatException("catalog.invalid-value", path + "/cost", "cost must not be negative.", id);
@@ -559,6 +652,7 @@ public static partial class CatalogJson
             Connectors = connectors,
             Cost = cost,
             Weight = weight,
+            Skins = skins,
             Description = f.OptionalText("description"),
             Sources = sources,
             Unconfirmed = unconfirmed,

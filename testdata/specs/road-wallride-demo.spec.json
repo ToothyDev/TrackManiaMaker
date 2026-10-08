@@ -1,0 +1,159 @@
+{
+  "formatVersion": 1,
+  "name": "Road wallride demo",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 24,
+      "y": 1,
+      "z": 1,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 2,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 24,
+      "y": 1,
+      "z": 3,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 4,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 5,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 24,
+      "y": 1,
+      "z": 6,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 8,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 24,
+      "y": 1,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 10,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 24,
+      "y": 1,
+      "z": 11,
+      "direction": "North"
+    },
+    {
+      "prefab": "road-wallride",
+      "x": 17,
+      "y": 1,
+      "z": 12,
+      "direction": "North",
+      "params": {
+        "run-in": 7,
+        "run-out": 6,
+        "turn": "right",
+        "wall": 4
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 16,
+      "y": 1,
+      "z": 20,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 15,
+      "y": 1,
+      "z": 20,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 14,
+      "y": 1,
+      "z": 20,
+      "direction": "East"
+    },
+    {
+      "prefab": "road-wallride",
+      "x": 5,
+      "y": 1,
+      "z": 19,
+      "direction": "East",
+      "params": {
+        "run-in": 6,
+        "run-out": 6,
+        "turn": "left",
+        "wall": 3
+      }
+    },
+    {
+      "block": "road-straight",
+      "x": 6,
+      "y": 1,
+      "z": 28,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 6,
+      "y": 1,
+      "z": 29,
+      "direction": "North"
+    },
+    {
+      "block": "road-straight",
+      "x": 6,
+      "y": 1,
+      "z": 30,
+      "direction": "North"
+    },
+    {
+      "block": "road-finish",
+      "x": 6,
+      "y": 1,
+      "z": 31,
+      "direction": "North"
+    }
+  ]
+}

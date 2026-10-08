@@ -481,6 +481,148 @@
         "note": "and at most this far above them: 90 % of the passes were 20.7 m or less above the ring's floor (p90); the highest 5 % above 22.5 (decision 132)"
       }
     },
+    "platform-wall-curve2-h1": {
+      "minEntrySpeed": {
+        "value": 292,
+        "source": "measured",
+        "ref": "decision 152",
+        "note": "road wallride round a radius-2 corner wall (the wall physics of a road wallride are its corner's, keyed by its lowest corner part): the slowest of the 30 replay runs round a radius-2 corner wall on the road-level quarter pipes (90° and 180°) that made it, Nadeo's C13-Race; next 311 (D06-Obstacle), then 407; most runs 400-700 km/h. Platform walled corners of radius 2 use it too (decision 153): the 31 runs round radius-2 corner walls on the circuit quarter pipes agree (slowest 306, next 374)"
+      },
+      "wallExit": {
+        "value": 0.94,
+        "source": "measured",
+        "ref": "decision 152",
+        "note": "radius-2 road wallride: the typical (median) share of its entry speed the car keeps, the same 30 runs (p10 0.85, p90 1.05); radius-2 platform walled corners use it too (decision 153; their 31 runs on the circuit quarter pipes keep 0.965 median, so 0.94 is a little cautious)"
+      }
+    },
+    "platform-wall-curve3-h1": {
+      "minEntrySpeed": {
+        "value": 374,
+        "source": "measured",
+        "ref": "decision 151",
+        "note": "road wallride round a radius-3 corner wall: the slowest of the 41 replay runs round a radius-3 corner wall on the road-level quarter pipes (90° turns, 34 maps, Nadeo's D02-Race) that made it; the next slowest 435 (the 46 180° runs: 416 the slowest)"
+      },
+      "wallExit": {
+        "value": 0.98,
+        "source": "measured",
+        "ref": "decision 151",
+        "note": "radius-3 road wallride: the typical (median) share of its entry speed the car keeps round the corner, the same 41 runs (p10 0.90, p90 1.02; 180° runs 0.97); as the platform wallride's 0.95 (decision 142), the user: they drive the same"
+      }
+    },
+    "circuit-quarter-pipe": {
+      "minEntrySpeed": {
+        "value": 399,
+        "source": "measured",
+        "ref": "decision 142",
+        "note": "walled turn (wallride corner): the slowest of the user's 76 replay runs round a walled corner (circuit quarter pipes in an L, the radius-3 corner wall on them) that made it; the next slowest 448"
+      },
+      "wallExit": {
+        "value": 0.95,
+        "source": "measured",
+        "ref": "decision 142",
+        "note": "walled turn: the typical (median) share of its entry speed the car keeps round the corner, 76 replay runs (p10 0.90, p90 0.99; 0.93 at 700+ km/h); the user: typical driving is the baseline, not bad driving"
+      },
+      "turnaround": {
+        "minEntrySpeed": {
+          "value": 400,
+          "source": "measured",
+          "ref": "decision 169",
+          "note": "turnaround (a row of circuit quarter pipes with loop ends beside the lane, a catch of the same columns across the lane's end facing back): the slowest of the user's 38 replay runs round one (29 maps) that made it, SPEEEED; next 483, 491; median 590"
+        },
+        "wallExit": {
+          "value": 0.94,
+          "source": "measured",
+          "ref": "decision 169",
+          "note": "turnaround: the typical (median) share of its speed the car keeps from 7 cells before the catch going in to 7 cells before it coming back, the same 38 runs (p10 0.89, p90 1.08)"
+        },
+        "wallPath": {
+          "value": 606,
+          "source": "measured",
+          "ref": "decision 169",
+          "note": "turnaround: the car's path (m, onto the row, up it to the loop ends, round the catch and back down onto the lane) from 7 cells before the catch going in to 7 cells before it coming back; median of the same 38 runs (p10 590, p90 649; 3.9 s)"
+        }
+      }
+    },
+    "platform-loop-end": {
+      "minEntrySpeed": {
+        "value": 304,
+        "source": "measured",
+        "ref": "decision 156",
+        "note": "lane-swap pipe loop (the area's quarter pipe with the loop end on it, the exit pipe one cell back in the next lane): the slowest of the user's 259 replay runs through one (123 maps) that made it, ''FSE - Momentum; next 336, 339; median 553"
+      },
+      "wallExit": {
+        "value": 0.84,
+        "source": "measured",
+        "ref": "decision 156",
+        "note": "lane-swap pipe loop: the typical (median) share of its entry speed the car keeps from the entry pipe to leaving the exit pipe, the same 259 runs (p10 0.80, p90 0.91)"
+      },
+      "wallPath": {
+        "value": 256,
+        "source": "measured",
+        "ref": "decision 163",
+        "note": "lane-swap pipe loop: the car's path (m, up, over the top and down) from entering the loop's entry lane cell to leaving its exit lane cell, the 2 cells the area's line crosses in ~66 m, for a flat one (exit lane floor as high as the entry's); fit over 230 replay runs (120 maps, climbs -9 to +9; the 46 flat runs' median 257, p10 250, p90 265)"
+      },
+      "wallClimb": {
+        "value": 1.02,
+        "source": "measured",
+        "ref": "decision 163",
+        "note": "lane-swap pipe loop: metres the car's path grows per metre the loop climbs or drops (8.2 m per 8 m level, up 8.0 and down 8.2 alike); fit over the same 230 runs, 80 % of them within 9 m of 256 + 8.2 per level"
+      },
+      "climb": {
+        "minEntrySpeed": {
+          "value": 422,
+          "source": "measured",
+          "ref": "decision 160",
+          "note": "lane-swap pipe loop climbing 5 levels or more (the exit lane's floor that much higher, the roof level): the slowest of the user's 12 replay runs through one (12 maps, climbs 5–9) that made it, [GR] UniRally; next 494, 541, 556; median 578"
+        },
+        "wallExit": {
+          "value": 0.79,
+          "source": "measured",
+          "ref": "decision 160",
+          "note": "lane-swap pipe loop climbing 5 levels or more: the typical (median) share of its entry speed the car keeps from its entry pipe to leaving its exit pipe, the same 12 runs (p10 0.73, p90 0.81)"
+        }
+      }
+    },
+    "platform-quarter-pipe": {
+      "minEntrySpeed": {
+        "value": 352,
+        "source": "measured",
+        "ref": "decision 157",
+        "note": "gap loop up (the area's quarter pipe hit head-on, a gap in its column over a dead-end road, the exit pipe on a road one cell back over the entry lane): the slowest of the user's 44 replay runs through one (33 maps) that made it, The Great Space Coaster; next 378, 401, then 455; median 572"
+      },
+      "wallExit": {
+        "value": 0.80,
+        "source": "measured",
+        "ref": "decision 157",
+        "note": "gap loop up: the typical (median) share of its entry speed the car keeps from entering the cell under the exit pipe to reaching the floor past the front pipe, the same 44 runs (p10 0.76, p90 0.84; 0.83 a second later)"
+      },
+      "wallPath": {
+        "value": 302,
+        "source": "measured",
+        "ref": "decision 157",
+        "note": "gap loop up: the car's path (m, up the front pipe ~110 m, over the top, down the exit pipe and out through the gap) over the loop's 2 cells, which the area's line crosses in 64 m; median of the same 44 runs (p10 291, p90 311; 2.3 s)"
+      },
+      "down": {
+        "minEntrySpeed": {
+          "value": 434,
+          "source": "measured",
+          "ref": "decision 158",
+          "note": "gap loop driven down (from the upper floor through the front column's gap, up the pipe one cell on, over the top and down the front pipe, out under the second pipe): the slowest of the user's 10 replay runs through one (8 maps, the loop the same height over the upper floor in all their builds) that made it, ORANGE SPEED; next 463, 466, 488; median 537"
+        },
+        "wallExit": {
+          "value": 0.86,
+          "source": "measured",
+          "ref": "decision 158",
+          "note": "gap loop driven down: the typical (median) share of its entry speed the car keeps from entering the front column's cell to reaching the floor past the loop, the same 10 runs (p10 0.83, p90 0.93)"
+        },
+        "wallPath": {
+          "value": 289,
+          "source": "measured",
+          "ref": "decision 158",
+          "note": "gap loop driven down: the car's path (m, through the gap, up the second pipe, over the top, down the front pipe and out under the second pipe) over the loop's 2 cells to the floor past it; median of the same 10 runs (p10 287, p90 312; 2.3 s)"
+        }
+      }
+    },
     "circuit-turbo": {
       "turbo": {
         "value": 1,
@@ -630,6 +772,24 @@
         "source": "user",
         "ref": "decision 91",
         "note": "the bare minimum the user could make the loop with on a good line (in-game test); the slowest replay run that made it went in at 312 km/h (79 runs)"
+      },
+      "wallExit": {
+        "value": 0.89,
+        "source": "measured",
+        "ref": "decision 165",
+        "note": "road loop: the typical (median) share of its entry speed the car keeps from entering the first half's road end to leaving the second's, 61 replay runs on 49 maps (p10 0.86, p90 0.99; about 1.0 below 400 km/h, 0.95 at 400-500, 0.89 at 500-600, 0.86 above)"
+      },
+      "wallPath": {
+        "value": 293,
+        "source": "measured",
+        "ref": "decision 165",
+        "note": "road loop: the car's path (m, up, over the top and down) from entering the first half's road end to leaving the second's, the same 61 runs (p10 291, p90 296)"
+      },
+      "wallTime": {
+        "value": 1.07,
+        "source": "measured",
+        "ref": "decision 166",
+        "note": "road loop: the typical (median) time through it over the time its speed lost evenly along its path gives (the car slows at the top and gains it back coming down), the same 61 runs (p10 1.05, p90 1.10; 1.10 below 450 km/h entry, 1.06 above 550); the user's demo run 1.10"
       }
     },
     "road-loop-right-half": {
@@ -638,6 +798,24 @@
         "source": "user",
         "ref": "decision 91",
         "note": "the bare minimum the user could make the loop with on a good line (in-game test); the slowest replay run that made it went in at 312 km/h (79 runs)"
+      },
+      "wallExit": {
+        "value": 0.89,
+        "source": "measured",
+        "ref": "decision 165",
+        "note": "road loop: the typical (median) share of its entry speed the car keeps from entering the first half's road end to leaving the second's, 61 replay runs on 49 maps (p10 0.86, p90 0.99; about 1.0 below 400 km/h, 0.95 at 400-500, 0.89 at 500-600, 0.86 above)"
+      },
+      "wallPath": {
+        "value": 293,
+        "source": "measured",
+        "ref": "decision 165",
+        "note": "road loop: the car's path (m, up, over the top and down) from entering the first half's road end to leaving the second's, the same 61 runs (p10 291, p90 296)"
+      },
+      "wallTime": {
+        "value": 1.07,
+        "source": "measured",
+        "ref": "decision 166",
+        "note": "road loop: the typical (median) time through it over the time its speed lost evenly along its path gives (the car slows at the top and gains it back coming down), the same 61 runs (p10 1.05, p90 1.10; 1.10 below 450 km/h entry, 1.06 above 550); the user's demo run 1.10"
       }
     },
     "road-turbo": {

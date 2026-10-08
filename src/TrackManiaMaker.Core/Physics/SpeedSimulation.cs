@@ -164,6 +164,26 @@ public static class SpeedSimulation
         for (var k = 0; k < blocks.Count; k++)
             pieceMax[k] = physics.Blocks.TryGetValue(blocks[k].Id, out var bp) && bp.MaxSpeed is { } m ? (double)m : null;
         var (lastRadius, lastCurveSpeed) = (double.NaN, 0.0);
+        // A walled turn (task 10.5): the wall holds the car, so no grip limit on it, nor where the
+        // racing line bends into it and out of it on the same piece (the car rides the pipes' foot there), nor where
+        // it comes over from its lane and goes back (it drifts across, task 10.5d). A wall run that starts at its piece's
+        // entry or ends at its exit (a road pipe loop, task 10.7d) holds the car on the next or previous piece as well.
+        var reach = physics.LineSmoothing.Value * DrivingLine.SmoothingPasses;
+        var nearWall = new bool[n];
+        for (int i = 0, lastWall = -1; i < n; i++)
+        {
+            if (pts[i].Wall is not null)
+                lastWall = i;
+            nearWall[i] = pts[i].Ride || lastWall >= 0 && (pts[lastWall].Piece == pts[i].Piece || lastWall + 1 < n && pts[lastWall + 1].Piece != pts[lastWall].Piece)
+                && pts[i].S - pts[lastWall].S <= reach;
+        }
+        for (int i = n - 1, nextWall = -1; i >= 0; i--)
+        {
+            if (pts[i].Wall is not null)
+                nextWall = i;
+            nearWall[i] |= nextWall >= 0 && (pts[nextWall].Piece == pts[i].Piece || nextWall > 0 && pts[nextWall - 1].Piece != pts[nextWall].Piece)
+                && pts[nextWall].S - pts[i].S <= reach;
+        }
         for (var i = 0; i < n; i++)
         {
             var p = pts[i];
@@ -172,7 +192,7 @@ public static class SpeedSimulation
             // car far better than flat grip, decision 90).
             if (pieceMax[p.Piece] is { } max)
                 l = Math.Min(l, margin * max / PhysicsTable.KmhPerMs);
-            else if (p.TurnRadius > 0)
+            else if (p.TurnRadius > 0 && !nearWall[i])
             {
                 if (p.TurnRadius != lastRadius)
                     (lastRadius, lastCurveSpeed) = (p.TurnRadius, CurveSpeed(physics.CornerGrip, p.TurnRadius));
@@ -185,7 +205,6 @@ public static class SpeedSimulation
         // there the nearest curve's own limit applies, so a banked corner's measured top speed
         // reaches onto its neighbours instead of the flat grip formula (task 7.9: in the replays
         // drivers are as fast on the block before a banked corner as in it).
-        var reach = physics.LineSmoothing.Value * DrivingLine.SmoothingPasses;
         var (before, after) = (new int[n], new int[n]);
         for (int i = 0, lastCurve = -1; i < n; i++)
             before[i] = lastCurve = line.Kinds[pts[i].Piece] == PieceKind.Curve ? i : lastCurve;
@@ -194,7 +213,7 @@ public static class SpeedSimulation
         for (var i = 0; i < n; i++)
         {
             var p = pts[i];
-            if (p.TurnRadius <= 0 || pieceMax[p.Piece] is not null || line.Kinds[p.Piece] == PieceKind.Curve)
+            if (p.TurnRadius <= 0 || pieceMax[p.Piece] is not null || line.Kinds[p.Piece] == PieceKind.Curve || nearWall[i])
                 continue;
             var (b, a) = (before[i], after[i]);
             var nearest = b < 0 ? a : a < 0 ? b : p.S - pts[b].S <= pts[a].S - p.S ? b : a;
@@ -216,6 +235,36 @@ public static class SpeedSimulation
         for (var piece = 0; piece + 1 < blocks.Count; piece++)
             if (Launches(line, blocks, physics, piece))
                 barriers.Add(piece);
+        // A pipe loop's line only carries the car across its cells (task 10.7a): where its block has a measured path
+        // (wallPath), each step of the run counts that much longer for the time (the car goes up and over the top).
+        // The path grows by wallClimb metres per metre the run climbs or drops (task 10.7j: a lane swap's).
+        var stretch = new double[n];
+        Array.Fill(stretch, 1.0);
+        // And each step of a ride takes wallTime times longer than its speed gives (task 10.3b: a road loop's dips at the top).
+        var slower = new double[n];
+        Array.Fill(slower, 1.0);
+        for (var i = 0; i < n; i++)
+        {
+            if (pts[i].Wall is not { } runBlock || (i > 0 && pts[i - 1].Wall is not null && pts[i - 1].Piece == pts[i].Piece) || physics.Blocks.GetValueOrDefault(runBlock) is not { } runPhysics)
+                continue;
+            var end = i;
+            while (end + 1 < n && pts[end + 1].Wall is not null && pts[end + 1].Piece == pts[i].Piece)
+                end++;
+            if (runPhysics.WallTime is { } runTime)
+                for (var k = i; k < end; k++)
+                    slower[k] = runTime.Value;
+            if (runPhysics.WallPath is not { } runPath)
+                continue;
+            // Spread over the run's sloped length, the length its steps are counted along: a loop that climbs
+            // (a gap loop, 5–8 levels over 2 cells) takes wallPath in all, not wallPath × slope (task 10.7g).
+            var runLength = 0.0;
+            for (var k = i; k < end; k++)
+                runLength += Step(pts[k], pts[k + 1]).Distance;
+            var path = runPath.Value + (runPhysics.WallClimb?.Value ?? 0) * Math.Abs(pts[end].Height - pts[i].Height);
+            if (runLength > 0)
+                for (var k = i; k < end; k++)
+                    stretch[k] = Math.Max(1, path / runLength);
+        }
         // Points where the car can't brake: in the air, or settling after a landing (flights that
         // reached road too fast; the driver then brakes before the takeoff instead, task 8.14).
         var noBrake = new bool[n];
@@ -283,6 +332,8 @@ public static class SpeedSimulation
             var piece0 = -1;
             var effect0 = 0;
             var gate0 = 0;
+            // The walled turn the car is on (task 10.5): its speed going in, where it starts and ends (m), and the share kept.
+            (double V0, double S0, double S1, double Keep)? onWall = null;
             while (i0 < n - 1)
             {
                 var p = pts[i0];
@@ -320,7 +371,8 @@ public static class SpeedSimulation
                 var jump = p.Gap && (i0 == 0 || !pts[i0 - 1].Gap);
                 if (jump)
                     launch = (p.Grade + (Launches(line, blocks, physics, p.Piece) ? physics.Blocks[blocks[p.Piece].Id].Launch!.Value : 0), p.Piece);
-                if (launch is not null || (i0 > 0 && !p.Gap && !jumpsFrom.Contains(p.Piece) && !launches[p.Piece]
+                // (On a wall or a pipe loop the wall holds the car: a loop's climb starts no crest flight, task 10.7a.)
+                if (launch is not null || (i0 > 0 && !p.Gap && p.Wall is null && !jumpsFrom.Contains(p.Piece) && !launches[p.Piece]
                     && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade)))
                 {
                     var flight = Fly(line, physics, i0, speed, airborne, v, limit, back, launch, jump, solid, walls);
@@ -363,6 +415,32 @@ public static class SpeedSimulation
                     }
                 }
 
+                // Onto a walled turn (task 10.5, decision 142): it must be entered fast enough, and round it
+                // the car keeps the measured share of its speed, losing it evenly (in v²) along the corner. A run starts
+                // afresh on each piece: one stunt's ride right after another's (a road loop after a pipe loop) is its own.
+                if (p.Wall is { } wallBlock && (i0 == 0 || pts[i0 - 1].Wall is null || pts[i0 - 1].Piece != p.Piece))
+                {
+                    var end = i0;
+                    while (end + 1 < n && pts[end + 1].Wall is not null && pts[end + 1].Piece == p.Piece)
+                        end++;
+                    var wallPhysics = physics.Blocks.GetValueOrDefault(wallBlock);
+                    onWall = (speed, p.S, pts[end].S, wallPhysics?.WallExit?.Value ?? 1);
+                    if (wallPhysics?.MinEntrySpeed is { } wallMin && speed * PhysicsTable.KmhPerMs < wallMin * physics.Margins.MinSpeed - ToleranceKmh)
+                        problems.Add(new PhysicsProblem("min-speed", p.Piece, speed * PhysicsTable.KmhPerMs, wallMin * physics.Margins.MinSpeed));
+                }
+                if (pts[i0 + 1].Wall is not null && onWall is { } wallRun && wallRun.S1 > wallRun.S0)
+                {
+                    var (wallDist, _) = Step(p, pts[i0 + 1]);
+                    var share = Math.Clamp((pts[i0 + 1].S - wallRun.S0) / (wallRun.S1 - wallRun.S0), 0, 1);
+                    var wallNext = Math.Min(Math.Sqrt(wallRun.V0 * wallRun.V0 * (1 - share * (1 - wallRun.Keep * wallRun.Keep))), back[i0 + 1]);
+                    v[i0 + 1] = wallNext;
+                    var wallAvg = (speed + wallNext) / 2;
+                    time += wallAvg > 1e-6 ? wallDist * stretch[i0] / wallAvg * slower[i0] : 0;
+                    i0++;
+                    continue;
+                }
+                onWall = null;
+
                 var (dist, s) = Step(p, pts[i0 + 1]);
                 // Braking doesn't cancel a boost, the two add up (task 9.9, decision 126): braking on a
                 // turbo only slows the car by the braking minus the boost; below ~200 km/h it still speeds up.
@@ -401,8 +479,9 @@ public static class SpeedSimulation
                     if (i == last)
                         break;
                     var (d, _) = Step(pts[i], pts[i + 1]);
+                    d *= stretch[i];
                     var avg = (v[i] + v[i + 1]) / 2;
-                    seconds += avg > 1e-6 ? d / avg : 0;
+                    seconds += avg > 1e-6 ? d / avg * slower[i] : 0;
                     metres += d;
                     if (airborne[i + 1])
                         air += pts[i + 1].S - pts[i].S;
@@ -422,7 +501,9 @@ public static class SpeedSimulation
                     if ((v[worst] - Allowed(worst)) * kmh > ToleranceKmh && !(boostOver[worst] && prefabs?[piece] == true))
                         problems.Add(new PhysicsProblem("curve-speed", piece, v[worst] * kmh, Allowed(worst) * kmh));
                 }
-                if (physics.Blocks.TryGetValue(entryBlocks?[piece] ?? blocks[piece].Id, out var bp) && bp.MinEntrySpeed is { } minEntry)
+                // A piece whose wall run starts at its entry on the same block (a road loop) was judged there already.
+                var entryBlock = entryBlocks?[piece] ?? blocks[piece].Id;
+                if (pts[first].Wall != entryBlock && physics.Blocks.TryGetValue(entryBlock, out var bp) && bp.MinEntrySpeed is { } minEntry)
                 {
                     var needed = minEntry * physics.Margins.MinSpeed;
                     if (v[first] * kmh < needed - ToleranceKmh)

@@ -2379,3 +2379,1158 @@ Stadium) and asked for every drivable block in the generator.
       background (slower: oversubscribed cores). Not done because it would change tracks: laying
       out an area's layouts lazily (the shuffle needs their count), incremental physics (the
       backward braking pass reaches the whole track).
+
+## Session 42 — task 10.1: dynamic prefabs, draft (2026-09-30)
+
+139. **Phase 10 is one PR, one kind of stunt element per session, after a survey of every
+    kind** (user, session 42: besides wallrides there are quarter-pipe "loops" with gaps in "a
+    huge variety of ways", switching pipes, gaining or losing a level; "map all the kinds of
+    commonly occurring prefabs … one prefab per session"). The survey of the user's 453
+    Stadium maps and replays (throw-away dump + Python, method in
+    [dynamic-prefabs.md](dynamic-prefabs.md)) tags each replay sample by what the car is on
+    (quarter pipe / wall, loop, tube, ramp, hole, ring, air) and groups elements between
+    plain driving. Quarter pipes are the backbone (~1,300 elements in ~200 maps: wall
+    U-turns, rides along a pipe, pipe to pipe over a gap / ring / tube). Full-speed wallrides
+    are big (a U-turn ~9 cells across at 500–700 km/h, 9–11 levels high) and keep speed
+    (exit ÷ entry median 0.93, p10 0.80), with no top entry speed up to 1,000 km/h; the
+    fixed radius-2 road layouts are the slow exception. The framework proposed there (parts
+    as catalog data, one layout rule per kind in code, stunts as area path steps, measured
+    table physics) and the new tasks (10.2, 10.5–10.8) wait for the user's review; nothing is
+    built yet.
+140. **The user's review of the dynamic-prefabs doc** (task 10.1, session 42) —
+    - **Arrangements and driving come from the replay data, not reference maps:** "how they
+      are built (i.e. wallrides) is mostly the same, and depends on speed too a bit"; each
+      kind's task measures how it is built and driven per speed in the user's collection
+      (decision 63 still holds: facts from the user's maps, not worked out by Claude).
+    - **Physics uses the typical (median) speed loss**, not the 10th percentile: "how much
+      speed you lose depends on how you drive it, and bad driving should not be the
+      baseline." A deliberate exception to the safe-side margins elsewhere (e.g. decision 91).
+    - **The fixed `wallride` prefab is removed and remade** from the new parts ("a really bad
+      stopgap"), with its layouts, tests and the approach/departure rules made for it.
+    - **Kinds:** the survey's list is enough to start; the user checks every kind at the end
+      (task 10.9).
+    - **Stunts are steps on a platform area's path** (option A, "sounds better"), not pieces
+      of their own: they share the area's floor, width and border, and join without new
+      rules; road tracks reach them through a platform-to-road piece and a short area.
+
+## Session 42b — task 10.2: stunt parts in the catalog (2026-09-30)
+
+141. **The platform area's stunt parts, and which way they face, come from the user's maps and
+    replays** (task 10.2) — measured over the 358 Stadium maps and 321 replays with the throw-away
+    dump of 10.1:
+    - **Only the circuit quarter pipe belongs to the area.** `CircuitLoopStart` has `CircuitBase` at its
+      own y in front (4,882 of its quarter pipes). `PlatformLoopStart` stands beside roads,
+      `PlatformToRoad(2)` ramps or open ground instead: a road-level part. It is left out of the area's
+      parts (the doc's "both quarter-pipe sets" was wrong), and it stays in the catalog for road stunts.
+    - **Facing:** in the replays the car in a quarter pipe's cell moves to the cell's South edge as it
+      climbs (block's own frame; median −0.24 / −0.39 / −0.45 cell at levels 2 / 3 / 4). So the ramp
+      faces North, the floor side, and the walls on top are ridden on their South edge (−0.45 at
+      every level). `PlatformLoopEnd` runs the other way: South edge low down, the front (+0.19) at its
+      top level. It curls over, so it is the `top` piece, not a wall.
+    - **Stacking:** walls and the loop end stand directly on the pipe, at its height (+5; +4 on the
+      4-high platform pipe), turned the same way (`LoopEnd` 2,294, `Wall4` 1,159, `Wall1` / `Wall2` /
+      `WallPub2` 627–663 times; other offsets under 100). So the wall level is not a field: it is the
+      pipe's height. GTCurve3 corners mostly start at that level too: of 441 corner stacks (the lowest curved wall)
+      beside a `CircuitLoopStart`, 304 stand right at its top (+5); the rest stand higher, on straight
+      walls. How corners are placed is the wall bay's layout (10.5), measured there.
+    - **Not in the data yet:** how corners are turned and joined to the pipe rows is the wall bay's
+      own layout (10.5), measured there. `WallPub2` is listed as a 2-high wall beside `Wall2` (the same
+      shape, an advert face); the layout may pick either.
+
+## Session 42c — task 10.5: wall bays (wallrides) (2026-09-30)
+
+142. **A wallride is a walled turn of a platform area, built as the user's maps build it; the fixed
+    wallride prefab is removed** (task 10.5, generator 0.38.0). Measured over the user's 358 Stadium
+    maps and 321 replays (the throw-away dump of 10.1):
+    - **Shape:** of 654 wall U-turns, most go round an **L-corner** (two quarter-pipe rows at 90°, the
+      curved wall between them; ~340), ~100 round a three-sided bay (two corners). In all 342 corners
+      with circuit quarter pipes on both sides, in the corner's own frame the rows stop two cells
+      before the corner square, and the radius-3 curved wall (`GTCurve3Wall*`, 5 cells of 3 × 3) covers
+      those cells of both rows and the diagonal cell, at the pipes' height (+5), nothing below it; the
+      floor fills the corner. So a walled turn = the turn's outside filled out to a square corner, pipe
+      rows in the ring along its two outer sides (facing the floor, the wall on top), the corner wall of
+      the same height at the corner. `runIn` / `runOut`: the rows run on beside the straights before and
+      after (the car hugs the wall 8–14 cells before the corner, 0.2–2.8 cells from the pipes).
+    - **How it is driven** (76 replay runs round such corners): a 90° corner, taken at 400–750 km/h in
+      about 3.3 s (the wall run included), peaking 47–50 m up whatever the wall's height (just onto the
+      wall layer above the 5-level pipe; so the wall height is a look, not a physics input). Exit ÷ entry
+      p10 / median / p90: 0.90 / 0.95 / 0.99 (0.93 at 700+). Slowest entry that made it: 399 km/h (next 448).
+      No top entry speed: the full-speed wallrides of these maps are taken at up to 1,000 km/h; the old
+      fixed layouts' problem was their radius-2 walls, which real full-speed maps hardly use.
+    - **Physics** (a table model, as for banked curves, decision 90): on the walled turn's line points,
+      and where the racing line bends into it and out of it on the same piece, there is no grip limit (the
+      wall holds the car); round the corner the car keeps `wallExit` = 0.95 of its speed (the median: the
+      user, "bad driving should not be the baseline"), losing it evenly in v²; it must enter at
+      `minEntrySpeed` 399 × the 1.1 margin. Both sit on `circuit-quarter-pipe` in the physics table. The
+      car's climb up the wall isn't modelled (the line stays flat): the timing uses the floor's quarter
+      arc, a little short of the real path. (The line now rides the wall: decision 149.)
+    - **Generator:** fullspeed weighs `circuit-quarter-pipe` 10 against the area's 30: a third of the
+      turning layouts drawn are walled, when the car is fast enough (439 km/h), also where a flat turn
+      would be too wide to lay at all. Half are a corner, half a U-turn of two corners with 1–4 cells of
+      wall between; runs of 3–8 cells; the turn as tight as the band allows (width + 1); the wall by how
+      often the maps stand each on the pipes (loop end 2,294, Wall4 1,159, Wall1 663, WallPub2 660,
+      Wall2 627). No other type draws any random number for it, so their tracks are unchanged.
+    - **The fixed wallride prefab is removed** from `data/prefabs` (user: "a really bad stopgap") and
+      from fullspeed's weights and `minShare` parts (walled turns count as area). The approach/departure
+      rules made for it stay as a prefab feature (a loop's run-up, 10.3, may want them); the old prefab
+      is kept in `testdata/prefabs/` for their tests and the older test specs that hold it.
+143. **In-game test of the wallride demo: forced, no loop-end or 1-high corners, advert walls are signs**
+    (user, session 42; the fixes are task 10.5b, details in `docs/handoff/wallrides-10.5.md`) —
+    - a wallride must not be avoidable on the floor ("you are typically forced to take the wallride");
+      the square-corner fill of decision 142 lets the car turn flat;
+    - `platform-loop-end` on the pipes ("upper quarter pipes") is wrong for corners: the car can't get
+      from its curl onto the corner wall ("misplaced and very hard to get on"), which needs straight
+      walls reaching up to it. The loop end belongs to quarter-pipe loops (10.7);
+    - a 1-high corner wall alone is "much too precise" (as in decision 66: only as an extension or 2–3×);
+    - `WallPub2` is not a random wall: in real maps the advert walls are almost always arrows showing
+      where to go, mainly in double-thick quarter-pipe loops (left or right?), so 10.7;
+    - the U-turn with 4-high walls was "the best one so far".
+
+## Session 43 — task 10.5b: wallrides after the first in-game test (2026-09-30)
+
+144. **Walled turns are forced, stacked to a height, and use plain walls only** (task 10.5b, generator
+    0.39.0; the fixes for the in-game test of decision 143). Measured again over the user's 358 Stadium
+    maps, in the 82 `GTCurve3Wall*` corners with circuit quarter pipes on both sides, in the corner's
+    own frame:
+    - **Floor:** a lane along each pipe row, 1–2 cells wide (the cell next to the row is occupied in
+      97 %, the next one in 87 %, often a border, then 45 %); the corner's inside is empty, and where
+      the two lanes would cross, the cell next to the corner (74 %) and the one diagonally inside it
+      (69 %) are empty, the two beside them floor (~70 %): the lanes touch only at cell corners. So
+      the layout no longer fills the turn's square: the straight before runs on as a lane to the
+      corner, the straight after starts back from it, both as wide as the band; in their crossing
+      square the diagonal from the turn's inside to the corner is left empty (no floor, and no border
+      piece, else the border's notch rule would fill it again), and so is the turn's inside (its line
+      points lay no band). With a 2-wide band that is exactly the measured shape. The car can't turn
+      on the floor; it must ride the wall. The racing line and physics are unchanged (the line still
+      runs the floor's quarter arc, now over the void: the car is on the wall there).
+    - **Walls:** 62 of the 82 corners are 4 high (2: 2, 3: 7, 5: 6, 6: 4, 8: 1), stacked from the
+      1/2/4-high pieces highest first (Wall4 + Wall2, Wall2 + Wall1, GTCurve3Wall4 + GTCurve3Wall2);
+      the straight walls beside a corner are as high as it in 70; none of the pipes next to a corner
+      carries the loop end. So the spec's `wall` is now the wall's **height in levels** (was a block
+      id), at least 2 (a 1-high corner is too thin to ride, decisions 66 and 143); the layout stacks
+      the area's walls and corners to it, highest first, which is why no two walls or corners of an
+      area may be the same height. Fullspeed picks the height by the counts above.
+    - **The loop end is no wall:** `platform-loop-end` stays the area's `top` for quarter-pipe loops
+      (10.7), but a walled turn can't use it (its curl kept the car off the corner wall).
+    - **The advert wall is a sign:** `platform-wall-pub-h2` moves from the area's stunt `walls` to a
+      new `signs` list (catalog schema, task 10.5b): in real maps it is an arrow showing which way to
+      go, mostly in double-thick quarter-pipe loops (10.7), not a plain wall.
+    - **User (session 43):** the U-turn's size "felt okay" (kept as tight as the band allows); plain,
+      tech and dirt tracks must get wallrides again in this phase (task 10.5c, with the road-level
+      `platform-quarter-pipe` set), this task staying on platform wallrides.
+145. **PROVISIONAL — at a walled turn the lanes stop before the corner square; walled turns need a 2-wide band** (user,
+    session 43, generator 0.40.0; "option 2 … I'll have to verify if that's what's truly best later, but
+    the way it is now isn't great") — decision 144's floor (the lanes running on to the corner, only the
+    crossing's diagonal empty) is the most common real shape, but in-game it still reads as floor to
+    turn on. The user, from downloaded maps: "many just have no floor at all past the last quarter pipe,
+    and basically let the last platform piece run into air with no wall". So the lane beside the first
+    pipe row ends at its last pipe, the lane beside the second row starts after the corner wall, and the
+    whole square where they would cross is empty, without border pieces. That leaves no gap in the wall
+    only for a 2-wide band (wider, a lane would end short of its pipes; a 1-wide band's straight before
+    reaches beside the corner wall), so a walled turn needs a band 2 cells wide (the maps' lanes at
+    corners: 1–2 cells), and the generator lays walled layouts 2 wide. The user may still change the
+    shape after the next in-game test.
+    - **This is temporary, not settled.** The corner floor is being worked out step by step with the user
+      (user, session 43: "this is a process and not a get-it-right-instantly kinda thing"). It stays up to
+      the user's judgement and further elaboration: don't treat this rule (nor the 2-wide band it forces)
+      as fixed, don't build further features on the assumption that it stays, and ask the user before
+      changing the corner floor again or declaring it final.
+
+## Session 44 — task 10.5d: wallrides after the second in-game test (2026-10-02)
+
+146. **Walls step down away from the corner; corners are 2–4 high** (task 10.5d, generator 0.41.0; the
+    user on demo 2: "much too high" for the 6-high corner, and walls "should 'go down' as the run-out /
+    run-in progresses away from the actual wallride"). Measured in the 82 corners with pipes on both
+    sides (`docs/handoff/tools/wall-taper.py`): the 0–2 pipes next to the corner are mostly as high as
+    it, then the wall drops one level per pipe to a bare pipe (`4 4 4 4 3 2 1 0`), rows 6–11 pipes long.
+    So the pipe j cells from a row's far end carries a wall min(h, j) high, and a row needs h + 1 pipes
+    (validated). The corner itself stays at h ≥ 2 (decision 143). A row shared by two walled turns (a
+    U-turn joined by a straight wall) stays full height. In the replay the car used only 1–1.5 levels of
+    wall at 520–575 km/h, so the generator picks corners 2, 3 or 4 high (by the maps' counts, 4 mostly),
+    no longer 5, 6 or 8 (the spec still allows them), and sizes each free row to 2–6 full-height pipes
+    before the taper. The user (demo 1 of this session): "Wall tapering looks really good! That demo is
+    actually properly drivable now".
+147. **A U-turn is a smooth 180°: two corner walls side by side, no wall between** (task 10.5d; user:
+    the joined U-turn is "still just a huge monstrosity", cut out the middle; after demo 2: "drop the old
+    U-turn, use only the smooth 180°, this is better"). Of 104 pairs of corner walls forming a U in the
+    user's maps, 70 touch (`bays.py`). The band model can't bring two quarter turns that close (a 2-wide
+    band needs turns of size 2+, so the corners end up 6+ cells apart), so it is its own option of a
+    walled turn, `"uturn": true` (spec format changed for it), size 3 (the corner walls'). The line comes
+    back on a lane right beside the entry lane: it shifts 2·(band cells on the turn's side) + 1 cells, so
+    the exit lane's band lies exactly beside the entry lane's whatever the band's offset, together the 4
+    cells inside the U. Both lanes stop at the U's end (as at corners, decision 145, provisional), the
+    2 × 4 cells inside the two corner walls are empty, and the line runs a half ellipse reaching 2.5 cells
+    past the lanes' end (the car on the walls; a stand-in until the wall path is modelled, 10.5d step 3).
+    The whole half turn is on the wall (no grip limit, the pipe's `wallExit`). The generator lays it for
+    half its walled layouts instead of the joined U-turn, which it no longer lays (the spec still reads it).
+
+## Session 45 — task 10.5d: a wallride can't be driven round (2026-10-05)
+
+148. **No floor, border piece or quarter pipe joins a wallride's entry and exit** (task 10.5d, generator
+    0.42.0; user: "the wallride shouldn't be circumventable, i.e. there shouldn't be any platform area
+    connecting the exit and entry platforms … keep in mind that wall pieces also offer (very slim)
+    drivable area … I know there are also cases where the ground IS connected, but I want it not to be
+    since it's a prefab anyway"). In demo 2's layout the lanes of a corner touched at a cell corner and
+    the border ring put one piece (an inner corner) against both lanes; the smooth 180°'s lanes lay
+    side by side, 4 cells of floor.
+    - **The user's maps** (`docs/handoff/tools/conn.py`, `ucon.py`, run on the extracted maps): of 78
+      corners with both lanes, the floors join somewhere in the 19 × 18 cells round the corner in 42
+      (often far round, through other parts of the map), touch only at a cell corner in 23, and are apart
+      in 13. The separate ones stop one lane (or both) short with its own border, so no border piece
+      touches both floors (e.g. a lane ending 2 cells before the corner, the other running on to it). Of
+      the 17 smooth 180°s with pipes on both sides, the clearest pattern (5, and 3 more with border walls
+      between the lanes) is floor, border, border, floor between the pipes (`P#||#P`): each lane's inner
+      cell a border wall, two back to back; the rest vary (one lane only, roads, open floor).
+    - **The rule** (checked for every walled turn, `DrivenRound` in `AreaLayout.cs`): from the floor
+      before the turn (the line's last floor cell before it), the floor after it (the first after it)
+      must not be reachable through the area's floor and slopes, its border ring (the border pieces are
+      banked walls the car rides 5–8 m up, decision 95) and its quarter-pipe columns, cells joining side
+      by side or at a corner. Only two border pieces next to each other don't join: back to back they are
+      two walls (the maps' 180°s). The corner walls themselves are the ride.
+    - **Corners**: each lane stops one cell earlier than in decision 145 (the first lane a row before its
+      last pipe, the second a column after the corner wall's), and the turn's inside cell between the two
+      lane ends is empty too, so the lanes' border pieces only meet back to back. The pipes beside the two
+      new empty cells face air. The turn's start and end points are no longer banded (their band slanted
+      into the turn's inside).
+    - **Smooth 180°**: the band's second cell must lie on the side the U turns to; the lanes' inner cells
+      become border walls back to back for as long as both lanes run side by side, and one row on where
+      one ends first, so each lane's floor is the cell beside its pipes and the line runs on it (on the
+      other side the line would run on the borders, refused). The generator already tries both band
+      offsets, so it finds the one that fits.
+    - Decision 145 (the corner floor) stays provisional; this only makes sure no floor joins the lanes.
+
+## Session 46 — task 10.5d step 3: the line rides the wall (2026-10-05)
+
+149. **A walled turn's line is the car's measured path on the wall** (task 10.5d step 3, generator 0.43.0).
+    Measured in the user's replays (`docs/handoff/tools/wallpath.py` + `wallpath-stats.py`, on `eps.json`
+    from `ride.py`): the 79 runs round radius-3 corner walls of decision 142, 31 of them cleanly from one
+    row of pipes round to the other. In the corner's frame, with s = cells along the wall's face (0 where the
+    curved wall starts) and the car's distance off the face:
+    - far before the corner the drivers keep ~1.4 cells off the face (the middle of the floor cell beside
+      the pipe), start up the pipe at s ≈ −5.5 (off 0.9), are on the wall (off 0.05) from s ≈ −1.5, ride the
+      curve **0.04 cells (~1.3 m) off the face, at radius 2.96 about the corner square's inner corner**,
+      peak at 47 m (p10–p90 42–53) half way round, leave the wall ~2 cells after the curve, are off the pipe
+      ~5.5 cells after it and back at ~1.3 cells ~9 cells after it;
+    - from 9 cells before the curve to 10 after it the path is 23.4 cells horizontally (median), 23.7 with
+      the climb (+1.4 %), in 4.9 s. The old line (the floor's quarter arc about the turn's inside) was 20.9
+      cells there, ~13 % short.
+    - **The model** (`RideLine` in `AreaLayout.cs`): the band and floor are still laid from the floor's line;
+      the line the physics drives leaves it: the wall's face runs along the pipes' outer side and round the
+      curved wall (a corner: one quarter about the corner square's inner corner; a smooth 180°: two quarters
+      about the middle of the U's end, the 3 × 3 corner walls side by side, with 2 × `out` cells of wall
+      between them if the band is wider on the outside). The car is `WallHug` 0.04 cells off it from
+      `WallOn` 1.5 cells before the curve to `WallOff` 1.8 cells after it, and moves over from its lane
+      (`out` + 1.5 cells off the face) and back with a smooth step (no slope or curvature at its ends) over
+      `WallBlend` 7 cells. With the line in the lane beside the pipes (1.5 off) that is the replays' path:
+      24.1 cells over the same stretch (+1.4 % on their 3D path). Where the area ends closer than that, the
+      moves are squeezed to fit (the line must meet the next piece's on the lane); step 4 (the exit drift)
+      may change that.
+    - **Physics:** the walled turn (no grip limit, `wallExit` kept evenly in v², the 439 km/h entry check) is
+      where the car is over the pipes or the wall (less than a cell off the face): from where it starts up
+      the pipe to where it is off it, as in the replays. The move from the lane and back is the turn's
+      **ride** (`LineRides`): no grip limit there either, but the engine pulls as on the floor. The car
+      drifts across there at full speed in the replays; the curve formula would have braked it to ~300 km/h
+      for the move's bend. Two walled turns whose moves overlap (a U-turn of two corners joined by a wall)
+      are one wallride (the car never leaves the wall).
+    - The climb (+1.4 %) isn't added: the line stays flat. The smooth 180° had no clean runs in the replays;
+      its path is the corners' path on its two quarters. **Checked afterwards** on the user's run of the demo's
+      180° (session 46, 471 km/h in; "a rough baseline, not a perfect run"): round both quarters 2.96 cells from
+      the U's centre throughout (the model exactly), on the wall from ~1.5 cells before the curve to ~1.3 after,
+      peak 58.9 m (slower than the corners' runs: higher), 393 km/h at the top and 441 back on the floor (0.94 of
+      the entry; `wallExit` 0.95). After the wall the car drifts diagonally across (~17°: off the face 0.5 at
+      3 cells after the curve, 1.0 at 4.4, 1.5 at 6.4) and runs on across the lane. The model squeezed its return
+      into the 5 cells before the area ended, a sharp S back to the lane: the exit drift and the room it needs
+      are step 4.
+    - **Effect:** the wallride demo's estimate goes from 14.9 s to 18.6 s (the user's run, with the collapsed
+      U-turn, took 22.5 s): the car mounts the pipes earlier, so it accelerates less before each wall, and rides
+      further round. The built map is unchanged. Fullspeed 0.43.0, seeds 0–39: 26 find a 30 s track (0.42.0:
+      17), all with walled turns, 12 with a smooth 180°; fullspeed test seeds now **2 and 29**.
+
+## Session 47 — task 10.5d step 4: room after a wallride (2026-10-05)
+
+150. **A wallride needs room after its curved wall: the line must run straight 8.8 cells there** (task 10.5d
+    step 4, generator 0.44.0).
+    - **Measured:** the user's run of the demo's smooth 180° (session 47 upload, "only look at the 180°, …
+      a rough baseline"; the same run decision 149 checked): the car leaves the wall ~1.3 cells after the
+      curve heading 16.3° into the U's inside, steering neutral, and keeps that heading (−163.7° from 20.6 to
+      21.6 s) across the 5 cells left to the finish, 0.75 cells over in 2.5 cells. It doesn't straighten up by
+      itself. The 31 clean corner runs of decision 149 are back in their lane ~9 cells after the curve (the
+      driver steers it back). Demo 2's "basically impossible" second-to-third wallride was the same drift
+      with the next area's pipes 2 cells on.
+    - **Rule** (`RideLine` in `AreaLayout.cs`): after a walled turn's curved wall (a corner: the corner square's
+      edge; a smooth 180°: the lanes' end) the line must be straight for at least `WallOff + WallBlend` = 8.8
+      cells (the modelled move off the wall and back into the lane, which matches the replays' ~9) before the area
+      ends or turns, else `spec.invalid-area`. The move back is no longer squeezed into what is left. So a
+      next wall, turn or area comes no sooner than that on either side. Not checked: the first corner of a walled
+      U-turn joined by a wall (the car stays on the wall). The move onto the wall before it is still squeezed
+      where the area starts close to it (no report of trouble there; the car can come over on the piece before).
+    - **Why straight, not carried on:** carrying the drift into the next piece's line would make every piece
+      after an area depend on it; room inside the area is what the user suggested ("give a walled turn room
+      after it") and what real maps do (the drivers have the lane to straighten up).
+    - **Join between areas** (demo 2's 1-cell lane offset): the model's line is continuous across a join and
+      always on floor in both areas; with the car back on the line by the area's end the offset only narrows
+      the lane, so no extra check.
+    - **Generator:** the straight after a walled turn is at least 9 cells (`AreaLayouts.WalledRoom`, ≥ 8.8 for
+      both corners and smooth 180°s). Fullspeed 0.44.0, seeds 0–39: 23 find a 30 s track (0.43.0: 26), 21 with
+      walled turns, 6 with a smooth 180°. No two seeds have every feature the tests check: fullspeed test
+      seeds now **28** (banked hairpin, two corners, a smooth 180°) **and 30** (single, full-width and deep
+      turbos, a sloped turn, two corners, a smooth 180°); the checkpoints-inside-areas test uses seed **11**.
+    - **Demo** (`testdata/specs/wallride-demo.spec.json`, map `demos/drift-room/demo.Challenge.Gbx`): the old
+      route no longer fits on the map with the longer straights, and a corner straight after a smooth 180°
+      always runs into the U's own entry lane (its outside walls face it), so the 180° comes last: a 14-cell
+      run-up north, a 4-high right corner, west over a turbo, a 3-high right corner, south into the smooth
+      180° (left) and back north to the finish; 9+ straight cells after each wall; valid, estimated 22.2 s.
+    - **Checked afterwards** on the user's clean run of this demo (session 47, 22.94 s; "a human run, … just to
+      cross-check any major inconsistencies"): the model estimates 22.2 s (−3 %). Speeds where the areas end: 495
+      km/h (model 490), 546 (544), 557 at the finish (544). On the walls the car keeps 0.89–0.91 of its entry speed at
+      the lowest (443 of 492, 506 of 557, 506 of 566) and is back to 0.97 on landing, as decision 142's runs. After
+      each wall it lands heading 16–19° into the turn's inside and is straight again within ~3–5 cells, inside the
+      9 cells of room. Peaks 64, 59 and 72 m (the 180° highest, as in decision 149's check). No change needed.
+      User: "Looks good"; the 3-high corner "a lil slim but definitely doable"; the corner floor stays as it is.
+
+## Session 48 — task 10.5c: road wallrides (2026-10-05)
+
+151. **A road wallride is a prefab built by a layout rule: road → flat road-to-platform piece → road-level
+    quarter pipes with no floor → radius-3 corner wall on the pipes' top → second row → road-to-platform piece →
+    road** (task 10.5c, generator 0.45.0; user: "these wallrides … follow the same physics pattern as platform
+    wallrides. The main difference is that they use a different quarter pipe, and attach to the sideways
+    road-to-platform block"; the piece "isn't a ramp, it's a flat piece of road that transitions between them").
+    Measured over the user's 358 Stadium maps and 321 replays, Nadeo's campaign maps among them (they come with
+    the replays; dump with road-end sides, `docs/handoff/tools/dump/`, scripts `docs/handoff/tools/road-*.py`):
+    - **Rows** (`road-rows.py`): 1,974 rows of `StadiumPlatformLoopStart`, 465 of them (159 maps) with
+      `StadiumPlatformToRoad2`/`Mirror` in front. Of the 196 rows with that piece at one end and a curved wall at
+      the other, 178 have it in front of the row's **two far pipes** (18 one), and in front of the other pipes
+      **nothing**: no floor at all (decision 145's "floor running into the air", here the rule). Straight road runs
+      on in line with the piece. Rows 5–9 pipes (6–7 most).
+    - **Which piece** (`road-toroad-side.py`, road-end sides from the game data): `PlatformToRoad2` has the pipes on
+      its left looking from its road end (161 vs 75), the mirror on its right (167 vs 77), as the catalog says; so a
+      right turn goes in over `-2` and out over the mirror, a left turn the other way.
+    - **Corner** (`road-corner.py`, `road-taper.py`): 185 `GTCurve3Wall*` and 83 `GTCurve2Wall*` corners stand on
+      these pipes at their top (+4), in the corner's frame exactly as on circuit pipes (rows ending beside the curved
+      wall's two ends, decision 142). Most corners have pipes on one side only (88 / 100 / 14 both); the second side
+      varies (air, other stunts). The walls step down away from the corner as on the platform (`4 4 4 3 2 1`, decision
+      146); corners mostly 4 high.
+    - **Driving** (`road-drive.py`, `road-path.py`): 41 runs round radius-3 corners on these pipes (90° turns, 34
+      maps): entry 374 km/h the slowest (Nadeo's D02-Race; next 435), median 552; out ÷ in p10 / median / p90 0.90 /
+      0.98 / 1.02; peak ~46 m. The path is decision 149's: up the pipe from the lane, 0.04 cells off the wall at radius
+      2.96 round the corner, back after it, drifting into the turn's inside. Radius-2 corners (8 runs) are slower
+      only in Nadeo's maps (292, 311 km/h); left for later.
+    - **The rule** (`RoadWallrides` in code; prefab-format.md, "Road wallride"): the prefab `road-wallride` has a
+      `layout` (prefab format changed: kind `road-wallride`, the parts from the catalog) instead of variants; every
+      combination of `turn` (left/right), `wall` (2–4), `run-in` and `run-out` (5–9 pipes) is built when the prefabs
+      load (150 variants), so the validator, builder and generator use it like any prefab. The line is the platform
+      wallride's (decision 149, the same constants), from and back to the lane's middle (1.5 cells off the pipes'
+      outer side, the middle of the road-to-platform piece and the road): squeezed into a row shorter than the move,
+      with straight road after the exit (`departure`, ⌈8.8 − run-out⌉ cells) for the room of decision 150. The shape
+      also holds the air under the line up to the wall's top. A prefab's line is in its own grid and is placed with
+      the piece (`PrefabVariant.Placed`).
+    - **Physics:** `platform-quarter-pipe` gets `minEntrySpeed` 374 (× 1.1 = 411 km/h) and `wallExit` 0.98 from those
+      runs (the user: same pattern as the platform; typical driving as baseline, decision 140).
+    - **Generator:** weight 17 (the old fixed wallride's). Plain 60 s tracks lay one where the car is fast enough: 3
+      of seeds 0–79 (5, 33, 39), since road tracks seldom reach 411 km/h (5 of 20 do at all). Tech tracks (capped at
+      250 km/h) never can; the dirt type doesn't list it. No U-turns or radius-2 corners yet.
+    - **Demo** (`testdata/specs/road-wallride-demo.spec.json`, `demos/road-wallride/demo.Challenge.Gbx`): a straight
+      run-up with three turbos, a 4-high right wallride (7 / 6 pipes), three straights, a 3-high left one (6 / 6),
+      three straights, finish; valid, ~485 and ~510 km/h into the walls, estimated 15.2 s.
+
+152. **Road wallrides come in both radii TMNF has (2 and 3), as a smooth 180° too, and as often as the user's maps
+    have them** (task 10.5e, generator 0.46.0; the user, session 48: radius 2 "works great"; "wallrides should be able
+    to come in all possible radii (probably depends on the speed which one is best)"; U-turns: "really rare, but if
+    it does exist in real maps, yes"; how often: "roughly as often as they appear in real maps").
+    - **Radii:** the game has curved platform walls of radius 2 and 3 only (`StadiumPlatformGTCurve2/3Wall1/2/4`).
+      Radius-2 corners stand on the road-level pipes like radius-3 ones, one cell tighter (rows ending beside the
+      curved wall's two ends); 66 of the 229 road wallride corners in the user's maps. The car rides them 1.96 cells
+      about the corner's centre in 30 replay runs (0.04 off the wall, as radius 3). The layout takes its radius from its
+      corner parts; the prefab `road-wallride-r2` names the radius-2 ones.
+    - **Physics by radius:** a road wallride's wall physics are its corner's, keyed by the lowest corner part (the
+      radius-3 numbers move from `platform-quarter-pipe` to `platform-wall-curve3-h1`); radius 2: `minEntrySpeed` 292
+      (Nadeo's C13-Race; next 311, then 407), `wallExit` 0.94 (median of 30 runs, 90° and 180°). So the speed picks
+      the radius: from ~321 km/h radius 2 fits, from ~411 both.
+    - **Smooth 180°** (`road-wallride-uturn`, layout `"uturn": true`): of the few road U-turns in the user's maps
+      (`docs/handoff/tools/road-uturns.py`), the clear ones are two radius-3 corner walls side by side (FSR Prism,
+      Nightmare Hawk), the lanes 2 cells apart with nothing between; the radius-2 pairs are one map's cluster (Wings of
+      Speed), so radius 3 only. The second corner wall is the first's mirror image beside it; the car rides one half
+      circle (2.96 cells about the middle of the U's end, as the platform's smooth 180°, decision 149) and comes back
+      on the lane beside row B, leaving over the exit piece in front of its last two pipes. Physics as radius 3 (the
+      46 road 180° runs: 416 km/h the slowest, 0.97 kept).
+    - **How often:** the user's maps have 229 road wallride corners in 111 of 358 maps; the replays pass one every
+      ~3.7 minutes of driving (85 runs in 313 min). Weight barely changes how often the generator lays them (the speed
+      does: plain tracks seldom reach 411 km/h); radius 2 opens them to road speeds. Weights radius 3 34, radius 2 16,
+      U-turn 3: 21 road wallrides in 80 plain 60 s tracks (seeds 0–79; 11 radius 3, 8 radius 2, 2 U-turns), one every
+      ~3.8 minutes.
+    - **Demos:** `demos/road-wallride-r2/` (a radius-2 corner at ~305 km/h, then one at ~430; spec beside it) and
+      `demos/road-wallride-uturn/` (`testdata/specs/road-wallride-uturn-demo.spec.json`: a left smooth 180°, then a
+      right radius-2 corner).
+
+## Session 49 — task 10.5f: radius-2 platform wallrides (2026-10-05)
+
+153. **A platform walled corner may use the radius-2 corner wall (`"radius": 2`); the smooth 180° stays radius 3**
+    (task 10.5f, generator 0.47.0; the user, session 48: "add a 2-radius platform wallride", wallrides "in all possible
+    radii, probably depends on the speed which one is best"). Measured over the user's maps and replays (dump of
+    `docs/handoff/tools/dump/`; scripts `docs/handoff/tools/circ-r2-*.py`, `circ-corner-heights.py`):
+    - **How common:** corner walls standing on circuit quarter pipes: 357 radius 3 in 158 maps, 139 radius 2 in 58. Their
+      heights (radius 2): 1: 41, 2: 9, 3: 18, 4: 31, more: 32. The rows of pipes end right beside the curved wall's two
+      ends, as at radius 3 (decision 142) and on road pipes (decision 152), one cell closer to the corner.
+    - **Driving:** 31 clean replay runs round radius-2 corner walls on circuit pipes (peak under 100 m; 22 maps): entry
+      slowest 306 km/h, next 374, 444; median 536; kept out ÷ in median 0.965 (p10 0.89, p90 1.02; 90° runs 0.93, n = 6).
+      As the road's radius-2 numbers (292 / 0.94, decision 152), so a radius-2 platform corner's wall physics are its
+      lowest corner part's (`platform-wall-curve2-h1`, unchanged; its notes say so), radius 3 keeps the pipe's (399 / 0.95).
+      `AreaLayouts.WallPhysicsBlock` names the block for a radius.
+    - **Layout:** the corner wall is the area's stunt corners of that radius (catalog: the platform area's `corners` now
+      lists the radius-2 parts too; the rule "no two corners the same height" holds per radius, `AreaStunt.Radius` = the
+      footprint's size). Its L covers the last ring cell of each side and the diagonal; the rows run on to beside it. The
+      lanes stop **where they do at radius 3** (decisions 145, 148): one cell further, the two lanes' ends touch at a cell
+      corner and the turn could be driven round. So the two pipes nearest the corner on each side face air. The car rides
+      the wall at radius 1.96 about the corner square's inner corner (decision 149's model with the turn's radius; the road
+      replays measured 1.96).
+    - **Generator:** fullspeed picks the radius among those the car is fast enough for (radius 2 from ~321 km/h, 3 from
+      ~439), weighted 357 : 139, then the height by that radius's counts (radius 2: 2: 9, 3: 18, 4: 31). A radius-2 wall
+      is always a corner. The extra draw changes every fullspeed track. Fullspeed 0.47.0, 41 of seeds 0–47 tried: 30 find
+      a 30 s track (0.44.0: 23 of 40), all with walled turns; 39 of their 59 walled corners are radius 2 (in 24 tracks),
+      more than the 139 : 357 weight, since the car is often between ~321 and ~439 km/h where only radius 2 fits (before,
+      no walled turn there); 7 tracks have a smooth 180°. Fullspeed test seeds now **44** (single and deeper turbos, two
+      radius-2 corners, a smooth 180°) **and 47** (single, full-width and deeper turbos, a banked hairpin, a sloped turn, a
+      corner); the checkpoints-inside-areas test uses seed **12**.
+    - **Smooth 180° (open, task 10.5g):** of the "U pairs" of radius-2 walls, only 9 are real smooth 180°s on circuit pipes
+      (4 maps; radius 3: 16 in 15). Two radius-2 walls side by side leave 2 cells between the pipe rows: two 1-cell lanes
+      that touch (CCP#21) or two border pieces back to back (Sinn – Wah), both against decision 148 or the lane model. The
+      user asked to copy the real maps; the choice between the two is theirs (they chose the first: decision 154).
+    - **Catalog script:** `scripts/stadium-catalog.py` had fallen behind the catalog (decision 144's signs list, the advert
+      wall's description and source were edited in the JSON only); it now rebuilds the committed catalog exactly, plus the
+      radius-2 corners.
+    - **Demo:** `testdata/specs/wallride-r2-demo.spec.json` (`demos/wallride-r2/`): the wallride demo (decision 150) with
+      `"radius": 2` on its two corners; valid, estimated 22.3 s.
+154. **A smooth 180° may be radius 2: two 1-cell lanes that touch, laid at the maps' rarity** (task 10.5g, generator 0.48.0;
+    the user, on decision 153's two real layouts: "do build them but with the appropriate rarity factor … touching floor
+    tiles are okay, since taking a 180 via a wallride is much faster than doing it on the ground anyway").
+    - **Layout** (CCP#21's): `"uturn": true, "radius": 2`, size 2 (the corner walls'), on a **1-wide band**: the line comes
+      back on the lane right beside its entry lane, the two lanes touching; pipes on both outsides as for radius 3; the two
+      radius-2 corner walls side by side past the lanes' end (2 rows × 4 columns), the row of 2 cells inside them empty.
+      No border walls between the lanes, and the "can't be driven round" check (decision 148) skips this turn only. The
+      floor's line reaches size − ½ cells past the lanes (radius 3: 2.5, as before); the car rides the half circle at 1.96
+      cells about the U's middle, with the radius-2 corner's physics (decision 153).
+    - **Rarity:** smooth 180°s on circuit pipes in the user's maps: 16 radius 3, 9 radius 2. The generator now draws "corner
+      or smooth 180°" first (half each, as before), then the radius among those the car is fast enough for: corners 357 : 139
+      (decision 153), smooth 180°s 16 : 9. A radius-2 smooth 180° makes its area 1 cell wide.
+    - **Exit:** the exit lane lies right beside the entry lane, so a path must turn away before the area ends (the next piece
+      would hit the entry lane's border); the demo turns right after the 9-cell straight. The generator does the same: after
+      the 9+ cells of room a flat turn away from the entry lane (sized for the car's speed, as its other area turns), and a
+      run-up long enough that the exit and that turn stay beside it (they would otherwise reach back onto the piece before
+      the area). It lays one only where the car can take that flat turn. Such areas are long (often 20+ cells), so many
+      don't fit on the map: radius-2 smooth 180°s come out rarer than the 16 : 9 weight (fitting the user's "rare").
+    - **Generator 0.48.0, seeds 0–95:** 64 find a 30 s track, 60 with walled turns: 94 corners (55 radius 2), 19 smooth 180°s
+      (5 radius 2, in seeds 6, 48, 69, 80). Fullspeed test seeds now **6** (full-width and deeper turbos, a radius-2 corner,
+      a radius-2 smooth 180° with its turn away) **and 68** (single, full-width and deeper turbos, a banked hairpin, a sloped
+      turn, a corner); the checkpoints-inside-areas test uses seed **82**.
+    - **Demo:** `testdata/specs/wallride-r2-uturn-demo.spec.json` (`demos/wallride-r2-uturn/`): three turbos, a 19-cell run-up,
+      a left radius-2 smooth 180° 4 high, 9 straight, a right turn, finish; valid, estimated 15.1 s.
+
+155. **Quarter pipes along a straight: a row of the area's pipes beside a flat straight step, in the border's place; the
+    line and the speed are left alone** (task 10.6, generator 0.49.0).
+    - **What real maps do** (throw-away survey of the user's 358 Stadium maps and 321 replays, as in task 10.1: pipe rows
+      grouped by level, facing and adjacency; replay samples inside pipe or wall cells joined into rides): of the 472
+      rides 10.1 counted as "along a quarter pipe" (turn < 60°), **~365 are not along a pipe at all**: the car drives
+      head-on (median 80° to the row) into a quarter pipe with the loop end on it, climbs ~62 m, goes over the top and
+      down another pipe facing the other way onto a level 1–6 levels away, still heading the same way (so the turn read
+      small). Those are pipe loops (new task 10.7b, now 10.7, decision 156; the user: a pipe loop is "a quarter pipe loop that changes a level"). **Only ~75 rides in 60 maps
+      really run along a row**: the car comes in at ~13° to it (median; p75 30°), at 335–620 km/h (median ~490), rides
+      the pipe's lower part for ~1.3 s and 1–5 cells (climbing 0–27 m; some ride up a loop end on it to ~61 m), turns
+      10–50° (median 28°) and **keeps its speed** (exit ÷ entry 0.9–1.1, median 1.0). The rows sit beside the floor at a
+      bend's outside (the floor beside them runs into curved border pieces), or beside road-to-platform pieces on roads.
+    - **The rows** (circuit pipes, not at a corner wall, no loop end on them: 489 rows in 158 maps): 1–8 pipes (median 2,
+      p75 6), the floor beside all of them in half; on top bare 100, a 4-high wall 24 (the rest border walls, signs and
+      decoration, not the area's walls).
+    - **Spec:** `"pipe": "left"|"right"` on a flat straight step (no slope, sideways or not), optional `"wall": h` (any
+      height the area's walls stack to). One pipe per cell of the step, in the column just past the band's edge, at the
+      floor's level, facing it (the walled turns' `Pipe`, now shared); the cells must be free. The border treats them as
+      stunt cells (none there, closing round the row's ends). A step, not a separate piece, as for walled turns (review
+      of 10.1).
+    - **Physics: none.** The line stays on the band. The replays keep the speed (median 1.0) and the line along the
+      floor is what the car would take anyway; modelling the brush (a few degrees of extra turn) would only matter for
+      turns too tight for the floor, which walled turns cover. So a row is safe to add anywhere it fits.
+    - **Generator:** for an area without a walled turn, a fifth as often as the type weighs the area's pipe against the
+      area (fullspeed 10 : 30 → 1 in 15; no random number drawn otherwise, so the other types are unchanged), one
+      row: on a plain straight step next to a turn on the floor (not banked, sloped or walled), on the turn's outside, or
+      in a straight area on any plain straight step and either side; the wall 0 or 4 high, 100 : 24.
+    - **Rarity** (the user: "if it's much more often, it should be toned down"): at the walled turns' rate fullspeed laid
+      111 rows to 116 walled turns in 58 tracks; the user's maps have ~56 circuit rows of 2+ pipes with floor beside
+      all of them to ~311 walled corners, and their replays ride along a row ~75 times to ~406 wallrides: ~0.18 each.
+      So rows are drawn 5 times rarer (`PipeRowRarity`).
+    - **Generator 0.49.0, seeds 0–95:** 61 find a 30 s track (64 before), with 22 rows (2 with a wall) to 130 walled
+      turns. Fullspeed test seeds now **14** (single, full-width and deeper turbos, a radius-2 corner, a radius-2 smooth
+      180° with its turn away, a checkpoint in an area, a row) **and 23** (two banked hairpins, a sloped turn, a corner,
+      two rows); the checkpoints-inside-areas test uses 14, the bank test now accepts several banked hairpins.
+    - **Demo:** `testdata/specs/pipe-row-demo.spec.json` (`demos/pipe-row/`): three turbos, 8 bare pipes on the
+      outside of the straight before a right turn of size 7, 6 with a 4-high wall on the outside after it; valid,
+      ~570 km/h, estimated 11.2 s.
+
+## Session 51 — task 10.7a: lane-swap pipe loops (2026-10-06)
+
+156. **Pipe loops are three variants; the first, the lane-swap loop, is a 2-cell straight step of a 1-wide area, built
+    and driven as the user's maps** (task 10.7a, generator 0.50.0; the user, session 51: the old "pipe to pipe" and
+    "pipe loops" tasks "are kind of the same thing, but not": same-level loops 2 wide where the car swaps lanes mid-loop;
+    a single-wide pipe hit head-on, a gap above it, the other three quarters completing the loop and the car coming back
+    through the gap higher up; the same driven in reverse; the gap loop also 2 wide, rarer). Measured over the user's
+    358 Stadium maps and 321 replays (dump of `docs/handoff/tools/dump/`, scripts `docs/handoff/tools/loops/`):
+    - **Finding them:** a column is a stack of stunt parts in one cell (pipe, walls, loop end). Every pair of loop-end
+      columns facing each other one cell apart (lateral offset 0–3) that a replay ride touches both of is a loop. The
+      pipe's floor side (measured from the `CircuitBase` beside 1,400–1,600 pipes per direction): North → +Z, East → −X,
+      South → −Z, West → +X, as the catalog's facing. Rides through a loop end: 259 lane-swap loops (123 maps), 56 gap
+      loops up and 18 down 1 wide (41 / 14 maps), ~19 up and ~5 down 2 wide. The variants match the user's account.
+    - **Lane-swap template** (`tmpl.py`): 255 of 256 have a 2 × 2 roof of four loop ends at one height: the entry
+      pipe (+ loop end) in the entry lane's second row facing back, the exit pipe (+ loop end) one cell back in the next
+      lane facing on, a lone loop end over each lane's floor beside the other lane's pipe, facing as that pipe. Lanes:
+      before the loop the entry lane is floor (~70 of 123) and the next lane mostly nothing or a border; after it the
+      same mirrored (`around.py`): 1-cell lanes. So the step needs a 1-wide band and is exactly 2 cells.
+    - **Levels:** the roof is always level; the exit floor differs by the walls stacked under one loop end
+      (`PlatformLoopStart`, the 4-high road-level pipe, stands one level higher than `CircuitLoopStart` for the same
+      floor: `0C 5E | 1po 5Eo` is a same-level loop). Exit − entry level over 256: 0: 67, +1 22, +2 67, +3 8, +4 31,
+      +5 3, +6 3, −1 7, −2 24, −3 3, −4 5, −5 4, −6 6. The spec's `"climb"` is that wall (under the entry pipe's loop end
+      going up, the exit pipe's going down); the generator draws it by these counts.
+    - **Driving** (`drive.py`, `steppath.py`): 259 runs, entry slowest 304 km/h (''FSE – Momentum,
+      it made it), next 336, 339, median 553; kept out ÷ in median 0.84 (p10 0.80, p90 0.91); the ride ~1.6 s, peak ~67 m
+      over the entry. Over the step's two cells (entry lane cell to exit lane cell) the car drives 272 m (median of 204
+      runs, p10 256, p90 293; 2.1 s), while the area's line crosses them in ~66 m.
+    - **Physics:** the loop is ridden like a walled turn's wall (`LineWalls`), with the area's stunt `top`
+      (`platform-loop-end`) as the block: `minEntrySpeed` 304 (× 1.1 = 334 km/h), `wallExit` 0.84, and a new physics
+      field `wallPath` 272 m: each line step on that stunt counts wallPath ÷ the run's line length longer for the time and
+      metres (else every loop came out ~1.5 s short; the user compares estimates in-game, decision 150). A climb is taken
+      smoothly across the step (no crest flight on a wall or loop point: the simulation now skips the crest check there).
+    - **Layout** (`AreaLayouts`, `"loop": "left"|"right"`): the line moves over one lane as a half cosine across the
+      step; the two lanes' cells are the floor at their levels, the pipes stunt columns (no border), the lone loop ends'
+      air up to the roof's top part of the shape. Two loops may follow each other.
+    - **Generator:** a straight area (no walled turn, no floor turn) of a type that weighs the area's loop end becomes a
+      1-wide lane with a loop (1–4 straights, the loop, 1–4 straights), as often as that weight against the area's,
+      where the car enters fast enough; no strip, slope, checkpoint or pipe row in it. Fullspeed weighs it 4 (at 10
+      seeds 0–95 laid 138 loops to 83 walled turns; the user's maps ~0.6 loops per wallride: 259 rides to ~406, 256
+      loops to ~520 corner walls). Drops are rarer than in the maps: most fullspeed areas lie 2 levels above the ground.
+      At weight 4, seeds 0–95: 89 find a 30 s track (61 at 0.49.0: a loop's 2 s fill time cheaply), 81 loops in 66 tracks
+      to 117 walled turns (0.69 per walled turn), climbs 0: 23, +2: 31, +4: 10, drops 6. Fullspeed test seeds now **1, 72
+      and 87** (each with a loop that climbs; 1 also a radius-2 corner and a checkpoint in an area, 72 a banked hairpin and
+      a sloped turn, 87 full-width turbos; all a row of pipes); the radius-2 smooth 180° check uses seed **25**.
+    - **Demo:** `testdata/specs/pipe-loop-demo.spec.json` (`demos/pipe-loop/`): three single turbos on a 1-wide area,
+      a loop to the right at the same level, five straights, a loop to the left climbing 2 (a 2-high wall under its
+      entry loop end), four straights, finish; valid, estimated 13.3 s.
+
+## Session 52 — task 10.7b: gap loops up (2026-10-06)
+
+157. **A gap loop up is a 2-cell straight step of a 1-wide area: the front pipe's column has a one-level gap over a
+    dead-end road, the exit pipe stands one cell back over the entry floor on another, as the user's maps build it**
+    (task 10.7b, generator 0.51.0). Measured over the user's maps and replays with the 10.7a scripts plus `gapcols.py`,
+    `gapsig.py`, `gapclass.py`, `gaparound.py` and `gapdrive.py` (`docs/handoff/tools/loops/`):
+    - **The build** (gap loops up 1 wide, 53 structures in 42 maps): the front column is not "a bare pipe, a gap, a lone
+      loop end" as the stunt-parts-only count (`tmpl.py`) suggested: the levels between are walls (`PlatformWall…`, or
+      1-high `PlatformWallBorder`s) except where a **dead-end road** (`RoadMain` variant 1, facing as the front pipe, 41
+      of 41) runs through it; that opening (often with one empty level over the road) is the gap. One cell back over the
+      entry floor the exit pipe is the **road-level `PlatformLoopStart`** standing on its own dead-end road (facing as the
+      pipe: 42 of 42), the two roads' ends facing each other; both loop ends at one height, the exit pipe's road level + 4.
+      The floor the car lands on starts right past the front column, one level below the road (the platform sits a level
+      under a road), nothing beside the columns at the upper level. With a circuit front pipe and platform floors both
+      sides (27 of the 53): climb 5 (one level of wall or border under the road) 11, 6 (a 2-high wall) 15, 8 1, 14 1;
+      over the road one empty level then a 2-high wall (7) or a 3-high wall (7) or borders. Laid: the circuit pipe, walls
+      (the area's, highest first) up to the road at climb + 1, the road, one level of air, a 2-high wall, the loop end.
+    - **Catalog:** `road-dead-end` (the smart road's variant 1, one road end North; the survey: joined North in 1190 of
+      1676 placements), weight 0, removed from `unusedVariants`; the platform area's stunt gets `gap`: `pipe`
+      `platform-quarter-pipe`, `road` `road-dead-end`. The catalog script's road weights still share among variants 2–5,
+      so no other weight changed.
+    - **Spec:** `{"straight": 2, "loop": "gap", "climb": k}` (`loop` is now `left`, `right` or `gap`), k ≥ 5 with the
+      Stadium pieces (the wall under the road must stack); a straight step must follow (the landing). Driven down (10.7c)
+      is refused for now.
+    - **Driving** (`gapdrive.py`, 44 runs in 33 maps, from entering the cell under the exit pipe to reaching the landing
+      cell): entry slowest 352 km/h (The Great Space Coaster; next 378, 401, then 455), median 572; kept 0.80 (p10 0.76,
+      p90 0.84); path 302 m (p10 291, p90 311), 2.3 s; the car peaks ~110 m above the entry floor.
+    - **Physics:** as a lane-swap loop's (decision 156), keyed by the gap loop's own part, the exit pipe
+      `platform-quarter-pipe` (no other use of its physics: the road wallride's are its corner's): `minEntrySpeed` 352
+      (× 1.1 = 387 km/h), `wallExit` 0.80, `wallPath` 302 m. The line runs straight on across the two cells, rising
+      smoothly (no crest flight on the loop).
+    - **Borders:** the cells beside the front pipe border the entry floor at its level (they also touch the landing's
+      corner); the landing's own border starts past the front column (the user's maps: nothing beside the columns at the
+      upper level, floor or border at the lower).
+    - **Generator:** the lane-swap loop is drawn as before (the user: it is at the right frequency); only in a straight
+      area that gets none, a gap loop: the type's weight of the exit pipe against `GapLoopRarity` (3) × the area's, where
+      the car is fast enough, its climb by the counts above (5 11, 6 15, 8 1). Fullspeed weighs the exit pipe 1. The
+      rarity is needed because the search keeps gap loops readily (2.3 s each of the wanted time): drawn ~0.22 per lane-
+      swap loop (rarity 1) they came out 0.59 per lane-swap loop and pushed lane-swap loops down to 0.56 per walled turn
+      (seeds 0–95). At rarity 3: 82 tracks of 96 (89 at 0.50.0), 69 lane-swap loops to 113 walled turns (0.61; 0.69 at
+      0.50.0, the user's maps ~0.6), 13 gap loops (0.19 per lane-swap loop; the user's replays 56 : 259 = 0.22).
+      Fullspeed test seeds now **48, 28 and 38** (48 a radius-2 corner, a checkpoint in an area, a sloped turn, a lane-swap
+      and a gap loop; 28 a banked hairpin, a sloped turn and a climbing lane-swap loop; 38 single, full-width and deeper
+      turbos and a climbing lane-swap loop; all a walled turn and a row of pipes); the radius-2 smooth 180° and a second
+      gap loop: seed **51**.
+    - **Demo:** `testdata/specs/gap-loop-demo.spec.json` (`demos/gap-loop/`): three single turbos on a 1-wide area, a gap
+      loop climbing 6, a turbo, a gap loop climbing 5, finish; valid, estimated 14.7 s. The user, in-game: "works fine,
+      REALLY smoothly even (a bit close for comfort even maybe)".
+
+## Session 53 — task 10.7c: gap loops driven down (2026-10-06)
+
+158. **A gap loop driven down is built as the user's maps build it from a platform floor: a small ramp, an air gap over
+    the front column's walls, a circuit pipe standing on the upper floor; no roads** (task 10.7c, generator 0.52.0).
+    Measured over the user's maps and replays with the 10.7b scripts plus `gaptrace.py` (the car's path and the blocks
+    in the front column's frame) and `gapdrive2.py` (`gapdrive.py` for either way; `docs/handoff/tools/loops/`):
+    - **The ride** (`gaptrace.py down 0`): the car comes on the upper floor, passes the front column at that height, hits
+      the pipe standing one cell on head-on, goes up it, over the top and down the front column's face, and comes out
+      under that pipe at the lower floor, heading on. Of the 24 rides `rides2.py` calls down (1 wide), 10 (8 maps) come
+      through the front column first; the other 14 reach the high pipe some other way (a jump, another lane), left out.
+    - **First try, wrong:** the 10.7b build mirrored (a dead-end road in the gap, the road-level pipe on a road). The
+      user, in-game: "I just fly under the road (which shouldn't be there at all)". The real builds with roads in the gap
+      (Route ×2, Moon, 4our, [GR] Night Hawk) are all **entered from a road** (a platform-to-road piece before the
+      column), so the car is on a road surface there; that belongs to road pipe loops (task 10.7d).
+    - **The build from a platform floor** (FunSpeed ×2, Wilde, ShOCK; all circuit floors): `CircuitRampSmall1x1` on the
+      upper floor right before the front column, turned to be entered from behind (4 of 4); the front column: the pipe at
+      the lower floor's level facing on (circuit in 3, platform in 1), walls up to the upper floor's level (their top flush
+      with it: FunSpeed 2 high for a drop of 6, Wilde a border for 5, ShOCK none for 4), **two levels of air** (FunSpeed,
+      ShOCK; Wilde one, then a third wall level), a 2-high wall, the loop end a circuit pipe's height (5) over the upper
+      floor; one cell on, a **circuit pipe standing at the upper floor's level** (no support), facing back, with its loop
+      end level with the front one; under it the lower floor. Laid exactly so, with the area's pipe and walls; the border
+      beside the front column at the lower level. The catalog's stunt `gap` gets `ramp` (`circuit-ramp-small-1x1`).
+    - **Drops** (car levels from entering the front column to the floor past the loop, all 10 runs): 4 3, 5 5, 6 2; the
+      loop's top lies 5 levels over the upper floor in every build, so the drop is the wall under the gap (k − 4).
+    - **Driving** (`gapdrive2.py down`, 10 runs): entry slowest 434 km/h (ORANGE SPEED; next 463, 466, 488), median 537;
+      kept 0.86 (p10 0.83, p90 0.93); path 289 m (p10 287, p90 312), ~2.3 s; the car peaks ~61 m over the entry (up:
+      110 m). All 10 runs are used (the loop is the same height over the upper floor whatever the approach): the 4 from a
+      platform floor alone are fewer and faster (557–668 km/h), not a measured minimum.
+    - **Physics:** the build has no part of its own, so its numbers are the exit pipe's (`platform-quarter-pipe`) new
+      `down` values in the physics table (a nested object with the same wall fields; kept under the id + `/down`):
+      `minEntrySpeed` 434 (× 1.1 = 477 km/h), `wallExit` 0.86, `wallPath` 289 m.
+    - **Generator:** the area draw now knows the level it is entered at. A gap loop is driven down only where a drop
+      fits (the lower floor at least a level above the ground) and the car is fast enough; there the gap loop isn't made
+      3 times rarer (`GapDownRarity` 1) and is driven down 3 times in 4 (few fullspeed areas lie that high: 22 % 4+ levels
+      up). Fitted to the replays' 10 down : 44 up (the user: occur about as often as in real maps): seeds 0–95 give 91
+      tracks, 2 gap loops down to 10 up (0.20), 74 lane-swap loops to 124 walled turns (0.60; maps ~0.6). With the plain
+      10 : 54 draw none came out (the few candidates ran off the map's edge).
+      Fullspeed test seeds now **9, 25 and 16** (9 a radius-2 corner and checkpoints in an area, single and deeper
+      turbos; 25 full-width turbos; 16 a banked hairpin; all a walled turn, a row and a lane-swap loop); gap loops up
+      **48** (also a sloped turn) and **63**; gap loops down **2** and **5**; the radius-2 smooth 180° **32**.
+    - **Demo:** `testdata/specs/gap-loop-down-demo.spec.json` (`demos/gap-loop-down/`): five single turbos on a 1-wide area
+      starting 12 levels up, a gap loop dropping 6, two turbos, a gap loop dropping 5, finish; valid, estimated 13.1 s.
+    - **Plan:** the user asked for road versions of the three pipe loops next: new task 10.7d; gap loops 2 wide with a
+      lane change moved to 10.7e.
+
+## Session 54 — task 10.7d: road pipe loops (2026-10-06)
+
+159. **Road pipe loops are prefabs built by layout rules: every pipe the car drives into or out of has the one-cell
+    road-to-pipe piece (`StadiumPlatformToRoad`) in front of it, facing as the pipe; the rest is the platform build with
+    road-level pipes, and the physics are the platform loops'** (task 10.7d, generator 0.53.0; the user, session 53: "add
+    these 3 pipe loop variants as road versions as well, copying as much as possible from the platform variants").
+    Measured over the user's maps and replays with the 10.7 scripts plus `surf.py` (the surface under the car before
+    and after each ride), `roadset.py` (which rides are built from roads at both ends), `swap.py`, `lanes.py`,
+    `gaplanes.py`, `gaplook.py` (`docs/handoff/tools/loops/`):
+    - **Lane-swap loops from roads** (41 rides in 29 maps, Nadeo's C04-Race, B13-Obstacle, C06-Speed, D04-Race among
+      them): road, then `StadiumPlatformToRoad` facing as the road-level pipe (`StadiumPlatformLoopStart`) right after it
+      (its road end away from the pipe: the game data has its road end on its North side), the pipe with walls and the
+      loop end; the exit pipe one cell back in the next lane, the same piece past it, then road; the 2 × 2 roof of loop
+      ends as on the platform (decision 156). Climbs (exit pipe − entry pipe): 0: 11, +1: 4, +2: 14, +3: 2, +4: 4, −1: 2,
+      −2: 2, −4: 1, −8: 1; the prefab offers −2, 0, 1, 2, 4 (35 of the 41), drawn evenly. Driving (`drive.py`,
+      `steppath.py` on the 41): entry slowest 304 km/h (''FSE – Momentum: the platform loops' slowest run was this road
+      loop), median 476; kept 0.86 (p10 0.81, p90 0.92); 270 m over the two cells (platform: 304, 0.84, 272 m). So the
+      road loop rides the platform's numbers (`platform-loop-end`).
+    - **Gap loops up from roads at both ends** (4 rides: E01-Obstacle, ORANGE SPEED, Toast Brot, Cold As ICE; StadiumC5
+      and D08-Speed the same build, their landing not seen): the road-to-pipe piece under the exit pipe; the front column
+      the road-level pipe facing back at it, walls up to a gap of **two levels of air with no road in it**, 3 levels of
+      wall over it, the loop end; the exit pipe stands in the air over the entry, its foot a level over the landing (the
+      road-to-pipe piece past the front column, facing on, then road). Climbs (landing − entry) 5, 5, 6, 6. Driving: entry
+      487–621 km/h, kept 0.80, 314 m: no slower runs than the platform's, so its numbers (`platform-quarter-pipe`, 352
+      km/h, 0.80, 302 m). The more common road build (9 rides in 9 maps) enters from a road and lands on a platform floor
+      with a dead-end road through the gap (the 10.7b build with a road-level front pipe): see below.
+    - **Gap loops driven down from roads** (5 rides: Moon Light, Route, 4our with a dead-end road in the gap; ORANGE
+      SPEED, Fruity Blue without): the road-to-pipe piece on the upper level (road end back up the road), the front column's
+      dead-end road at the upper level on the walls of the front pipe (facing on; Route's `RoadMain` variant 1 facing as the
+      pipe, the others variant 0), **two levels of air**, a 1-high wall, the loop end; one cell on, the road-level pipe
+      standing at the upper level facing back (on nothing: a border or decoration under it at most), over the road-to-pipe
+      piece on the lower level facing on. Drops 4, 4, 5, 5, 5. Driving (`gapdrive2.py down`): 434 km/h the slowest (ORANGE
+      SPEED, as the platform's), kept 0.92, 288 m: the platform's `/down` numbers (477 km/h with the margin, 0.86, 289 m).
+      [GR] Night Hawk (named in the plan) lands on a `StadiumPlatformRoad` a level lower: left out.
+    - **Catalog:** `road-to-pipe` (`StadiumPlatformToRoad` variant 0, its road end North; the survey: 3626 placements in
+      264 maps, mostly driven into `StadiumPlatformLoopStart`), weight 0 (prefabs only, as the user wanted in session 36);
+      the id `platform-to-road` was taken by `StadiumPlatformToRoadMain`.
+    - **Prefabs** (prefab-format.md, "Road pipe loops"): `road-lane-swap-loop` (layout kind of the same name: `side`,
+      `climb`) and `road-gap-loop` (`climb`: 5, 6, −4, −5), parts the platform walls, `platform-quarter-pipe`,
+      `platform-loop-end`, `road-to-pipe`, `road-dead-end`. Their line: the lane swap's move into the next lane is a
+      smoothstep (no bend at the ends: the straight road before and after is another piece, decision below); the gap
+      loops' line runs straight, the ride over the loop's two cells, the landing (up) or the approach (down) cell flat.
+    - **Simulation:** a walled turn's bend held the car only on its own piece (`nearWall`); a road loop's wall run starts
+      at its prefab's entry, and the racing line's smoothing bends the road piece before it, so the car braked from 435 to
+      395 km/h there for a bend that isn't driven. A wall run that starts at its piece's entry (or ends at its exit) now
+      holds the car within the smoothing's reach on the previous (next) piece too. No platform area or road wallride has
+      such a run (their walls start inside the piece), so nothing else changed (all fullspeed tests pass unchanged).
+    - **Generator:** plain (untyped) tracks weigh the lane-swap loop 9 and the gap loop 2; the speed decides where they
+      fit. Seeds 0–159 at 60 s: 15 lane-swap and 3 gap loops (one driven down) to 41 road wallrides (as before: 21 per 80
+      seeds); the replays have 41 lane-swap and 9 gap loop rides from roads to ~85 road wallride runs. Weight 10 gave 36
+      loops to 37 wallrides, 8 gave 14 to 40: noisy, 9 nearest. No smooth 180° road wallride came out in seeds 0–319
+      (2 in 0–79 before; 2 of 229 corners in real maps): task 10.7g checks it. Fullspeed and tech don't weigh them.
+      Test seeds: road wallrides 54 (radius 3 and 2) and 28 (four radius 3); road loops 26 (two lane swaps climbing 4), 98
+      (a radius-2 road wallride and a lane swap), 117 (gap up 6), 102 (gap down 4).
+    - **Gap loops up from a road onto a platform** (after the in-game test; the user: add it now if it isn't much work):
+      the 9 rides (9 maps: Iron Monkey, Underground Racer, A nice Xmas, …) are the platform areas' build (decision 157)
+      with the road-level pipe in front and the road-to-pipe piece before it: walls up to the dead-end road in the gap
+      (facing back) a level over the landing floor, one level of air (some maps wall it), walls up to the loop end; the
+      exit pipe on its own dead-end road over the entry, facing on. Landing 4 levels up 5 times, 5 twice, 7 twice. Platform
+      floors are ordinary track pieces in plain tracks (`circuit-base`, turbos, checkpoints, `platform-to-road`), so the
+      prefab `road-gap-loop-to-platform` (layout `road-gap-loop` with `landing`: `circuit-base`, whose road end type the
+      exit takes; `climb` 4, 5) ends at the front column's far side at the landing's level and the floor is the next
+      piece. Its line is the two loop cells, ridden with the platform gap loop's physics (the runs: 374 km/h the slowest).
+      At weight 2 it came out once in seeds 0–159 (a platform piece must follow), at 6: 6 times, so 6.
+    - **Lane-swap loops between a platform and a road** (after the second in-game test; the user: add them if they exist,
+      `swapmix.py`): 52 rides from a platform onto a road, 30 back. In all 52 (29 of the 30; [GR] Night Hawk's the other)
+      the platform's lane has the **circuit quarter pipe** (`StadiumCircuitLoopStart`, 5 high) on its circuit floor, the
+      road's lane the road-level pipe with the road-to-pipe piece, the roof of loop ends as always. The platform floor lies
+      a level below a road at the same height, so with the circuit pipe one level taller the roof is level without walls
+      when the two are at the same height (19 of the 52, 9 of the 30). Climb (the road's levels over the platform's, the
+      other way round for road → platform): from a platform 0: 19, +2: 14, +1: 7, +4: 6, −2: 5; onto a platform 0: 9,
+      −2: 7, +2: 4, +1: 3. Prefabs `road-lane-swap-loop-from-platform` (climb −2, 0, 1, 2, 4) and `-to-platform` (−2,
+      0, 1, 2): the lane-swap layout with `platform` (`entry` or `exit`), `platformPipe` (`circuit-quarter-pipe`) and
+      `landing` (`circuit-base`, laid as the platform lane's floor cell in the prefab, its road end type the connector's).
+      Physics the loop end's, as every lane-swap loop.
+    - **Frequency after it** (lane swaps 9 each, gap 2, gap onto a platform 6): seeds 0–159 lay lane-swap loops 17 on roads,
+      22 from a platform, 15 onto one; gap loops 5 on roads, 8 onto a platform; 34 road wallrides (replays: 41, 52, 30, 9, 9
+      to ~85); 2 smooth 180° road wallrides in seeds 0–319 with the gap loop onto a platform alone (real maps: 2 of 229
+      corners); no gap loop driven down in seeds 0–319 (it needs 477 km/h). Test seeds: road wallrides 43 (radius 3 and 2)
+      and 116 (a smooth 180°); road loops 47, 53, 7, 50, 59. These replace the seeds named under "Generator" above.
+    - **Found:** a loop's `wallPath` is spread over the flat length of its line but counted along the sloped length, so
+      gap loops (5–8 levels over 2 cells) come out ~0.5 s slower than the replays (3.4 s for the road gap loop up's three
+      cells against ~2.8): platform and road alike. Left for task 10.7g (it changes fullspeed tracks).
+    - **Demo:** `testdata/specs/road-pipe-loop-demo.spec.json` (`demos/road-pipe-loop/`): three road turbos, a lane-swap
+      loop to the right climbing 2 (entered at 462 km/h), a turbo, a gap loop up 5 (474), two turbos, a gap loop driven
+      down 5 (511), finish; valid, estimated 16.7 s.
+
+## Session 55 — task 10.7e: the 2-wide gap loops are high-climbing lane-swap loops (2026-10-06)
+
+160. **The "gap loops 2 wide with a lane change" are lane-swap loops whose climb column holds wall borders and air
+    instead of walls; they are folded into lane-swap loops, which may now climb up to 9, and from 5 levels up ride their
+    own measured physics** (task 10.7e, generator 0.54.0; the user chose this over a separate build). Measured with the
+    10.7 scripts plus `gap2.py` (both lanes, every block, the car's trail in the low column's frame) and `swapclimb.py`
+    (every 2-wide loop ride, its climb from the car's level on the floor cells before and after, `docs/handoff/tools/loops/`):
+    - **The build:** of the rides `rides2.py` called gap loops with a lateral offset of 1 (19 up, 17 down), every one is a
+      lane swap: up the entry lane's pipe, over the 2 × 2 roof of loop ends, down the next lane's pipe one cell back, on in
+      that lane. The scripts called them gaps only because the stunt-part columns don't count `PlatformWallBorder` (1 high)
+      or air between the pipe and its loop end. About half climb −2 … +2 (as the lane swaps built since 10.7a/d); the rest
+      climb 5, 6, 7 or 9 (8 rides) or drop 3–9 (5). The climb column: borders mostly (5, 7 or 9 stacked), sometimes a
+      2-high sign wall or an empty level between; the exit lane's lone loop end stands on a wall over the car's passage.
+      The generator keeps stacking the area's walls (1/2/4 high), as for every lane-swap climb.
+    - **Climbs:** the 26 rides' own climbs (unique per map: −9 1, −6 1, −5 1, −3 1, −2 1, −1 8, +1 4, +2 2, +4 1, +5 2,
+      +7 1, +9 2) are added to the 256 of decision 156 (`LoopClimbs`): −9 and +7, +9 are new.
+    - **Driving** over all 230 2-wide loop rides with both floor cells seen (120 maps): climbing up to 4, the slowest entry
+      304 km/h (as decision 156), kept 0.84; **climbing 5 or more** (12 rides, 12 maps, climbs 5–9): slowest 422 km/h
+      ([GR] UniRally; next 494, 541, 556; median 578), kept 0.79 (p10 0.73, p90 0.81), path 312 m (p10 289, p90 323;
+      2.3 s). Dropping 3 or more (21 rides) the car keeps 0.87 and enters from 359 km/h: a drop is a level loop for the
+      car (the roof as high over the entry), so drops keep the loop end's own numbers.
+    - **Physics:** the loop end's new `climb` values (as a gap loop's `down`, kept under the id + `/climb`):
+      `platform-loop-end` climb `minEntrySpeed` 422 (× 1.1 = 464 km/h), `wallExit` 0.79, `wallPath` 312 m, used from a
+      climb of 5 (`AreaLayouts.HighLoopClimb`; road lane-swap prefabs too, though theirs climb at most 4). The generator
+      draws a lane swap's climb only among those the car is fast enough for.
+    - **Generator:** fullspeed seeds 0–99 give 91 tracks with 73 lane-swap loops (climbs 0: 18, +2: 26, +4: 16, +5: 2,
+      +7: 1, +9: 2, the rest small; 0.53.0 at seeds 0–95: 74), 16 gap loops up and 2 down. Fullspeed test seeds now **16,
+      25 and 12** (16 a radius-2 corner and checkpoints in an area; 25 a banked hairpin; 12 single, full-width and deeper
+      turbos; all a walled turn, a row and a lane-swap loop); gap loops up **48** and **14**, down **22** and **27**; a
+      sloped turn **49**; the radius-2 smooth 180° **28**; lane swaps climbing 7 and 9 **17** and **88**.
+    - **Road and platform variants compared** (the user, after this task): see plan task 10.7h.
+
+## Session 55b — task 10.7h: every pipe-loop variant, weighted by the replays (2026-10-06)
+
+161. **Every pipe-loop variant the user's replays have is generated, as often as the replays have it; climbs not seen
+    get a small share; lane swaps climbing high are drawn a third as often** (task 10.7h, generator 0.55.0; the user,
+    session 55: "make them all appear, with the ones appearing most often in real maps also being generated most often,
+    and with the other ones generated increasingly less frequently"). Measured with `variants.py` (every ride through a
+    loop: lane swap = lateral 1, gap loop = lateral 0; the surface under the car before and after it, outside the loop's
+    own cells; the climb the car's level change) and `gap2.py` with a surface filter (`docs/handoff/tools/loops/`):
+    - **A trap fixed:** reading the surface right after a gap loop up hits the dead-end road in its gap, so the platform
+      gap loops (decision 157) first read as "platform → road" (12 rides). The loop's own cells are now skipped.
+    - **Counts (rides):** lane swaps platform → platform −8 3, −7 1, −6 5, −5 7, −4 5, −3 3, −2 12, −1 5, 0 10, +1 6,
+      +2 30, +3 1, +4 11, +5 1, +6 2, +7 1, +9 2, +10 1 (−17 1); road → road −9 1, −8 1, −6 1, −4 1, −3 2, −2 3, −1 5,
+      0 17, +1 4, +2 18, +3 4, +4 8, +5 1; platform → road −6 2, −5 2, −4 2, −3 2, −2 4, −1 6, 0 20, +1 11, +2 13, +3 2,
+      +4 7, +5 3, +6 2, +7 1, +8 1; road → platform −6 1, −2 6, −1 3, 0 11, +1 5, +2 5, +3 1, +4 3, +5 1. Gap loops up
+      platform +5 14, +6 15, +7 1, +8 2 (+14 1); road +5 2, +6 1, +7 3; road → platform (the car a level over the prefab's
+      climb) 8 at 4, 2 at 5; platform → road 1 (+5). Down platform −4 1, −5 4, −6 2, −7 1 (−3, −2: another build); road
+      −4 2, −5 3 (−3 2: another build); platform → road −6 2; road → platform −5 1 (Route; [GR] Night Hawk lands on a
+      `StadiumPlatformRoad`, left out). The platform weights now come from these replay rides too (decision 156 counted
+      map structures: 0 67, +2 67 there; 10 and 30 rides here).
+    - **Weights:** 2 × rides, 1 for a climb not seen, in a range: lane swaps −10 to +10, gap loops up to +8 and down to −7
+      (lone extremes, −17 and +14, left out); a build's own minimum stays (a gap loop's pipe height). Platform: the
+      generator's `LoopClimbs`, `GapClimbs`, `GapDrops`. Road: prefab parameters get optional `weights` (one positive
+      integer per option, prefab-format.md); the generator tries a weighted prefab's variants in an order weighted by the
+      product of their options' weights (others as before, shuffled alike).
+    - **New builds** (layout `road-gap-loop` with `platform`, decision 159's builds with one end on a platform; the climb
+      the car's levels, a platform floor lying a level below a road at the same height):
+      `road-gap-loop-from-platform` (weight 2): up — the circuit pipe on the platform floor, walls to a two-level gap at
+      the road's level, walls and the loop end, a circuit pipe standing at the road's level over the entry floor, the
+      road-to-pipe piece past the column (XS); down — the platform build of decision 158 with a road-level front pipe:
+      the small ramp, walls up to the platform's level, two levels of air, a 2-high wall and the loop end, the circuit pipe
+      standing on the platform's level, the road-to-pipe piece under it (FunSpeed, Sun Goes Down). `road-gap-loop-to-
+      platform` drives down too: the road build with the platform's circuit pipe in front and a platform floor under the
+      second pipe (Route). Physics the gap loops' (up `platform-quarter-pipe`, down its `/down`).
+    - **High climbs:** at their weights the search kept lane swaps climbing 5+ readily (they fill ~2.3 s): 14 of 76 in
+      fullspeed seeds 0–99 against ~6 % in the replays. `HighClimbRarity` 3 divides their share: 4 of 69 (6 %).
+    - **Frequency:** plain tracks at weight 9 for the lane-swap prefabs laid 77 lane swaps to 40 road wallrides (more
+      climb options fit more often); at 7: seeds 0–159 lay 17 lane swaps on roads, 26 from a platform, 15 onto one, 3 gap
+      loops on roads, 3 from a platform, 2 onto one, to 44 road wallrides (1.3 lane swaps per wallride; replays 1.45).
+      Fullspeed seeds 0–99: 91 tracks, 69 lane swaps (climbs −4 1, −2 3, −1 5, 0 4, +1 6, +2 34, +4 12, +5 1, +7 2,
+      +10 1), 17 gap loops up, 1 down.
+    - **Test seeds:** fullspeed **25, 46, 29**; gap loops up 33, 9, down 80; sloped turn 10; radius-2 smooth 180° 30;
+      high lane swaps 0 (+7) and 60 (+10). Plain: road wallrides 85, 60; road loops 37, 50, 45, 154, 151.
+    - **Demo:** `testdata/specs/pipe-loop-variants-demo.spec.json` (`demos/pipe-loop-variants/`): road turbos, a road
+      lane swap to the left climbing 7 and a road gap loop up 8 (neither seen in the replays), a curve, a gap loop driven
+      down 5 onto a platform, two platform turbos, a gap loop up 5 from the platform onto a road, a curve, onto the platform
+      again, a gap loop driven down 6 from it onto a road, finish; valid, estimated 30.8 s.
+    - **In-game test** (the user's replay, 27.64 s, no respawn; the estimate 30.85 s): entered (real / simulated km/h)
+      the lane swap +7 at 505 / 492, the road gap loop up 8 at 522 / 513, the gap loop down onto a platform at 475 / 468,
+      up from it at 509 / 484, down from a platform at 585 / 535: all well over the minimums, so the run confirms they
+      can be driven but measures no new minimum. Kept: lane swap +7 0.79 (its `climb` physics 0.79), gap up 8 0.76 (the
+      gap loop's 0.80), down from a platform 0.86 (0.86). Each loop took 0.3–0.6 s less than simulated (2.8 against 3.4 s,
+      3.1 / 3.7, 2.7 / 3.0, 2.8 / 3.3, 2.3 / 2.8): the climb counted along the sloped line on top of `wallPath`, task
+      10.7g; the rest of the gap the run's higher speeds. One human run (the user: "I had to do some magic to not hit
+      the wall in one spot"), so a rough reading, not a measurement; the candidates: the GT3 curve one straight after the
+      road gap loop up 8 (out at ~400 km/h, full steer, gas lifted through the curve) or the lane swap +7's exit (the car
+      landing a quarter cell from the road's edge, drifting back over five pieces). The replay settles it: the run's only
+      lift off the gas (no brake at all) is 11.8–12.3 s, into that GT3 curve, full steer, 381 down to 304 km/h. The
+      simulation passed it (braking to 249 km/h on the one straight); the car, just out of the loop, needs more room
+      (the user: quality-of-life work for later, not now).
+
+## Session 56 — task 10.7g: loop times on climbs (2026-10-06)
+
+162. **A pipe loop's measured path (`wallPath`) is spread over its run's sloped length, the length the simulation counts
+    its steps along, so a climbing loop takes `wallPath` in all instead of `wallPath` × its slope** (task 10.7g,
+    generator 0.56.0). Before, the stretch was `wallPath` ÷ the run's flat length, multiplied onto each sloped step: a gap
+    loop (5–8 levels over 2 cells) came out ~0.5 s too slow, a lane swap climbing 2 ~0.1 s. Flat loops are unchanged.
+    - **Against the user's replay** of the variants demo (decision 161; driven 27.64 s): the estimate is now 27.42 s (was
+      30.85). Per loop (old / new estimate / driven, s): lane swap +7 3.36 / 2.56 / 2.8, road gap up 8 3.71 / 2.63 / 3.1,
+      gap down 5 onto a platform 3.01 / 2.51 / 2.7, gap up 5 from a platform 3.30 / 2.79 / 2.8, gap down 6 from a
+      platform 2.76 / 2.22 / 2.3. The climbs of 5–6 now match; the highest (+7, +8) come out 0.2–0.5 s fast, as if their
+      real path were longer than the `wallPath` measured at lower climbs. One human run with a save, so not acted on: the
+      loop timing demo below is for a clean reading.
+    - **Loop timing demo:** `testdata/specs/loop-timing-demo.spec.json` (`demos/loop-timing/`): one straight road, north
+      over the whole 32-cell map: three turbos, a flat lane-swap loop (the control: no slope, untouched by this fix),
+      two turbos, a lane swap climbing 4, two turbos, a gap loop up 6, a turbo, a gap loop driven down 6, finish; valid,
+      estimated 17.37 s. Simulated (entry km/h, seconds through the prefab, clock at entry): lane swap 0 435, 2.46 s,
+      4.09 s; lane swap +4 491, 2.18 s, 7.60 s; gap up 6 530, 2.55 s, 11.02 s; gap down 6 492, 2.44 s, 14.33 s.
+    - **Fullspeed seeds 0–99 (30 s):** 92 tracks (8 found none); lane swaps 73 (−4 1, −2 3, −1 4, 0 4, +1 7, +2 39, +3 1,
+      +4 12, +7 1, +9 1), gap loops up 18 (+5 10, +6 7, +8 1), none down (seed 153 has one). **Test seeds:** fullspeed
+      **25, 1, 29**; gap loops up 33, 9, down 153; sloped turn 62; radius-2 smooth 180° 30; high lane swaps 0 (+7) and
+      60 (+9). Plain seeds unchanged.
+    - **The user's replay of the loop timing demo** (17.57 s clean, no respawn; estimate 17.37, the old code 18.89). Each
+      loop timed between its cells' boundaries (each crossed once) and its real path the car's speed integrated over that
+      time (the straights between come out at exactly 128 and 96 m, 4 and 3 cells). Per loop (driven / new / old
+      estimate s; real / simulated path m; entry driven / simulated km/h): lane swap 0 2.31 / 2.46 / 2.46, 255 / 273,
+      444 / 435; lane swap +4 2.31 / 2.18 / 2.42, 287 / 273, 522 / 491; gap up 6 2.69 / 2.55 / 3.19, 342 / 334, 548 / 530;
+      gap down 6 2.72 / 2.44 / 3.07, 333 / 322, 486 / 492. The gap loops' paths now match within 3 %. **A lane swap's path
+      grows ~8 m per level it climbs** (255 m flat, 287 m at +4), which fits both earlier measurements: the loop end's 272 m
+      (rides mostly climbing 2: 255 + 16) and the high swaps' `climb` 312 m (around +7: 255 + 56). So one `wallPath` per
+      lane swap is 17 m long for a flat one and 15 m short at +4: task 10.7j. Also seen: the flat swap kept 91 % of its
+      speed (405 of 444 km/h; `wallExit` 0.84), and the car reached the loops 10–30 km/h faster than simulated.
+
+## Session 56b — task 10.7j: lane-swap loop paths by climb (2026-10-06)
+
+163. **A lane-swap loop's path is 256 m plus 1.02 m per metre it climbs or drops (8.2 m per level), up and down alike:
+    the physics table's new block field `wallClimb` (m per m, needs `wallPath`) grows a block's `wallPath` by the run's
+    height change; `platform-loop-end` gets `wallPath` 256 and `wallClimb` 1.02, and its `climb` variant drops its own
+    312 m, taking the block's path and growth** (task 10.7j, generator 0.57.0; the user approved the schema change).
+    A `down` or `climb` without its own `wallPath` now takes the block's `wallPath` and `wallClimb`.
+    - **Measured** with the 10.7 scripts on the user's 321 Stadium replays (dump, `rides2.py`, `swapclimb.py`: the path
+      as the 10 Hz polyline from the entry lane's floor cell to past the exit lane's), 230 lane-swap rides on 120 maps,
+      climbs −9 to +9. Median path by climb: −6 309, −5 299, −4 287, −3 282, −2 273, −1 265, 0 257, +1 263, +2 273, +3 284,
+      +4 288, +5 292, +6 308, +7 321; least squares over all rides 256.1 + 8.18 m per level of |climb| (up alone 256.4
+      + 8.03, down alone 256.6 + 8.21); 80 % of rides within 9 m of the fit. A level is 8 m high, so the car's path grows by
+      about the height it climbs or drops. Both earlier medians fit it: 272 m (decision 156, mostly climbing 2) and 312 m
+      (decision 160, climbs 5–9). The script method reads the user's demo run 12 m longer than its speed integrated (267
+      against 255 m flat, 300 against 287 at +4: it runs one sample past the cells), but the fit matches the integrated
+      run (256, 289), so the table keeps the fit.
+    - **Result:** the loop timing demo's two lane swaps simulate at 2.31 s each, as driven (2.31, 2.31; before 2.46 and
+      2.18), total 17.36 s (driven 17.57). Gap loops unchanged (their paths already within 3 %, decision 162). Test seeds
+      unchanged (all still have what they're picked for under 0.57.0).
+
+## Session 56c — task 10.7f: arrow signs in lane-swap loops (2026-10-06)
+
+164. **A lane-swap loop's entry column (the one the car drives at) has the area's stunt sign at the foot of its walls, its
+    arrow the side the car swaps to, where the walls are at least 2 high; the arrow is the sign block's skin, one of the
+    game's own animated arrows** (task 10.7f; the user, session 56: "replace the wall piece (where present) with a sign
+    … pointing left or right for lane swaps … only one sign per loop … the lowest possible wall piece"). Catalog blocks
+    get `skins` (name → the game file stored with the block; names `left`, `right`), the road lane-swap layout an optional
+    `signs`; prefab, expanded and map blocks carry an optional skin, and the map writer stores it as the editor does
+    (read from the user's maps: block flag 0x8000, author "Nadeo", a skin node with only chunk 002: no text, the file,
+    an empty parent). A sign is functionally its same-size wall (the user), so physics and validation are unchanged.
+    The spec is unchanged (only the built map), so the generator stays at 0.57.0.
+    - **Measured** over the user's 132 saved Stadium maps and 321 replays (with skins read by a throw-away GBX.NET
+      script, the 10.7 scripts' loop structures, and the replays' lane-swap rides for the driving direction):
+      every one of the 11,429 `StadiumPlatformWallPub2` blocks is skinned (variant always 0). The game's own
+      `Skins\Any\Advertisement\SignRight.bik` (523) and `SignLeft.bik` (335) are the arrows; the rest are adverts or
+      downloaded skins. In lane-swap rides the sign stands on the **entry** column (97 rides with one there, 19 on the
+      exit), facing as the pipe (direction never decides the arrow); swapping right `SignRight` (27 rides), left
+      `SignLeft` (15), never the other way. Its stack: the sign at the foot, the rest stacked above (climb 3 sign + 1,
+      4 sign + 2 (8 of 9 with a sign; plain: one 4-high wall), 8 sign + 4 + 1 + 1, 9 sign + 4 + 2 + 1); a 1-high
+      wall never carries one; flat swaps have no walls. Swaps dropping (their walls under the exit pipe's loop end, a
+      column the car doesn't drive at) carry no arrows in the data, so they keep plain walls.
+    - **Gap loops, not done (the user: focus on the lane swaps):** built-in `SignUp.bik` on a gap loop up's entry
+      column in 8 rides (4 maps), downloaded "up" skins in 12 more maps; `SignDown.bik` on a gap loop down's exit column
+      in 3 rides (3 maps). Left in the plan's "Later".
+    - **Checked:** the built signs' arrows agree with the replays' convention of left and right (the side the exit lane
+      lies on, seen driving into the entry pipe) for the road prefab and the area layout.
+    - **Demos:** `testdata/specs/loop-sign-demo.spec.json` (`demos/loop-signs/`): one straight road with lane swaps right
+      climbing 2 (a sign alone), left climbing 4 (sign + 2-high wall), right climbing 6 (sign + 4-high wall), left dropping
+      2 (no sign), valid, 17.0 s; `testdata/specs/loop-signs-fullspeed-demo.spec.json` (`demos/loop-signs-fullspeed/`):
+      fullspeed seed 29, two area lane swaps to the left (climbing 4 and 2), each with a left arrow.
+
+## Session 57 — task 10.3: loops are generated again (2026-10-07)
+
+165. **A road loop is ridden over the top, not driven as a flat curve: the `loop` prefab is built by a `road-loop` layout
+    whose line is the loop seen from above, all of it a wall run on the loop half, with the replays' `wallExit` and
+    `wallPath`** (task 10.3, generator 0.58.0). The user (session 57): recheck seeds first, the generator changed a lot.
+    - **Why no loops:** speed was no longer the reason: 35 of 40 plain 60 s tracks reach 306+ km/h on road (fastest
+      504). A fixed-variant prefab has no line, so the physics joined its road ends with a flat line (decision 79): for
+      the loop, 4 cells sideways and back, a tight bend it braked to ~40–190 km/h for (338 km/h before a loop, 53 into
+      it), and the loop then failed its own minimum (306). In seeds 0–39 the generator simulated 111 loops; 1 passed.
+    - **Measured** on the user's 321 Stadium replays (dump tool, throw-away `loopruns.py`): every run into a
+      `StadiumLoopLeft/Right` road end out of the other half's, top reached; times and speeds interpolated where the
+      10 Hz samples cross the road-end cells' boundaries. 63 runs on 49 maps, 61 through a standard loop (exit 4 cells to
+      the side, one back). Entry 312–670 km/h (median 530; the slowest 312, as decision 91). **Kept** median 0.89 of
+      the entry speed (p10 0.86, p90 0.99), by entry: below 400 km/h ~1.0 (5 runs), 400–500 0.95, 500–600 0.89, above
+      0.86. **Path** median 293 m (p10 291, p90 296; same at every speed), 2.27 s median. **Seen from above** the car
+      drifts steadily across to the exit lane while it runs up to 1.33 cells ahead of the road ends and then 1.33 behind
+      them (a 1.33-cell radius about the road ends' row), ending at the exit's boundary heading on.
+    - **Model:** the halves as before (same blocks and road ends; the reference map test passes). The line from the
+      entry road end's middle to the exit's: across at a smoothstep (no bend at the joins; the replays drift at a
+      constant rate, but the straight road before and after is another piece), forward z = radius × sin(2π t); inside
+      the halves' cells all along. The whole line is a wall run on the loop half: no grip limit, entered at its
+      `minEntrySpeed` (278 × 1.1, as before), `wallExit` 0.89 and `wallPath` 293 on both halves (the median, as the
+      other stunts: typical driving is the baseline). The piece's own entry check is skipped where its wall run already
+      checks the same block (one error per loop, not two).
+    - **Fixed on the way:** a wall run started only where the point before had no wall, so a stunt's ride right after
+      another's (seed 1: a lane-swap pipe loop straight into a road loop) was taken as part of the first's: the second
+      skipped its entry check, kept no speed loss and its path (179 m at 289 km/h, valid). A run now starts afresh on
+      each piece.
+    - **Generator** (0.58.0, the same seed can now give another track): plain seeds 0–199 at 60 s all find a track; 33
+      loops in 29 tracks (20 lane-swap loops on roads, 28 from a platform, 23 onto one, 11 gap loops, 58 road
+      wallrides); the user's replays ride loops about as often as road wallrides (79 to ~85), so the loop's weight (9) may
+      want raising: task 10.3a asks the user. Fullspeed (weight 3) seeds 0–159 at 30 s: 15 loops in 9 of 147 tracks.
+      No run-up rule or loop track type needed. Generation time about the same (one at a time, 0.57.0 → 0.58.0): plain
+      seeds 0–29 at 60 s 158 → 150 s in all, fullspeed 0–14 at 30 s 304 → 317 s (seeds move both ways, the tracks
+      differ; fullspeed 9, which finds none, 37 → 60 s).
+    - **Test seeds:** fullspeed **25, 1, 130** (29 lost its row and lane swap); gap loops up 23, 70; high lane swaps 0 (+7),
+      137 (+9); road loops plain 0 (one), 16 (three), fullspeed 45; road pipe loops plain 137 and 22 (for 37 and 154).
+    - **Demo:** `testdata/specs/road-loop-demo.spec.json` (`demos/road-loop/`): start, three turbos, a loop to the left
+      (in 462, out 411 km/h, 2.42 s), a turbo, a loop to the right (497 → 442, 2.25 s), finish; valid, 11.7 s. Without its
+      turbos both loops fail their minimum (258 and 286 km/h).
+    - **In-game test** (the user's replay, 12.26 s, no respawn; estimate 11.7 s; "fit enough"): both loops as modelled in
+      speed and path (left 455 → 415 km/h, 294 m; right 488 → 440, 295 m) but 0.28 and 0.27 s slower (2.70 / 2.52 s
+      against 2.42 / 2.25): the car dips to ~350–385 km/h at the top and gains it back coming down, where the model loses
+      the speed evenly. Over the 61 replay runs a loop takes 1.07 × the model's time (p10 1.05, p90 1.10; 1.10 below
+      450 km/h entry, 1.06 above 550). Left for task 10.3b.
+
+## Session 57b — task 10.3b: loop time (2026-10-07)
+
+166. **A ride's time can be scaled by a measured `wallTime` factor; the road loop's is 1.07** (task 10.3b, generator
+    0.59.0; the user chose this simple fix over modelling the speed dip, and approved the new physics field). A ride
+    loses its speed evenly along its path (`wallExit`, in v²), but in a road loop the car slows at the top and gains it
+    back coming down, so it is slower in the middle than that: the user's demo run took 0.28 and 0.27 s longer per loop
+    than simulated, and over the 61 replay runs a loop takes 1.07 × the even-loss time (p10 1.05, p90 1.10; 1.10 below
+    450 km/h entry, 1.06 above 550; the median, as typical driving is the baseline). New optional block field
+    `wallTime` (factor, positive; left out = 1): each step of a wall run on that block takes this many times longer
+    (the run's time only, not its speeds or metres). `road-loop-left-half` / `-right-half`: 1.07.
+    - **Demo:** loops 2.59 and 2.41 s (were 2.42 and 2.25; driven 2.70 and 2.52), the track 12.0 s (was 11.7; driven
+      12.26: the user entered both loops a little slower than simulated).
+
+167. **Plain tracks weigh the road loop 14 (was 9), so they get about as many loops as road wallrides, as the user's
+    replays ride them** (task 10.3a, generator 0.60.0; the user: "about as often as in the real maps", "we don't have to
+    be hyper-accurate"). The replays: 80 loop rides (entered through a road end, top reached) on 63 maps to ~85 road
+    wallride runs (decisions 91, 159); 29 loops in 17 of the 132 maps. Plain seeds 0–199 at 60 s, loops / road wallrides
+    / road pipe loops by the loop's weight: 9 31 / 58 / 84, 13 37 / 47 / 80, **14 40 / 47 / 84**, 15 69 / 45 / 77, 16
+    62 / 56 / 64, 20 76 / 35 / 63. Noisy (each weight reshuffles every track: 15 gave more than 16); 14 the nearest to
+    80 : 85 without overshooting. Fullspeed keeps its type's weight (3). **Test seeds** (plain): road loops 1 (one),
+    106 (three); road pipe loops 121, 53, 95, 46, 79; road wallrides 101, 178.
+
+## Session 57c — tasks 10.4 and 10.8 removed (2026-10-07)
+
+168. **No tube pieces and no separate stunt-combo task: 10.4 and 10.8 are removed** (the user, session 57, after the
+    check map `demos/tube-blocks/demo.Challenge.Gbx`: every tube block raised 5 levels as the user's maps place them,
+    in their usual variants). The user: the tube blocks "aren't even drivable (except the horizontal checkpoint), the
+    others are basically just decoration"; the combos are caught by the user's check of every kind (10.9). The seven
+    tube pieces (`StadiumTube`, `StadiumTubeRoad`, `-Up`, `-Down`, `-Cross`, `-LightSystem`, `-SoundSystem`) move from
+    pending to excluded in `Stadium.coverage.json`, reason `user`. The tube-road ring checkpoint
+    (`StadiumCheckpointRingHRoad`, drivable) stays pending, now under 10.9. The earlier notes that point tubes to
+    10.4 (plan, decisions 128–132, 137) are history.
+
+## Session 58 — task 10.10: turnarounds (2026-10-07)
+
+169. **A turnaround is an area turn on a 1-wide band, laid as the user's maps build it: a row of circuit quarter pipes with
+    the loop end right on each beside the entry lane, a 2-wide catch of the same columns across the lanes' end facing back,
+    a lone loop end in the corner; the car comes back on the lane right beside the one it came in on** (task 10.10, in
+    progress; the user, session 58: a row of 2-stacked quarter pipes driven up, at its end a 1–2 wide stack of quarter
+    pipes 90° offset that returns the car the way it came, usually a checkpoint right after it). Measured over the user's
+    maps and replays (dump of `docs/handoff/tools/dump/`; throw-away scripts like `docs/handoff/tools/loops/`): a replay
+    ride through a pipe column (pipe + loop end) at a row's end and the column one cell on and one across facing back
+    along the row, the car's heading reversed: **37 rides in 29 maps**, nearly all on platform floors (circuit base).
+    - **The build:** row columns `CircuitLoopStart` + `PlatformLoopEnd` straight on it (24 of 37; a wall between in 8,
+      platform pipes in 5), rows of 5–11 pipes (median 8), the far one often bare; the catch the same columns at the row's
+      level (19 of 37; ±1 level 11), 2 wide 13 times, 1 wide 17, 3+ 7; in the corner cell between row and catch a lone
+      loop end at the loop ends' height in ~10, facing as the catch (20 of 32 corner loop ends) or as the row (12).
+      Checkpoints: at the catch's foot or one cell back in the lane (~9, all 1-wide catches), on the second lane 1–6 cells back from
+      the catch with 2-wide ones (8), none near in 5.
+    - **The ride:** the car comes along the lane, leaves it ~8 cells before the catch and is over the row ~4 cells later,
+      climbs it to the loop ends' top (8.8 levels over the floor) by the row's end, goes up the catch and comes down onto
+      the lane heading back, ~1 cell further out than it came in. Before it, the car usually comes in at a slant, often
+      straight off another wall U-turn; after it, it goes back along the lane and away (a drop, a jump, another U-turn).
+    - **Spec:** `{"left": 1, "turnaround": n}` (or `right`: the side the car comes back on), n the row's pipes (at least
+      5), on a 1-wide band; a flat straight of at least n cells before it (the row stands beside it, on the other side)
+      and a flat straight after it (the lane back, which may start with the checkpoint). The two lanes touch (as the
+      radius-2 smooth 180°'s, decision 154), so it is not checked for being driven round.
+    - **Physics** (`circuit-quarter-pipe` `turnaround`, suffix `/turnaround`): from 7 cells before the catch going in to 7
+      cells before it coming back, 38 runs: slowest entry 400 km/h (SPEEEED; next 483, 491; median 590), kept 0.94 (p10
+      0.89, p90 1.08: some lanes back run downhill), path 606 m (p10 590, p90 649; 3.9 s). The car's line leaves the lane
+      8.5 cells before the end, is over the row 4 cells later, swings 0.95 cells into the catch and comes down onto the
+      exit lane's middle; that span is ridden (no grip limit), the 7.5 cells each way the wall physics.
+    - **Demo:** `testdata/specs/turnaround-demo.spec.json` (`demos/turnaround/`): three turbos on a 1-wide area, a straight
+      of 14 beside a row of 8, the turnaround to the left (entered at ~486 km/h), a checkpoint at the catch's foot, 9
+      straights back, a right turn away from the entry lane, finish; valid, estimated 14.8 s.
+
+170. **A turnaround's checkpoint goes where the user's maps put it, and the catch may be 1 or 2 wide; with a 2-wide catch two
+    signs shut the lane in beside the checkpoint** (task 10.10; the user's in-game test of the first demo: "works", but on a
+    blind run they came back down the nearer lane and missed the checkpoint at the catch's foot; "copy" the maps' pattern;
+    1-wide catches too, "more variety is always nice"; their run 13.55 s against 14.8 estimated, cutting the last corner).
+    Over the 35 driven turnarounds with a 1- or 2-wide catch, where the car comes back and the checkpoint lies:
+    - **1-wide catch** (21 runs): the car comes back in the lane beside the row (0.8–1.3 cells from the row's middle in 18),
+      having come in from further out (1–4 cells, slanting in). The checkpoint at the catch's foot or 1–2 cells back in
+      that lane (14). So the row stands beside the lane back and the catch spans it only; the lane in is the outer one; the
+      checkpoint at the foot (a gate the car can't miss: it lands in it). The car's line leaves the lane in 12.5 cells before
+      the end and is over the row 7.5 cells later.
+    - **2-wide catch** (14 runs): the car comes back 1.4–2 cells out (the outer lane). The checkpoint in the outer lane 4–6
+      cells back (−5 relative to the row's end in 5, Lost on Street, A nice Xmas ×2, Happy Birthday Tiger; −4, −6, −2, −3
+      in others), and in 6 maps the inner lane beside it **shut by two `PlatformWallPub2` back to back** standing on the floor
+      (the one nearer the catch facing it, the other facing away; often on a 1-high border, sometimes a `CircuitRampSmall1x1`
+      in the checkpoint cell). Laid so: the checkpoint 6 cells back from the catch in the lane back, the area's sign
+      (`platform-wall-pub-h2`) on the lane in's floor in the checkpoint's row facing away from the catch and one row nearer
+      facing it. The border and the ramp are left out.
+    - **Spec:** a turnaround step may add `"catch": 1|2` (default 2) and `"checkpoint"`, laid as above (a 2-wide catch's needs
+      a straight of at least 6 after it, a 1-wide catch's row a straight of at least n after it).
+    - **Demo** (replaces the first): a 2-wide turnaround to the left with its checkpoint and signs (entered ~490 km/h), two
+      right turns, three turbos, a 1-wide turnaround to the right with its checkpoint (~600 km/h), a left turn away, finish;
+      valid, estimated 25.1 s.
+
+171. **The signs shutting a 2-wide turnaround's lane in carry an arrow to the row's side; turnarounds come both ways** (task
+    10.10; the user's test of the second demo: checkpoints, signs and the 1-wide catch work and "drive better", though they
+    take some of the pipe run-up; both demo turnarounds had the row on the car's right). Both signs get the area sign's
+    `right` skin (`SignRight`) when the row stands on the car's right going in, `left` when on its left: the car going in
+    sees the arrow towards the turnaround, the car coming back (from the other side) towards the checkpoint. "Which side"
+    in the user's words is the row's side going in; in the spec it follows from the turn and the catch: a 2-wide catch
+    `left` / 1-wide `right` = row on the right, a 2-wide `right` / 1-wide `left` = row on the left. The checkpoint stays 6
+    cells back (the user: fair if the maps do it so, decision 170). **Demos:** `turnaround-demo` (row on the right, both
+    catches) and `turnaround-left-demo` (`demos/turnaround-left/`, the same track mirrored: row on the left), each valid,
+    estimated 25.1 s.
+
+172. **A 2-wide catch's checkpoint lies 3 cells back from the catch (the signs beside it); the generator lays turnarounds in
+    fullspeed areas, which end with the lane back** (task 10.10, generator 0.61.0; the user, after the third test: move the
+    checkpoint and its signs 3 cells towards the catch, "just feels more natural" (the maps' 6 took much of the pipe run-up);
+    then tests, and a generated track to see them in action).
+    - **Checkpoint:** `TurnaroundGate` 3 (was 6): the checkpoint 3 cells back in the lane back, the signs on the lane in in
+      its row and one nearer the catch; the lane back needs at least 3 cells.
+    - **Generator:** a third of the U-turns a type's walled-turn draw makes (half its walled turns) is a turnaround
+      (`TurnaroundRarity` 3; the replays: 37 driven turnarounds to ~70 touching pairs of corner walls), where the car is fast
+      enough for it (400 km/h + 10 %): its row by the maps' counts (5–11), its catch 1 or 2 wide alike, always its
+      checkpoint (the type's checkpoint block), the side at random, on a 1-wide area: the lane in long enough for the row and
+      the car's move onto it (9 cells, 13 for a 1-wide catch) and 2 longer than the lane back; the lane back the checkpoint
+      and 1–4 more (2-wide) or the row and 1–3 more (1-wide). Nothing is added after it (turbos, slopes, checkpoints).
+    - **The area ends with the lane back** (first try: a turn on the floor away from the lane in, as the radius-2 smooth
+      180°; at full speed that turn is 10–15 cells, the area then too big to fit: 0 turnarounds in 44 tracks). The next piece
+      starts beside the lane in, so the cells beside the lane in on the lane back's side, past its end, stay open (no border,
+      the floor running into air): with the border there the next piece had to turn on its first cell (239 viable
+      turnarounds in 48 seeds, none kept). The track then leads away (in the generated tracks: off the platform, a ramp and
+      a jump, the finish), as the user's maps (a drop, a jump, another wall).
+    - **Frequency:** fullspeed seeds 0–47 (30 s, 45 tracks): 8 turnarounds (4 with a 1-wide catch), 4 smooth 180°s, 46 walled
+      corners, 30 lane-swap and 9 gap loops; most turnarounds near the end of the track (the free room the search finds last).
+    - **More seeds** (0–252): 39 turnarounds in ~190 tracks (about one in five); gap loops driven down only from seed 234
+      (234, 248, 257), no lane swap climbing exactly 9 up to 199 (32 climbs 7, 114 climbs 10).
+    - **Test seeds** (generator 0.61.0, every fullspeed track changed): main 0, 54, 57 (0 single, full-width and deeper
+      turbos, a banked hairpin, a radius-2 corner, a checkpoint in an area; 54 a turnaround); gap loops up 3 and 40, down
+      234; radius-2 smooth 180° 7; high-climbing lane swaps 32 (7) and 114 (10, the test now names 10); road loop 10;
+      sloped turn 35; turnarounds 54 and 21.
+    - **Generated demo:** fullspeed seed 21 (`testdata/specs/turnaround-generated-demo.spec.json`, `demos/turnaround-generated/`):
+      a 1-wide turnaround with a row of 8 mid-track, then off the platform onto banked road; valid, estimated 30.3 s.
+
+173. **Camera switching: a first-person clip through every stunt, a reset clip after it, placed at build time from the
+    stunt's own blocks and the driving line** (task 10.11; the user: first person before stunts and back after, "make sure
+    they can't be missed", a whole row of quarter pipes, not only the line).
+    - **What the user's maps do** (132 Stadium maps read, 114 with in-game clips): the most common clips are an empty one
+      (212, the reset) and a game camera set to `Internal` (the in-car view) 3 s long (94; also 99 min, 300 s, 10 s), its
+      track set to keep playing (so the camera stays after the 3 s, until another clip), named "CamChange"/"CamReset" in
+      the FSE maps. No ghost: the in-game clips need none. Triggers are block cells (32 × 8 × 32 m), mostly on the cell
+      above the pipes, turbos and checkpoints (where the car is), many cells each (up to 167): the run-up and the whole
+      pipe rows; the reset cells where the car leaves them. Built as they are stored there: clip chunks 004, 005, 007,
+      track 001, 004, camera 003, trigger values −1, −1, −1, 0, no condition.
+    - **Where:** a stunt is a prefab piece (loops, road wallrides, road pipe loops: the whole piece), or on an area's line
+      a walled turn, smooth 180°, turnaround or pipe loop (its walls and rides) or any point beside the area's stunt parts
+      (pipes, walls, corners, signs, loop tops, gap parts; a pipe row beside a straight too). First person: the line's
+      cells from 2 cells before the stunt to its end, with the cells beside them and one level up, plus a prefab's whole space (its blocks and the air between them, where the car
+      rides the walls) and every stunt part next to the stunt's line and every part touching those (the whole row, its stacked walls), one level up too. Reset:
+      the line's cells 1.5 cells past its end, with the cells beside them, never a first-person cell. Cells the line passes
+      outside a stunt never switch to first person. Stunts less than 6 cells apart are one (no flicker between a loop and
+      the next).
+    - **Why from the build and not stored in the prefab files** (the user asked whether the prefabs could carry them): the
+      first-person cells already come from each prefab's own blocks when it is built; only "before" and "after" lie outside
+      the prefab (the previous or next piece, or on along an area's lane), which only the driving line knows, and the
+      area stunts are laid out by code anyway. Hand-written triggers in `data/prefabs/` would need a format change and a
+      list per variant.
+    - **No spec change, no generator change:** the same specs, the same tracks; `build` adds the clips when the
+      environment has a physics table (the line needs it).
+
+174. **First person from the stunt's first row of quarter pipes, as the user's maps lay it** (task 10.11, replaces
+    decision 173's "cover the whole stunt"; the user, after the first test: a strip at the entrance is plenty, "see how the
+    maps do it and copy that"; you only respawn at the last checkpoint, or start over).
+    - **The maps** (103 maps with a first-person or reset clip, 2,736 first-person cells): 1,765 lie on or in a quarter pipe
+      (most one level above it, where the car drives), ~400 in the air, ~360 on the run-up (platform, road, turbos,
+      checkpoints). The cells come in lines 1 wide and 1 high, 1–9 long (662 groups: 196 single cells, most of the rest
+      2–12). Of 362 rows of 3+ quarter pipes with first-person cells, 155 are covered whole and 108 more than half; 162
+      more rows have only reset cells (the rows the car comes back over). Reset cells: mostly the floor after the stunt
+      (567 on platform, 125 on road) and the exit pipes (436).
+    - **So:** CamChange = one level above every quarter pipe of the first row the line meets in each stunt (within 2 cells
+      beside it: a walled turn's lane runs 2 cells from its row), the whole row (the pipes joined side by side at its
+      level): the run-in row of a walled turn, a road wallride or a turnaround, a pipe loop's entry pipe. A stunt without
+      quarter pipes (the road loop) gets the line's cells from 1 cell before it to 1 cell in, those beside them and one
+      level up. Every stunt gets its own (also inside a joined stretch); CamReset as before (the line's cells 1.5 cells past
+      a stretch), at least one cell away from any first-person cell. Quarter pipes are the catalog areas' stunt pipes
+      (circuit and platform quarter pipe; the road prefabs use the platform one).
+
+175. **First person from 2 cells of run-up; resets one cell wide on the line past the stunt, never in a loop's column**
+    (task 10.11; the user's second test: the pipe loops and road wallrides switched "a little late", and a reset cut into a
+    pipe loop, the car hitting it mid-loop; "just look at the way real maps place em").
+    - **The maps** (cells within 8 of a quarter pipe): first-person cells on the pipes 2,148, 1 cell from them 366, 2 cells 128,
+      3+ 83 (a run-up of 1–2 cells), one level above the pipe 1,810 or at its level 359; reset cells on a pipe 1,102 (the exit
+      pipe), 1 cell from one 984, at the pipe's level 731 or one above 1,023: at the car's level as it leaves, not higher.
+    - **So:** besides the entry row (decision 174), the line's cells from `LeadCells` (2) before each stunt to its start and
+      one level up, one cell wide (no cells beside them, as the maps' 1-wide lines). The reset: the line's cells 1.5 cells
+      past a stretch and one level up, one cell wide, never in the column of a stunt part (area stunt blocks) or prefab
+      (its whole shape) from a level below it to a level above it, nor next to a first-person cell; where that leaves none,
+      a cell further on, up to `MaxTailCells` (6). The lane-swap loop's descent passes over the cell beside its entry pipe,
+      where the line runs on after the exit pipe: the reset had stood there.
+
+176. **Every stunt kind gets first person; a pipe row beside a straight is no stunt** (task 10.11, the user: "we did catch
+    all prefabs?", and on pipe rows: "those specifically should not get first-person because you'll only ride them when at
+    the apex of a curve").
+    - **Check:** the triggers placed on every valid test spec, each stunt piece needing first-person cells in it: the 10
+      prefabs (loop, road wallrides radius 3 / 2 / smooth 180°, road lane-swap and gap loops and their platform variants)
+      and the areas' walled turns (radius 3 and 2), smooth 180°s, turnarounds, lane-swap loops and gap loops up and down:
+      all covered.
+    - **Stunts are only what the line marks:** a prefab, a wall or loop (`Wall`), the ride over to it (`Ride`). Decision
+      173 also counted any line point beside an area's stunt parts, which made a pipe row beside a straight (task 10.6) a
+      stunt; dropped. The entry row is still the first row of quarter pipes the stunt meets (`PipeReach`), the whole row;
+      the demos are unchanged.
+
+## Session 60 — task 10.9: stunt kinds in real maps we don't generate (2026-10-08)
+
+177. **The kinds still missing, found in the replays; a 1:1 copy map for the user to judge** (task 10.9, the user: "check
+    for prefab stunts that exist in my real maps but we didn't add yet … build a map where you 1:1 copy paste them").
+    Method (`docs/handoff/tools/stunt-check/`): the 321 Stadium replays cut into elements as in decision 139 (3,207),
+    each with the blocks the car is in or on, in order; a kind is a pair of stunt blocks right after each other. Counted
+    by map (several replays of one map count once). Not yet generated, most common first:
+    - **Ring checkpoint in a wallride** (`CheckpointRingV` between quarter pipes / walls, mostly at the apex of a radius-3
+      corner): 70 rides, 39 maps; any pipe stunt with a ring in it 68 maps.
+    - **Pipe stunt then a ramp** (a quarter pipe, loop end or wall straight onto a circuit ramp): 88 rides, 62 maps; the
+      typical one a U-turn over a loop end dropping onto a small ramp, often then through a ring.
+    - **Ramp jump into a pipe**: 68 rides, 51 maps.
+    - **Tube in a pipe stunt** (a tube piece the car flies through between pipes, mostly `TubeRoadUp` in a climbing pipe
+      loop): 53 rides, 38 maps; any pipe stunt touching a tube 101 maps. Tubes as pieces were dropped (decision 168);
+      this is the combo.
+    - **Road loop up onto a pipe** (the loop's exit runs up a loop end and down a quarter pipe, ~3 levels up): 27 rides,
+      24 maps. **Pipe down into a road loop** (the reverse): 12 rides, 10 maps.
+    - Rarer: the tube-road ring (`StadiumCheckpointRingHRoad`) 4 maps; loop + ring 3; loop + ramp 5.
+    The demo `demos/stunt-check/demo.Challenge.Gbx` copies one typical ride of each of the six kinds 1:1: only the blocks
+    the car is in or on from 1 s before to 1 s after, plus the rest of each pipe / wall column it rides, moved whole cells
+    sideways with 3+ empty cells between, heights kept (185 blocks; `topview.png`, drawn North up and East (−X) right,
+    shows where each is). A first version took every block near the path (1,007): too full, the user said. For viewing in the editor: no start or finish. Pure pipe stunts
+    (wallrides, pipe loops, turnarounds) were taken as covered; finer variants inside them were not looked for.

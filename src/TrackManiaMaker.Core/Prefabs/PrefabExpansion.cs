@@ -9,7 +9,7 @@ namespace TrackManiaMaker.Core.Prefabs;
 /// One game block of a track, where the game stores it. <see cref="BlockIndex"/> is its index
 /// in the prefab's blocks, or null when the spec piece is a single block (decision 62).
 /// </summary>
-public sealed record ExpandedBlock(int PieceIndex, int? BlockIndex, CatalogBlock Block, int X, int Y, int Z, Direction Direction);
+public sealed record ExpandedBlock(int PieceIndex, int? BlockIndex, CatalogBlock Block, int X, int Y, int Z, Direction Direction, string? Skin = null);
 
 /// <summary>
 /// Prefab piece → its blocks in the world (docs/prefab-format.md, "Placing a prefab in a
@@ -31,7 +31,7 @@ public static class PrefabExpansion
             // The game stores a block at the smallest x/z of its cells, at its own y level.
             var cells = b.Cells.Select(toWorld).ToList();
             return new ExpandedBlock(pieceIndex, i, b.Block, cells.Min(c => c.X), piece.Y + b.Y, cells.Min(c => c.Z),
-                Placement.Turn(b.Direction, (int)piece.Direction));
+                Placement.Turn(b.Direction, (int)piece.Direction), b.Skin);
         }).ToList();
         if (reversed)
             blocks.Reverse();

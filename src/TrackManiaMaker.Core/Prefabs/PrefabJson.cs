@@ -30,8 +30,9 @@ public static partial class PrefabJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
     private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
-    private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "sources", "unconfirmed"];
-    private static readonly string[] ParamFields = ["name", "options", "default"];
+    private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "layout", "sources", "unconfirmed"];
+    private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road", "landing", "platformPipe", "platform", "ramp", "signs", "left", "right"];
+    private static readonly string[] ParamFields = ["name", "options", "weights", "default"];
     private static readonly string[] VariantFields = ["when", "blocks", "connectors"];
     private static readonly string[] BlockFields = ["block", "x", "y", "z", "direction"];
     private static readonly string[] ConnectorFields = ["block", "x", "y", "z", "side", "type", "flow", "incline"];
@@ -129,6 +130,12 @@ public static partial class PrefabJson
             }
 
         var variants = new List<PrefabVariant>();
+        var layout = f.Optional("layout");
+        if (layout is not null && f.Optional("variants") is not null)
+            throw new PrefabFormatException("prefab.invalid-value", path + "/variants", "A prefab with a layout has no variants: the layout builds them.", id);
+        if (layout is { } layoutElement)
+            variants.AddRange(LayoutVariants(layoutElement, path + "/layout", id, parameters, catalog));
+        else
         foreach (var (v, vPath) in Array(f.Required("variants"), path + "/variants", id, allowEmpty: false))
         {
             var variant = ReadVariant(v, vPath, id, parameters, catalog);
@@ -170,12 +177,12 @@ public static partial class PrefabJson
         var approach = ReadApproach(f.Optional("approach"), path + "/approach", id, parameters);
         var departure = ReadApproach(f.Optional("departure"), path + "/departure", id, parameters);
 
-        // The shape of each variant carries the prefab's sources.
+        // The shape of each variant carries the prefab's sources; a layout's own rules (a road wallride's room after it) hold where the prefab names none.
         variants = [.. variants.Select(v => v with
         {
             Shape = v.Shape with { Sources = sources },
-            Approach = approach is null ? null : (approach.StraightCells, approach.CurveParam is { } cp ? v.When[cp].Text : null),
-            Departure = departure is null ? null : (departure.StraightCells, departure.CurveParam is { } dp ? v.When[dp].Text : null),
+            Approach = approach is null ? v.Approach : (approach.StraightCells, approach.CurveParam is { } cp ? v.When[cp].Text : null),
+            Departure = departure is null ? v.Departure : (departure.StraightCells, departure.CurveParam is { } dp ? v.When[dp].Text : null),
         })];
 
         return new Prefab
@@ -190,6 +197,92 @@ public static partial class PrefabJson
             Approach = approach,
             Departure = departure,
         };
+    }
+
+    /// <summary>
+    /// The variants a <c>layout</c> builds (task 10.5c, decision 151): one for every combination of the
+    /// parameters' options, by the layout kind's rule in code from the parts it names.
+    /// </summary>
+    private static IEnumerable<PrefabVariant> LayoutVariants(JsonElement element, string path, string id, List<PrefabParam> parameters, BlockCatalog catalog)
+    {
+        var f = new Reader(Fields(element, path, LayoutFields, id), path, id);
+        var kind = f.RequiredText("kind");
+        string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind, RoadLoops.Kind];
+        if (!kinds.Contains(kind))
+            throw new PrefabFormatException("prefab.invalid-value", path + "/kind", $"Unknown layout kind '{kind}'. Known: {string.Join(", ", kinds)}.", id);
+        CatalogBlock Part(JsonElement value, string partPath)
+        {
+            var name = Text(value, partPath, id);
+            var block = catalog.Find(name)
+                ?? throw new PrefabFormatException("prefab.unknown-block", partPath, $"Block '{name}' is not in the {catalog.Environment} catalog.", id);
+            if (block.Role != BlockRole.Normal)
+                throw new PrefabFormatException("prefab.invalid-value", partPath, $"'{name}' is a {block.Role.ToString().ToLowerInvariant()} block, not a stunt part.", id);
+            return block;
+        }
+        List<CatalogBlock> Parts(string field) => [.. Array(f.Required(field), path + "/" + field, id, allowEmpty: false).Select(p => Part(p.Element, p.Path))];
+        IEnumerable<SortedDictionary<string, ParamValue>> combinations = [new(StringComparer.Ordinal)];
+        foreach (var p in parameters)
+            combinations = combinations.SelectMany(c => p.Options.Select(o => new SortedDictionary<string, ParamValue>(c, StringComparer.Ordinal) { [p.Name] = o }));
+        void Takes(string[] names)
+        {
+            if (parameters.Select(p => p.Name).Order(StringComparer.Ordinal).SequenceEqual(names.Order(StringComparer.Ordinal)) is false)
+                throw new PrefabFormatException("prefab.invalid-value", path.Replace("/layout", "/params"),
+                    $"A {kind} layout takes the parameters {string.Join(", ", names)}.", id);
+        }
+        if (kind == RoadLoops.Kind)
+        {
+            // A classic road loop (task 10.3, decision 165).
+            var (left, right) = (Part(f.Required("left"), path + "/left"), Part(f.Required("right"), path + "/right"));
+            Takes(RoadLoops.Params);
+            foreach (var when in combinations)
+            {
+                var (variant, error) = RoadLoops.Build(id, left, right, when);
+                if (variant is null)
+                    throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(when)}: {error}", id);
+                yield return variant;
+            }
+            yield break;
+        }
+        if (kind != RoadWallrides.Kind)
+        {
+            // A road pipe loop (task 10.7d, decision 159).
+            var toRoadPiece = Part(f.Required("toRoad"), path + "/toRoad");
+            if (toRoadPiece.Connectors.Count != 1)
+                throw new PrefabFormatException("prefab.invalid-value", path + "/toRoad", $"A road-to-platform piece has one road end; '{toRoadPiece.Id}' has {toRoadPiece.Connectors.Count}.", id);
+            var loopParts = new RoadPipeLoopParts(Part(f.Required("pipe"), path + "/pipe"), Parts("walls"), Part(f.Required("top"), path + "/top"), toRoadPiece,
+                f.Optional("road") is { } road ? Part(road, path + "/road") : null,
+                f.Optional("landing") is { } landing ? Part(landing, path + "/landing") : null,
+                f.Optional("platformPipe") is { } platformPipe ? Part(platformPipe, path + "/platformPipe") : null,
+                f.OptionalText("platform"),
+                f.Optional("ramp") is { } ramp ? Part(ramp, path + "/ramp") : null,
+                f.Optional("signs") is not null ? Parts("signs") : []);
+            Takes(kind == RoadPipeLoops.SwapKind ? RoadPipeLoops.SwapParams : RoadPipeLoops.GapParams);
+            foreach (var when in combinations)
+            {
+                var (variant, error) = RoadPipeLoops.Build(id, kind, loopParts, when);
+                if (variant is null)
+                    throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(when)}: {error}", id);
+                yield return variant;
+            }
+            yield break;
+        }
+        var toRoad = Part(f.Required("toRoad"), path + "/toRoad");
+        var toRoadMirror = Part(f.Required("toRoadMirror"), path + "/toRoadMirror");
+        foreach (var (r, rPath) in new[] { (toRoad, path + "/toRoad"), (toRoadMirror, path + "/toRoadMirror") })
+            if (r.Connectors.Count != 1)
+                throw new PrefabFormatException("prefab.invalid-value", rPath, $"A road-to-platform piece has one road end; '{r.Id}' has {r.Connectors.Count}.", id);
+        var uturn = f.Optional("uturn") is { } u
+            ? u.ValueKind is JsonValueKind.True or JsonValueKind.False ? u.GetBoolean() : throw WrongType(path + "/uturn", "true or false", u, id)
+            : false;
+        var parts = new RoadWallrideParts(Part(f.Required("pipe"), path + "/pipe"), Parts("walls"), Parts("corners"), toRoad, toRoadMirror, uturn);
+        Takes(RoadWallrides.Params);
+        foreach (var when in combinations)
+        {
+            var (variant, error) = RoadWallrides.Build(id, parts, when);
+            if (variant is null)
+                throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(when)}: {error}", id);
+            yield return variant;
+        }
     }
 
     /// <summary>An <c>approach</c> or <c>departure</c> rule (decisions 81, 82), or null when absent.</summary>
@@ -230,10 +323,27 @@ public static partial class PrefabJson
             options.Add(option);
         }
 
+        // How often the generator tries each option (task 10.7h, decision 161): one positive integer per option, default all 1.
+        List<int>? weights = null;
+        if (f.Optional("weights") is { } weightsElement)
+        {
+            weights = [];
+            foreach (var (w, wPath) in Array(weightsElement, path + "/weights", id, allowEmpty: false))
+            {
+                var weight = Int(w, wPath, id);
+                if (weight < 1)
+                    throw new PrefabFormatException("prefab.invalid-value", wPath, "Option weights are positive integers.", id);
+                weights.Add(weight);
+            }
+            if (weights.Count != options.Count)
+                throw new PrefabFormatException("prefab.invalid-value", path + "/weights",
+                    $"One weight per option: {options.Count} options, {weights.Count} weights.", id);
+        }
+
         var @default = Value(f.Required("default"), path + "/default", id);
         if (!options.Contains(@default))
             throw new PrefabFormatException("prefab.invalid-value", path + "/default", $"The default '{@default}' is not one of the options.", id);
-        return new PrefabParam(name, options, @default);
+        return new PrefabParam(name, options, @default, weights);
     }
 
     private static PrefabVariant ReadVariant(JsonElement element, string path, string id, List<PrefabParam> parameters, BlockCatalog catalog)

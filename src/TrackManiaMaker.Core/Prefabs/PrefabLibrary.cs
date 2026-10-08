@@ -42,6 +42,12 @@ public sealed record Prefab
     /// <summary>How the road must go on after the exit (decision 82); null = any way.</summary>
     public PrefabApproach? Departure { get; init; }
 
+    /// <summary>Whether any parameter weighs its options (else the generator tries every variant alike).</summary>
+    public bool WeighsOptions => Params.Any(p => p.Weights is not null);
+
+    /// <summary>How often the generator tries <paramref name="variant"/>: the product of its options' weights (decision 161).</summary>
+    public int VariantWeight(PrefabVariant variant) => Params.Aggregate(1, (w, p) => w * p.Weight(variant.When[p.Name]));
+
     /// <summary>
     /// The variant a spec piece's <paramref name="values"/> pick (missing parameters use their
     /// default), or an error message naming the offending parameter.
@@ -71,8 +77,15 @@ public sealed record Prefab
 /// </summary>
 public sealed record PrefabApproach(int StraightCells, string? CurveParam);
 
-/// <summary>A parameter: its allowed values (all integers or all strings) and the default.</summary>
-public sealed record PrefabParam(string Name, IReadOnlyList<ParamValue> Options, ParamValue Default);
+/// <summary>
+/// A parameter: its allowed values (all integers or all strings) and the default; <see cref="Weights"/> (task 10.7h, decision
+/// 161), one per option: how often the generator tries each (null: all alike).
+/// </summary>
+public sealed record PrefabParam(string Name, IReadOnlyList<ParamValue> Options, ParamValue Default, IReadOnlyList<int>? Weights = null)
+{
+    /// <summary>The weight of <paramref name="option"/> (1 without weights).</summary>
+    public int Weight(ParamValue option) => Weights is null ? 1 : Weights[Options.ToList().IndexOf(option)];
+}
 
 /// <summary>
 /// One arrangement of a prefab. <see cref="Shape"/> is how it looks from outside: a block with
@@ -123,6 +136,21 @@ public sealed record PrefabVariant
     public IReadOnlyList<(int From, int To, string Block)>? LineGates { get; init; }
 
     /// <summary>
+    /// Walled turns along an area's line (a wallride, task 10.5, decision 142): the indices in
+    /// <see cref="Line"/> of the points where the turn starts and ends, and a block. The car
+    /// rides the wall round the corner there instead of turning on the floor; the block is the area's
+    /// quarter pipe, whose physics says how (its measured entry speed and speed kept). Null = none.
+    /// </summary>
+    public IReadOnlyList<(int From, int To, string Block)>? LineWalls { get; init; }
+
+    /// <summary>
+    /// Where the car comes over from its lane to a walled turn's wall and goes back (task 10.5d, decision 149): the
+    /// indices in <see cref="Line"/> of the points where it leaves its lane and where it is back in it. It drifts
+    /// across at full speed there (the user's replays), so the grip limit doesn't hold it. Null = none.
+    /// </summary>
+    public IReadOnlyList<(int From, int To)>? LineRides { get; init; }
+
+    /// <summary>
     /// The prefab's approach rule for this variant (null = any way): <c>StraightCells</c> of
     /// straight road before it, unless the curve before it turns <c>CurveTurn</c> ("left" or
     /// "right"; null = no curve is enough).
@@ -132,12 +160,22 @@ public sealed record PrefabVariant
     /// <summary>The same for the road after the exit (decision 82).</summary>
     public (int StraightCells, string? CurveTurn)? Departure { get; init; }
 
+    /// <summary>
+    /// The variant as placed by a spec piece: its <see cref="Line"/>, in the prefab's own grid, moved to
+    /// the world (a layout's line, a road wallride's, task 10.5c); unchanged when it has none.
+    /// </summary>
+    public PrefabVariant Placed(SpecPiece piece) => Line is null ? this
+        : this with { Line = [.. Line.Select(Placement.TransformPoint(Shape.Cells, piece.X, piece.Z, piece.Direction))] };
+
     public bool Matches(IReadOnlyDictionary<string, ParamValue> values) =>
         When.Count == values.Count && When.All(w => values.TryGetValue(w.Key, out var v) && v == w.Value);
 }
 
-/// <summary>A catalog block inside a prefab, at its stored position in the prefab's North-facing grid.</summary>
-public sealed record PrefabBlock(CatalogBlock Block, int X, int Y, int Z, Direction Direction)
+/// <summary>
+/// A catalog block inside a prefab, at its stored position in the prefab's North-facing grid; <see cref="Skin"/>: the picture it
+/// shows, one of its catalog <see cref="CatalogBlock.Skins"/> (task 10.7f), or none.
+/// </summary>
+public sealed record PrefabBlock(CatalogBlock Block, int X, int Y, int Z, Direction Direction, string? Skin = null)
 {
     /// <summary>Its cells in the prefab's grid.</summary>
     public IReadOnlyList<GridCell> Cells => Placement.Place(Block, X, Y, Z, Direction).Cells;

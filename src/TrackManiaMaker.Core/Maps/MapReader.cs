@@ -5,8 +5,22 @@ namespace TrackManiaMaker.Core.Maps;
 
 /// <summary>
 /// One block as stored in a map file: game block name, grid coordinate, rotation
-/// (North/East/South/West), ground flag and the variant numbers the game stores with it.
+/// (North/East/South/West), ground flag and the variant numbers the game stores with it, and the skin (the game file of
+/// the picture it shows, e.g. a sign's arrow, task 10.7f), if any.
 /// </summary>
+/// <summary>
+/// An in-game camera clip (task 10.11, decision 173): <see cref="FirstPerson"/> = the camera switches to the car's inside
+/// view when the car enters one of <see cref="Cells"/> (and stays so), else it is a reset clip (no tracks) that ends it.
+/// </summary>
+public sealed record CameraClip(string Name, bool FirstPerson, IReadOnlyList<Catalog.GridCell> Cells)
+{
+    /// <summary>The game camera the user's maps switch to (TMNF's in-car view).</summary>
+    public const string FirstPersonCamera = "Internal";
+
+    /// <summary>The first-person clip's length, as most of the user's maps make it (its track keeps playing after it).</summary>
+    public const float FirstPersonSeconds = 3;
+}
+
 public sealed record MapBlock(
     string Name,
     int X,
@@ -15,7 +29,8 @@ public sealed record MapBlock(
     string Direction,
     bool IsGround = false,
     byte Variant = 0,
-    byte SubVariant = 0);
+    byte SubVariant = 0,
+    string? Skin = null);
 
 /// <summary>
 /// The parts of a map file we care about; blocks are in file order. <see cref="AuthorTime"/>
@@ -52,7 +67,7 @@ public static class MapReader
         var blocks = map.GetBlocks()
             .Select(b => new MapBlock(
                 b.Name, b.Coord.X, b.Coord.Y, b.Coord.Z, b.Direction.ToString(),
-                b.IsGround, b.Variant, b.SubVariant))
+                b.IsGround, b.Variant, b.SubVariant, b.Skin?.PackDesc?.FilePath is { Length: > 0 } skin ? skin : null))
             .ToList();
         var size = map.Size;
         var authorTime = map.ChallengeParameters?.AuthorTime?.TotalMilliseconds is { } ms and > 0
