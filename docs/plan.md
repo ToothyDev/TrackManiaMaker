@@ -1311,7 +1311,7 @@ physics data. Decisions 83–91.
   - [x] every stunt kind checked over all test specs (decision 176): the 10 prefabs and the areas' walled turns (radius 3
     and 2), smooth 180°s, turnarounds, lane-swap and gap loops (up and down) all get first person; pipe rows beside a
     straight none (the user: only touched at a curve's apex).
-- [ ] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
+- [x] **10.9 👤 Check every kind** (user, session 42): the user checks all stunt kinds against
   real maps for any that are missing (also covers the combos of the removed 10.8, and the tube-road ring checkpoint
   `StadiumCheckpointRingHRoad`, the one drivable piece of the removed 10.4; decision 168).
   Session 60 (decision 177): the replays checked; not generated yet, by maps: ring checkpoint in a wallride (39), pipe
@@ -1319,6 +1319,9 @@ physics data. Decisions 83–91.
   into a road loop (10); the tube-road ring only 4 maps.
   👤 The user looks at `demos/stunt-check/demo.Challenge.Gbx` (one real example of each, copied 1:1; `topview.png` shows
   where) and picks which to add; each picked kind becomes its own task.
+  The user's pick (session 60): worth adding, not in the Phase 10 PR: the pipe down into a road loop, the pipe U-turn
+  then a ramp (+ ring), and the road loop up onto a pipe; see "Later". The others (ring in a wallride, ramp jump into a
+  pipe, tube in a pipe stunt) are not added for now.
 
 ## Phase 11 — Generation speed (user, session 10: "it really really eats time")
 
@@ -1348,6 +1351,15 @@ physics data. Decisions 83–91.
 
 ## Later (not scheduled yet)
 
+- Stunt combos from 10.9 (user, session 60: "the only ones worth adding (for now)", not in the Phase 10 PR; numbers and
+  method in decision 177; one real example of each in `demos/stunt-check/demo.Challenge.Gbx`, the trimmed copy):
+  - **Pipe down into a road loop** (10 maps): the car comes over a loop end and down a platform quarter pipe straight into
+    a road loop half (~3 levels down). Example: "Standortfaktor" (#6 in the demo).
+  - **Pipe U-turn, then a ramp (+ ring)** (pipe stunt then a ramp: 62 maps): a U-turn over a loop end that drops
+    straight onto a small circuit ramp, often then through a vertical ring checkpoint. Example: "Raiders of Rampage" (#3).
+  - **Road loop up onto a pipe** (24 maps): a road loop half whose exit runs up a loop end and down a quarter pipe, ~3
+    levels up onto the platform. Example: "Nitro_GO_45 easyer" (#5).
+  Each its own task: measure how the user's maps build and drive it first (as 10.7), then a prefab or area step.
 - Gap loop arrows (found in 10.7f, decision 164): real maps put the game's `SignUp.bik` on a gap loop up's entry column
   (8 rides, 4 maps; downloaded up arrows in 12 more) and `SignDown.bik` on a gap loop down's exit column (3 rides). Not
   done: the user asked for lane swaps first.
