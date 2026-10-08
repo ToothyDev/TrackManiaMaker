@@ -48,6 +48,13 @@ public static class TrackPhysics
     }
 
     /// <summary>
+    /// The driving line of a track whose pieces all join (the geometry checks passed), as <see cref="Simulate(IReadOnlyList{CatalogBlock}, IReadOnlyList{PlacedBlock?}, TrackPath, PhysicsTable, IReadOnlyList{PrefabVariant?}?, IReadOnlyDictionary{GridCell, int}?)"/>
+    /// builds it; <paramref name="variants"/> placed as the validator places them. For the camera triggers (task 10.11).
+    /// </summary>
+    public static DrivingLine Line(IReadOnlyList<CatalogBlock> blocks, TrackPath path, PhysicsTable physics, IReadOnlyList<PrefabVariant?>? variants) =>
+        DrivingLine.Build(blocks, [.. path.Links.Select(l => (l!.Exit, l.Entry))], physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants), Walls(variants), Rides(variants));
+
+    /// <summary>
     /// The cells the areas' border walls stand in, and whose they are (task 9.5): each area piece
     /// with its layout, spec piece and whether the car jumps into and out of it (those end rows
     /// stay open, <see cref="AreaBorders.Place"/>); <paramref name="occupied"/> = the cells pieces fill.

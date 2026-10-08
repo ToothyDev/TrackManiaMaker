@@ -3442,3 +3442,71 @@ Stadium) and asked for every drivable block in the generator.
       sloped turn 35; turnarounds 54 and 21.
     - **Generated demo:** fullspeed seed 21 (`testdata/specs/turnaround-generated-demo.spec.json`, `demos/turnaround-generated/`):
       a 1-wide turnaround with a row of 8 mid-track, then off the platform onto banked road; valid, estimated 30.3 s.
+
+173. **Camera switching: a first-person clip through every stunt, a reset clip after it, placed at build time from the
+    stunt's own blocks and the driving line** (task 10.11; the user: first person before stunts and back after, "make sure
+    they can't be missed", a whole row of quarter pipes, not only the line).
+    - **What the user's maps do** (132 Stadium maps read, 114 with in-game clips): the most common clips are an empty one
+      (212, the reset) and a game camera set to `Internal` (the in-car view) 3 s long (94; also 99 min, 300 s, 10 s), its
+      track set to keep playing (so the camera stays after the 3 s, until another clip), named "CamChange"/"CamReset" in
+      the FSE maps. No ghost: the in-game clips need none. Triggers are block cells (32 × 8 × 32 m), mostly on the cell
+      above the pipes, turbos and checkpoints (where the car is), many cells each (up to 167): the run-up and the whole
+      pipe rows; the reset cells where the car leaves them. Built as they are stored there: clip chunks 004, 005, 007,
+      track 001, 004, camera 003, trigger values −1, −1, −1, 0, no condition.
+    - **Where:** a stunt is a prefab piece (loops, road wallrides, road pipe loops: the whole piece), or on an area's line
+      a walled turn, smooth 180°, turnaround or pipe loop (its walls and rides) or any point beside the area's stunt parts
+      (pipes, walls, corners, signs, loop tops, gap parts; a pipe row beside a straight too). First person: the line's
+      cells from 2 cells before the stunt to its end, with the cells beside them and one level up, plus a prefab's whole space (its blocks and the air between them, where the car
+      rides the walls) and every stunt part next to the stunt's line and every part touching those (the whole row, its stacked walls), one level up too. Reset:
+      the line's cells 1.5 cells past its end, with the cells beside them, never a first-person cell. Cells the line passes
+      outside a stunt never switch to first person. Stunts less than 6 cells apart are one (no flicker between a loop and
+      the next).
+    - **Why from the build and not stored in the prefab files** (the user asked whether the prefabs could carry them): the
+      first-person cells already come from each prefab's own blocks when it is built; only "before" and "after" lie outside
+      the prefab (the previous or next piece, or on along an area's lane), which only the driving line knows, and the
+      area stunts are laid out by code anyway. Hand-written triggers in `data/prefabs/` would need a format change and a
+      list per variant.
+    - **No spec change, no generator change:** the same specs, the same tracks; `build` adds the clips when the
+      environment has a physics table (the line needs it).
+
+174. **First person from the stunt's first row of quarter pipes, as the user's maps lay it** (task 10.11, replaces
+    decision 173's "cover the whole stunt"; the user, after the first test: a strip at the entrance is plenty, "see how the
+    maps do it and copy that"; you only respawn at the last checkpoint, or start over).
+    - **The maps** (103 maps with a first-person or reset clip, 2,736 first-person cells): 1,765 lie on or in a quarter pipe
+      (most one level above it, where the car drives), ~400 in the air, ~360 on the run-up (platform, road, turbos,
+      checkpoints). The cells come in lines 1 wide and 1 high, 1–9 long (662 groups: 196 single cells, most of the rest
+      2–12). Of 362 rows of 3+ quarter pipes with first-person cells, 155 are covered whole and 108 more than half; 162
+      more rows have only reset cells (the rows the car comes back over). Reset cells: mostly the floor after the stunt
+      (567 on platform, 125 on road) and the exit pipes (436).
+    - **So:** CamChange = one level above every quarter pipe of the first row the line meets in each stunt (within 2 cells
+      beside it: a walled turn's lane runs 2 cells from its row), the whole row (the pipes joined side by side at its
+      level): the run-in row of a walled turn, a road wallride or a turnaround, a pipe loop's entry pipe. A stunt without
+      quarter pipes (the road loop) gets the line's cells from 1 cell before it to 1 cell in, those beside them and one
+      level up. Every stunt gets its own (also inside a joined stretch); CamReset as before (the line's cells 1.5 cells past
+      a stretch), at least one cell away from any first-person cell. Quarter pipes are the catalog areas' stunt pipes
+      (circuit and platform quarter pipe; the road prefabs use the platform one).
+
+175. **First person from 2 cells of run-up; resets one cell wide on the line past the stunt, never in a loop's column**
+    (task 10.11; the user's second test: the pipe loops and road wallrides switched "a little late", and a reset cut into a
+    pipe loop, the car hitting it mid-loop; "just look at the way real maps place em").
+    - **The maps** (cells within 8 of a quarter pipe): first-person cells on the pipes 2,148, 1 cell from them 366, 2 cells 128,
+      3+ 83 (a run-up of 1–2 cells), one level above the pipe 1,810 or at its level 359; reset cells on a pipe 1,102 (the exit
+      pipe), 1 cell from one 984, at the pipe's level 731 or one above 1,023: at the car's level as it leaves, not higher.
+    - **So:** besides the entry row (decision 174), the line's cells from `LeadCells` (2) before each stunt to its start and
+      one level up, one cell wide (no cells beside them, as the maps' 1-wide lines). The reset: the line's cells 1.5 cells
+      past a stretch and one level up, one cell wide, never in the column of a stunt part (area stunt blocks) or prefab
+      (its whole shape) from a level below it to a level above it, nor next to a first-person cell; where that leaves none,
+      a cell further on, up to `MaxTailCells` (6). The lane-swap loop's descent passes over the cell beside its entry pipe,
+      where the line runs on after the exit pipe: the reset had stood there.
+
+176. **Every stunt kind gets first person; a pipe row beside a straight is no stunt** (task 10.11, the user: "we did catch
+    all prefabs?", and on pipe rows: "those specifically should not get first-person because you'll only ride them when at
+    the apex of a curve").
+    - **Check:** the triggers placed on every valid test spec, each stunt piece needing first-person cells in it: the 10
+      prefabs (loop, road wallrides radius 3 / 2 / smooth 180°, road lane-swap and gap loops and their platform variants)
+      and the areas' walled turns (radius 3 and 2), smooth 180°s, turnarounds, lane-swap loops and gap loops up and down:
+      all covered.
+    - **Stunts are only what the line marks:** a prefab, a wall or loop (`Wall`), the ride over to it (`Ride`). Decision
+      173 also counted any line point beside an area's stunt parts, which made a pipe row beside a straight (task 10.6) a
+      stunt; dropped. The entry row is still the first row of quarter pipes the stunt meets (`PipeReach`), the whole row;
+      the demos are unchanged.

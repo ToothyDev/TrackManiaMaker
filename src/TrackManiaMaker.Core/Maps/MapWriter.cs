@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using GBX.NET;
 using GBX.NET.Engines.Game;
+using TmEssentials;
 
 namespace TrackManiaMaker.Core.Maps;
 
@@ -18,7 +19,8 @@ public static class MapWriter
     /// The result is unvalidated (no medal times) and has no password.
     /// <paramref name="uidSeed"/> makes the map UID deterministic.
     /// </summary>
-    public static void Write(string templatePath, Stream output, string mapName, IEnumerable<MapBlock> blocks, int uidSeed)
+    public static void Write(string templatePath, Stream output, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
+        IReadOnlyList<CameraClip>? clips = null)
     {
         GbxSetup.Ensure();
         var gbx = Gbx.Parse<CGameCtnChallenge>(templatePath);
@@ -32,6 +34,9 @@ public static class MapWriter
             if (b.Skin is { } skin)
                 Skin(block, skin);
         }
+
+        if (clips is { Count: > 0 })
+            map.ClipGroupInGame = ClipGroup(clips);
 
         map.MapName = mapName;
         map.AuthorLogin = AuthorName;
@@ -61,11 +66,59 @@ public static class MapWriter
         block.Flags |= 0x8000;
     }
 
-    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int)"/>
-    public static void Write(string templatePath, string outputPath, string mapName, IEnumerable<MapBlock> blocks, int uidSeed)
+    /// <summary>
+    /// The map's in-game clips (task 10.11, decision 173), built as the user's maps store them (MediaTracker, chunk ids as
+    /// read from them): each clip with its trigger cells, no condition; a first-person clip has one track ("keep playing",
+    /// so the camera stays after its 3 s) with a game-camera block set to the car's inside view, a reset clip no track.
+    /// </summary>
+    private static CGameCtnMediaClipGroup ClipGroup(IReadOnlyList<CameraClip> clips)
+    {
+        var group = new CGameCtnMediaClipGroup { Clips = [] };
+        group.CreateChunk<CGameCtnMediaClipGroup.Chunk0307A003>();
+        foreach (var c in clips)
+        {
+            var clip = new CGameCtnMediaClip { Name = c.Name, Tracks = [], LocalPlayerClipEntIndex = -1 };
+            clip.CreateChunk<CGameCtnMediaClip.Chunk03079004>();
+            clip.CreateChunk<CGameCtnMediaClip.Chunk03079005>();
+            clip.CreateChunk<CGameCtnMediaClip.Chunk03079007>();
+            if (c.FirstPerson)
+            {
+                var camera = new CGameCtnMediaBlockCameraGame
+                {
+                    Start = TimeSingle.Zero,
+                    End = TimeSingle.FromSeconds(CameraClip.FirstPersonSeconds),
+                    GameCamId = CameraClip.FirstPersonCamera,
+                    CamFov = 90,
+                    CamNearClipPlane = -1,
+                    CamFarClipPlane = -1,
+                };
+                camera.CreateChunk<CGameCtnMediaBlockCameraGame.Chunk03084003>();
+                var track = new CGameCtnMediaTrack { Name = "Camera", Blocks = [camera], IsKeepPlaying = true };
+                track.CreateChunk<CGameCtnMediaTrack.Chunk03078001>();
+                track.CreateChunk<CGameCtnMediaTrack.Chunk03078004>();
+                clip.Tracks.Add(track);
+            }
+            var trigger = new CGameCtnMediaClipGroup.Trigger
+            {
+                Coords = [.. c.Cells.Select(cell => new Int3(cell.X, cell.Y, cell.Z))],
+                U01 = -1,
+                U02 = -1,
+                U03 = -1,
+                U04 = 0,
+                Condition = CGameCtnMediaClipGroup.ECondition.None,
+                ConditionValue = 0,
+            };
+            group.Clips.Add(new CGameCtnMediaClipGroup.ClipTrigger(clip, trigger));
+        }
+        return group;
+    }
+
+    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int, IReadOnlyList{CameraClip}?)"/>
+    public static void Write(string templatePath, string outputPath, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
+        IReadOnlyList<CameraClip>? clips = null)
     {
         using var file = File.Create(outputPath);
-        Write(templatePath, file, mapName, blocks, uidSeed);
+        Write(templatePath, file, mapName, blocks, uidSeed, clips);
     }
 
     /// <summary>
