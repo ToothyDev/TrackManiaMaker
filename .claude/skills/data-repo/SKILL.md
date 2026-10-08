@@ -16,6 +16,11 @@ user to upload them again, and never copy them into this repository.
 - One-off measurements (decisions 88–91, 93) were done with throw-away scripts or a small C#
   console project referencing `TrackManiaMaker.Core` (`ReplayReader.Read`, `BlockShapes.Place`);
   the methods are in the decisions.
+- Start from what exists: dump maps and replays to JSON with `tools/research/dump/`, `import` the
+  helpers in `tools/research/loops/common.py` (`maps()`, `columns()`, `rides()`) and add new shared
+  helpers there instead of re-parsing.
+- Change a script instead of copying it (a parameter, an edit; no `gap2.py` beside `gap.py`). Save a
+  script only when a decision will cite it as the method; run one-off questions inline.
 - Research scripts over the collection print summaries (counts, medians, a handful of example
   rows, lines cut to ~150 characters), never one line per map.
 - Write what a sweep or measurement found (how the maps build it, the physics numbers) into the
