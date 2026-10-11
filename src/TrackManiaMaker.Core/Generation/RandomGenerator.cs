@@ -34,7 +34,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.63.0";
+    public const string Version = "0.64.0";
 
     public const int MinSeconds = 1;
 
@@ -145,9 +145,11 @@ public static partial class RandomGenerator
         // Ring checkpoints draw from their own stream (task 9.17): where no ring is tried, a track stays as before.
         var rings = new SeededRandom(seed + RingStream);
         var laidOut = new Dictionary<string, AreaLayout?>(StringComparer.Ordinal);
+        // The room the track needs ahead to go on: to the finish (before a piece is simulated), or past it (after, task 11.6).
+        var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
         for (var attempt = 0; attempt < StartAttempts; attempt++)
         {
-            var walk = new Walk(catalog, physics, random, rings, middle, finishParts, seconds, type, laidOut);
+            var walk = new Walk(catalog, physics, random, rings, middle, finishParts, seconds, type, laidOut, room);
             if (walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
             {
                 var spec = new TrackSpec
@@ -221,7 +223,8 @@ public static partial class RandomGenerator
     /// <param name="laidOut">Area layouts already made in this run, by <c>LayoutKey</c> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
     private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
-        Dictionary<string, AreaLayout?> laidOut)
+        Dictionary<string, AreaLayout?> laidOut,
+        (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room)
     {
         private readonly List<Candidate> path = [];
         private readonly List<double> times = [];
@@ -268,7 +271,7 @@ public static partial class RandomGenerator
             var gap = !lip && !flying[^1] && type?.Gaps > 0 && path.Count > 1
                 && random.Next(1_000_000) < type.Gaps / 1000 * metres[^1] / physics.CellWidth * 1_000_000;
             bool Viable(Candidate c) =>
-                Fits(c) && (!flying[^1] || Straight(c)) && Approached(c) && Departed(c) && TransitionsLeft(c);
+                Fits(c) && LeadsOn(c) && (!flying[^1] || Straight(c)) && Approached(c) && Departed(c) && TransitionsLeft(c);
             // Now and then a jump flies through a ring checkpoint first, as often as the type's real maps
             // (task 9.17, decision 132); the landing follows as the next step (a ring leads into the air).
             var ring = (lip || gap) && !isLast && type?.Rings > 0 && !catalog.IsRing(last.Block) && rings.Next(100) < type.Rings;
@@ -297,7 +300,7 @@ public static partial class RandomGenerator
                 Push(candidate);
                 // The finish can change the racing line before it, so the whole run can end up
                 // shorter than the unfinished one: such a finish doesn't make the time.
-                if (Physics() is null || (isLast && (longEnough || intoFinish) && times[^1] < seconds))
+                if (Physics() is null || (isLast && (longEnough || intoFinish) && times[^1] < seconds) || !isLast && !RoomLeft(candidate))
                 {
                     Pop();
                     Undo(undo);
@@ -471,7 +474,8 @@ public static partial class RandomGenerator
         private IEnumerable<Candidate?> AreaOptions(Candidate last, Part part, CatalogArea area, List<WorldConnector> exits)
         {
             var eligible = exits.Where(e => catalog.Fits(e.Type, area.ConnectorType) && Placement.Reverse(Incline.Flat) == e.Incline).ToList();
-            var drawn = DrawLayouts(area, exitKmh[^1], eligible.Count > 0, entryY: exits.Select(e => e.Cell.Y).DefaultIfEmpty(int.MaxValue).Max());
+            var drawn = DrawLayouts(area, exitKmh[^1], eligible.Count > 0, entryY: exits.Select(e => e.Cell.Y).DefaultIfEmpty(int.MaxValue).Max(),
+                ahead: eligible.Select(ToEdge).DefaultIfEmpty(int.MaxValue).Max());
             var tries = new List<(int Drawn, WorldConnector Exit)>(drawn.Count * eligible.Count);
             for (var j = 0; j < drawn.Count; j++)
                 foreach (var exit in eligible)
@@ -693,6 +697,59 @@ public static partial class RandomGenerator
                 ? FitsPlacement(c.Block, c.Piece.Y)
                 : c.Variant.Blocks.All(b => FitsPlacement(b.Block, c.Piece.Y + b.Y))) && !OpenEdge(Edges(c));
         }
+
+        /// <summary>
+        /// The candidate leaves room for the track to go on (task 11.6, decision 188): it is the finish, or one of its
+        /// road ends leads into the air over the map, or into a cell the track so far doesn't fill with at least the
+        /// cells <see cref="RoomAhead"/> needs before the map's edge. A piece whose every way on is blocked would only
+        /// be found out after each next piece had been tried and failed, often several pieces later.
+        /// </summary>
+        private bool LeadsOn(Candidate c)
+        {
+            if (c.Block.Role == BlockRole.Finish)
+                return true;
+            var grid = catalog.Grid;
+            foreach (var exit in TrackPath.Exits(c.Placed, c.Entry))
+            {
+                var next = exit.Target;
+                if (next.X < 0 || next.X >= grid.SizeX || next.Z < 0 || next.Z >= grid.SizeZ || next.Y < grid.GroundY || next.Y >= grid.SizeY)
+                    continue;
+                if (catalog.IntoAir(exit.Type))
+                    return true;
+                if (!solid.ContainsKey(next) && room.ToEnd((exit.Type, exit.Incline)) is { } needed && ToEdge(exit) >= needed)
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// After the candidate (just simulated, the last piece) the track can go on (task 11.6, decision 188): one of its
+        /// road ends has room for <see cref="RoomAhead"/> without the finish, or for the rest of the wanted time at the car's
+        /// speed straight ahead and the finish (the finish's room is in <c>room.ToEnd</c>); into the air, it always has.
+        /// </summary>
+        private bool RoomLeft(Candidate c)
+        {
+            var left = Math.Max(0, seconds - times[^1]) * exitKmh[^1] / PhysicsTable.KmhPerMs / physics.CellWidth.Value;
+            foreach (var exit in TrackPath.Exits(c.Placed, c.Entry))
+            {
+                if (catalog.IntoAir(exit.Type))
+                    return true;
+                var ahead = ToEdge(exit);
+                if (room.On((exit.Type, exit.Incline)) is { } needed && ahead >= needed
+                    || room.ToEnd((exit.Type, exit.Incline)) is { } end && ahead >= end + Math.Ceiling(left))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>Cells from the one a road end leads into to the map's edge, that one included.</summary>
+        private int ToEdge(WorldConnector exit) => exit.Side switch
+        {
+            Direction.North => catalog.Grid.SizeZ - exit.Target.Z,
+            Direction.East => exit.Target.X + 1,
+            Direction.South => exit.Target.Z + 1,
+            _ => catalog.Grid.SizeX - exit.Target.X,
+        };
 
         /// <summary>The candidate's area floor and slope border walls, placed.</summary>
         private (List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) Edges(Candidate c) =>

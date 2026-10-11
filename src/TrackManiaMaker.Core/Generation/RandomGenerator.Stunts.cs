@@ -117,20 +117,21 @@ public static partial class RandomGenerator
         /// ~439); the radius by how often the user's maps build each of those; the wall's height by how often they build
         /// corners of that radius that high (of those the area's walls and corners can stack).
         /// No random number is drawn for a type without the pipe. <paramref name="turnAway"/>: the car can take a turn on the
-        /// floor after it (a radius-2 smooth 180° needs one).
+        /// floor after it (a radius-2 smooth 180° needs one). <paramref name="turnBack"/> (task 11.6, room is short): always a smooth 180° or a
+        /// turnaround, whatever the type weighs the pipe.
         /// </summary>
-        private (int Height, int Radius, bool UTurn, int Turnaround, int Catch)? PickWall(CatalogArea area, double kmh, bool turnAway)
+        private (int Height, int Radius, bool UTurn, int Turnaround, int Catch)? PickWall(CatalogArea area, double kmh, bool turnAway, bool turnBack = false)
         {
             if (area.Stunt is not { } stunt)
                 return null;
             var weight = type?.Weight(stunt.Pipe.Id) ?? 0;
-            if (weight <= 0 || random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
+            if (weight <= 0 || !turnBack && random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
                 return null;
             bool Fast(int radius) => physics.Blocks.GetValueOrDefault(Areas.AreaLayouts.WallPhysicsBlock(stunt, radius))?.MinEntrySpeed is not { } entry
                 || kmh >= entry * physics.Margins.MinSpeed.Value;
             // Half the walled turns are a smooth 180° (task 10.5d), a third of those a turnaround (task 10.10) where the car is
             // fast enough for it.
-            var uturn = random.Next(2) == 1;
+            var uturn = turnBack || random.Next(2) == 1;
             if (uturn && stunt.Top is not null && random.Next(TurnaroundRarity) == 0)
             {
                 if (physics.Blocks.GetValueOrDefault(stunt.Pipe.Id + TrackManiaMaker.Core.Physics.BlockPhysics.TurnaroundSuffix)?.MinEntrySpeed is { } least
@@ -263,11 +264,12 @@ public static partial class RandomGenerator
         /// side, no wall between them (task 10.5d; the user: "this is better" than two corners joined by a wall,
         /// which the generator no longer lays). The corner is as tight as the band allows; a smooth 180° is its corner walls' size.
         /// </summary>
-        private void WalledSteps(List<AreaStep> steps, int wall, int radius, bool uturn, int width, AreaTurn turn)
+        private void WalledSteps(List<AreaStep> steps, int wall, int radius, bool uturn, int width, AreaTurn turn, bool shortest = false)
         {
             // A free row steps down one level per pipe to a bare one (task 10.5d): its run reaches that far
-            // past its full-height part (a corner's row also holds the 1–2 pipes beside the turn itself).
-            int Run() => wall + random.Next(MinFullWall, MaxFullWall + 1) - (uturn ? 0 : 1);
+            // past its full-height part (a corner's row also holds the 1–2 pipes beside the turn itself);
+            // where room is short (task 11.6), the shortest full-height part real maps have.
+            int Run() => wall + (shortest ? MinFullWall : random.Next(MinFullWall, MaxFullWall + 1)) - (uturn ? 0 : 1);
             var (runIn, runOut) = (Run(), Run());
             steps.Add(new AreaStep(AreaTurn.Straight, runIn));
             steps.Add(uturn

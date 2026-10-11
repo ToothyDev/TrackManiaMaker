@@ -419,4 +419,5 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Session 65 — task 11.6: give up on hopeless start spots sooner (2026-10-11)
 
-- [187](187.md) Start spots: a smaller placement budget, a cap per branch or giving up on slow early progress are not faster at equal track statistics (fullspeed seeds 0–47); no change
+- [187](187.md) Start spots: a smaller placement budget, a cap per branch or giving up on slow early progress are not faster at equal track statistics (fullspeed seeds 0–47); see 188 for what was
+- [188](188.md) Start spots fail at the map's edge (road slopes facing it); a room check ahead from the catalog's parts and U-turns drawn where room is short: fullspeed 22.6 → 14.5 s per track, all of seeds 0–47 found; turnarounds 0.09 → 0.56 per track (generator 0.64.0)
