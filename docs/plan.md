@@ -19,6 +19,8 @@ Speed numbers before and after each change are kept in the PR description (user,
   run out of their 20,000 placements. Measure where a failing spot's placements go, then try ways to drop it earlier
   (e.g. a smaller budget per spot, more spots); judge by time per found track and found tracks over seeds 0–23 at
   equal track statistics. Changes tracks (version bump).
+  Session 65 (decision 187): budget, spot count, a cap per branch and giving up on slow early progress all measured;
+  none is faster at equal statistics. Waiting on the user: close 11.6 as measured, or try backjumping (larger change).
 
 
 ## Backlog (not scheduled yet)

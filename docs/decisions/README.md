@@ -416,3 +416,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 64 — task 11.5: incremental speed simulation (2026-10-08)
 
 - [186](186.md) The speed simulation reuses the last run on its thread exactly (limits, both passes, per-piece checks; no output change): fullspeed −19 %, tech/dirt −25 %
+
+## Session 65 — task 11.6: give up on hopeless start spots sooner (2026-10-11)
+
+- [187](187.md) Start spots: a smaller placement budget, a cap per branch or giving up on slow early progress are not faster at equal track statistics (fullspeed seeds 0–47); no change
