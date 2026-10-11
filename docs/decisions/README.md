@@ -424,4 +424,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Session 66 — L3: open road ends (2026-10-11)
 
-- [189](189.md) An open road end gets the editor's clip block (`StadiumGrassClip`, clip flag, sub-variant 63, North) in the empty cell beyond it; catalog `openEndClip` names it and the types; smart roads, plain dirt road excluded
+- [189](189.md) An open road end gets the editor's clip block (`StadiumGrassClip`, clip flag, sub-variant 63, North) in the empty cell beyond it; catalog `openEndClip` names it and the types; smart roads, plain dirt road excluded (L24)
