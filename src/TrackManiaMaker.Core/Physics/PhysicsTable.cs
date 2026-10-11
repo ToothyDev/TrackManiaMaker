@@ -161,7 +161,7 @@ public sealed record PhysicsTable
     public required PhysicsValue Gravity { get; init; }
 
     /// <summary>
-    /// Air drag in flights, 1/s: the car slows by this × its speed, against its velocity (decision 189).
+    /// Air drag in flights, 1/s: the car slows by this × its speed, against its velocity (decision 191).
     /// Null = none.
     /// </summary>
     public PhysicsValue? AirDrag { get; init; }

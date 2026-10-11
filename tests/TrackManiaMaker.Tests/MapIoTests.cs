@@ -136,6 +136,17 @@ public class MapIoTests
     public void DemoTrack_TooLong_Throws() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => DemoTrack.Create(straights: 31));
 
+    [Fact]
+    public void ClipBlock_IsWrittenAsTheEditorStoresIt()
+    {
+        // The editor's cap on an open road end (decision 189): flags 0x2FC0, read back as clip with sub-variant 63.
+        var clip = new MapBlock("StadiumGrassClip", 16, 9, 18, "North", SubVariant: 63, IsClip: true);
+
+        var read = MapReader.Read(new MemoryStream(WriteToBytes([clip]))).Blocks;
+
+        Assert.Equal(clip, Assert.Single(read));
+    }
+
     private static byte[] WriteToBytes(IEnumerable<MapBlock> blocks)
     {
         var stream = new MemoryStream();

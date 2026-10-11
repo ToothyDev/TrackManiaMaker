@@ -1,4 +1,4 @@
-# Air drag and gravity in flights (decision 189): per-sample horizontal deceleration and vertical acceleration in the air.
+# Air drag and gravity in flights (decision 191): per-sample horizontal deceleration and vertical acceleration in the air.
 # usage: python3 -I air.py <dump folder>   (JSON from tools/research/dump)
 import json,glob,math,sys,statistics as st
 D=sys.argv[1]

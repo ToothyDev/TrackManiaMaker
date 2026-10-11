@@ -1,4 +1,4 @@
-# Whole flights (decision 189): model vs replay height and distance, landing distance error by airtime, descent angle.
+# Whole flights (decision 191): model vs replay height and distance, landing distance error by airtime, descent angle.
 # usage: python3 -I traj.py <dump folder>
 import json,glob,math,sys,statistics as st
 D=sys.argv[1]

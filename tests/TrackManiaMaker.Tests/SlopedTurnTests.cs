@@ -309,7 +309,7 @@ public class SlopedTurnTests
     /// The demo's turn is nearly the tightest the car takes there without flying (decision 121): two
     /// sizes smaller (the straights around it a cell longer each size, the exit unchanged), the slope end
     /// is crossed more steeply and the car takes off. (One size smaller took off too while gravity was 24;
-    /// with 25, decision 189, the road holds the car a little longer.)
+    /// with 25, decision 191, the road holds the car a little longer.)
     /// </summary>
     [Fact]
     public void Demo_TwoSizesTighter_TakesOff()

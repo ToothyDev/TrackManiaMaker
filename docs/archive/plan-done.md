@@ -1362,10 +1362,10 @@ physics data. Decisions 83–91.
 - [x] 13.2 Settling road in the generator (decision 184: measured, no change kept; neither way was faster): the
   generator lays road at random, so now that a landing needs room before the next curve or stunt it gives up more often and
   some layouts got rare. User: "if you think that makes the generator faster without sacrificing variety, do add that".
-- [x] 13.3 Air resistance in flights (from L11, decision 189): the model flew without drag, long flights 8–11 % too far
+- [x] 13.3 Air resistance in flights (from L11, decision 191): the model flew without drag, long flights 8–11 % too far
   (the user's `jump-test` replay: 308 m modelled, 276 m real). Measured over the replays' flights: drag 0.03 × speed,
   gravity 25 (`jump-test`: 278 m); `platform-to-road` launch 0.06; landing angles now match (10° margin kept); jumps must
-  still land 5 % slower (was 10 %, about as strict in reality; user's choice). Generator 0.65.0.
+  still land 5 % slower (was 10 %, about as strict in reality; user's choice). Generator 0.66.0.
 
 ## Phase 11 (again) — Generation speed: fullspeed tracks (user, session 63)
 
@@ -1377,6 +1377,14 @@ Speed numbers before and after each change: PR #15's description; method in deci
 - [x] **11.6 Give up on hopeless start spots sooner** (decisions 187, 188): budgets, caps and early give-ups measured, none
   faster; spots fail where the track faces the map's edge. A room check ahead and U-turns where room is short (generator
   0.64.0): fullspeed 22.6 → 14.5 s per found track, all of seeds 0–47 found; turnarounds in about half the tracks.
+
+## Backlog items done
+
+- [x] **L3 Open road ends get the grate** (user, session 53; done session 66, decision 189): a road end that joins nothing
+  gets the editor's `StadiumGrassClip` in the empty cell beyond it (catalog `openEndClip`). In-game test (seed 39 demo):
+  "Yup, looks good". Leftovers: L24.
+- [x] **L2 Gap loop arrows** (decision 190): a gap loop driven up may show the game's up arrow at the foot of its front
+  wall (spec `"arrow": true`), generated about as often as the user's replays (half); no down arrow (the user: hard to see).
 
 ## Closed open questions
 

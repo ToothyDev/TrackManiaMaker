@@ -1,7 +1,7 @@
 namespace TrackManiaMaker.Core.Physics;
 
 /// <summary>
-/// The car's path in the air (decision 189): gravity pulls it down and air drag slows it against
+/// The car's path in the air (decision 191): gravity pulls it down and air drag slows it against
 /// its velocity, in proportion to its speed (dv/dt = −g·ẑ − drag·v). Everything is measured along
 /// the path's horizontal distance <c>s</c> from the takeoff (m); heights are relative to it. With
 /// <see cref="Drag"/> 0 it is the plain parabola.

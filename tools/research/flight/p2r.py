@@ -1,4 +1,4 @@
-# platform-to-road launch grade refitted with gravity 25 and air drag (decision 189).
+# platform-to-road launch grade refitted with gravity 25 and air drag (decision 191).
 # usage: python3 -I p2r.py <dump folder>
 import json,glob,math,sys
 D=sys.argv[1]

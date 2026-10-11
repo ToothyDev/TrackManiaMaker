@@ -77,6 +77,48 @@ public class GapLoopTests
         Assert.Contains(eight.Floor, c => (c.X, c.Y, c.Z) == (0, 8, 3));
     }
 
+    /// <summary>
+    /// With an arrow (task L2, decision 190) the wall on the front pipe has the area's sign at its foot, the game's up arrow,
+    /// the rest of the wall stacked above it up to the gap road, as the user's maps build it; the wall over the gap stays plain.
+    /// </summary>
+    [Fact]
+    public void Gap_Arrow_StandsAtTheWallsFoot()
+    {
+        AreaStep Arrowed(int climb) => Gap(climb) with { Arrow = true };
+        const string up = @"Skins\Any\Advertisement\SignUp.bik";
+
+        var six = Lay(new(AreaTurn.Straight, 2), Arrowed(6), new(AreaTurn.Straight, 3));
+        var sign = Assert.Single(six.Variant.Blocks, b => b.Skin is not null);
+        Assert.Equal(("platform-wall-pub-h2", 0, 5, 3, Direction.South, up), (sign.Block.Id, sign.X, sign.Y, sign.Z, sign.Direction, sign.Skin));
+        Assert.Equal([(0, 9, 3, Direction.South)], Blocks(six, "platform-wall-h2"));
+        Assert.Equal(Lay(new(AreaTurn.Straight, 2), Gap(6), new(AreaTurn.Straight, 3)).Variant.Blocks.Count, six.Variant.Blocks.Count);
+
+        var seven = Lay(new(AreaTurn.Straight, 1), Arrowed(7), new(AreaTurn.Straight, 2));
+        Assert.Equal([(0, 5, 2, Direction.South)], Blocks(seven, "platform-wall-pub-h2"));
+        Assert.Equal([(0, 7, 2, Direction.South)], Blocks(seven, "platform-wall-h1"));
+
+        var eight = Lay(new(AreaTurn.Straight, 1), Arrowed(8), new(AreaTurn.Straight, 2));
+        Assert.Equal([(0, 5, 2, Direction.South)], Blocks(eight, "platform-wall-pub-h2"));
+        Assert.Equal([(0, 7, 2, Direction.South), (0, 11, 2, Direction.South)], Blocks(eight, "platform-wall-h2"));
+        Assert.Empty(Blocks(eight, "platform-wall-h4"));
+
+        // Without one, no sign.
+        Assert.DoesNotContain(Lay(new(AreaTurn.Straight, 2), Gap(6) with { Arrow = false }, new(AreaTurn.Straight, 3)).Variant.Blocks, b => b.Skin is not null);
+    }
+
+    /// <summary>An arrow needs a gap loop driven up whose wall under the gap is tall enough for the sign (2 high: climbing 6 or more).</summary>
+    [Fact]
+    public void Gap_Arrow_IsChecked()
+    {
+        string? Error(params AreaStep[] path) => AreaLayouts.Lay(Platform, 1, path).Error;
+
+        Assert.Contains("gap loop's arrow needs", Error(new AreaStep(AreaTurn.Straight, 1), Gap(5) with { Arrow = true }, new AreaStep(AreaTurn.Straight, 2)));
+        Assert.Contains("gap loop's arrow needs", Error(new AreaStep(AreaTurn.Straight, 1), Gap(-6) with { Arrow = true }, new AreaStep(AreaTurn.Straight, 2)));
+        Assert.True(AreaLayouts.GapArrowFits(Platform.Stunt!, 6));
+        Assert.False(AreaLayouts.GapArrowFits(Platform.Stunt!, 5));
+        Assert.False(AreaLayouts.GapArrowFits(Platform.Stunt!, -6));
+    }
+
     /// <summary>The line runs straight on across the loop's two cells, which the car rides as the exit pipe's stunt.</summary>
     [Fact]
     public void Gap_LineRunsOnInItsLane()
@@ -188,6 +230,14 @@ public class GapLoopTests
         var down = SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(json.Replace("\"climb\":6", "\"climb\":-5")));
         Assert.Equal(Gap(-5), down.Pieces[0].Path![0]);
         Assert.Equal(spec.Pieces[0].Path, SpecJson.Read(SpecJson.Write(spec)).Pieces[0].Path);
+
+        // An arrow (task L2) goes with a gap loop only.
+        var arrow = SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(json.Replace("\"climb\":6", "\"climb\":6,\"arrow\":true")));
+        Assert.Equal(Gap(6) with { Arrow = true }, arrow.Pieces[0].Path![0]);
+        Assert.Contains("\"arrow\": true", System.Text.Encoding.UTF8.GetString(SpecJson.Write(arrow)));
+        Assert.Equal(arrow.Pieces[0].Path, SpecJson.Read(SpecJson.Write(arrow)).Pieces[0].Path);
+        var lane = json.Replace("\"loop\":\"gap\",\"climb\":6", "\"loop\":\"left\",\"arrow\":true");
+        Assert.Equal("spec.invalid-value", Assert.Throws<SpecFormatException>(() => SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(lane))).CheckId);
     }
 
     private static TrackSpec Demo => SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "gap-loop-demo.spec.json")));

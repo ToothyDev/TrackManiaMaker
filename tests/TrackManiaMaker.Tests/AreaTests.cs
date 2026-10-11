@@ -329,7 +329,7 @@ public class AreaTests
     /// <summary>
     /// The in-game-tested sloped demo: its climb passes; its straight-on down slope throws the
     /// car off the floor (user: "flies a long way", decision 105), and its platform-to-road
-    /// launches the car over the GT curve right after it. (From decision 183 until flights had air drag, decision 189, the
+    /// launches the car over the GT curve right after it. (From decision 183 until flights had air drag, decision 191, the
     /// flight off the down slope also landed too close to what follows for the car to settle; it now comes down 6 m sooner.)
     /// </summary>
     [Fact]
@@ -635,7 +635,7 @@ public class AreaTests
 
         // Its only faults since decision 105, as in the sloped track it came from: the down slope and the last platform-to-road
         // (and, taken at full speed since decision 108, the slope end behind it). (From decision 183 until flights had air
-        // drag, decision 189, the down slope's flight also landed too close to what follows to settle.)
+        // drag, decision 191, the down slope's flight also landed too close to what follows to settle.)
         Assert.Equal([(4, "physics.area-takeoff"), (7, "physics.landing"), (10, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
         Assert.Empty(result.Warnings);
         Assert.DoesNotContain(spec.Pieces, p => p.Block == "platform-checkpoint");

@@ -192,6 +192,9 @@ for the roadmap.
   (the one you drive at) gets the game's animated arrow sign at its foot, pointing the way the loop
   swaps, as in real maps (where the wall is at least 2 high). Catalog blocks can list `skins` and maps
   are written with them.
+- ✅ **Up arrows on gap loops** (task L2): a gap loop driven up can show the game's up arrow at the
+  foot of the wall you drive at (`{"straight": 2, "loop": "gap", "climb": 6, "arrow": true}`, climbing 6
+  or more); the generator gives about half of them one, as your replays have it. Generator 0.65.0.
 - ✅ **Turnarounds** (task 10.10): a turn of a 1-cell-wide platform area can be a **turnaround**
   (`{"left": 1, "turnaround": 8, "checkpoint": "platform-checkpoint"}`): a row of quarter pipes with
   loop ends that you drive up, and at its end a catch of the same columns facing back that sends you
@@ -250,6 +253,9 @@ for the roadmap.
   area stunt gets them; a row of quarter pipes beside a straight doesn't (you only touch it at a
   curve's apex). Stunts less than 6 cells apart stay first person in
   between. The track itself is unchanged.
+- ✅ **Grates on open road ends** (L3): a road end that joins nothing (a finish you jump into, a piece you
+  jump off) gets the grate the editor gives it: `build` adds the game's small cap block in the empty cell
+  beyond it, as the editor does. Plain dirt road ends don't get one yet (L24).
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).

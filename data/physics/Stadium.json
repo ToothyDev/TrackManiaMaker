@@ -16,13 +16,13 @@
   "gravity": {
     "value": 25,
     "source": "measured",
-    "ref": "decision 189",
+    "ref": "decision 191",
     "note": "in the air, with airDrag: 573 flights in the user's replays (200 km/h+, 0.8 s+ with no wheel down, full throttle) fly best with 25 (height after the flight off by 0.2 m median); the 24 measured before (decision 71) was the fall slowed by drag"
   },
   "airDrag": {
     "value": 0.03,
     "source": "measured",
-    "ref": "decision 189",
+    "ref": "decision 191",
     "note": "the car slows in the air by this x its speed (1/s), against its velocity: 14,182 sample pairs in 1,542 flights of the user's replays, full throttle, horizontal deceleration / speed 0.030-0.033 at every speed from 100 to 800 km/h (1.1 m/s2 at 125 km/h, 4.5 at 525, 6.5 at 775); flight lengths then match within 1 % median (without drag 2-11 % long, the longer the flight)"
   },
   "slopeGravity": {
@@ -273,7 +273,7 @@
     "jumpSpeed": {
       "value": 0.95,
       "source": "user",
-      "ref": "decision 189",
+      "ref": "decision 191",
       "note": "a jump over a gap must still reach the landing road with 95 % of the takeoff speed, so it doesn't only work at exactly one speed; was 0.9 while flights had no drag and came out ~10 % long, about as strict in reality (user's choice)"
     }
   },
@@ -741,8 +741,8 @@
       "launch": {
         "value": 0.06,
         "source": "measured",
-        "ref": "decision 105, 189",
-        "note": "leaving through the road end (platform to road) the car takes off: 91 flights in the replays, flight length = 2 v² × grade / gravity (24) gives a median launch grade of 0.057 (quartiles 0.034-0.068); refitted with gravity 25 and airDrag the same flights need 6 % more (decision 189). At 250 km/h and more nearly every run flies (about 50 m at 400 km/h, 130 m at 550). Road to platform is a gentle drop, no launch"
+        "ref": "decision 105, 191",
+        "note": "leaving through the road end (platform to road) the car takes off: 91 flights in the replays, flight length = 2 v² × grade / gravity (24) gives a median launch grade of 0.057 (quartiles 0.034-0.068); refitted with gravity 25 and airDrag the same flights need 6 % more (decision 191). At 250 km/h and more nearly every run flies (about 50 m at 400 km/h, 130 m at 550). Road to platform is a gentle drop, no launch"
       }
     },
     "platform-to-road2": {

@@ -103,7 +103,7 @@ Every value is an object `{ "value": <number>, "source": ..., "ref": ..., "note"
 | `cellWidth` | m | Width and depth of one grid cell. Stadium: 32. |
 | `cellHeight` | m | Height of one grid level. Stadium: 8. |
 | `gravity` | m/s² | Gravity in the air (flights, crests); also along slopes unless `slopeGravity` is set. |
-| `airDrag` | 1/s | Optional. Air drag in flights: the car slows by this × its speed, against its velocity (vertically too). Stadium: 0.03 (decision 189). None = no drag. |
+| `airDrag` | 1/s | Optional. Air drag in flights: the car slows by this × its speed, against its velocity (vertically too). Stadium: 0.03 (decision 191). None = no drag. |
 | `slopeGravity` | m/s² | Optional. How hard a slope pulls the car along the road (× the slope's sine), uphill and downhill. Stadium: 30, more than free fall (decision 102). |
 | `slopeGrade` | m per m | How steep the road is at a sloped road end (catalog `incline` up/down). |
 | `maxSpeed` | km/h | The game's speed cap. |

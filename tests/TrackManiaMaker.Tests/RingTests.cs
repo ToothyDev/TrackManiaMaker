@@ -142,7 +142,7 @@ public class RingTests
         var weights = new Dictionary<string, int>(tech.Weights) { ["road-ramp-low"] = 6, ["road-ramp"] = 3 };
         var type = tech with { Gaps = 40, Rings = 100, StartHeight = 3, Weights = weights };
 
-        // (seed 4, generator 0.65.0, decision 189; before: 59, 103, and 18 until decision 183, whose jump landed too close to
+        // (seed 4, generator 0.66.0, decision 191; before: 59, 103, and 18 until decision 183, whose jump landed too close to
         // a curve to settle)
         var spec = RandomGenerator.Generate(Stadium, Table, 4, 30, prefabs, type);
 

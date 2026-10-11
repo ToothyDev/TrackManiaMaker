@@ -142,7 +142,7 @@ public class JumpTests
     /// platform-to-road onto the road, and a low road ramp onto a platform area. Both take off at the
     /// lip (the ramp's modelled rise starts no crest flight) and land at about 6°. Since decision 183 the first landing is refused:
     /// the car, landing about 6° sideways after a 1-in-4 takeoff, needs 59 m to settle, and the GT5 curve the user found "a little
-    /// sketchy but absolutely doable" comes after 42 m. The second was refused too until flights had air drag (decision 189):
+    /// sketchy but absolutely doable" comes after 42 m. The second was refused too until flights had air drag (decision 191):
     /// it now flies 159 m instead of 179 and has room to settle before the next curve.
     /// </summary>
     [Fact]

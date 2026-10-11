@@ -422,6 +422,14 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 - [187](187.md) Start spots: a smaller placement budget, a cap per branch or giving up on slow early progress are not faster at equal track statistics (fullspeed seeds 0–47); see 188 for what was
 - [188](188.md) Start spots fail at the map's edge (road slopes facing it); a room check ahead from the catalog's parts and U-turns drawn where room is short: fullspeed 22.6 → 14.5 s per track, all of seeds 0–47 found; turnarounds 0.09 → 0.56 per track (generator 0.64.0)
 
-## Session 66 — L11: air resistance in flights (2026-10-11)
+## Session 66 — L3: open road ends (2026-10-11)
 
-- [189](189.md) Flights have air drag (0.03 × speed, measured) and gravity 25: long flights were 8–11 % long; platform-to-road launch 0.06; jumps must still land 5 % slower (generator 0.65.0)
+- [189](189.md) An open road end gets the editor's clip block (`StadiumGrassClip`, clip flag, sub-variant 63, North) in the empty cell beyond it; catalog `openEndClip` names it and the types; smart roads, plain dirt road excluded (L24)
+
+## Session 66b — L2: gap loop arrows (2026-10-11)
+
+- [190](190.md) A gap loop driven up shows the up arrow at the foot of its front wall where a 2-high sign fits, 8 in 9 there (half of all); no down arrow
+
+## Session 66c — L11: air resistance in flights (2026-10-11)
+
+- [191](191.md) Flights have air drag (0.03 × speed, measured) and gravity 25: long flights were 8–11 % long; platform-to-road launch 0.06; jumps must still land 5 % slower (generator 0.66.0)

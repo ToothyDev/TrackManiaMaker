@@ -3,7 +3,7 @@ using static TrackManiaMaker.Tests.PhysicsTestData;
 
 namespace TrackManiaMaker.Tests;
 
-/// <summary>The car's path in the air: gravity and air drag (decision 189).</summary>
+/// <summary>The car's path in the air: gravity and air drag (decision 191).</summary>
 public class AirPathTests
 {
     [Fact]
