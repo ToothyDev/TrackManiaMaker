@@ -98,6 +98,8 @@ public static partial class AreaLayouts
                     return (null, $"Path step {i}: a gap loop is {LoopCells} cells long (its front column and the pipe on a road over the lower floor), not {step.Cells}.");
                 if (left + right + 1 != 1)
                     return (null, $"Path step {i}: a gap loop's lane is 1 cell wide, not {left + right + 1}.");
+                if (step.Arrow == true && !GapArrowFits(gapStunt, step.Climb ?? 0))
+                    return (null, $"Path step {i}: a gap loop's arrow needs it driven up with a wall on its front pipe tall enough for area '{area.Id}''s sign with an '{GapArrowSkin}' skin (stunt signs).");
                 if (step.Climb is not { } gapClimb || gapClimb == 0)
                     return (null, $"Path step {i}: a gap loop climbs or drops (climb, levels up or, driven down, negative).");
                 string Walls() => string.Join(", ", gapStunt.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"));
@@ -602,7 +604,7 @@ public static partial class AreaLayouts
                 surfaces.Add(new LineRow(level, 0, levelAfter, 0, a / LoopCells, 1.0 / LoopCells));
             }
             gapLoops.Add(climb > 0
-                ? new GapLoop(Across(0, 0), Across(1, 0), Across(-1, 0), Across(2, 0), level, levelAfter, from, points.Count - 1)
+                ? new GapLoop(Across(0, 0), Across(1, 0), Across(-1, 0), Across(2, 0), level, levelAfter, from, points.Count - 1, step.Arrow == true)
                 : new GapLoop(Across(1, 0), Across(0, 0), Across(-1, 0), Across(2, 0), level, levelAfter, from, points.Count - 1));
             sideways = true;
             (px, pz, level) = (px + hx * LoopCells, pz + hz * LoopCells, levelAfter);
@@ -1212,7 +1214,13 @@ public static partial class AreaLayouts
             }
             else
             {
-                Stack(Walls(road - low - stunt.WallLevel), g.FrontPipe, low + stunt.WallLevel, toLow);
+                // With an arrow (task L2, decision 190) the wall's foot is the area's sign pointing up, as in the user's maps.
+                var wallY = low + stunt.WallLevel;
+                foreach (var (wall, skin) in AreaStunt.SignedStack(stunt, road - low - stunt.WallLevel, g.Arrow ? GapArrowSkin : null))
+                {
+                    stuntBlocks.Add(new PrefabBlock(wall, g.FrontPipe.X, wallY, g.FrontPipe.Z, toLow, skin));
+                    wallY += AreaStunt.Height(wall);
+                }
                 stuntBlocks.Add(new PrefabBlock(parts.Road, g.FrontPipe.X, road, g.FrontPipe.Z, toLow));
                 Stack(Walls(GapWallAbove(stunt)), g.FrontPipe, road + 1 + GapHole, toLow);
                 stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.FrontPipe.X, top, g.FrontPipe.Z, toLow));

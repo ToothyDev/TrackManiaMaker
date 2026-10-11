@@ -1379,6 +1379,8 @@ Speed numbers before and after each change: PR #15's description; method in deci
 - [x] **L3 Open road ends get the grate** (user, session 53; done session 66, decision 189): a road end that joins nothing
   gets the editor's `StadiumGrassClip` in the empty cell beyond it (catalog `openEndClip`). In-game test (seed 39 demo):
   "Yup, looks good". Leftovers: L24.
+- [x] **L2 Gap loop arrows** (decision 190): a gap loop driven up may show the game's up arrow at the foot of its front
+  wall (spec `"arrow": true`), generated about as often as the user's replays (half); no down arrow (the user: hard to see).
 
 ## Closed open questions
 

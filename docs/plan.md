@@ -19,9 +19,6 @@ when they become a task (say "from L7").
   - **Road loop up onto a pipe** (24 maps): a road loop half whose exit runs up a loop end and down a quarter pipe, ~3
     levels up onto the platform. Example: "Nitro_GO_45 easyer" (#5).
   Each its own task: measure how the user's maps build and drive it first (as 10.7), then a prefab or area step.
-- **L2** Gap loop arrows (found in 10.7f, decision 164): real maps put the game's `SignUp.bik` on a gap loop up's entry column
-  (8 rides, 4 maps; downloaded up arrows in 12 more) and `SignDown.bik` on a gap loop down's exit column (3 rides). Was
-  held back for the lane-swap arrows, which are done (10.7f); nothing lays these two yet.
 - **L4** AI mode: agent-facing docs for the spec + validator errors; MCP server wrapper.
 - **L5** Scenery (castles, trees, airships, …; ground only): blocks around the track, not driven. Today all 50 are
   excluded as `decoration` in `Stadium.coverage.json` (decision 136). The rest of the old item is done or tracked

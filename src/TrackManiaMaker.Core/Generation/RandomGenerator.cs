@@ -34,7 +34,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.64.0";
+    public const string Version = "0.65.0";
 
     public const int MinSeconds = 1;
 
@@ -144,12 +144,14 @@ public static partial class RandomGenerator
         var random = new SeededRandom(seed);
         // Ring checkpoints draw from their own stream (task 9.17): where no ring is tried, a track stays as before.
         var rings = new SeededRandom(seed + RingStream);
+        // So do gap loop arrows (task L2): a track is laid out as before, only its gap loops driven up may show one.
+        var arrows = new SeededRandom(seed + ArrowStream);
         var laidOut = new Dictionary<string, AreaLayout?>(StringComparer.Ordinal);
         // The room the track needs ahead to go on: to the finish (before a piece is simulated), or past it (after, task 11.6).
         var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
         for (var attempt = 0; attempt < StartAttempts; attempt++)
         {
-            var walk = new Walk(catalog, physics, random, rings, middle, finishParts, seconds, type, laidOut, room);
+            var walk = new Walk(catalog, physics, random, rings, arrows, middle, finishParts, seconds, type, laidOut, room);
             if (walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
             {
                 var spec = new TrackSpec
@@ -222,7 +224,7 @@ public static partial class RandomGenerator
     /// <summary>One depth-first search for a track from one start spot.</summary>
     /// <param name="laidOut">Area layouts already made in this run, by <c>LayoutKey</c> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
-    private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
+    private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
         Dictionary<string, AreaLayout?> laidOut,
         (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room)
     {

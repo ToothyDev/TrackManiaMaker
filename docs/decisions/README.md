@@ -425,3 +425,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 66 — L3: open road ends (2026-10-11)
 
 - [189](189.md) An open road end gets the editor's clip block (`StadiumGrassClip`, clip flag, sub-variant 63, North) in the empty cell beyond it; catalog `openEndClip` names it and the types; smart roads, plain dirt road excluded (L24)
+
+## Session 66b — L2: gap loop arrows (2026-10-11)
+
+- [190](190.md) A gap loop driven up shows the up arrow at the foot of its front wall where a 2-high sign fits, 8 in 9 there (half of all); no down arrow

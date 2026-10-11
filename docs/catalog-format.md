@@ -67,7 +67,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `cells` | yes | array | The grid cells the block covers (below). |
 | `connectors` | yes | array | Where a car can drive in or out (below). May be empty for blocks without road ends (stunt blocks such as quarter pipes and walls, decision 65); those are only used inside prefabs. |
 | `cost` | no | integer | Copper price of the block (decision 36), once known from game data. |
-| `skins` | no | object | The pictures this block can show, by name: the game file stored as the block's skin (task 10.7f, decision 164). Names: `left`, `right` (a stunt sign's arrows). Stadium: `platform-wall-pub-h2` `left` `Skins\Any\Advertisement\SignLeft.bik`, `right` `…\SignRight.bik` (the game's own animated arrows). |
+| `skins` | no | object | The pictures this block can show, by name: the game file stored as the block's skin (task 10.7f, decision 164). Names: `left`, `right` (a stunt sign's arrows), `up` (a gap loop's arrow, task L2, decision 190). Stadium: `platform-wall-pub-h2` `left` `Skins\Any\Advertisement\SignLeft.bik`, `right` `…\SignRight.bik`, `up` `…\SignUp.bik` (the game's own animated arrows). |
 | `weight` | no | integer ≥ 0 | How often the random generator picks this block, relative to the others (decision 85). Default `1`. `0` = the generator never picks it, e.g. a block whose behaviour isn't modelled yet (wavy dirt). |
 | `description` | no | string | A short note for people, e.g. "GT curve, 2 × 2". |
 | `sources` | yes | array | Where the facts come from ([Provenance](#provenance)). At least one. |

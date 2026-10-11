@@ -91,7 +91,8 @@ public sealed record SpecPiece
 /// beside the band on that side, one per cell of the step, in place of the border, with a <see cref="Wall"/> of that
 /// many levels on them (none by default). The line stays on the band: the car may brush the pipes (the user's maps).
 /// A plain straight step of 2 may be a pipe <see cref="Loop"/>: a lane-swap loop to the left or right (task 10.7a) or a gap
-/// loop in the same lane (task 10.7b), the car coming out <see cref="Climb"/> levels higher (or lower).
+/// loop in the same lane (task 10.7b), the car coming out <see cref="Climb"/> levels higher (or lower). A gap loop driven up
+/// may show an <see cref="Arrow"/> (task L2, decision 190): the area's sign with the up arrow at the foot of its front column's wall.
 /// A turn of size 1 on a 1-wide band may be a <see cref="Turnaround"/> (task 10.10): a row of that many quarter pipes with
 /// loop ends beside the straight before it, a 2-wide catch of the same columns across the lanes' end facing back, and the
 /// line coming back on the lane right beside the one it came in on (the turn's side). Its <see cref="Catch"/> is 2 wide (the
@@ -101,7 +102,7 @@ public sealed record SpecPiece
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
     int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null,
     int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null, int? Radius = null, AreaSide? Pipe = null,
-    AreaLoop? Loop = null, int? Climb = null, int? Turnaround = null, int? Catch = null);
+    AreaLoop? Loop = null, int? Climb = null, int? Turnaround = null, int? Catch = null, bool? Arrow = null);
 
 /// <summary>
 /// A pipe loop on an area's straight: a lane-swap loop to the lane on the left or right (task 10.7a, decision 156), or a gap

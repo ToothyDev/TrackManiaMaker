@@ -41,8 +41,8 @@ public static partial class CatalogJson
     private static readonly string[] SlopeCurveFields = [.. from kind in new[] { "in", "out" } from side in new[] { "Left", "Right" } from end in new[] { "Top", "Bottom" } select kind + side + end];
     private static readonly string[] OpenEndClipFields = ["block", "connectorTypes"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
-    /// <summary>The skins layouts ask a block for (task 10.7f): a stunt sign's arrows.</summary>
-    public static readonly string[] SkinNames = ["left", "right"];
+    /// <summary>The skins layouts ask a block for (task 10.7f): a stunt sign's arrows (up: a gap loop's, task L2).</summary>
+    public static readonly string[] SkinNames = ["left", "right", "up"];
     private static readonly string[] BlockFields =
         ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "skins", "description", "sources", "unconfirmed"];
     private static readonly string[] CellFields = ["x", "y", "z"];
