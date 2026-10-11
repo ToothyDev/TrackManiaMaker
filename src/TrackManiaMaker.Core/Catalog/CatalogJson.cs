@@ -25,7 +25,7 @@ public sealed class CatalogFormatException(string checkId, string path, string m
 /// </summary>
 public static partial class CatalogJson
 {
-    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "blocks", "areas"];
+    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "openEndClip", "blocks", "areas"];
     private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner", "diagIn", "diagOut", "curves"];
     private static readonly string[] BorderCurveFields = ["block", "floor", "open"];
     private static readonly string[] CurveCellFields = ["x", "z"];
@@ -39,6 +39,7 @@ public static partial class CatalogJson
         from kind in Enum.GetNames<SlopeStepKind>() from side in new[] { "Left", "Right" } from end in new[] { "Top", "Bottom" }
         select char.ToLowerInvariant(kind[0]) + kind[1..] + side + end)];
     private static readonly string[] SlopeCurveFields = [.. from kind in new[] { "in", "out" } from side in new[] { "Left", "Right" } from end in new[] { "Top", "Bottom" } select kind + side + end];
+    private static readonly string[] OpenEndClipFields = ["block", "connectorTypes"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     /// <summary>The skins layouts ask a block for (task 10.7f): a stunt sign's arrows.</summary>
     public static readonly string[] SkinNames = ["left", "right"];
@@ -128,6 +129,24 @@ public static partial class CatalogJson
             }
         }
 
+        OpenEndClip? openEndClip = null;
+        if (f.Optional("openEndClip") is { } clipElement)
+        {
+            var c = new Reader(Fields(clipElement, "/openEndClip", OpenEndClipFields, null), "/openEndClip", null);
+            var types = new List<string>();
+            foreach (var (e, path) in Array(c.Required("connectorTypes"), "/openEndClip/connectorTypes", null, allowEmpty: false))
+            {
+                var type = NonEmpty(Text(e, path, null), path, null);
+                if (!connectorTypes.Contains(type))
+                    throw new CatalogFormatException("catalog.invalid-value", path,
+                        $"Unknown connector type '{type}'. Listed in connectorTypes: {string.Join(", ", connectorTypes)}.");
+                if (types.Contains(type))
+                    throw new CatalogFormatException("catalog.duplicate-value", path, $"Connector type '{type}' is listed twice.");
+                types.Add(type);
+            }
+            openEndClip = new OpenEndClip(c.RequiredText("block"), types);
+        }
+
         var blocks = new List<CatalogBlock>();
         foreach (var (element, path) in Array(f.Required("blocks"), "/blocks", null, allowEmpty: false))
         {
@@ -156,6 +175,7 @@ public static partial class CatalogJson
             Grid = grid,
             ConnectorTypes = connectorTypes,
             ConnectorPairs = connectorPairs,
+            OpenEndClip = openEndClip,
             Blocks = blocks,
             Areas = areas,
         };

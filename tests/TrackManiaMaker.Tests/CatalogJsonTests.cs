@@ -431,6 +431,10 @@ public class CatalogJsonTests
     [InlineData("\"connectorTypes\": [\"road\"]",
         "\"connectorTypes\": [\"road\", \"dirt\", \"ice\"], \"connectorPairs\": [[\"road\", \"dirt\"], [\"road\", \"ice\"]]",
         "catalog.duplicate-value", "/connectorPairs/1")]
+    [InlineData("\"connectorTypes\": [\"road\"]", "\"connectorTypes\": [\"road\"], \"openEndClip\": { \"block\": \"Cap\", \"connectorTypes\": [\"dirt\"] }",
+        "catalog.invalid-value", "/openEndClip/connectorTypes/0")]
+    [InlineData("\"connectorTypes\": [\"road\"]", "\"connectorTypes\": [\"road\"], \"openEndClip\": { \"connectorTypes\": [\"road\"] }",
+        "catalog.missing-field", "/openEndClip/block")]
     [InlineData("\"role\": \"normal\"", "\"role\": \"normal\", \"weight\": -1", "catalog.invalid-value", "/blocks/0/weight")]
     [InlineData("\"groundY\": 1", "\"groundY\": 32", "catalog.invalid-value", "/grid/groundY")]
     [InlineData("\"formatVersion\": 1", "\"formatVersion\": 2", "catalog.unsupported-version", "/formatVersion")]

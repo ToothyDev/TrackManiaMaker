@@ -30,7 +30,8 @@ public sealed record MapBlock(
     bool IsGround = false,
     byte Variant = 0,
     byte SubVariant = 0,
-    string? Skin = null);
+    string? Skin = null,
+    bool IsClip = false);
 
 /// <summary>
 /// The parts of a map file we care about; blocks are in file order. <see cref="AuthorTime"/>
@@ -67,7 +68,7 @@ public static class MapReader
         var blocks = map.GetBlocks()
             .Select(b => new MapBlock(
                 b.Name, b.Coord.X, b.Coord.Y, b.Coord.Z, b.Direction.ToString(),
-                b.IsGround, b.Variant, b.SubVariant, b.Skin?.PackDesc?.FilePath is { Length: > 0 } skin ? skin : null))
+                b.IsGround, b.Variant, b.SubVariant, b.Skin?.PackDesc?.FilePath is { Length: > 0 } skin ? skin : null, b.IsClip))
             .ToList();
         var size = map.Size;
         var authorTime = map.ChallengeParameters?.AuthorTime?.TotalMilliseconds is { } ms and > 0

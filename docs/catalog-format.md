@@ -42,6 +42,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `grid` | yes | object | Size of the map grid and the ground level (below). |
 | `connectorTypes` | yes | array of strings | The connector types blocks may use, e.g. `["road"]`. A connector with any other type is an error, so typos are caught. |
 | `connectorPairs` | no | array of `[type, type]` | Connector types that fit *each other* instead of only themselves (decision 84), e.g. the game's banked road comes as a Left and a Right clip, and only a Left end meets a Right one. Each entry names two different, known connector types; a type can be in at most one pair. Default: none — every type only fits itself. |
+| `openEndClip` | no | object | The game's cap on a road end that joins nothing (decision 189): `block`, the game name the builder puts in the empty cell beyond such an end (as a clip block), and `connectorTypes`, the known connector types whose open ends get it. Only ends of blocks without a variant get one. Default: none. |
 | `blocks` | yes | array | The blocks (below), in any order; ids must be unique. |
 | `areas` | no | array | Kinds of open floor a spec can lay as one wide piece ([Areas](#areas), decision 94). Default: none. |
 

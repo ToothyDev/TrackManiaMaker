@@ -421,3 +421,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 - [187](187.md) Start spots: a smaller placement budget, a cap per branch or giving up on slow early progress are not faster at equal track statistics (fullspeed seeds 0–47); see 188 for what was
 - [188](188.md) Start spots fail at the map's edge (road slopes facing it); a room check ahead from the catalog's parts and U-turns drawn where room is short: fullspeed 22.6 → 14.5 s per track, all of seeds 0–47 found; turnarounds 0.09 → 0.56 per track (generator 0.64.0)
+
+## Session 66 — L3: open road ends (2026-10-11)
+
+- [189](189.md) An open road end gets the editor's clip block (`StadiumGrassClip`, clip flag, sub-variant 63, North) in the empty cell beyond it; catalog `openEndClip` names it and the types; smart roads, plain dirt road excluded

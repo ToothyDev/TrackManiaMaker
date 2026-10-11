@@ -4,6 +4,7 @@
   "grid": {"sizeX": 32, "sizeY": 32, "sizeZ": 32, "groundY": 1},
   "connectorTypes": ["StadiumRoadDirtClip", "StadiumRoadDirtHighClip", "StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight", "StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "platform-bank-left", "platform-bank-right", "platform-surface", "ramp-lip-platform-big", "ramp-lip-platform-small-1x05", "ramp-lip-platform-small-1x1", "ramp-lip-road", "ramp-lip-road-low", "ring-hoop"],
   "connectorPairs": [["StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight"], ["StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight"], ["platform-bank-left", "platform-bank-right"]],
+  "openEndClip": {"block": "StadiumGrassClip", "connectorTypes": ["StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "StadiumRoadDirtHighClip"]},
   "blocks": [
     {
       "id": "road-start",
