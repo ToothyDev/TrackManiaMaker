@@ -233,20 +233,16 @@ public class LoopPrefabTests
 
     /// <summary>
     /// 60 s untyped tracks get road loops again (task 10.3, decision 165), about as often as road wallrides (task 10.3a,
-    /// decision 167; generator 0.60.0, seeds 0–199: 40 loops in 35 tracks to 47 road wallrides; 0.62.0, decision 183: 44 loops,
-    /// 43 road wallrides, 7 seeds find no track; 0.64.0, decision 188: 65 loops in 49 tracks, 52 road wallrides, every seed finds one;
-    /// 0.66.0, decision 191: 58 loops in 47 tracks, 40 road wallrides): seed 11 has one, 43 two;
-    /// each entered fast enough (the tracks are valid).
+    /// decision 167; generator 0.66.0, decision 191, seeds 0–199: 58 loops in 47 tracks, 40 road wallrides), some two in a track;
+    /// each entered fast enough (the tracks are valid). Searched with the loop weighed 500.
     /// </summary>
-    [Theory]
-    [InlineData(11, 1)]
-    [InlineData(43, 2)]
-    public void UntypedTrack_GetsRoadLoops(int seed, int loops)
+    [Fact]
+    public void UntypedTrack_GetsRoadLoops()
     {
-        var spec = RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 60, Prefabs);
+        var prefabs = GeneratedTracks.Boost("loop");
+        var spec = GeneratedTracks.Find(t => t.Pieces.Count(p => p.Prefab == "loop") >= 2, prefabs: prefabs, seconds: 60);
 
-        Assert.Equal(loops, spec.Pieces.Count(p => p.Prefab == "loop"));
-        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Prefabs, PhysicsTestData.Table);
+        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, prefabs, PhysicsTestData.Table);
         Assert.True(result.Valid, ValidationJson.WriteString(result));
     }
 
@@ -293,8 +289,9 @@ public class LoopPrefabTests
         {
             Blocks = PhysicsTestData.Table.Blocks.Where(b => !b.Key.StartsWith("road-loop-", StringComparison.Ordinal)).ToDictionary(),
         };
-        // Seeds 60-79 (generator 0.31.0): 65, 72, 75 and 78 have a wallride.
-        var pieces = Enumerable.Range(60, 20).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, physics, seed, 25, Prefabs).Pieces).ToList();
+        // The loop weighed 500, so most tracks get one (with its plain weight, few 25 s tracks do).
+        var prefabs = GeneratedTracks.Boost("loop");
+        var pieces = Enumerable.Range(0, 5).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, physics, seed, 25, prefabs).Pieces).ToList();
 
         Assert.DoesNotContain(pieces, p => p.Block is "road-loop-left-half" or "road-loop-right-half");
         Assert.Contains(pieces, p => p.Prefab == "loop");

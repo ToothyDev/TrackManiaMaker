@@ -205,4 +205,20 @@ public class PipeLoopTests
         double Seconds(PhysicsTable t) => TrackValidator.Validate(Demo, Stadium, Prefabs, t).Profile!.Seconds;
         Assert.InRange(Seconds(table) - Seconds(shortPath), 2.5, 5);
     }
+
+    /// <summary>
+    /// A lane-swap loop climbing high is entered fast enough for the loop end's <c>climb</c> physics (task 10.7e, decision 160:
+    /// 422 km/h, +10 %), else the validator says so: the demo's loop climbing 9 instead of 2 is too slow for it
+    /// (423 km/h). With <see cref="Loop_HighClimbsRideTheClimbPhysics"/> this tests high climbs without a generated track.
+    /// </summary>
+    [Fact]
+    public void Loop_ClimbingHigh_NeedsTheClimbSpeed()
+    {
+        var high = Demo with
+        {
+            Pieces = [.. Demo.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s.Climb == 2 ? s with { Climb = 9 } : s)] })],
+        };
+        var result = TrackValidator.Validate(high, Stadium, Prefabs, PhysicsTestData.Table);
+        Assert.Contains(result.Errors, e => e.CheckId == "physics.min-speed" && e.PieceIndex == 2 && e.Message.Contains("464.2", StringComparison.Ordinal));
+    }
 }

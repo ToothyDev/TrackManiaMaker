@@ -173,21 +173,19 @@ public class RoadWallrideTests
     }
 
     /// <summary>
-    /// 60 s untyped tracks get road wallrides about as often as the user's maps (task 10.5e, decision 152; generator
-    /// 0.46.0: 21 in seeds 0–79, one per ~3.8 minutes; the replays: ~3.7; with road pipe loops, task 10.7d, decision 159:
-    /// 34 in seeds 0–159; generator 0.55.0, decision 161: 44; generator 0.60.0, decision 167: 47 in seeds 0–199; generator
-    /// 0.62.0, decision 183: 43, none a smooth 180°; generator 0.64.0, decision 188: 52, one a smooth 180°; generator 0.66.0, decision
-    /// 191: 40, one a smooth 180°): seed 44 a radius-2 and a radius-3 one, seed 3 a radius-2 one.
+    /// 60 s untyped tracks get road wallrides (task 10.5e, decision 152; about as often as the user's maps: generator 0.66.0,
+    /// decision 191: 40 in seeds 0–199, one a smooth 180°), radius 2 and 3; each entered fast enough (the tracks are valid).
+    /// Searched with the wallride weighed 500.
     /// </summary>
     [Theory]
-    [InlineData(44, new[] { "road-wallride-r2", "road-wallride" })]
-    [InlineData(3, new[] { "road-wallride-r2" })]
-    public void UntypedTrack_GetsRoadWallrides(int seed, string[] prefabs)
+    [InlineData("road-wallride")]
+    [InlineData("road-wallride-r2")]
+    public void UntypedTrack_GetsRoadWallrides(string prefab)
     {
-        var spec = RandomGenerator.Generate(Stadium, PhysicsTestData.Table, seed, 60, Prefabs);
+        var prefabs = GeneratedTracks.Boost(prefab);
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), prefabs: prefabs, seconds: 60, budget: 20);
 
-        Assert.Equal(prefabs, spec.Pieces.Where(p => p.Prefab?.StartsWith("road-wallride", StringComparison.Ordinal) == true).Select(p => p.Prefab));
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
+        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
         Assert.True(result.Valid, ValidationJson.WriteString(result));
     }
 

@@ -137,14 +137,11 @@ public class RingTests
     {
         // Tech with many jumps, every one through a ring (the real types: 10 % of jumps, decision 132),
         // started 3 levels up (a ring can't stand on the ground, so jumps there get none).
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
-        var tech = TrackTypeJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "track-types"), Stadium, prefabs).Find("tech")!;
-        var weights = new Dictionary<string, int>(tech.Weights) { ["road-ramp-low"] = 6, ["road-ramp"] = 3 };
-        var type = tech with { Gaps = 40, Rings = 100, StartHeight = 3, Weights = weights };
+        var prefabs = GeneratedTracks.Prefabs;
+        // Still few tracks get one (2–4 of 20 seeds: a jump high enough is rare), but tech tracks take ~0.2 s, so the search goes far.
+        var type = GeneratedTracks.Types.Find("tech")!.With(("road-ramp-low", 30), ("road-ramp", 15)) with { Gaps = 100, Rings = 100, StartHeight = 3 };
 
-        // (seed 4, generator 0.66.0, decision 191; before: 59, 103, and 18 until decision 183, whose jump landed too close to
-        // a curve to settle)
-        var spec = RandomGenerator.Generate(Stadium, Table, 4, 30, prefabs, type);
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Block == "checkpoint-ring"), type, budget: 60);
 
         var ring = spec.Pieces.ToList().FindIndex(p => p.Block == "checkpoint-ring");
         Assert.True(ring > 0);

@@ -35,6 +35,9 @@ dotnet test 2>&1 | tail -n 3                          # once, before committing 
 dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 ```
 
+After a deliberate generator change, refresh the track snapshot (the only test that checks which track a seed gives):
+`UPDATE_SNAPSHOTS=1 dotnet test --filter GeneratedTrackSnapshotTests`.
+
 Cloud sessions: SessionStart hooks install the .NET 10 SDK (`scripts/install-dotnet.sh`; if `dotnet`
 is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/branch-status.sh`).
 
@@ -59,6 +62,16 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
    has a PR, keep its name. Summarize for the user in plain language (they review plans and results, not C#
    idioms), including anything to test in-game. Test maps sent to the user are always named
    `demo.Challenge.Gbx` (decision 54).
+
+## Writing tests (decision 192)
+
+Generator tests must survive generator changes: **never pin a seed** to a feature or to exact output.
+- A feature the generator lays: `GeneratedTracks.Find(has, type, prefabs, seconds, budget)` searches seeds for a track
+  with it; assert its rules on every occurrence. Rare feature → a test-only type or prefab weight that makes it common
+  (`Fullspeed.With(("id", w))`, `GeneratedTracks.Boost("prefab")`); measure the hit rate first (~3+ in 10 seeds).
+- Rules every track keeps: over `GeneratedTracks.First(n, type)`, not a hand-picked seed list.
+- Layout details and physics, or a feature no weight can make common: hand-built paths (`AreaLayouts.Lay`) or hand-made specs.
+- Which track a seed gives: only `GeneratedTrackSnapshotTests`. No per-version seed statistics in test comments.
 
 ## Token budget
 
