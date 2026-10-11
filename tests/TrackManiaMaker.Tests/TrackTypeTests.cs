@@ -304,6 +304,7 @@ public class TrackTypeTests
     /// <summary>
     /// Fullspeed lays gap loops too (task 10.7b, decision 157): seeds 0 and 23 (generator 0.64.0) have one each, a 2-cell straight step of a
     /// 1-wide straight area climbing 5 to 8, a straight before and after it; the tracks are valid (so entered fast enough).
+    /// Seed 23's climbs 8 and shows the up arrow (task L2, decision 189; generator 0.65.0), seed 0's climbs 5 (no room for one).
     /// </summary>
     [Fact]
     public void Fullspeed_LaysGapLoops()
@@ -318,6 +319,7 @@ public class TrackTypeTests
             Assert.InRange(i, 1, path.Count - 2);
             Assert.Equal(Core.Areas.AreaLayouts.LoopCells, path[i].Cells);
             Assert.InRange(path[i].Climb!.Value, 5, 8);
+            Assert.Equal(seed == 23 ? true : null, path[i].Arrow);
             Assert.True(TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Valid);
         }
     }

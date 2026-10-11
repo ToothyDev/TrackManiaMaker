@@ -129,6 +129,17 @@ public static partial class AreaLayouts
     /// <summary>How high the wall on a gap loop's front pipe is, up to the gap road, for a climb of <paramref name="climb"/>.</summary>
     public static int GapWallBelow(AreaStunt stunt, int climb) => climb + GapRoadAbove - stunt.WallLevel;
 
+    /// <summary>The skin name of a gap loop's arrow (task L2, decision 189): the area's stunt sign showing it points up.</summary>
+    public const string GapArrowSkin = "up";
+
+    /// <summary>
+    /// Whether a gap loop driven up <paramref name="climb"/> levels can show the up arrow (task L2, decision 189): the wall on its
+    /// front pipe is tall enough for the area's stunt sign with a <see cref="GapArrowSkin"/> skin at its foot.
+    /// </summary>
+    public static bool GapArrowFits(AreaStunt stunt, int climb) =>
+        climb > 0 && GapWallBelow(stunt, climb) is var below && below > 0
+        && AreaStunt.SignedStack(stunt, below, GapArrowSkin) is [(_, not null), ..];
+
     /// <summary>How high the wall over a gap loop's gap is, up to the loop end, level with the exit pipe's.</summary>
     public static int GapWallAbove(AreaStunt stunt) => AreaStunt.Height(stunt.Gap!.Pipe) - 1 - GapHole;
 
@@ -445,7 +456,8 @@ public static partial class AreaLayouts
     /// A gap loop being laid out (task 10.7b, driven down 10.7c): the lower floor (under the pipe on its road), the front pipe's
     /// cell, the cells right before and past the step, the levels before and after, and its line points.
     /// </summary>
-    private sealed record GapLoop((int X, int Z) LowFloor, (int X, int Z) FrontPipe, (int X, int Z) Before, (int X, int Z) Landing, int Level, int LevelAfter, int From, int To);
+    private sealed record GapLoop((int X, int Z) LowFloor, (int X, int Z) FrontPipe, (int X, int Z) Before, (int X, int Z) Landing, int Level, int LevelAfter, int From, int To,
+        bool Arrow = false);
 
     /// <summary>
     /// A lane-swap pipe loop being laid out (task 10.7a): the entry lane's floor and the entry pipe past it, the exit pipe

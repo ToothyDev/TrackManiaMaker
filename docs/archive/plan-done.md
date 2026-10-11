@@ -1374,6 +1374,11 @@ Speed numbers before and after each change: PR #15's description; method in deci
   faster; spots fail where the track faces the map's edge. A room check ahead and U-turns where room is short (generator
   0.64.0): fullspeed 22.6 → 14.5 s per found track, all of seeds 0–47 found; turnarounds in about half the tracks.
 
+## Backlog done
+
+- [x] **L2 Gap loop arrows** (decision 189): a gap loop driven up may show the game's up arrow at the foot of its front
+  wall (spec `"arrow": true`), generated about as often as the user's replays (half); no down arrow (the user: hard to see).
+
 ## Closed open questions
 
 Numbers are kept; the open ones stay in `docs/plan.md`.

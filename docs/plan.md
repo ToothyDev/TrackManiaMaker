@@ -19,9 +19,6 @@ when they become a task (say "from L7").
   - **Road loop up onto a pipe** (24 maps): a road loop half whose exit runs up a loop end and down a quarter pipe, ~3
     levels up onto the platform. Example: "Nitro_GO_45 easyer" (#5).
   Each its own task: measure how the user's maps build and drive it first (as 10.7), then a prefab or area step.
-- **L2** Gap loop arrows (found in 10.7f, decision 164): real maps put the game's `SignUp.bik` on a gap loop up's entry column
-  (8 rides, 4 maps; downloaded up arrows in 12 more) and `SignDown.bik` on a gap loop down's exit column (3 rides). Was
-  held back for the lane-swap arrows, which are done (10.7f); nothing lays these two yet.
 - **L3** Open road ends look abrupt (user, session 53, not in the 10.7 PR): road pieces with an open end (e.g. a floating
   finish) are built as their "attached" version, ending abruptly, where the game would use the "unattached" version
   whose open edge has a grate. Find how the game picks the unattached look (block variant or flag, GBX.NET) and use it

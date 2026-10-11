@@ -49,7 +49,8 @@
         {
           "straight": 2,
           "loop": "gap",
-          "climb": 6
+          "climb": 6,
+          "arrow": true
         },
         {
           "straight": 2

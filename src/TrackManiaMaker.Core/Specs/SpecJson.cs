@@ -127,6 +127,8 @@ public static class SpecJson
                             w.WriteNumber("turnaround", turnaround);
                         if (step.Catch is { } catchWidth)
                             w.WriteNumber("catch", catchWidth);
+                        if (step.Arrow is { } arrow)
+                            w.WriteBoolean("arrow", arrow);
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
@@ -293,7 +295,8 @@ public static class SpecJson
     /// decision 144), stacked from the area's walls; a flat straight step may have a row of the area's quarter
     /// pipes beside it on one side (task 10.6), with a wall on them, e.g. <c>{"straight": 6, "pipe": "left", "wall": 2}</c>;
     /// a straight step of 2 may be a lane-swap pipe loop (task 10.7a) to one side, climbing or dropping so many levels,
-    /// e.g. <c>{"straight": 2, "loop": "right", "climb": 2}</c>, or a gap loop (task 10.7b), e.g. <c>{"straight": 2, "loop": "gap", "climb": 6}</c>.
+    /// e.g. <c>{"straight": 2, "loop": "right", "climb": 2}</c>, or a gap loop (task 10.7b), e.g. <c>{"straight": 2, "loop": "gap", "climb": 6}</c>,
+    /// driven up with the up arrow on its front column (task L2), e.g. <c>{"straight": 2, "loop": "gap", "climb": 6, "arrow": true}</c>.
     /// </summary>
     private static List<AreaStep> ReadAreaPath(JsonElement element, string path)
     {
@@ -307,7 +310,7 @@ public static class SpecJson
         foreach (var item in element.EnumerateArray())
         {
             var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb", "turnaround", "catch"];
+            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb", "turnaround", "catch", "arrow"];
             var f = Fields(item, stepPath, [.. names, .. extras]);
             var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
             if (turns.Count != 1)
@@ -444,7 +447,14 @@ public static class SpecJson
                     throw new SpecFormatException("spec.invalid-value", stepPath + "/catch", "catch goes with a turnaround: how many lanes wide its catch is.");
                 catchWidth = Int(catchElement, stepPath + "/catch");
             }
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb, turnaround, catchWidth));
+            bool? arrow = null;
+            if (f.TryGetValue("arrow", out var arrowElement))
+            {
+                if (loop != AreaLoop.Gap)
+                    throw new SpecFormatException("spec.invalid-value", stepPath + "/arrow", "arrow goes with a gap loop (loop \"gap\"): the up arrow on its front column.");
+                arrow = arrowElement.ValueKind is JsonValueKind.True ? true : arrowElement.ValueKind is JsonValueKind.False ? false : throw WrongType(stepPath + "/arrow", "true or false", arrowElement);
+            }
+            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb, turnaround, catchWidth, arrow));
         }
         return steps;
     }
