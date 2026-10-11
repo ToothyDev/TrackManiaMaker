@@ -1363,6 +1363,17 @@ physics data. Decisions 83–91.
   generator lays road at random, so now that a landing needs room before the next curve or stunt it gives up more often and
   some layouts got rare. User: "if you think that makes the generator faster without sacrificing variety, do add that".
 
+## Phase 11 (again) — Generation speed: fullspeed tracks (user, session 63)
+
+Speed numbers before and after each change: PR #15's description; method in decision 188.
+
+- [x] **11.4 Fullspeed: where the time goes, exact physics reuse, lazy area laying** (decision 185).
+- [x] **11.5 Incremental speed simulation** (decision 186): the last run's limits, passes and per-piece checks are reused
+  exactly (no output change); fullspeed −19 %, tech/dirt −25 %.
+- [x] **11.6 Give up on hopeless start spots sooner** (decisions 187, 188): budgets, caps and early give-ups measured, none
+  faster; spots fail where the track faces the map's edge. A room check ahead and U-turns where room is short (generator
+  0.64.0): fullspeed 22.6 → 14.5 s per found track, all of seeds 0–47 found; turnarounds in about half the tracks.
+
 ## Closed open questions
 
 Numbers are kept; the open ones stay in `docs/plan.md`.
