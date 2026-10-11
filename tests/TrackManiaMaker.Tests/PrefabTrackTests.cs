@@ -234,13 +234,13 @@ public class LoopPrefabTests
     /// <summary>
     /// 60 s untyped tracks get road loops again (task 10.3, decision 165), about as often as road wallrides (task 10.3a,
     /// decision 167; generator 0.60.0, seeds 0–199: 40 loops in 35 tracks to 47 road wallrides; 0.62.0, decision 183: 44 loops,
-    /// 43 road wallrides, 7 seeds find no track; 0.64.0, decision 188: 65 loops in 49 tracks, 52 road wallrides, every seed finds one): seed 17
-    /// has one, 2 two;
+    /// 43 road wallrides, 7 seeds find no track; 0.64.0, decision 188: 65 loops in 49 tracks, 52 road wallrides, every seed finds one;
+    /// 0.65.0, decision 189: 58 loops in 47 tracks, 40 road wallrides): seed 11 has one, 43 two;
     /// each entered fast enough (the tracks are valid).
     /// </summary>
     [Theory]
-    [InlineData(17, 1)]
-    [InlineData(2, 2)]
+    [InlineData(11, 1)]
+    [InlineData(43, 2)]
     public void UntypedTrack_GetsRoadLoops(int seed, int loops)
     {
         var spec = RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 60, Prefabs);
