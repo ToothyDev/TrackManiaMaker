@@ -33,6 +33,17 @@ So both arrows sit on the **low** column: up = the entry, down = the exit (the c
 beside). Most gap loops have no arrow (about 60 % of loops, 50 % of rides); when one has a game arrow
 it matches the direction in 14 of 17 rides.
 
+Where on the low column the arrow sits (examples, base = the pipe's foot): **up** = the first wall on the pipe,
+under the gap road (`CircuitLoopStart` 0, `WallPub2` SignUp/dl-up 5, road 7, walls, loop end; 14 + 4 + 4 loops
+like that); **down** = the first wall above the gap (pipe 0, wall 4, road 5, `WallPub2` SignDown 6, wall 8, loop end 9;
+or with border walls, SignDown at 7 under the loop end at 10). The sign faces as its column.
+
+**Demo (hand-built, session 2):** `testdata/specs/gap-loop-arrows-demo.spec.json` (valid, 13.2 s) is a gap loop up 6
+then one down 6; `demos/gap-loop-arrows/demo.Challenge.Gbx` is that build with two walls swapped by hand for
+skinned `StadiumPlatformWallPub2`s (a throw-away GBX.NET edit; the builder can't lay them yet): `SignUp` at
+(20, 7, 11), the 2-high wall on the up loop's pipe under the gap; `SignDown` at (20, 11, 18), the wall right above the
+down loop's gap. Waiting on the user's in-game look.
+
 ## Next steps
 1. User decides whether to lay arrows on gap loops and which (up only, both, how often).
 2. Then: where on the low column's stack the sign sits (the 10.7f stack rule may carry over).
