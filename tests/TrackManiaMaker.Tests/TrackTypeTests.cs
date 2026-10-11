@@ -343,7 +343,7 @@ public class TrackTypeTests
     }
 
     /// <summary>
-    /// Fullspeed lays lane-swap loops climbing high (task 10.7e, decision 160): seed 69 (generator 0.65.0) climbs 9 (0.64.0: climbs of 6–10 in 9 of seeds 0–399; 0.65.0: 6–10 in 2 of seeds 0–199),
+    /// Fullspeed lays lane-swap loops climbing high (task 10.7e, decision 160): seed 69 (generator 0.65.0) climbs 9 (0.64.0: climbs of 6–10 in 9 of seeds 0–399; 0.65.0: 6–10 in 5 of seeds 0–399),
     /// entered fast enough for the loop end's <c>climb</c> physics (the tracks are valid).
     /// </summary>
     [Fact]
