@@ -22,10 +22,6 @@ when they become a task (say "from L7").
 - **L2** Gap loop arrows (found in 10.7f, decision 164): real maps put the game's `SignUp.bik` on a gap loop up's entry column
   (8 rides, 4 maps; downloaded up arrows in 12 more) and `SignDown.bik` on a gap loop down's exit column (3 rides). Was
   held back for the lane-swap arrows, which are done (10.7f); nothing lays these two yet.
-- **L3** Open road ends look abrupt (user, session 53, not in the 10.7 PR): road pieces with an open end (e.g. a floating
-  finish) are built as their "attached" version, ending abruptly, where the game would use the "unattached" version
-  whose open edge has a grate. Find how the game picks the unattached look (block variant or flag, GBX.NET) and use it
-  wherever a road end joins nothing.
 - **L4** AI mode: agent-facing docs for the spec + validator errors; MCP server wrapper.
 - **L5** Scenery (castles, trees, airships, …; ground only): blocks around the track, not driven. Today all 50 are
   excluded as `decoration` in `Stadium.coverage.json` (decision 136). The rest of the old item is done or tracked
@@ -112,6 +108,9 @@ when they become a task (say "from L7").
   had at most 3 of 44. The demos `demos/fullspeed-1/` and `-7/` share their first 7 pieces. Likely causes: the fixed
   start height (`startHeight` 2) and road-to-platform drop limit the first steps, and the depth-first search keeps the
   first opening that works. Measure what makes openings alike first, then look for ways to vary them at equal speed.
+- **L24** Open-end caps not covered by L3 (decision 189): plain dirt road and dirt hill tilt ends (the user's maps show them
+  only near dirt ground, capped with `StadiumDirtClip` or not at all), and a smart road (`StadiumRoadMain`, …) with a free
+  end, which the editor turns into its dead-end variant 1. Neither is generated today.
 ## Open questions
 
 Numbers are stable; closed ones are in the archive.

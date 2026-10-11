@@ -22,6 +22,12 @@ public sealed record BlockCatalog
     public IReadOnlyList<(string A, string B)> ConnectorPairs { get; init; } = [];
     public required IReadOnlyList<CatalogBlock> Blocks { get; init; }
 
+    /// <summary>
+    /// The game's cap on a road end that joins nothing (task L3, decision 189): the editor puts this block in the empty
+    /// cell beyond such an end, and the end shows its grate. Null = the builder adds none.
+    /// </summary>
+    public OpenEndClip? OpenEndClip { get; init; }
+
     /// <summary>Kinds of open floor a spec can lay as one wide piece (task 8.5, decision 94).</summary>
     public IReadOnlyList<CatalogArea> Areas { get; init; } = [];
 
@@ -283,6 +289,12 @@ public sealed record SlopeCurves(IReadOnlyDictionary<(bool Inner, bool Left, boo
 }
 
 /// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
+/// <summary>
+/// The block the editor puts in the empty cell beyond an open road end (<see cref="Block"/>, a game name) and the
+/// connector types whose open ends get one (decision 189).
+/// </summary>
+public sealed record OpenEndClip(string Block, IReadOnlyList<string> ConnectorTypes);
+
 public sealed record CatalogGrid(int SizeX, int SizeY, int SizeZ, int GroundY);
 
 public sealed record CatalogBlock

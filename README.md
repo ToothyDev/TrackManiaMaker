@@ -250,6 +250,9 @@ for the roadmap.
   area stunt gets them; a row of quarter pipes beside a straight doesn't (you only touch it at a
   curve's apex). Stunts less than 6 cells apart stay first person in
   between. The track itself is unchanged.
+- ✅ **Grates on open road ends** (L3): a road end that joins nothing (a finish you jump into, a piece you
+  jump off) gets the grate the editor gives it: `build` adds the game's small cap block in the empty cell
+  beyond it, as the editor does. Plain dirt road ends don't get one yet (L24).
 - ✅ **Platform areas** in track descriptions: one piece of wide open platform floor
   laid along a driving line (`"area": "platform-area"`, a width and a path of straight
   runs and quarter turns; see [docs/spec-format.md](docs/spec-format.md#areas)).

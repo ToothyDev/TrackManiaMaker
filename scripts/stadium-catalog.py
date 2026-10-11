@@ -83,6 +83,12 @@ MIN_LIP_CROSSINGS = 12           # a lip needs this many measured cars leaving t
 HOOP = 'ring-hoop'
 
 # Clip types that join each other instead of themselves (survey: 1413 Left-Right joints, no Left-Left).
+# The editor's cap on a road end that joins nothing (task L3, decision 189): this block in the empty cell beyond it.
+# Types: the ones the user's grass-only maps show capped with it; plain and hill dirt road only ever on dirt ground.
+OPEN_END_CLIP = {'block': 'StadiumGrassClip',
+                 'connectorTypes': ['StadiumRoadMainClip', 'StadiumRoadTiltClipLeft', 'StadiumRoadTiltClipRight',
+                                    'StadiumRoadDirtHighClip']}
+
 PAIRS = [['StadiumRoadTiltClipLeft', 'StadiumRoadTiltClipRight'],
          ['StadiumRoadDirtHillTiltClipLeft', 'StadiumRoadDirtHillTiltClipRight'],
          [BANK_LEFT, BANK_RIGHT]]
@@ -662,6 +668,7 @@ def main():
         'grid': old['grid'],
         'connectorTypes': sorted(types),
         'connectorPairs': [p for p in PAIRS if all(t in types for t in p)],
+        'openEndClip': OPEN_END_CLIP,
         'blocks': blocks,
         'areas': AREAS,
     }
@@ -884,6 +891,7 @@ def dump_catalog(catalog):
     lines.append(f'  "grid": {compact(catalog["grid"])},')
     lines.append(f'  "connectorTypes": [{", ".join(json.dumps(t) for t in catalog["connectorTypes"])}],')
     lines.append(f'  "connectorPairs": [{", ".join(compact(p) for p in catalog["connectorPairs"])}],')
+    lines.append(f'  "openEndClip": {compact(catalog["openEndClip"])},')
     lines.append('  "blocks": [')
     for i, b in enumerate(catalog['blocks']):
         lines.append('    {')

@@ -45,7 +45,41 @@ public static class TrackBuilder
             IsGround: b.Y == catalog.Grid.GroundY,
             Variant: (byte)b.Block.Variant,
             SubVariant: SubVariant(blocks, i),
-            Skin: b.Skin))];
+            Skin: b.Skin)),
+            .. OpenEndClips(expanded, catalog)];
+    }
+
+    /// <summary>Sub-variant the editor stores on every clip block (decision 189).</summary>
+    public const byte ClipSubVariant = 63;
+
+    /// <summary>
+    /// The caps on road ends that join nothing (task L3, decision 189), as the editor adds them: one clip block, facing
+    /// North, in each empty cell inside the map that such an end of a catalog type in <see cref="BlockCatalog.OpenEndClip"/>
+    /// faces. A "smart" road (a block with a variant) gets none: its variant decides its ends.
+    /// </summary>
+    private static List<MapBlock> OpenEndClips(IReadOnlyList<ExpandedBlock> expanded, BlockCatalog catalog)
+    {
+        if (catalog.OpenEndClip is not { } clip)
+            return [];
+        var placed = expanded.Select(b => (b.Block, Placed: Placement.Place(b.Block, b.X, b.Y, b.Z, b.Direction))).ToList();
+        var occupied = placed.SelectMany(p => p.Placed.Cells).ToHashSet();
+        var grid = catalog.Grid;
+        var caps = new List<MapBlock>();
+        foreach (var (block, p) in placed)
+        {
+            if (block.Variant != 0)
+                continue;
+            foreach (var c in p.Connectors)
+            {
+                var cell = c.Target;
+                if (!clip.ConnectorTypes.Contains(c.Type) || cell.X < 0 || cell.X >= grid.SizeX || cell.Z < 0 || cell.Z >= grid.SizeZ
+                    || cell.Y < grid.GroundY || cell.Y >= grid.SizeY || !occupied.Add(cell))
+                    continue;
+                caps.Add(new MapBlock(clip.Block, cell.X, cell.Y, cell.Z, nameof(Direction.North),
+                    IsGround: cell.Y == grid.GroundY, SubVariant: ClipSubVariant, IsClip: true));
+            }
+        }
+        return caps;
     }
 
     /// <summary>

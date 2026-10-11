@@ -33,6 +33,8 @@ public static class MapWriter
             var block = map.PlaceBlock(b.Name, new Int3(b.X, b.Y, b.Z), direction, b.IsGround, b.Variant, b.SubVariant);
             if (b.Skin is { } skin)
                 Skin(block, skin);
+            if (b.IsClip)
+                block.Flags |= ClipFlag;
         }
 
         if (clips is { Count: > 0 })
@@ -52,6 +54,9 @@ public static class MapWriter
 
         gbx.Save(output);
     }
+
+    /// <summary>The block flag the editor sets on a clip block, the cap of an open road end (decision 189: flags 0x2FC0 = this + sub-variant 63).</summary>
+    private const int ClipFlag = 0x2000;
 
     /// <summary>
     /// Gives a block its skin as the editor stores one of the game's own (task 10.7f, decision 164, read from the user's maps):
