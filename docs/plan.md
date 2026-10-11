@@ -26,6 +26,13 @@ when they become a task (say "from L7").
   finish) are built as their "attached" version, ending abruptly, where the game would use the "unattached" version
   whose open edge has a grate. Find how the game picks the unattached look (block variant or flag, GBX.NET) and use it
   wherever a road end joins nothing.
+  Found (session 61, 132 of the user's Stadium maps vs 40 generated seeds): a map stores **no** road clip blocks (its
+  `IsClip` blocks are only grass/dirt/water terrain), and a classic road block with an open end (finish, checkpoint,
+  slope, ramp, curve) is stored exactly as when joined: variant 0, sub-variant 0, same flags as ours (finish entered
+  by a jump: 30 in real maps, all variant 0). The only stored difference is the "smart" road (`StadiumRoadMain`,
+  dirt, platform road, …): a free end makes it the dead-end variant 1 (3 of 4 sides free), not the straight's 3 —
+  and no generated track has a smart road with a free end. So the map file can't make a classic block look
+  unattached; waiting on the user for which demo and which piece showed the abrupt end.
 - **L4** AI mode: agent-facing docs for the spec + validator errors; MCP server wrapper.
 - **L5** Scenery (castles, trees, airships, …; ground only): blocks around the track, not driven. Today all 50 are
   excluded as `decoration` in `Stadium.coverage.json` (decision 136). The rest of the old item is done or tracked
