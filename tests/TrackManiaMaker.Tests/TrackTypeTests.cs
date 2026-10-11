@@ -24,7 +24,7 @@ public class TrackTypeTests
         Generated.GetOrAdd((type, seed, seconds), _ => new Lazy<TrackSpec>(() =>
             RandomGenerator.Generate(Stadium, Physics, seed, seconds, Prefabs, Types.Find(type)))).Value;
 
-    /// <summary>Seeds the fullspeed tests use: seeds that give a 30 s track (generator 0.66.0, decision 191: each lays walled turns, a row of quarter pipes and a pipe loop; 8 and 51 single-cell turbos, 51 full-width ones, 43 deeper ones). Other tests' seeds: 0 a banked hairpin; 3 and 66 a gap loop up, 79 one down; 5 a radius-2 walled corner and a checkpoint in an area; 35 a radius-2 smooth 180°; 69 a lane-swap loop climbing 9; 6 a sloped turn; 18 a road loop; 1 and 7 a turnaround.</summary>
+    /// <summary>Seeds the fullspeed tests use: seeds that give a 30 s track (generator 0.66.0, decision 191: each lays walled turns, a row of quarter pipes and a pipe loop; 8 and 51 single-cell turbos, 51 full-width ones, 43 deeper ones). Other tests' seeds: 0 a banked hairpin; 3 and 66 a gap loop up, 485 one down; 5 a radius-2 walled corner and a checkpoint in an area; 35 a radius-2 smooth 180°; 69 a lane-swap loop climbing 9; 6 a sloped turn; 18 a road loop; 1 and 7 a turnaround.</summary>
     private static readonly int[] FullspeedSeeds = [8, 51, 43];
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
@@ -325,13 +325,13 @@ public class TrackTypeTests
     }
 
     /// <summary>
-    /// Fullspeed drives some gap loops down (task 10.7c, decision 158), where the area lies high enough: seed 79 (generator 0.64.0; the only seed in 0–199 with one) has one,
+    /// Fullspeed drives some gap loops down (task 10.7c, decision 158), where the area lies high enough: seed 485 (generator 0.66.0, decision 191: the only seed in 0–599 swept with one; 0.64.0: seed 79, the only one in 0–199) has one,
     /// a 2-cell straight step of a 1-wide straight area dropping 4 to 7, a straight before and after it; valid.
     /// </summary>
     [Fact]
     public void Fullspeed_LaysGapLoopsDown()
     {
-        foreach (var seed in new[] { 79 })
+        foreach (var seed in new[] { 485 })
         {
             var spec = Generate("fullspeed", seed);
             var piece = Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.Loop == AreaLoop.Gap && s.Climb < 0) == true);
