@@ -48,7 +48,7 @@ public static partial class RandomGenerator
         {
             var order = parts.ToList();
             WeightedShuffle(order);
-            double g = physics.Gravity, width = physics.CellWidth;
+            double g = physics.Gravity, width = physics.CellWidth, drag = physics.AirDrag?.Value ?? 0;
             var margin = physics.Margins.JumpSpeed.Value;
             var steepest = physics.Margins.LandingAngle.Value + JumpEstimateSlack;
             var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
@@ -117,13 +117,12 @@ public static partial class RandomGenerator
                     {
                         var d = before + cells * width;
                         var h1 = DrivingLine.EndHeight(entry, physics);
-                        if (speed * margin < SpeedSimulation.JumpSpeed(h0, g0, d, h1, g) - 1e-9)
+                        if (speed * margin < SpeedSimulation.JumpSpeed(h0, g0, d, h1, g, drag) - 1e-9)
                             return false;
-                        var vh = speed / Math.Sqrt(1 + g0 * g0);
-                        // Where it comes down to the entry's height (the far root), and how steeply.
-                        var (a, b, c) = (g / (2 * vh * vh), -g0, h1 - h0);
-                        var x = (-b + Math.Sqrt(Math.Max(0, b * b - 4 * a * c))) / (2 * a);
-                        var slope = g0 - g * Math.Max(x, d) / (vh * vh);
+                        // Where it comes down to the entry's height, and how steeply.
+                        var air = AirPath.Of(speed, g0, physics);
+                        var x = Math.Max(air.Down(h1 - h0), d);
+                        var slope = air.VerticalSpeed(x) / air.HorizontalSpeed(x);
                         var angle = (Math.Atan(-slope) - Math.Atan(DrivingLine.EndGrade(entry, physics))) * 180 / Math.PI;
                         return angle <= steepest;
                     }
@@ -195,8 +194,7 @@ public static partial class RandomGenerator
                                 var opening = DrivingLine.EndHeight(entry with { Cell = target with { Y = target.Y + dy } }, physics);
                                 bool Through(double share, double d)
                                 {
-                                    var vh = speed * share / Math.Sqrt(1 + g0 * g0);
-                                    var rel = h0 + g0 * d - g * d * d / (2 * vh * vh) - opening;
+                                    var rel = h0 + AirPath.Of(speed * share, g0, physics).Height(d) - opening;
                                     return rel >= -below.Value && rel <= above.Value;
                                 }
                                 if (!new[] { 1.0, physics.Margins.JumpSpeed.Value }.All(share => Through(share, k * width) && Through(share, (k + 1) * width)))

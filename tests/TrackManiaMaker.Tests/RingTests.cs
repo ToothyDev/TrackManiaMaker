@@ -71,7 +71,7 @@ public class RingTests
     [Theory]
     [InlineData(3, 16, -5.5)]
     [InlineData(4, 16, -13.5)]
-    [InlineData(3, 17, -0.2)]
+    [InlineData(3, 17, -0.1)]
     public void Ring_TooHigh_TheCarPassesBelowIt(int ringY, int ringZ, double offset)
     {
         var result = ValidateWithPhysics(RingJump(ringY, ringZ));
@@ -90,7 +90,7 @@ public class RingTests
         var original = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "jump-test.spec.json")));
         TrackSpec WithRing(int y) => new() { Environment = original.Environment, Pieces = [.. original.Pieces.Take(13), Piece("checkpoint-ring", 22, y, 12), .. original.Pieces.Skip(13)] };
 
-        // (jump-test's landings are refused since decision 183: the curves come before the car has settled; not this test's subject)
+        // (jump-test's first landing is refused since decision 183: the curve comes before the car has settled; not this test's subject)
         static IEnumerable<ValidationIssue> Rings(ValidationResult r) => r.Errors.Where(e => e.CheckId != "physics.landing");
         var error = Assert.Single(Rings(ValidateWithPhysics(WithRing(3))));
 
@@ -142,9 +142,9 @@ public class RingTests
         var weights = new Dictionary<string, int>(tech.Weights) { ["road-ramp-low"] = 6, ["road-ramp"] = 3 };
         var type = tech with { Gaps = 40, Rings = 100, StartHeight = 3, Weights = weights };
 
-        // (seed 59, generator 0.64.0, the only one in seeds 0–199 whose ring sits on a jump; before: 103, and 18 until
-        // decision 183, whose jump landed too close to a curve to settle)
-        var spec = RandomGenerator.Generate(Stadium, Table, 59, 30, prefabs, type);
+        // (seed 4, generator 0.65.0, decision 189; before: 59, 103, and 18 until decision 183, whose jump landed too close to
+        // a curve to settle)
+        var spec = RandomGenerator.Generate(Stadium, Table, 4, 30, prefabs, type);
 
         var ring = spec.Pieces.ToList().FindIndex(p => p.Block == "checkpoint-ring");
         Assert.True(ring > 0);

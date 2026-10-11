@@ -161,6 +161,12 @@ public sealed record PhysicsTable
     public required PhysicsValue Gravity { get; init; }
 
     /// <summary>
+    /// Air drag in flights, 1/s: the car slows by this × its speed, against its velocity (decision 189).
+    /// Null = none.
+    /// </summary>
+    public PhysicsValue? AirDrag { get; init; }
+
+    /// <summary>
     /// How hard a slope pulls a car on the road along it, m/s² (times the slope's sine): the car
     /// loses more speed uphill (and gains more downhill) than free-fall gravity says (decision 102).
     /// Null = <see cref="Gravity"/>.

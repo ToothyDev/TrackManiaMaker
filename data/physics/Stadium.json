@@ -14,10 +14,16 @@
     "note": "the car climbs a one-level slope block at 0.24 m per m"
   },
   "gravity": {
-    "value": 24,
+    "value": 25,
     "source": "measured",
-    "ref": "decision 71",
-    "note": "free fall: 23.8 and 24.4 (GBX.NET test replay), 23.9 (physics test replay); pooled autosaves give 28 but include loops and wallrides"
+    "ref": "decision 189",
+    "note": "in the air, with airDrag: 573 flights in the user's replays (200 km/h+, 0.8 s+ with no wheel down, full throttle) fly best with 25 (height after the flight off by 0.2 m median); the 24 measured before (decision 71) was the fall slowed by drag"
+  },
+  "airDrag": {
+    "value": 0.03,
+    "source": "measured",
+    "ref": "decision 189",
+    "note": "the car slows in the air by this x its speed (1/s), against its velocity: 14,182 sample pairs in 1,542 flights of the user's replays, full throttle, horizontal deceleration / speed 0.030-0.033 at every speed from 100 to 800 km/h (1.1 m/s2 at 125 km/h, 4.5 at 525, 6.5 at 775); flight lengths then match within 1 % median (without drag 2-11 % long, the longer the flight)"
   },
   "slopeGravity": {
     "value": 30,
@@ -265,9 +271,10 @@
       "note": "decision 124: 90 % of the user's clean landings (2996, speed kept) meet the road at 10.6 degrees or less, over gaps 9.9; rough ones reach 24-33"
     },
     "jumpSpeed": {
-      "value": 0.9,
-      "source": "estimate",
-      "note": "a jump over a gap must still reach the landing road with 90 % of the takeoff speed, so it doesn't only work at exactly one speed"
+      "value": 0.95,
+      "source": "user",
+      "ref": "decision 189",
+      "note": "a jump over a gap must still reach the landing road with 95 % of the takeoff speed, so it doesn't only work at exactly one speed; was 0.9 while flights had no drag and came out ~10 % long, about as strict in reality (user's choice)"
     }
   },
   "surfaces": {
@@ -732,10 +739,10 @@
     },
     "platform-to-road": {
       "launch": {
-        "value": 0.057,
+        "value": 0.06,
         "source": "measured",
-        "ref": "decision 105",
-        "note": "leaving through the road end (platform to road) the car takes off: 91 flights in the replays, flight length = 2 v² × grade / gravity gives a median launch grade of 0.057 (quartiles 0.034-0.068); at 250 km/h and more nearly every run flies (about 50 m at 400 km/h, 130 m at 550). Road to platform is a gentle drop, no launch"
+        "ref": "decision 105, 189",
+        "note": "leaving through the road end (platform to road) the car takes off: 91 flights in the replays, flight length = 2 v² × grade / gravity (24) gives a median launch grade of 0.057 (quartiles 0.034-0.068); refitted with gravity 25 and airDrag the same flights need 6 % more (decision 189). At 250 km/h and more nearly every run flies (about 50 m at 400 km/h, 130 m at 550). Road to platform is a gentle drop, no launch"
       }
     },
     "platform-to-road2": {

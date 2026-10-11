@@ -6,7 +6,7 @@ namespace TrackManiaMaker.Core.Physics;
 public static partial class SpeedSimulation
 {
     /// <summary>
-    /// A ballistic flight from point <paramref name="from"/> at <paramref name="speed"/> (m/s),
+    /// A flight (gravity and air drag, <see cref="AirPath"/>) from point <paramref name="from"/> at <paramref name="speed"/> (m/s),
     /// following the line's horizontal direction. Marks the points in the air, sets their
     /// speeds and returns where the car lands; null when it never gets more than the bump
     /// height above the road (a bump, not a flight).
@@ -40,9 +40,8 @@ public static partial class SpeedSimulation
         var startGrade = launch?.Grade ?? start.Grade;
         var cos = 1 / Math.Sqrt(1 + startGrade * startGrade);
         // (a car standing at a gap still falls into it: the smallest speed keeps the sums finite)
-        var vh = Math.Max(speed * cos, 1e-3);
-        var vz = speed * startGrade * cos;
-        double g = physics.Gravity;
+        var drag = physics.AirDrag?.Value ?? 0;
+        var path = new AirPath(Math.Max(speed * cos, 1e-3), speed * startGrade * cos, physics.Gravity, drag);
         var highest = 0.0;
         var landing = -1;
         var overGap = jump;
@@ -56,8 +55,7 @@ public static partial class SpeedSimulation
             new((int)Math.Floor(pts[j].X / cellWidth), (int)Math.Floor(z / cellHeight), (int)Math.Floor(pts[j].Z / cellWidth));
         for (var j = from + 1; j < n; j++)
         {
-            var t = (pts[j].S - start.S) / vh;
-            var z = start.Height + vz * t - g * t * t / 2;
+            var z = start.Height + path.Height(pts[j].S - start.S);
             // A jump flies into no border wall, over the gap or the pieces on either side of it (task 9.5).
             read = j;
             if (jump && walls is not null && blocked is null)
@@ -85,7 +83,7 @@ public static partial class SpeedSimulation
             if (pts[j - 1].Gap && shortPiece is null)
             {
                 // The road after a gap: reached even at the jumpSpeed share of the takeoff speed?
-                var min = JumpSpeed(start.Height, startGrade, pts[j].S - start.S, pts[j].Height, g);
+                var min = JumpSpeed(start.Height, startGrade, pts[j].S - start.S, pts[j].Height, physics.Gravity, drag);
                 if (speed * physics.Margins.JumpSpeed.Value < min - 1e-9)
                     (shortPiece, neededSpeed) = (pts[j].Piece, min / physics.Margins.JumpSpeed.Value);
                 if (z < pts[j].Height)
@@ -109,20 +107,18 @@ public static partial class SpeedSimulation
             return null;
 
         var end = landing < 0 ? n - 1 : landing;
-        var tEnd = (pts[end].S - start.S) / vh;
-        var vzEnd = vz - g * tEnd;
+        var dEnd = pts[end].S - start.S;
+        var (vhEnd, vzEnd) = (path.HorizontalSpeed(dEnd), path.VerticalSpeed(dEnd));
         for (var j = from + 1; j <= end; j++)
         {
-            var tj = (pts[j].S - start.S) / vh;
-            var vzj = vz - g * tj;
             airborne[j] = j < end || landing < 0;
-            v[j] = Math.Sqrt(vh * vh + vzj * vzj);
+            v[j] = path.Speed(pts[j].S - start.S);
         }
         if (landing >= 0)
         {
             // Keep the part of the velocity that points along the road.
             var roadCos = 1 / Math.Sqrt(1 + pts[landing].Grade * pts[landing].Grade);
-            v[landing] = Math.Max(0, vh * roadCos + vzEnd * pts[landing].Grade * roadCos);
+            v[landing] = Math.Max(0, vhEnd * roadCos + vzEnd * pts[landing].Grade * roadCos);
         }
 
         // How the car touches down (decision 183): it keeps the spin it took off with, so it lands turned against its path by
@@ -134,9 +130,9 @@ public static partial class SpeedSimulation
         {
             var takeoff = launch?.Piece ?? start.Piece;
             var spin = TakeoffSpin(line, blocks, physics, settle, takeoff, pts[Math.Min(from + 1, end)].Piece);
-            slip = Math.Min(90, spin * tEnd * 180 / Math.PI);
+            slip = Math.Min(90, spin * path.Time(dEnd) * 180 / Math.PI);
             var grade = pts[landing].Grade;
-            impact = Math.Max(0, (vh * grade - vzEnd) / Math.Sqrt(1 + grade * grade));
+            impact = Math.Max(0, (vhEnd * grade - vzEnd) / Math.Sqrt(1 + grade * grade));
             impact *= settle.HitShare;
             room = settle.Settle(room, slip, impact);
         }
@@ -229,8 +225,7 @@ public static partial class SpeedSimulation
                     lowest = 0; // back on the road inside the gate piece
                     break;
                 }
-                var tj = (pts[j].S - start.S) / vh;
-                lowest = Math.Min(lowest, start.Height + vz * tj - g * tj * tj / 2 - pts[j].Height);
+                lowest = Math.Min(lowest, start.Height + path.Height(pts[j].S - start.S) - pts[j].Height);
             }
             if (lowest > physics.GateHeight)
                 (gate, gateHeight) = (piece, lowest);
@@ -246,10 +241,10 @@ public static partial class SpeedSimulation
                 continue;
             foreach (var share in new[] { 1.0, physics.Margins.JumpSpeed.Value })
             {
+                var shared = path.Scaled(share);
                 for (var j = first; j <= Math.Min(last, end); j++)
                 {
-                    var tj = (pts[j].S - start.S) / (vh * share);
-                    var rel = start.Height + vz * share * tj - g * tj * tj / 2 - pts[j].Height;
+                    var rel = start.Height + shared.Height(pts[j].S - start.S) - pts[j].Height;
                     var off = rel > above ? rel - above : rel < -below ? rel + below : 0;
                     if (Math.Abs(off) > Math.Abs(ringOffset) + 1e-9)
                         (ringMissed, ringOffset) = (piece, off);
@@ -260,7 +255,7 @@ public static partial class SpeedSimulation
         // How steeply the car meets the road it lands on after a gap (task 9.5): its path's angle
         // below the horizontal, less the road's.
         var angle = landing >= 0 && overGap
-            ? (Math.Atan2(-vzEnd, vh) + Math.Atan(pts[landing].Grade)) * 180 / Math.PI
+            ? (Math.Atan2(-vzEnd, vhEnd) + Math.Atan(pts[landing].Grade)) * 180 / Math.PI
             : 0;
 
         var kmh = PhysicsTable.KmhPerMs;
@@ -289,16 +284,33 @@ public static partial class SpeedSimulation
     /// <summary>
     /// The slowest speed (m/s) at which a car taking off at <paramref name="h0"/> (m) with grade
     /// <paramref name="grade"/> is still at or above <paramref name="h1"/> after <paramref name="d"/>
-    /// metres (horizontally) of free flight; infinite when no speed will do.
+    /// metres (horizontally) of flight with air drag <paramref name="drag"/> (<see cref="AirPath"/>);
+    /// infinite when no speed will do.
     /// </summary>
-    public static double JumpSpeed(double h0, double grade, double d, double h1, double gravity)
+    public static double JumpSpeed(double h0, double grade, double d, double h1, double gravity, double drag = 0)
     {
         var rise = h0 + grade * d - h1;
         if (d <= 1e-9)
             return rise >= -1e-9 ? 0 : double.PositiveInfinity;
         if (rise <= 0)
             return double.PositiveInfinity;
+        var cos = Math.Sqrt(1 + grade * grade);
         var vh = Math.Sqrt(gravity * d * d / (2 * rise));
-        return vh * Math.Sqrt(1 + grade * grade);
+        if (drag <= 0)
+            return vh * cos;
+        // With drag no closed form: the height reached grows with the speed, so bisect.
+        bool Reaches(double speed) => h0 + AirPath.Of(speed, grade, gravity, drag).Height(d) >= h1;
+        var (lo, hi) = (0.0, vh * cos);
+        while (!Reaches(hi))
+            (lo, hi) = (hi, hi * 2);
+        for (var k = 0; k < 60 && hi - lo > 1e-9 * hi; k++)
+        {
+            var mid = (lo + hi) / 2;
+            if (Reaches(mid))
+                hi = mid;
+            else
+                lo = mid;
+        }
+        return hi;
     }
 }
