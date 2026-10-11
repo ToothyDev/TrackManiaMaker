@@ -1374,9 +1374,12 @@ Speed numbers before and after each change: PR #15's description; method in deci
   faster; spots fail where the track faces the map's edge. A room check ahead and U-turns where room is short (generator
   0.64.0): fullspeed 22.6 → 14.5 s per found track, all of seeds 0–47 found; turnarounds in about half the tracks.
 
-## Backlog done
+## Backlog items done
 
-- [x] **L2 Gap loop arrows** (decision 189): a gap loop driven up may show the game's up arrow at the foot of its front
+- [x] **L3 Open road ends get the grate** (user, session 53; done session 66, decision 189): a road end that joins nothing
+  gets the editor's `StadiumGrassClip` in the empty cell beyond it (catalog `openEndClip`). In-game test (seed 39 demo):
+  "Yup, looks good". Leftovers: L24.
+- [x] **L2 Gap loop arrows** (decision 190): a gap loop driven up may show the game's up arrow at the foot of its front
   wall (spec `"arrow": true`), generated about as often as the user's replays (half); no down arrow (the user: hard to see).
 
 ## Closed open questions

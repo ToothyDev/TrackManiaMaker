@@ -106,7 +106,7 @@ public static partial class RandomGenerator
     private const int GapLoopRarity = 3;
 
     /// <summary>
-    /// How often a gap loop driven up shows the up arrow where it fits (task L2, decision 189): the user's replays drive 25 of 50
+    /// How often a gap loop driven up shows the up arrow where it fits (task L2, decision 190): the user's replays drive 25 of 50
     /// gap loops up with an arrow, nearly all where the wall under the gap is 2 or more high (17 of 20 there); the arrow fits
     /// 36 of the 64 weights of <see cref="GapClimbs"/>, so 8 in 9 of those make about half of all.
     /// </summary>
@@ -172,7 +172,7 @@ public static partial class RandomGenerator
         /// the area's own, driven down (task 10.7c, decision 158) by <see cref="GapDownWeight"/> against <see cref="GapUpWeight"/>,
         /// likewise only fast enough, its climb by <see cref="GapClimbs"/> or <see cref="GapDrops"/> (those the area's walls stack to).
         /// A gap loop driven up shows the up arrow by <see cref="GapArrowWeight"/> against <see cref="GapPlainWeight"/> where it fits
-        /// (task L2, decision 189), from its own random stream (a track is laid out as without arrows). No random number is drawn for a kind of loop the type doesn't weigh.
+        /// (task L2, decision 190), from its own random stream (a track is laid out as without arrows). No random number is drawn for a kind of loop the type doesn't weigh.
         /// </summary>
         private (AreaLoop Kind, int Climb, bool Arrow)? PickLoop(CatalogArea area, double kmh, int entryY)
         {

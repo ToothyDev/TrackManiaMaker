@@ -87,6 +87,50 @@ public class TrackBuilderTests
         Assert.All(TrackBuilder.ToBlocks(spec, Stadium), b => Assert.False(b.IsGround));
     }
 
+    /// <summary>The user's editor map (task L3): start + free wheel at x 16, and their own lone free wheel at x 17, all 8 levels up.</summary>
+    private static IReadOnlyList<MapBlock> OpenEndMap =>
+        MapReader.Read(DataPath("testdata", "reference-stadium-open-end.Challenge.Gbx")).Blocks;
+
+    private static SpecPiece AirPiece(string block, int x, int z) =>
+        new() { Block = block, X = x, Y = 9, Z = z, Direction = Direction.North };
+
+    [Fact]
+    public void OpenRoadEnd_GetsTheEditorsClip()
+    {
+        var spec = DemoSpec with { Pieces = [AirPiece("road-start", 16, 16), AirPiece("road-free-wheel", 16, 17)] };
+
+        var built = TrackBuilder.ToBlocks(spec, Stadium);
+
+        // The map's x 16 is ours, written before L3 without a clip; the editor's clip beyond the user's piece shows the one it needs.
+        var expected = OpenEndMap.Where(b => b.X == 16).Append(OpenEndMap.Single(b => b is { IsClip: true, Z: 18 }) with { X = 16 });
+        Assert.Equal(expected.OrderBy(b => b.Z), built.OrderBy(b => b.Z));
+    }
+
+    [Fact]
+    public void LoneRoadPiece_GetsAClipOnBothEnds_AsTheEditor()
+    {
+        var spec = DemoSpec with { Pieces = [AirPiece("road-free-wheel", 17, 17)] };
+
+        var built = TrackBuilder.ToBlocks(spec, Stadium);
+
+        Assert.Equal(OpenEndMap.Where(b => b.X == 17).OrderBy(b => b.Z), built.OrderBy(b => b.Z));
+    }
+
+    [Fact]
+    public void JoinedRoadEnds_GetNoClip()
+    {
+        Assert.DoesNotContain(TrackBuilder.ToBlocks(DemoSpec, Stadium), b => b.IsClip);
+        Assert.DoesNotContain(TrackBuilder.ToBlocks(ReferenceSpec, Stadium), b => b.IsClip);
+    }
+
+    [Fact]
+    public void CatalogWithoutOpenEndClip_AddsNone()
+    {
+        var spec = DemoSpec with { Pieces = [AirPiece("road-free-wheel", 17, 17)] };
+
+        Assert.DoesNotContain(TrackBuilder.ToBlocks(spec, Stadium with { OpenEndClip = null }), b => b.IsClip);
+    }
+
     [Fact]
     public void UnknownBlock_IsAnError()
     {

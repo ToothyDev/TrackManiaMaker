@@ -1214,7 +1214,7 @@ public static partial class AreaLayouts
             }
             else
             {
-                // With an arrow (task L2, decision 189) the wall's foot is the area's sign pointing up, as in the user's maps.
+                // With an arrow (task L2, decision 190) the wall's foot is the area's sign pointing up, as in the user's maps.
                 var wallY = low + stunt.WallLevel;
                 foreach (var (wall, skin) in AreaStunt.SignedStack(stunt, road - low - stunt.WallLevel, g.Arrow ? GapArrowSkin : null))
                 {

@@ -42,6 +42,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `grid` | yes | object | Size of the map grid and the ground level (below). |
 | `connectorTypes` | yes | array of strings | The connector types blocks may use, e.g. `["road"]`. A connector with any other type is an error, so typos are caught. |
 | `connectorPairs` | no | array of `[type, type]` | Connector types that fit *each other* instead of only themselves (decision 84), e.g. the game's banked road comes as a Left and a Right clip, and only a Left end meets a Right one. Each entry names two different, known connector types; a type can be in at most one pair. Default: none — every type only fits itself. |
+| `openEndClip` | no | object | The game's cap on a road end that joins nothing (decision 189): `block`, the game name the builder puts in the empty cell beyond such an end (as a clip block), and `connectorTypes`, the known connector types whose open ends get it. Only ends of blocks without a variant get one. Default: none. |
 | `blocks` | yes | array | The blocks (below), in any order; ids must be unique. |
 | `areas` | no | array | Kinds of open floor a spec can lay as one wide piece ([Areas](#areas), decision 94). Default: none. |
 
@@ -66,7 +67,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `cells` | yes | array | The grid cells the block covers (below). |
 | `connectors` | yes | array | Where a car can drive in or out (below). May be empty for blocks without road ends (stunt blocks such as quarter pipes and walls, decision 65); those are only used inside prefabs. |
 | `cost` | no | integer | Copper price of the block (decision 36), once known from game data. |
-| `skins` | no | object | The pictures this block can show, by name: the game file stored as the block's skin (task 10.7f, decision 164). Names: `left`, `right` (a stunt sign's arrows), `up` (a gap loop's arrow, task L2, decision 189). Stadium: `platform-wall-pub-h2` `left` `Skins\Any\Advertisement\SignLeft.bik`, `right` `…\SignRight.bik`, `up` `…\SignUp.bik` (the game's own animated arrows). |
+| `skins` | no | object | The pictures this block can show, by name: the game file stored as the block's skin (task 10.7f, decision 164). Names: `left`, `right` (a stunt sign's arrows), `up` (a gap loop's arrow, task L2, decision 190). Stadium: `platform-wall-pub-h2` `left` `Skins\Any\Advertisement\SignLeft.bik`, `right` `…\SignRight.bik`, `up` `…\SignUp.bik` (the game's own animated arrows). |
 | `weight` | no | integer ≥ 0 | How often the random generator picks this block, relative to the others (decision 85). Default `1`. `0` = the generator never picks it, e.g. a block whose behaviour isn't modelled yet (wavy dirt). |
 | `description` | no | string | A short note for people, e.g. "GT curve, 2 × 2". |
 | `sources` | yes | array | Where the facts come from ([Provenance](#provenance)). At least one. |

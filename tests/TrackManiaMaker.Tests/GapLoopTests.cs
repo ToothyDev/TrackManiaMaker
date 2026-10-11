@@ -78,7 +78,7 @@ public class GapLoopTests
     }
 
     /// <summary>
-    /// With an arrow (task L2, decision 189) the wall on the front pipe has the area's sign at its foot, the game's up arrow,
+    /// With an arrow (task L2, decision 190) the wall on the front pipe has the area's sign at its foot, the game's up arrow,
     /// the rest of the wall stacked above it up to the gap road, as the user's maps build it; the wall over the gap stays plain.
     /// </summary>
     [Fact]

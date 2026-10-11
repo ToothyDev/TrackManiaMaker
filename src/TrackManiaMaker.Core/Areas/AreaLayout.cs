@@ -129,11 +129,11 @@ public static partial class AreaLayouts
     /// <summary>How high the wall on a gap loop's front pipe is, up to the gap road, for a climb of <paramref name="climb"/>.</summary>
     public static int GapWallBelow(AreaStunt stunt, int climb) => climb + GapRoadAbove - stunt.WallLevel;
 
-    /// <summary>The skin name of a gap loop's arrow (task L2, decision 189): the area's stunt sign showing it points up.</summary>
+    /// <summary>The skin name of a gap loop's arrow (task L2, decision 190): the area's stunt sign showing it points up.</summary>
     public const string GapArrowSkin = "up";
 
     /// <summary>
-    /// Whether a gap loop driven up <paramref name="climb"/> levels can show the up arrow (task L2, decision 189): the wall on its
+    /// Whether a gap loop driven up <paramref name="climb"/> levels can show the up arrow (task L2, decision 190): the wall on its
     /// front pipe is tall enough for the area's stunt sign with a <see cref="GapArrowSkin"/> skin at its foot.
     /// </summary>
     public static bool GapArrowFits(AreaStunt stunt, int climb) =>
