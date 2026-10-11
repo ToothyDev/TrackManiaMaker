@@ -346,25 +346,25 @@ public class RoadPipeLoopTests
     }
 
     /// <summary>
-    /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.60.0, decision 167, seeds 0–199: 84
-    /// road pipe loops to 47 road wallrides and 40 road loops; the user's replays: 203 pipe loop rides from roads to ~85
-    /// road wallride runs and 80 loop rides). Generator 0.62.0 (decision 183; seeds 0–199: 64 road pipe loops, none a gap loop up
-    /// from a platform, whose exit landing needs ~69 m of road to settle). Generator 0.66.0 (decision 191; seeds 0–199: 66 road pipe
-    /// loops, 1 a gap loop on roads): seed 44 road wallrides and a lane-swap loop on roads, 75 a lane-swap loop and a gap loop on
-    /// roads, 104 lane-swap loops onto a platform and back, 51 a gap loop onto a platform, 8 one from a platform.
+    /// 60 s untyped tracks get road pipe loops (task 10.7d, decision 159; generator 0.66.0, decision 191, seeds 0–199: 66 road pipe
+    /// loops to 40 road wallrides and 58 road loops; the user's replays: 203 pipe loop rides from roads to ~85 road wallride runs and
+    /// 80 loop rides): lane-swap and gap loops on roads, onto a platform and back off it; each entered fast enough and with room to
+    /// settle after (the tracks are valid). Each is rare in a single track, so searched with it weighed 500 (a loop from a platform
+    /// together with the one onto it, which takes the car up there).
     /// </summary>
     [Theory]
-    [InlineData(44, new[] { "road-wallride-r2", "road-wallride", "road-lane-swap-loop" })]
-    [InlineData(75, new[] { "road-lane-swap-loop", "road-gap-loop" })]
-    [InlineData(104, new[] { "road-lane-swap-loop-to-platform", "road-lane-swap-loop-from-platform" })]
-    [InlineData(51, new[] { "road-gap-loop-to-platform" })]
-    [InlineData(8, new[] { "road-gap-loop-from-platform" })]
-    public void UntypedTrack_GetsRoadPipeLoops(int seed, string[] prefabs)
+    [InlineData("road-lane-swap-loop")]
+    [InlineData("road-gap-loop")]
+    [InlineData("road-lane-swap-loop-to-platform")]
+    [InlineData("road-lane-swap-loop-from-platform", "road-lane-swap-loop-to-platform")]
+    [InlineData("road-gap-loop-to-platform")]
+    [InlineData("road-gap-loop-from-platform", "road-gap-loop-to-platform")]
+    public void UntypedTrack_GetsRoadPipeLoops(string prefab, string? alsoBoosted = null)
     {
-        var spec = RandomGenerator.Generate(Stadium, PhysicsTestData.Table, seed, 60, Prefabs);
+        var prefabs = GeneratedTracks.Boost(alsoBoosted is null ? [prefab] : [prefab, alsoBoosted]);
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), prefabs: prefabs, seconds: 60, budget: 20);
 
-        Assert.Equal(prefabs, spec.Pieces.Where(p => p.Prefab is not null && p.Prefab != "loop").Select(p => p.Prefab));
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
+        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
         Assert.True(result.Valid, ValidationJson.WriteString(result));
     }
 

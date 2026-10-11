@@ -433,3 +433,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 66c — L11: air resistance in flights (2026-10-11)
 
 - [191](191.md) Flights have air drag (0.03 × speed, measured) and gravity 25: long flights were 8–11 % long; platform-to-road launch 0.06; jumps must still land 5 % slower (generator 0.66.0)
+
+## Session 67 — tests that survive generator changes (2026-10-11)
+
+- [192](192.md) Generator tests name no seed: search seeds for a track with the feature (`GeneratedTracks.Find`), boost rare ones with test-only weights, rules on the first seeds that give a track, hand-made specs for what can't be boosted; one snapshot (`UPDATE_SNAPSHOTS=1`) checks which track a seed gives
