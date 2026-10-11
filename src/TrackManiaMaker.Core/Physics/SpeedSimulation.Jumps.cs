@@ -21,17 +21,21 @@ public static partial class SpeedSimulation
 
     private static (double Grade, int Piece)? LaunchAt(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int i)
     {
-        var piece = line.Points[i].Piece - 1;
+        var piece = line.PointArray[i].Piece - 1;
         if (piece < 0 || line.FirstPoint[piece + 1] != i || !Launches(line, blocks, physics, piece))
             return null;
-        return (line.Points[i].Grade + physics.Blocks[blocks[piece].Id].Launch!.Value, piece);
+        return (line.PointArray[i].Grade + physics.Blocks[blocks[piece].Id].Launch!.Value, piece);
     }
 
     private static (Flight Flight, int LandingPoint)? Fly(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int from, double speed, bool[] airborne, double[] v,
-        double[] limit, double[] back, (double Grade, int Piece)? launch = null, bool jump = false, IReadOnlyDictionary<GridCell, int>? solid = null,
+        double[] limit, double[] back, out int read, out FlightLookups? lookups, (double Grade, int Piece)? launch = null, bool jump = false, IReadOnlyDictionary<GridCell, int>? solid = null,
         IReadOnlyDictionary<GridCell, int>? walls = null)
     {
-        var pts = line.Points;
+        var pts = line.PointArray;
+        var n = pts.Length;
+        // The furthest point read (n: up to the line's end), and the grid cells looked up, for a later run to reuse this (task 11.5).
+        read = from + 1;
+        List<(bool Wall, GridCell Cell, int Found)>? cells = null;
         var start = pts[from];
         var startGrade = launch?.Grade ?? start.Grade;
         var cos = 1 / Math.Sqrt(1 + startGrade * startGrade);
@@ -50,13 +54,19 @@ public static partial class SpeedSimulation
         double cellWidth = physics.CellWidth, cellHeight = physics.CellHeight;
         GridCell CellAt(int j, double z) =>
             new((int)Math.Floor(pts[j].X / cellWidth), (int)Math.Floor(z / cellHeight), (int)Math.Floor(pts[j].Z / cellWidth));
-        for (var j = from + 1; j < pts.Count; j++)
+        for (var j = from + 1; j < n; j++)
         {
             var t = (pts[j].S - start.S) / vh;
             var z = start.Height + vz * t - g * t * t / 2;
             // A jump flies into no border wall, over the gap or the pieces on either side of it (task 9.5).
-            if (jump && walls is not null && blocked is null && walls.TryGetValue(CellAt(j, z), out var area))
-                (blocked, blockedPiece, blockedByWall) = (CellAt(j, z), area, true);
+            read = j;
+            if (jump && walls is not null && blocked is null)
+            {
+                var found = walls.TryGetValue(CellAt(j, z), out var area);
+                (cells ??= []).Add((true, CellAt(j, z), found ? area : -1));
+                if (found)
+                    (blocked, blockedPiece, blockedByWall) = (CellAt(j, z), area, true);
+            }
             if (pts[j].Gap)
             {
                 // No road to land on (task 9.5); nothing else may be in the way.
@@ -65,7 +75,9 @@ public static partial class SpeedSimulation
                 if (solid is not null && blocked is null && pts[j - 1].Gap)
                 {
                     var cell = CellAt(j, z);
-                    if (solid.TryGetValue(cell, out var other) && other != pts[j].Piece)
+                    var found = solid.TryGetValue(cell, out var other);
+                    (cells ??= []).Add((false, cell, found ? other : -1));
+                    if (found && other != pts[j].Piece)
                         (blocked, blockedPiece) = (cell, other);
                 }
                 continue;
@@ -90,10 +102,13 @@ public static partial class SpeedSimulation
             }
             highest = Math.Max(highest, z - pts[j].Height);
         }
+        if (landing < 0)
+            read = n;
+        lookups = overGap ? new FlightLookups(solid is null, walls is null, cells ?? []) : null;
         if (highest <= physics.BumpHeight && !overGap)
             return null;
 
-        var end = landing < 0 ? pts.Count - 1 : landing;
+        var end = landing < 0 ? n - 1 : landing;
         var tEnd = (pts[end].S - start.S) / vh;
         var vzEnd = vz - g * tEnd;
         for (var j = from + 1; j <= end; j++)
@@ -135,21 +150,28 @@ public static partial class SpeedSimulation
         var stunt = false;
         // (a launch takes off at the next piece's entry, so that piece counts too)
         var after = launch is null ? start.Piece + 1 : start.Piece;
-        for (var piece = after; piece < line.Kinds.Count; piece++)
+        var next = after;
+        for (; next < line.Kinds.Count; next++)
         {
-            var pieceStart = pts[line.FirstPoint[piece]].S;
+            read = Math.Max(read, line.FirstPoint[next]);
+            var pieceStart = pts[line.FirstPoint[next]].S;
             if (pieceStart >= settleUntil)
                 break;
-            if (line.Kinds[piece] == PieceKind.Curve || (line.Shifts[piece] && pieceStart < clearUntil))
+            if (line.Kinds[next] == PieceKind.Curve || (line.Shifts[next] && pieceStart < clearUntil))
             {
-                // (a prefab ridden as a stunt, e.g. a loop, may also count as a curve piece)
-                (curve, gap, stunt) = (piece, pieceStart - pts[end].S, pts[line.FirstPoint[piece]].Wall is not null);
+                // (a prefab ridden as a stunt, e.g. a loop, may also count as a curve next)
+                (curve, gap, stunt) = (next, pieceStart - pts[end].S, pts[line.FirstPoint[next]].Wall is not null);
                 break;
             }
         }
+        if (next == line.Kinds.Count)
+            read = n;
         if (landing >= 0)
-            for (var j = from + 1; j < pts.Count && pts[j].S < settleUntil; j++)
+            for (var j = from + 1; ; j++)
             {
+                read = Math.Max(read, j);
+                if (j >= n || pts[j].S >= settleUntil)
+                    break;
                 if (curve is not null && pts[j].S >= pts[end].S + gap)
                     break;
                 if (pts[j].Wall is { } wall && (pts[j - 1].Wall != wall || pts[j - 1].Piece != pts[j].Piece))
@@ -174,14 +196,16 @@ public static partial class SpeedSimulation
         if (landing >= 0)
         {
             var j = landing + 1;
-            for (; j < pts.Count && pts[j].S < clearUntil; j++)
+            for (; j < n && pts[j].S < clearUntil; j++)
                 Hit(j, v[landing], limit[j]);
-            if (j < pts.Count && v[landing] > back[j])
+            read = Math.Max(read, j);
+            if (j < n && v[landing] > back[j])
             {
                 // The limit it can't brake down to: where the backward pass stops braking.
                 var k = j;
-                while (k + 1 < pts.Count && back[k] < limit[k])
+                while (k + 1 < n && back[k] < limit[k])
                     k++;
+                read = Math.Max(read, k + 1);
                 var needed = v[landing] - back[j];
                 if (needed * PhysicsTable.KmhPerMs > Math.Max(ToleranceKmh, hitKmh - hitLimit))
                     (speedHit, hitKmh, hitLimit) = (pts[k].Piece, v[landing] * PhysicsTable.KmhPerMs, (v[landing] - needed) * PhysicsTable.KmhPerMs);

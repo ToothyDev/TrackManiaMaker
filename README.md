@@ -119,9 +119,9 @@ for the roadmap.
   half the driven distance on dirt). A type is data
   ([docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`): how
   often each block or prefab is picked, plus optional speed and surface rules. Only the
-  dirt type uses dirt. Fullspeed tracks take longer to generate (5 s to 2.5 min for 30 s
-  of driving), and about a third of the seeds find none (after 1.5–2.5 minutes): try another seed or
-  a shorter time.
+  dirt type uses dirt. Fullspeed tracks take longer to generate (a few seconds to about a minute
+  for 30 s of driving, typically ~15 s); a seed that finds none (rare: none in seeds 0–47) gives up after about
+  a minute: try another seed or a shorter time.
 - ✅ **Wallrides** (tasks 10.5, 10.5b, 10.5d): a turn of a platform area can be **walled**
   (`{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}` in the path, the wall's height in levels,
   at least 2): circuit quarter pipes line the corner's outside, with straight walls stacked on
@@ -199,7 +199,8 @@ for the roadmap.
   in 29 of your maps. The catch is 2 lanes wide (the row beside the lane in, the checkpoint 3 cells back
   on the lane back, two arrow signs shutting the lane in beside it) or 1 wide (`"catch": 1`: the row
   beside the lane back, the checkpoint at the catch's foot), turning back either way. It needs about
-  440 km/h; the car keeps about 94 % of its speed. Fullspeed tracks lay one in about one track in six;
+  440 km/h; the car keeps about 94 % of its speed. Fullspeed tracks lay one in about every other track,
+  mostly where the map's edge leaves too little room ahead to turn on the floor (task 11.6);
   the area ends with the lane back, and the track leads away from beside the lane in. Demos:
   `demos/turnaround/`, `demos/turnaround-left/`, a generated one in `demos/turnaround-generated/`.
   Generator 0.61.0 (same seed, other fullspeed tracks).

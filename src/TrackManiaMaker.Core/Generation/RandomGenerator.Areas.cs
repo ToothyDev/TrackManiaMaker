@@ -23,18 +23,28 @@ public static partial class RandomGenerator
         /// <param name="straightOnly">Lay out only those a jump can land on (<see cref="Straight"/>: no turn, no
         /// checkpoint); the others are still drawn. Laying out is costly and a jump would drop them anyway.</param>
         /// <param name="entryY">The level the area is entered at (the road end before it): a gap loop is driven down only where its drop fits above the ground.</param>
-        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue)
+        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue) =>
+            [.. LayAll(area, DrawLayouts(area, kmh, lay, straightOnly, entryY)).OfType<AreaLayout>()];
+
+        /// <summary>The (width, steps, shift) of <see cref="AreaLayouts"/>, drawn but not laid out.</summary>
+        /// <param name="ahead">Cells from the road end the area starts at to the map's edge (task 11.6): fewer than a turn on the
+        /// floor and the run after a walled turn need, and half the layouts are drawn as a smooth 180° or a turnaround
+        /// (<see cref="PickWall"/>), its walls run as short as real maps run them.</param>
+        private List<(int Width, List<AreaStep> Steps, int Shift)> DrawLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue,
+            int ahead = int.MaxValue)
         {
             var fit = TurnFit(kmh + AreaSpeedHeadroomKmh);
+            var cramped = ahead < (fit ?? MaxTurnCells) + Areas.AreaLayouts.WalledRoom;
             var wanted = new List<(int Width, List<AreaStep> Steps, int Shift)>();
             for (var k = 0; k < AreaLayoutsPerPick; k++)
             {
                 var width = PickWidth(area);
                 var steps = new List<AreaStep>();
-                var kind = random.Next(3);
+                var turnBack = cramped && k % 2 == 0;
+                var kind = turnBack ? 1 + random.Next(2) : random.Next(3);
                 // A walled turn (task 10.5): a corner ridden on the wall, or a U-turn of two; no grip
                 // limit there, so also when the car is too fast for a turn on the floor.
-                var wall = kind != 0 ? PickWall(area, kmh, turnAway: fit is not null) : null;
+                var wall = kind != 0 ? PickWall(area, kmh, turnAway: fit is not null, turnBack) : null;
                 var straightArea = wall is null && (kind == 0 || fit is null);
                 // A pipe loop (lane-swap, task 10.7a, or gap, task 10.7b) in a straight area: its lanes are 1 cell wide.
                 var loop = straightArea ? PickLoop(area, kmh, entryY) : null;
@@ -56,7 +66,7 @@ public static partial class RandomGenerator
                 {
                     // Walled turns run along lanes 2 cells wide (decision 145); a radius-2 smooth 180°'s are 1 wide (task 10.5g).
                     width = wall.Value.UTurn && wall.Value.Radius == 2 ? 1 : Areas.AreaLayouts.WalledWidth;
-                    WalledSteps(steps, wall.Value.Height, wall.Value.Radius, wall.Value.UTurn, width, kind == 1 ? AreaTurn.Left : AreaTurn.Right);
+                    WalledSteps(steps, wall.Value.Height, wall.Value.Radius, wall.Value.UTurn, width, kind == 1 ? AreaTurn.Left : AreaTurn.Right, shortest: turnBack);
                     // A radius-2 smooth 180°'s exit lane touches its entry lane (task 10.5g): the area turns away from it
                     // after the room the car needs, else the next piece would run into the entry lane.
                     // The run-up is long enough that the exit and the turn stay beside it, off the piece before the area.
@@ -163,7 +173,7 @@ public static partial class RandomGenerator
                 foreach (var shift in new[] { 0, min, max }.Distinct())
                     wanted.Add((width, steps, shift));
             }
-            return LayAll(area, wanted);
+            return wanted;
         }
 
         /// <summary>
@@ -173,7 +183,7 @@ public static partial class RandomGenerator
         /// machine's cores (task 11.3); the results then go into <c>laidOut</c> in order, the first of
         /// equal ones kept, as if laid out one after the other.
         /// </summary>
-        private List<AreaLayout> LayAll(CatalogArea area, List<(int Width, List<AreaStep> Steps, int Shift)> wanted)
+        private List<AreaLayout?> LayAll(CatalogArea area, List<(int Width, List<AreaStep> Steps, int Shift)> wanted)
         {
             // Each one's tries, key and layout, the shorter banked turbos after the first.
             var tries = new List<(string Key, AreaLayout? Layout)>[wanted.Count];
@@ -196,15 +206,14 @@ public static partial class RandomGenerator
             var fresh = Enumerable.Range(0, wanted.Count).Where(j => !laidOut.ContainsKey(LayoutKey(area, wanted[j].Width, wanted[j].Steps, wanted[j].Shift))).ToList();
             if (fresh.Count > 1)
                 Parallel.ForEach(fresh, j => tries[j] = Tries(wanted[j]));
-            var layouts = new List<AreaLayout>();
+            var layouts = new List<AreaLayout?>(wanted.Count);
             for (var j = 0; j < wanted.Count; j++)
             {
                 AreaLayout? layout = null;
                 foreach (var (key, made) in tries[j] ?? Tries(wanted[j]))
                     if (!laidOut.TryGetValue(key, out layout))
                         laidOut[key] = layout = made;
-                if (layout is not null)
-                    layouts.Add(layout);
+                layouts.Add(layout);
             }
             return layouts;
         }

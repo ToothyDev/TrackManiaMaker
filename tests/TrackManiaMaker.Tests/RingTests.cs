@@ -142,8 +142,9 @@ public class RingTests
         var weights = new Dictionary<string, int>(tech.Weights) { ["road-ramp-low"] = 6, ["road-ramp"] = 3 };
         var type = tech with { Gaps = 40, Rings = 100, StartHeight = 3, Weights = weights };
 
-        // (seed 103, generator 0.62.0: seed 18's jump lands too close to a curve to settle since decision 183)
-        var spec = RandomGenerator.Generate(Stadium, Table, 103, 30, prefabs, type);
+        // (seed 59, generator 0.64.0, the only one in seeds 0–199 whose ring sits on a jump; before: 103, and 18 until
+        // decision 183, whose jump landed too close to a curve to settle)
+        var spec = RandomGenerator.Generate(Stadium, Table, 59, 30, prefabs, type);
 
         var ring = spec.Pieces.ToList().FindIndex(p => p.Block == "checkpoint-ring");
         Assert.True(ring > 0);

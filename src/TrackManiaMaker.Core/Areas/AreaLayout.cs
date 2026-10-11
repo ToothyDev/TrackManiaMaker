@@ -299,6 +299,51 @@ public static partial class AreaLayouts
         from dx in new[] { -1, 0, 1 } from dz in new[] { -1, 0, 1 } where dx != 0 || dz != 0 select (c.X + dx, c.Z + dz);
 
     /// <summary>
+    /// Cells (x, z) any layout of <paramref name="path"/> has as floor at its entry level, whatever its width and shift
+    /// (task 11.4): the line's own cells along the path's plain steps, up to the first that isn't plain (a slope, bank,
+    /// wall, loop or turnaround lays cells of its own), each only where the line runs well inside it (Lay marks the
+    /// cell of every point of the line). Cheap to work out: the generator drops a drawn layout whose footprint doesn't
+    /// fit before laying it out.
+    /// </summary>
+    public static List<(int X, int Z)> Footprint(IReadOnlyList<AreaStep> path)
+    {
+        const double depth = 0.1, spacing = 0.05;
+        var cells = new List<(int X, int Z)>();
+        void Add(double x, double z)
+        {
+            var (cx, cz) = ((int)Math.Floor(x), (int)Math.Floor(z));
+            if (x - cx >= depth && cx + 1 - x >= depth && z - cz >= depth && cz + 1 - z >= depth && (cells.Count == 0 || cells[^1] != (cx, cz)))
+                cells.Add((cx, cz));
+        }
+        var (px, pz, hx, hz) = (0.5, 0.0, 0, 1);
+        foreach (var step in path)
+        {
+            if (step.Slope is not null || step.Side is not null || step.Bank is not null || step.Loop is not null || step.Turnaround is not null
+                || step.Wall is not null || step.UTurn == true)
+                break;
+            if (step.Turn == AreaTurn.Straight)
+            {
+                for (var k = 0; k < step.Cells; k++)
+                    Add(px + hx * (k + 0.5), pz + hz * (k + 0.5));
+                (px, pz) = (px + hx * step.Cells, pz + hz * step.Cells);
+                continue;
+            }
+            // As Lay: a quarter turn of radius size − ½ round a centre on the turn's side.
+            var (sx, sz) = step.Turn == AreaTurn.Left ? (hz, -hx) : (-hz, hx);
+            var radius = step.Cells - 0.5;
+            var (cx, cz) = (px + radius * sx, pz + radius * sz);
+            var m = (int)Math.Ceiling(radius * Math.PI / 2 / spacing);
+            for (var k = 1; k < m; k++)
+            {
+                var a = Math.PI / 2 * k / m;
+                Add(cx - radius * sx * Math.Cos(a) + radius * hx * Math.Sin(a), cz - radius * sz * Math.Cos(a) + radius * hz * Math.Sin(a));
+            }
+            (px, pz, hx, hz) = (cx + radius * hx, cz + radius * hz, sx, sz);
+        }
+        return cells;
+    }
+
+    /// <summary>
     /// The shifts an area of this width and path allows: from all extra cells on the right
     /// (the smallest) to all on the left.
     /// </summary>

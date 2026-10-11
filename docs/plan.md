@@ -6,7 +6,7 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (e.g. `13.1`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** none scheduled; pick from the backlog with the user.
+**Next up:** nothing scheduled: pick the next task from the backlog with the user.
 
 ## Backlog (not scheduled yet)
 
@@ -106,7 +106,12 @@ when they become a task (say "from L7").
 - **L22** Tube-road ring checkpoint (`StadiumCheckpointRingHRoad`, drivable; decision 168 kept it when the tubes went):
   the user (2026-10-08): "would only ever be part of a prefab, but never fully randomly generated". Rare in real maps
   (4 maps, decision 177). Needs a prefab that carries it; never a weighted piece on its own.
-
+- **L23** Repetitive fullspeed openings (user, session 65, after the 0.64.0 demos): many fullspeed tracks start with the
+  same first pieces. In the seeds 0–47 sweep (decision 188), 7 of 48 tracks open with the same 7 parts (road start,
+  platform-to-road, area, platform-to-road, `road-curve-gt3`, platform-to-road, area) and 4 more share another; 0.63.0
+  had at most 3 of 44. The demos `demos/fullspeed-1/` and `-7/` share their first 7 pieces. Likely causes: the fixed
+  start height (`startHeight` 2) and road-to-platform drop limit the first steps, and the depth-first search keeps the
+  first opening that works. Measure what makes openings alike first, then look for ways to vary them at equal speed.
 ## Open questions
 
 Numbers are stable; closed ones are in the archive.

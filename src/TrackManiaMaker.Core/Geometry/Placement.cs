@@ -132,6 +132,9 @@ public static class Placement
         return new GridCell(x, c.Y, z);
     }
 
+    /// <summary>A shape's local cell turned to face <paramref name="direction"/> (before placing shifts it).</summary>
+    public static GridCell Turned(GridCell c, Direction direction) => TurnRight(c, (int)direction);
+
     public static Direction Turn(Direction d, int rightTurns) => (Direction)(((int)d + rightTurns) % 4);
 
     public static Direction Opposite(Direction d) => Turn(d, 2);
