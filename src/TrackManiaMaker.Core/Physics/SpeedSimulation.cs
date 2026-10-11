@@ -442,7 +442,7 @@ public static partial class SpeedSimulation
                         if (f.RingMissed is { } ring)
                             problems.Add(new PhysicsProblem("jump-ring", ring, f.SpeedKmh, 0, f));
                         var grade = launch?.Grade ?? p.Grade;
-                        time += f.Metres / Math.Max(1e-6, speed / Math.Sqrt(1 + grade * grade));
+                        time += AirPath.Of(Math.Max(1e-6, speed), grade, physics).Time(f.Metres);
                         i0 = flight.Value.LandingPoint;
                         continue;
                     }

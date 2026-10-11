@@ -329,8 +329,8 @@ public class AreaTests
     /// <summary>
     /// The in-game-tested sloped demo: its climb passes; its straight-on down slope throws the
     /// car off the floor (user: "flies a long way", decision 105), and its platform-to-road
-    /// launches the car over the GT curve right after it. That flight off the down slope also lands too close to what follows
-    /// for the car to settle (decision 183).
+    /// launches the car over the GT curve right after it. (From decision 183 until flights had air drag, decision 191, the
+    /// flight off the down slope also landed too close to what follows for the car to settle; it now comes down 6 m sooner.)
     /// </summary>
     [Fact]
     public void SlopedDemo_OnlyTheDownhillAndTheLaunchAreRefused()
@@ -340,7 +340,7 @@ public class AreaTests
 
         var down = spec.Pieces.Select((p, k) => (p, k)).First(x => x.p.Path?.Any(s => s.Slope == AreaSlopeWay.Down) == true).k;
         var launch = spec.Pieces.Select((p, k) => (p, k)).Last(x => x.p.Block == "platform-to-road").k;
-        Assert.Equal([(down, "physics.area-takeoff"), (down, "physics.landing"), (launch, "physics.landing"), (launch + 3, "physics.landing")],
+        Assert.Equal([(down, "physics.area-takeoff"), (launch, "physics.landing"), (launch + 3, "physics.landing")],
             result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
         Assert.Empty(result.Warnings);
         Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Slope == AreaSlopeWay.Up) == true);
@@ -634,9 +634,9 @@ public class AreaTests
         var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
 
         // Its only faults since decision 105, as in the sloped track it came from: the down slope and the last platform-to-road
-        // (and, taken at full speed since decision 108, the slope end behind it); since decision 183 the down slope's flight also
-        // lands too close to what follows to settle.
-        Assert.Equal([(4, "physics.area-takeoff"), (4, "physics.landing"), (7, "physics.landing"), (10, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
+        // (and, taken at full speed since decision 108, the slope end behind it). (From decision 183 until flights had air
+        // drag, decision 191, the down slope's flight also landed too close to what follows to settle.)
+        Assert.Equal([(4, "physics.area-takeoff"), (7, "physics.landing"), (10, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
         Assert.Empty(result.Warnings);
         Assert.DoesNotContain(spec.Pieces, p => p.Block == "platform-checkpoint");
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);

@@ -429,3 +429,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 66b — L2: gap loop arrows (2026-10-11)
 
 - [190](190.md) A gap loop driven up shows the up arrow at the foot of its front wall where a 2-high sign fits, 8 in 9 there (half of all); no down arrow
+
+## Session 66c — L11: air resistance in flights (2026-10-11)
+
+- [191](191.md) Flights have air drag (0.03 × speed, measured) and gravity 25: long flights were 8–11 % long; platform-to-road launch 0.06; jumps must still land 5 % slower (generator 0.66.0)

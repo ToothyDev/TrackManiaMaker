@@ -1362,6 +1362,10 @@ physics data. Decisions 83–91.
 - [x] 13.2 Settling road in the generator (decision 184: measured, no change kept; neither way was faster): the
   generator lays road at random, so now that a landing needs room before the next curve or stunt it gives up more often and
   some layouts got rare. User: "if you think that makes the generator faster without sacrificing variety, do add that".
+- [x] 13.3 Air resistance in flights (from L11, decision 191): the model flew without drag, long flights 8–11 % too far
+  (the user's `jump-test` replay: 308 m modelled, 276 m real). Measured over the replays' flights: drag 0.03 × speed,
+  gravity 25 (`jump-test`: 278 m); `platform-to-road` launch 0.06; landing angles now match (10° margin kept); jumps must
+  still land 5 % slower (was 10 %, about as strict in reality; user's choice). Generator 0.66.0.
 
 ## Phase 11 (again) — Generation speed: fullspeed tracks (user, session 63)
 

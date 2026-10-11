@@ -42,14 +42,6 @@ when they become a task (say "from L7").
 - **L10** Street bumps in the track types (from 9.21, decision 133): the types' smallest weight (1) gave
   tech ~2 bumps per 30 s track, ~40× real maps, so no type lists them. Needs finer type weights
   (e.g. every weight of a type scaled up) — part of sorting out the type weights after the 8.x/9.x PR.
-- **L11** Air resistance in flights (user, session 32, from 9.19; not in the 8.x/9.x PR): the model flies
-  without drag (decision 76, "the longest flight"), so jumps come out 12–16 % long against the
-  user's replay of `jump-test` (low ramp at 514 km/h: 308 m vs 276 m; the car loses ~6 m/s²
-  horizontally at 500 km/h, ~3.3 at 410, about v² × 0.0003/m). Measure drag (and gravity in
-  flight, ~25 m/s² there vs the table's 24) over the replays' flights, add them to the physics
-  table and the flight model, then re-check `jump-short`'s 90 % margin (it covers the overshoot
-  today) and the landing angles. Note: since decision 183 `jump-test` itself fails `physics.landing` (both jumps land
-  too close to the next curve to settle), so compare against the replay, not a fresh build of it.
 - **L12** GT5 road curve too slow in the model (user, session 32, replay of `jump-test`; not in the
   8.x/9.x PR): piece 9 (`road-curve-gt5`, right after jump 1's turbo) — the model brakes to its
   391 km/h limit, the user went 441 → 492 km/h through it at full throttle all the way to jump 2:

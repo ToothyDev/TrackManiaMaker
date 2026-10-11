@@ -306,18 +306,19 @@ public class SlopedTurnTests
     }
 
     /// <summary>
-    /// The demo's turn is the tightest the car takes there without flying (decision 121): one
-    /// size smaller (the straights around it one cell longer, the exit unchanged), the slope end
-    /// is crossed more steeply and the car takes off.
+    /// The demo's turn is nearly the tightest the car takes there without flying (decision 121): two
+    /// sizes smaller (the straights around it a cell longer each size, the exit unchanged), the slope end
+    /// is crossed more steeply and the car takes off. (One size smaller took off too while gravity was 24;
+    /// with 25, decision 191, the road holds the car a little longer.)
     /// </summary>
     [Fact]
-    public void Demo_OneSizeTighter_TakesOff()
+    public void Demo_TwoSizesTighter_TakesOff()
     {
         var spec = ReadSpec("sloped-turn-test.spec.json");
         static IReadOnlyList<AreaStep> Tighter(IReadOnlyList<AreaStep> path)
         {
             var turn = path.ToList().FindIndex(s => s.Slope is not null);
-            return [.. path.Select((s, i) => i == turn ? s with { Cells = s.Cells - 1 } : i == turn - 1 || i == turn + 1 ? s with { Cells = s.Cells + 1 } : s)];
+            return [.. path.Select((s, i) => i == turn ? s with { Cells = s.Cells - 2 } : i == turn - 1 || i == turn + 1 ? s with { Cells = s.Cells + 2 } : s)];
         }
         var tighter = spec with { Pieces = [.. spec.Pieces.Select(p => p.Path is null ? p : p with { Path = Tighter(p.Path) })] };
 
