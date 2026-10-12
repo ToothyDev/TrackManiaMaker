@@ -100,9 +100,6 @@ when they become a task (say "from L7").
 - **L24** Open-end caps not covered by L3 (decision 189): plain dirt road and dirt hill tilt ends (the user's maps show them
   only near dirt ground, capped with `StadiumDirtClip` or not at all), and a smart road (`StadiumRoadMain`, …) with a free
   end, which the editor turns into its dead-end variant 1. Neither is generated today.
-- **L25** Thumbnail font closer to TrackMania's look (user, session 69: "for extra-peakness … the trackmania font if
-  it's accessible and doesn't have any copyright stuff", "the last 1%"). Nadeo's fonts can't be shipped; look for a
-  free (OFL) font in that style to replace Inter in `data/fonts/` (decision 194).
 ## Open questions
 
 Numbers are stable; closed ones are in the archive.

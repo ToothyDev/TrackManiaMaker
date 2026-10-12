@@ -1383,13 +1383,15 @@ Speed numbers before and after each change: PR #15's description; method in deci
 - [x] **14.1 The track as the map's thumbnail** (decision 194): `build` draws the track from above as the map browser's
   256 × 256 JPEG instead of the template's picture of the user's first test map (open question 4). All four layers the
   user picked are on (`ThumbnailLayers`): the road from above, coloured by speed, a height strip along the bottom and
-  a label (TM MAKER, author time, type, seed). SkiaSharp draws it; the label font is Inter (OFL) in `data/fonts/`.
+  a label (TM MAKER, author time, type, seed). SkiaSharp draws it; the label font is in `data/fonts/` (14.4).
 - [x] **14.3 Every block in the thumbnail** (user, after seeing 14.1; decision 195): the whole map from above instead of
   only the driving line: each block's cells from the game data, coloured by kind, road blocks as a curve between their
   joining road ends; the racing line thin on top. User: the general shape matters, not detailed correctness.
 - [x] **14.2 👤 Look at the thumbnails in game** (user, session 69): right way round once stored flipped top to bottom
   only (the 180° turn showed mirrored); all layers kept ("looks good"). The game's JPEG quality lets the red of fast
   stretches bleed a little into the grey road, accepted.
+- [x] **14.4 Label font** (user, session 69: "the trackmania font … would be the last 1%"): Nadeo's fonts can't be
+  shipped; the user picked **Audiowide** (OFL) from nine free fonts drawn into the same thumbnail (decision 194).
 
 ## Backlog items done
 

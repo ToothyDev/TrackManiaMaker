@@ -26,7 +26,7 @@ public static class TrackThumbnail
     public const int Size = 256;
 
     /// <summary>The label's font, shipped in <c>data/fonts/</c> (OFL, see its licence there).</summary>
-    public const string FontFile = "InterDisplay-ExtraBoldItalic.otf";
+    public const string FontFile = "Audiowide-Regular.ttf";
 
     private const float Margin = 10;
     private const float LabelHeight = 34;
