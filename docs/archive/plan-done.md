@@ -1378,6 +1378,19 @@ Speed numbers before and after each change: PR #15's description; method in deci
   faster; spots fail where the track faces the map's edge. A room check ahead and U-turns where room is short (generator
   0.64.0): fullspeed 22.6 → 14.5 s per found track, all of seeds 0–47 found; turnarounds in about half the tracks.
 
+## Phase 14 — Map thumbnail (user, session 69)
+
+- [x] **14.1 The track as the map's thumbnail** (decision 194): `build` draws the track from above as the map browser's
+  256 × 256 JPEG instead of the template's picture of the user's first test map (open question 4). All four layers the
+  user picked are on (`ThumbnailLayers`): the road from above, coloured by speed, a height strip along the bottom and
+  a label (TM MAKER, author time, type, seed). SkiaSharp draws it; the label font is Inter (OFL) in `data/fonts/`.
+- [x] **14.3 Every block in the thumbnail** (user, after seeing 14.1; decision 195): the whole map from above instead of
+  only the driving line: each block's cells from the game data, coloured by kind, road blocks as a curve between their
+  joining road ends; the racing line thin on top. User: the general shape matters, not detailed correctness.
+- [x] **14.2 👤 Look at the thumbnails in game** (user, session 69): right way round once stored flipped top to bottom
+  only (the 180° turn showed mirrored); all layers kept ("looks good"). The game's JPEG quality lets the red of fast
+  stretches bleed a little into the grey road, accepted.
+
 ## Backlog items done
 
 - [x] **L3 Open road ends get the grate** (user, session 53; done session 66, decision 189): a road end that joins nothing

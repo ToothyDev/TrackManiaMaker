@@ -6,20 +6,7 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (e.g. `13.1`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** 14.2 👤 (the user looks at the new thumbnails in game); otherwise pick the next task from the backlog with the user.
-
-## Phase 14 — Map thumbnail (user, session 69)
-
-- [x] **14.1 The track as the map's thumbnail** (decision 194): `build` draws the track from above as the map browser's
-  256 × 256 JPEG instead of the template's picture of the user's first test map (open question 4). All four layers the
-  user picked are on (`ThumbnailLayers`): the road from above, coloured by speed, a height strip along the bottom and
-  a label (TM MAKER, author time, type, seed). SkiaSharp draws it; the label font is Inter (OFL) in `data/fonts/`.
-- [x] **14.3 Every block in the thumbnail** (user, after seeing 14.1; decision 195): the whole map from above instead of
-  only the driving line: each block's cells from the game data, coloured by kind, road blocks as a curve between their
-  joining road ends; the racing line thin on top. User: the general shape matters, not detailed correctness.
-- [ ] **14.2 👤 Look at the thumbnails in game**: is the picture the right way up and not mirrored (180° turn showed
-  mirrored; now stored flipped top to bottom only), and which layers to keep (too cluttered at the size the game shows it?).
-  Turning one off is one flag in `CliApp.Thumbnail`. Maybe: a free font closer to TrackMania's look.
+**Next up:** nothing scheduled: pick the next task from the backlog with the user.
 
 ## Backlog (not scheduled yet)
 
@@ -113,6 +100,9 @@ when they become a task (say "from L7").
 - **L24** Open-end caps not covered by L3 (decision 189): plain dirt road and dirt hill tilt ends (the user's maps show them
   only near dirt ground, capped with `StadiumDirtClip` or not at all), and a smart road (`StadiumRoadMain`, …) with a free
   end, which the editor turns into its dead-end variant 1. Neither is generated today.
+- **L25** Thumbnail font closer to TrackMania's look (user, session 69: "for extra-peakness … the trackmania font if
+  it's accessible and doesn't have any copyright stuff", "the last 1%"). Nadeo's fonts can't be shipped; look for a
+  free (OFL) font in that style to replace Inter in `data/fonts/` (decision 194).
 ## Open questions
 
 Numbers are stable; closed ones are in the archive.
