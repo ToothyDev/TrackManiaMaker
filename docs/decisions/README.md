@@ -437,3 +437,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 67 — tests that survive generator changes (2026-10-11)
 
 - [192](192.md) Generator tests name no seed: search seeds for a track with the feature (`GeneratedTracks.Find`), boost rare ones with test-only weights, rules on the first seeds that give a track, hand-made specs for what can't be boosted; one snapshot (`UPDATE_SNAPSHOTS=1`) checks which track a seed gives
+
+## Session 68 — medal times (2026-10-12)
+
+- [193](193.md) Medal times: `build` writes the simulated time as author time, gold/silver/bronze as the TMNF editor's default (× 1.06 / 1.2 / 1.5, cut to the second + 1 s), as 80% of the user's maps have them
