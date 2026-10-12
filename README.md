@@ -59,9 +59,10 @@ for the roadmap.
   if it has errors. The map comes with **medal times**: the simulated driving time is the
   author time, and gold, silver and bronze are spaced behind it as the editor does (and most
   of your maps keep): × 1.06, × 1.2 and × 1.5, each cut to the second plus one second.
-  Its **thumbnail** (the picture in the map browser) is the track drawn from above (task 14.1): the
-  road coloured by the simulated speed (blue slow → red fast), raised road casting a shadow, jumps
-  dotted, the start green, checkpoints blue and the finish red; a strip along the bottom shows the
+  Its **thumbnail** (the picture in the map browser) is the map seen from above (tasks 14.1, 14.3): every
+  block, coloured by kind (road, platform, quarter pipe, border, turbo, dirt), raised blocks lighter and
+  casting a shadow, a thin racing line coloured by the simulated speed (blue slow → red fast), the start
+  green, checkpoints blue and the finish red; a strip along the bottom shows the
   height over the lap, a band at the top "TM MAKER", the author time, track type and seed. Saving the
   map in the editor replaces it with the editor's own screenshot.
 - ✅ **Check a track against the rules** (`validate`): prints the result as JSON.

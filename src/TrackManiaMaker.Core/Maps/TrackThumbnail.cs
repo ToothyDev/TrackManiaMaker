@@ -1,4 +1,5 @@
 using SkiaSharp;
+using TrackManiaMaker.Core.GameData;
 using TrackManiaMaker.Core.Physics;
 
 namespace TrackManiaMaker.Core.Maps;
@@ -13,7 +14,7 @@ public sealed record ThumbnailLayers(bool Speed = true, bool Profile = true, boo
 public sealed record ThumbnailText(int? AuthorMs = null, string? TrackType = null, int? Seed = null);
 
 /// <summary>
-/// The map's thumbnail (task 14.1, decision 194): the driving line seen from above (north up, as the editor shows it) on
+/// The map's thumbnail (task 14.1, decision 194; every block, 14.3, decision 195): the driving line seen from above (north up, as the editor shows it) on
 /// stadium grass, raised road casting a shadow, the start, checkpoints and finish marked. Layers: the line coloured by
 /// the simulated speed (blue slow → red fast, this track's own range), the height along the track as a strip at the
 /// bottom, and a label (app name, author time, track type and seed). Everything follows from the line, the run and
@@ -51,9 +52,12 @@ public static class TrackThumbnail
 
     /// <summary>
     /// Draws the thumbnail of a track with driving line <paramref name="line"/> and simulated run <paramref name="profile"/>
-    /// (null: no speed colours); <paramref name="cellSize"/> = the grid's cell width (m), for the grass pattern.
+    /// (null: no speed colours); <paramref name="cellSize"/>, <paramref name="cellHeight"/> = the grid's cell size (m).
+    /// With <paramref name="blocks"/> (the map's blocks, decision 195) every block is drawn and the speed is a thin line on
+    /// top; without, the driving line itself is the road. <paramref name="environment"/>: the blocks' name prefix.
     /// </summary>
-    public static SKBitmap Draw(DrivingLine line, SpeedProfile? profile, double cellSize, ThumbnailLayers layers, ThumbnailText text, SKTypeface font)
+    public static SKBitmap Draw(DrivingLine line, SpeedProfile? profile, double cellSize, ThumbnailLayers layers, ThumbnailText text, SKTypeface font,
+        IReadOnlyList<ThumbnailBlock>? blocks = null, double cellHeight = 8, string environment = "")
     {
         var points = line.Points;
         var speeds = layers.Speed && profile is not null ? PointSpeeds(line, profile) : null;
@@ -63,11 +67,27 @@ public static class TrackThumbnail
         var top = layers.Label ? LabelHeight : 0;
         var bottom = layers.Profile ? Size - ProfileHeight : Size;
         var ground = points.Min(p => p.Height);
-        var at = Fit(points, SKRect.Create(Margin, top + Margin, Size - 2 * Margin, bottom - top - 2 * Margin - (float)MaxShadow));
+        var corners = points.Select(p => (p.X, p.Z)).ToList();
+        if (blocks is not null)
+            corners.AddRange(blocks.SelectMany(b => b.Units).SelectMany(u => new[] { (u.World.X * cellSize, u.World.Z * cellSize), ((u.World.X + 1) * cellSize, (u.World.Z + 1) * cellSize) }));
+        var at = Fit(corners, SKRect.Create(Margin, top + Margin, Size - 2 * Margin, bottom - top - 2 * Margin - (float)MaxShadow));
         var bitmap = new SKBitmap(Size, Size, SKColorType.Rgba8888, SKAlphaType.Opaque);
         using var canvas = new SKCanvas(bitmap);
         Grass(canvas, at, cellSize);
-        Track(canvas, points, at, ground, SpeedColor);
+        if (blocks is null)
+            Track(canvas, points, at, ground, SpeedColor);
+        else
+        {
+            Blocks.Draw(canvas, blocks, environment, at, cellSize, cellHeight, ground);
+            // The racing line, thin so the road below shows.
+            if (speeds is not null)
+                using (var thin = Stroke(Road, 1f))
+                    for (var i = 0; i < points.Count - 1; i++)
+                    {
+                        thin.Color = SpeedColor(i);
+                        canvas.DrawLine(at(points[i].X, points[i].Z), at(points[i + 1].X, points[i + 1].Z), thin);
+                    }
+        }
         Markers(canvas, line, at);
         if (layers.Profile)
             HeightStrip(canvas, line, SpeedColor, bottom);
@@ -93,7 +113,7 @@ public static class TrackThumbnail
     }
 
     /// <summary>World (x, z in m) → picture: north (+Z) up, east (−X) right; the line's bounds fitted into <paramref name="area"/>, centred.</summary>
-    private static Func<double, double, SKPoint> Fit(IReadOnlyList<LinePoint> points, SKRect area)
+    private static Func<double, double, SKPoint> Fit(IReadOnlyList<(double X, double Z)> points, SKRect area)
     {
         var (minU, maxU) = (points.Min(p => -p.X), points.Max(p => -p.X));
         var (minV, maxV) = (points.Min(p => p.Z), points.Max(p => p.Z));
@@ -312,9 +332,9 @@ public static class TrackThumbnail
         return new SKColor(Mix(a.Red, b.Red), Mix(a.Green, b.Green), Mix(a.Blue, b.Blue));
     }
 
-    private static SKPaint Fill(SKColor color) => new() { Color = color, IsAntialias = true, Style = SKPaintStyle.Fill };
+    internal static SKPaint Fill(SKColor color) => new() { Color = color, IsAntialias = true, Style = SKPaintStyle.Fill };
 
-    private static SKPaint Stroke(SKColor color, float width) => new()
+    internal static SKPaint Stroke(SKColor color, float width) => new()
     {
         Color = color, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width,
         StrokeCap = SKStrokeCap.Round, StrokeJoin = SKStrokeJoin.Round,

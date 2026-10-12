@@ -14,6 +14,9 @@ when they become a task (say "from L7").
   256 × 256 JPEG instead of the template's picture of the user's first test map (open question 4). All four layers the
   user picked are on (`ThumbnailLayers`): the road from above, coloured by speed, a height strip along the bottom and
   a label (TM MAKER, author time, type, seed). SkiaSharp draws it; the label font is Inter (OFL) in `data/fonts/`.
+- [x] **14.3 Every block in the thumbnail** (user, after seeing 14.1; decision 195): the whole map from above instead of
+  only the driving line: each block's cells from the game data, coloured by kind, road blocks as a curve between their
+  joining road ends; the racing line thin on top. User: the general shape matters, not detailed correctness.
 - [ ] **14.2 👤 Look at the thumbnails in game**: is the picture the right way up and not mirrored (180° turn showed
   mirrored; now stored flipped top to bottom only), and which layers to keep (too cluttered at the size the game shows it?).
   Turning one off is one flag in `CliApp.Thumbnail`. Maybe: a free font closer to TrackMania's look.

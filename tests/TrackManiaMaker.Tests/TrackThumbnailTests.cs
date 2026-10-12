@@ -2,6 +2,7 @@ using GBX.NET;
 using GBX.NET.Engines.Game;
 using SkiaSharp;
 using TrackManiaMaker.Core.Building;
+using TrackManiaMaker.Core.GameData;
 using TrackManiaMaker.Core.Maps;
 using static TrackManiaMaker.Tests.PhysicsTestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
@@ -14,13 +15,20 @@ public class TrackThumbnailTests
     private static readonly SKTypeface Font =
         TrackThumbnail.LoadFont(Path.Combine(AppContext.BaseDirectory, "data", "fonts", TrackThumbnail.FontFile));
 
-    /// <summary>Start, a curve between straights, a checkpoint, finish: drawn with the given layers.</summary>
-    private static SKBitmap Draw(ThumbnailLayers? layers = null)
+    private static readonly BlockShapes Shapes = BlockShapes.Load(Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json"));
+
+    /// <summary>Start, a curve between straights, a checkpoint, finish: drawn with the given layers, with every block or without.</summary>
+    private static SKBitmap Draw(ThumbnailLayers? layers = null, bool blocks = false)
     {
         var spec = Chain([S, S, ("road-curve-gt2", 0), S, ("road-checkpoint", 0), S, ("road-finish", 0)]);
         var line = TrackBuilder.Line(spec, Stadium, null, Table);
-        return TrackThumbnail.Draw(line, Simulate(spec), Stadium.Grid.SizeX, layers ?? ThumbnailLayers.All, new ThumbnailText(12_340, "tech", 7), Font);
+        return TrackThumbnail.Draw(line, Simulate(spec), Stadium.Grid.SizeX, layers ?? ThumbnailLayers.All, new ThumbnailText(12_340, "tech", 7), Font,
+            blocks ? Blocks(spec, null) : null, Table.CellHeight, Stadium.Environment);
     }
+
+    /// <summary>The map blocks of a track, placed in the world as the thumbnail draws them.</summary>
+    private static List<ThumbnailBlock> Blocks(TrackManiaMaker.Core.Specs.TrackSpec spec, TrackManiaMaker.Core.Prefabs.PrefabLibrary? prefabs) =>
+        [.. TrackBuilder.ToBlocks(spec, Stadium, prefabs).Select(b => new ThumbnailBlock(b.Name, Shapes.Place(b)!))];
 
     private static int Count(SKBitmap picture, SKColor color, int tolerance = 12)
     {
@@ -43,17 +51,30 @@ public class TrackThumbnailTests
     }
 
     [Fact]
-    public void Draw_GeneratedTracks_ShowTheirStartAndFinish()
+    public void Draw_GeneratedTracks_WithEveryBlock_ShowTheirStartAndFinish()
     {
         foreach (var (seed, spec) in GeneratedTracks.First(3))
         {
             var line = TrackBuilder.Line(spec, Stadium, GeneratedTracks.Prefabs, Table);
             var profile = TrackManiaMaker.Core.Validation.TrackValidator.Validate(spec, Stadium, GeneratedTracks.Prefabs, Table).Profile;
-            using var picture = TrackThumbnail.Draw(line, profile, Stadium.Grid.SizeX, ThumbnailLayers.All, new ThumbnailText(30_000, null, seed), Font);
+            using var picture = TrackThumbnail.Draw(line, profile, Stadium.Grid.SizeX, ThumbnailLayers.All, new ThumbnailText(30_000, null, seed), Font,
+                Blocks(spec, GeneratedTracks.Prefabs), Table.CellHeight, Stadium.Environment);
 
             Assert.True(Count(picture, SKColor.Parse("2FD15A")) > 10, $"seed {seed}: no green start dot");
             Assert.True(Count(picture, SKColor.Parse("E8333A")) > 10, $"seed {seed}: no red finish dot");
         }
+    }
+
+    [Fact]
+    public void Draw_WithBlocks_DrawsTheRoadAsAsphalt_AndTheSpeedLineOnTop()
+    {
+        using var lines = Draw();
+        using var blocks = Draw(blocks: true);
+        using var bare = Draw(new ThumbnailLayers(Speed: false), blocks: true);
+
+        Assert.True(Count(blocks, SKColor.Parse("5B6067"), 6) > 100, "no asphalt");
+        Assert.True(Count(lines, SKColor.Parse("5B6067"), 6) < 10);
+        Assert.True(Count(bare, SKColor.Parse("5B6067"), 6) > Count(blocks, SKColor.Parse("5B6067"), 6), "the speed line should cover some road");
     }
 
     [Fact]

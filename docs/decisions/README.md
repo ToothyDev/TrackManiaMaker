@@ -445,3 +445,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 69 — map thumbnail (2026-10-12)
 
 - [194](194.md) Map thumbnail: `build` draws the track from above (driving line, speed colours, shadow by height, height strip, label TM MAKER / author time / type / seed), stored flipped top to bottom as TMNF keeps it; SkiaSharp (ImageSharp 4 needs a licence key, 3.1 has advisories), font Inter (OFL)
+- [195](195.md) Thumbnail draws every block: cells coloured by kind from the game data, road blocks as a curve between their joining ends, higher lighter with a shadow, the speed line thin on top

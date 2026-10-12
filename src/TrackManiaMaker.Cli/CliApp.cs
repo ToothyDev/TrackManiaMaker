@@ -444,13 +444,18 @@ public static class CliApp
             ? PhysicsJson.LoadForEnvironment(PhysicsDirectory, catalog)
             : null;
 
-    /// <summary>The map's thumbnail (task 14.1, decision 194): the track from above with all layers.</summary>
-    private static byte[] Thumbnail(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs, PhysicsTable physics, SpeedProfile? profile, MedalTimes? medals)
+    /// <summary>The map's thumbnail (task 14.1, decisions 194, 195): every block from above with all layers.</summary>
+    private static byte[] Thumbnail(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs, PhysicsTable physics, SpeedProfile? profile, MedalTimes? medals,
+        IReadOnlyList<MapBlock> mapBlocks)
     {
+        // Every block from above (decision 195); a block the game data doesn't know is left out.
+        var shapes = TrackManiaMaker.Core.GameData.BlockShapes.Load(RawBlocksPath);
+        var blocks = mapBlocks.Select(b => shapes.Place(b) is { } units ? new ThumbnailBlock(b.Name, units) : null).OfType<ThumbnailBlock>().ToList();
         var line = TrackBuilder.Line(spec, catalog, prefabs, physics);
         var type = spec.TrackType ?? (spec.Generator?.Options?.TryGetValue("type", out var option) == true ? option.Text : null);
         var text = new ThumbnailText(medals?.Author, type, spec.Generator?.Seed);
-        using var picture = TrackThumbnail.Draw(line, profile, catalog.Grid.SizeX, ThumbnailLayers.All, text, TrackThumbnail.LoadFont(FontPath));
+        using var picture = TrackThumbnail.Draw(line, profile, catalog.Grid.SizeX, ThumbnailLayers.All, text, TrackThumbnail.LoadFont(FontPath),
+            blocks, physics.CellHeight, catalog.Environment);
         return TrackThumbnail.Encode(picture);
     }
 
@@ -477,7 +482,7 @@ public static class CliApp
             // The simulated driving time is the author time (decision 193); no physics table, no medals.
             var medals = result.Profile?.Seconds is { } seconds && double.IsFinite(seconds) && seconds > 0 ? MedalTimes.FromAuthorTime(seconds) : null;
             // The track drawn from above as the map's thumbnail (task 14.1); without a physics table there is no line, the template's stays.
-            var thumbnail = physics is not null ? Thumbnail(trackSpec, catalog!, prefabs, physics, result.Profile, medals) : null;
+            var thumbnail = physics is not null ? Thumbnail(trackSpec, catalog!, prefabs, physics, result.Profile, medals, blocks) : null;
             MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec), clips, medals, thumbnail);
             if (result.Warnings.Count > 0)
                 output.Write(ValidationJson.WriteString(result));
@@ -522,6 +527,9 @@ public static class CliApp
 
     /// <summary>Track types, shipped in <c>data/track-types/</c> next to the executable.</summary>
     public static string TrackTypeDirectory => Path.Combine(AppContext.BaseDirectory, "data", "track-types");
+
+    /// <summary>The game's block shapes (cells, clips), shipped in <c>data/raw/</c> next to the executable: the thumbnail draws every block.</summary>
+    public static string RawBlocksPath => Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json");
 
     /// <summary>The thumbnail label's font, shipped in <c>data/fonts/</c> next to the executable.</summary>
     public static string FontPath => Path.Combine(AppContext.BaseDirectory, "data", "fonts", TrackThumbnail.FontFile);
