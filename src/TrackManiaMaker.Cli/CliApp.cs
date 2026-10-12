@@ -463,10 +463,13 @@ public static class CliApp
             var name = trackSpec!.Name ?? MapNameFromFile(specFile.Name);
             // First person through the stunts (task 10.11); without a physics table there is no driving line to place them by.
             var clips = LoadPhysics(catalog!) is { } physics ? TrackBuilder.CameraClips(trackSpec, catalog!, prefabs, physics) : null;
-            MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec), clips);
+            // The simulated driving time is the author time (decision 193); no physics table, no medals.
+            var medals = result.Profile?.Seconds is { } seconds && double.IsFinite(seconds) && seconds > 0 ? MedalTimes.FromAuthorTime(seconds) : null;
+            MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec), clips, medals);
             if (result.Warnings.Count > 0)
                 output.Write(ValidationJson.WriteString(result));
-            output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks) to {outputFile.FullName}");
+            var times = medals is null ? "" : $", author {Format(medals.Author)}, gold {Format(medals.Gold)}, silver {Format(medals.Silver)}, bronze {Format(medals.Bronze)}";
+            output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks{times}) to {outputFile.FullName}");
             return 0;
         }
         catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or PhysicsFormatException or BuildException or IOException)
@@ -475,6 +478,8 @@ public static class CliApp
             return ErrorExitCode;
         }
     }
+
+    private static string Format(int ms) => TimeSpan.FromMilliseconds(ms).ToString(ms >= 60_000 ? @"m\:ss\.ff" : @"s\.ff") + (ms >= 60_000 ? "" : " s");
 
     private static string Describe(Exception e) => e switch
     {

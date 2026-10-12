@@ -184,7 +184,9 @@ public class GenerateCommandTests
             }
 
             Assert.Equal(File.ReadAllBytes(maps[0]), File.ReadAllBytes(maps[1]));
-            Assert.True(TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]).Blocks.Count > 5); // a prefab piece (e.g. a loop) is several blocks
+            var built = TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]);
+            Assert.True(built.Blocks.Count > 5); // a prefab piece (e.g. a loop) is several blocks
+            Assert.NotNull(built.AuthorTime); // the simulated time (decision 193)
         }
         finally
         {

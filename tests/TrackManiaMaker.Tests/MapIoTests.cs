@@ -147,10 +147,37 @@ public class MapIoTests
         Assert.Equal(clip, Assert.Single(read));
     }
 
-    private static byte[] WriteToBytes(IEnumerable<MapBlock> blocks)
+    [Theory]
+    // Author time → gold, silver, bronze as the user's maps have them (decision 193).
+    [InlineData(50.98, 50980, 55000, 62000, 77000)]
+    [InlineData(28.33, 28330, 31000, 34000, 43000)]
+    [InlineData(57.58, 57580, 62000, 70000, 87000)]
+    [InlineData(50.0, 50000, 54000, 61000, 76000)] // whole products still go up a second
+    [InlineData(12.3456, 12350, 14000, 15000, 19000)] // author time to the hundredth
+    public void MedalTimes_SpaceMedalsAsTheEditorDoes(double seconds, int author, int gold, int silver, int bronze) =>
+        Assert.Equal(new MedalTimes(author, gold, silver, bronze), MedalTimes.FromAuthorTime(seconds));
+
+    [Fact]
+    public void Write_WithMedals_StoresThemInMapAndHeader()
+    {
+        var medals = MedalTimes.FromAuthorTime(28.33);
+        var map = Gbx.ParseNode<CGameCtnChallenge>(new MemoryStream(WriteToBytes(DemoTrack.Create(1), medals)));
+
+        Assert.Equal(28330, map.AuthorTime?.TotalMilliseconds);
+        Assert.Equal(31000, map.GoldTime?.TotalMilliseconds);
+        Assert.Equal(34000, map.SilverTime?.TotalMilliseconds);
+        Assert.Equal(43000, map.BronzeTime?.TotalMilliseconds);
+        Assert.Equal(28330, map.AuthorScore);
+        Assert.Equal(TimeSpan.FromMilliseconds(28330), MapReader.Read(new MemoryStream(WriteToBytes(DemoTrack.Create(1), medals))).AuthorTime);
+        var times = System.Xml.Linq.XElement.Parse(map.Xml!).Element("times")!;
+        Assert.Equal(["43000", "34000", "31000", "28330", "28330"],
+            new[] { "bronze", "silver", "gold", "authortime", "authorscore" }.Select(a => (string?)times.Attribute(a)));
+    }
+
+    private static byte[] WriteToBytes(IEnumerable<MapBlock> blocks, MedalTimes? medals = null)
     {
         var stream = new MemoryStream();
-        MapWriter.Write(Template, stream, "test map", blocks, uidSeed: 1);
+        MapWriter.Write(Template, stream, "test map", blocks, uidSeed: 1, medals: medals);
         return stream.ToArray();
     }
 }

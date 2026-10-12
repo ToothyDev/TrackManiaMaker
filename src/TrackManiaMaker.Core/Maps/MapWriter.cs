@@ -16,11 +16,11 @@ public static class MapWriter
 
     /// <summary>
     /// Writes a map with exactly <paramref name="blocks"/> to <paramref name="output"/>.
-    /// The result is unvalidated (no medal times) and has no password.
+    /// The map has no password and carries <paramref name="medals"/>; without them it is unvalidated (no medal times).
     /// <paramref name="uidSeed"/> makes the map UID deterministic.
     /// </summary>
     public static void Write(string templatePath, Stream output, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
-        IReadOnlyList<CameraClip>? clips = null)
+        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null)
     {
         GbxSetup.Ensure();
         var gbx = Gbx.Parse<CGameCtnChallenge>(templatePath);
@@ -43,14 +43,14 @@ public static class MapWriter
         map.MapName = mapName;
         map.AuthorLogin = AuthorName;
         map.AuthorNickname = AuthorName;
-        map.BronzeTime = null;
-        map.SilverTime = null;
-        map.GoldTime = null;
-        map.AuthorTime = null;
-        map.AuthorScore = -1; // what the game stores for an unvalidated map
+        map.BronzeTime = medals is null ? null : TimeInt32.FromMilliseconds(medals.Bronze);
+        map.SilverTime = medals is null ? null : TimeInt32.FromMilliseconds(medals.Silver);
+        map.GoldTime = medals is null ? null : TimeInt32.FromMilliseconds(medals.Gold);
+        map.AuthorTime = medals is null ? null : TimeInt32.FromMilliseconds(medals.Author);
+        map.AuthorScore = medals?.Author ?? -1; // a race map's author score is its author time; -1 is what the game stores unvalidated
         map.RemovePassword();
         map.GenerateMapUid(uidSeed); // also recomputes the checksum (CRC32)
-        map.Xml = UpdateHeaderXml(map.Xml, map);
+        map.Xml = UpdateHeaderXml(map.Xml, map, medals);
 
         gbx.Save(output);
     }
@@ -118,12 +118,12 @@ public static class MapWriter
         return group;
     }
 
-    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int, IReadOnlyList{CameraClip}?)"/>
+    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int, IReadOnlyList{CameraClip}?, MedalTimes?)"/>
     public static void Write(string templatePath, string outputPath, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
-        IReadOnlyList<CameraClip>? clips = null)
+        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null)
     {
         using var file = File.Create(outputPath);
-        Write(templatePath, file, mapName, blocks, uidSeed, clips);
+        Write(templatePath, file, mapName, blocks, uidSeed, clips, medals);
     }
 
     /// <summary>
@@ -131,7 +131,7 @@ public static class MapWriter
     /// XML instead of using GBX.NET's <c>CreateHeaderXml</c>, which writes malformed XML
     /// for TMF in GBX.NET 2.4.5 (decision 31). Unvalidated maps store -1 as medal times.
     /// </summary>
-    private static string UpdateHeaderXml(string? templateXml, CGameCtnChallenge map)
+    private static string UpdateHeaderXml(string? templateXml, CGameCtnChallenge map, MedalTimes? medals)
     {
         if (string.IsNullOrEmpty(templateXml))
             throw new InvalidDataException("Template map has no header XML.");
@@ -143,8 +143,10 @@ public static class MapWriter
         ident.SetAttributeValue("author", map.AuthorLogin);
 
         var times = header.Element("times") ?? throw new InvalidDataException("Template header XML has no <times>.");
-        foreach (var medal in new[] { "bronze", "silver", "gold", "authortime" })
-            times.SetAttributeValue(medal, -1);
+        times.SetAttributeValue("bronze", medals?.Bronze ?? -1);
+        times.SetAttributeValue("silver", medals?.Silver ?? -1);
+        times.SetAttributeValue("gold", medals?.Gold ?? -1);
+        times.SetAttributeValue("authortime", medals?.Author ?? -1);
         times.SetAttributeValue("authorscore", map.AuthorScore);
 
         return header.ToString(SaveOptions.DisableFormatting);
