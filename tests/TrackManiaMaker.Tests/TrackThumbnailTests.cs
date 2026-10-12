@@ -80,7 +80,7 @@ public class TrackThumbnailTests
     }
 
     [Fact]
-    public void Encode_StoresThePictureUpsideDown()
+    public void Encode_StoresThePictureFlippedTopToBottom()
     {
         using var picture = new SKBitmap(256, 256, SKColorType.Rgba8888, SKAlphaType.Opaque);
         using (var canvas = new SKCanvas(picture))
@@ -92,8 +92,9 @@ public class TrackThumbnailTests
         using var stored = SKBitmap.Decode(TrackThumbnail.Encode(picture));
 
         Assert.Equal((256, 256), (stored.Width, stored.Height));
-        Assert.True(stored.GetPixel(192, 192).Red > 200, "top left should be stored bottom right");
+        Assert.True(stored.GetPixel(64, 192).Red > 200, "top left should be stored bottom left");
         Assert.True(stored.GetPixel(64, 64).Blue > 200);
+        Assert.True(stored.GetPixel(192, 192).Blue > 200);
     }
 
     [Theory]

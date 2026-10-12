@@ -444,4 +444,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Session 69 — map thumbnail (2026-10-12)
 
-- [194](194.md) Map thumbnail: `build` draws the track from above (driving line, speed colours, shadow by height, height strip, label TM MAKER / author time / type / seed), stored turned 180° as the template's; SkiaSharp (ImageSharp 4 needs a licence key, 3.1 has advisories), font Inter (OFL)
+- [194](194.md) Map thumbnail: `build` draws the track from above (driving line, speed colours, shadow by height, height strip, label TM MAKER / author time / type / seed), stored flipped top to bottom as TMNF keeps it; SkiaSharp (ImageSharp 4 needs a licence key, 3.1 has advisories), font Inter (OFL)

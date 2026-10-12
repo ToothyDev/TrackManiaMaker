@@ -78,15 +78,15 @@ public static class TrackThumbnail
     }
 
     /// <summary>
-    /// The JPEG the map stores: the picture turned upside down, as TMNF keeps thumbnails (the user's template map's
-    /// thumbnail is stored flipped both ways, decision 194).
+    /// The JPEG the map stores: the picture flipped top to bottom, as TMNF keeps thumbnails (decision 194: turned by 180°
+    /// it showed mirrored in game).
     /// </summary>
     public static byte[] Encode(SKBitmap picture)
     {
         using var stored = new SKBitmap(Size, Size, SKColorType.Rgba8888, SKAlphaType.Opaque);
         for (var y = 0; y < Size; y++)
             for (var x = 0; x < Size; x++)
-                stored.SetPixel(Size - 1 - x, Size - 1 - y, picture.GetPixel(x, y));
+                stored.SetPixel(x, Size - 1 - y, picture.GetPixel(x, y));
         using var image = SKImage.FromBitmap(stored);
         using var data = image.Encode(SKEncodedImageFormat.Jpeg, 90);
         return data.ToArray();
