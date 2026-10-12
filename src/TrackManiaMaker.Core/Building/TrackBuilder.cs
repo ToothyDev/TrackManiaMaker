@@ -89,10 +89,8 @@ public static class TrackBuilder
     public static IReadOnlyList<CameraClip> CameraClips(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs, PhysicsTable physics)
     {
         var (shapes, variants, areas) = Resolve(spec, catalog, prefabs);
-        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))], catalog.IntoAir, jumps: true);
+        var (path, line) = Line(spec, catalog, physics, shapes, variants);
         var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path);
-        var placedVariants = variants.Select((v, i) => spec.Pieces[i].Prefab is not null ? v?.Placed(spec.Pieces[i]) : v).ToList();
-        var line = TrackPhysics.Line(shapes, path, physics, placedVariants);
         var stunts = new AreaStunt?[spec.Pieces.Count];
         foreach (var (i, layout, _) in areas)
             stunts[i] = layout.Area.Stunt;
@@ -100,6 +98,20 @@ public static class TrackBuilder
             .SelectMany(s => s.Gap is { } gap ? new[] { s.Pipe.Id, gap.Pipe.Id } : [s.Pipe.Id]).ToHashSet();
         var spaces = shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]).Cells).ToList();
         return CameraTriggers.Place(spec, line, expanded, stunts, spaces, pipes, physics, catalog.Grid);
+    }
+
+    /// <summary>The driving line of a valid track, as the validator simulates it: for its thumbnail (task 14.1).</summary>
+    public static DrivingLine Line(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs, PhysicsTable physics)
+    {
+        var (shapes, variants, _) = Resolve(spec, catalog, prefabs);
+        return Line(spec, catalog, physics, shapes, variants).Line;
+    }
+
+    private static (TrackPath Path, DrivingLine Line) Line(TrackSpec spec, BlockCatalog catalog, PhysicsTable physics, CatalogBlock[] shapes, PrefabVariant?[] variants)
+    {
+        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))], catalog.IntoAir, jumps: true);
+        var placedVariants = variants.Select((v, i) => spec.Pieces[i].Prefab is not null ? v?.Placed(spec.Pieces[i]) : v).ToList();
+        return (path, TrackPhysics.Line(shapes, path, physics, placedVariants));
     }
 
     /// <summary>Each piece's shape and prefab variant (areas placed, prefabs not), and the areas with their layouts.</summary>

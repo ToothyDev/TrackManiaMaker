@@ -6,7 +6,17 @@ one, does it, ticks it, and moves a finished phase to the archive. Task ids are 
 new tasks get the next free id (e.g. `13.1`), splits get a letter (`12.3b`). Backlog items keep their `L` id
 when they become a task (say "from L7").
 
-**Next up:** nothing scheduled: pick the next task from the backlog with the user.
+**Next up:** 14.2 👤 (the user looks at the new thumbnails in game); otherwise pick the next task from the backlog with the user.
+
+## Phase 14 — Map thumbnail (user, session 69)
+
+- [x] **14.1 The track as the map's thumbnail** (decision 194): `build` draws the track from above as the map browser's
+  256 × 256 JPEG instead of the template's picture of the user's first test map (open question 4). All four layers the
+  user picked are on (`ThumbnailLayers`): the road from above, coloured by speed, a height strip along the bottom and
+  a label (TM MAKER, author time, type, seed). SkiaSharp draws it; the label font is Inter (OFL) in `data/fonts/`.
+- [ ] **14.2 👤 Look at the thumbnails in game**: is the picture the right way up and not mirrored (stored turned by
+  180°, as the user read the template's), and which layers to keep (too cluttered at the size the game shows it?).
+  Turning one off is one flag in `CliApp.Thumbnail`. Maybe: a free font closer to TrackMania's look.
 
 ## Backlog (not scheduled yet)
 
@@ -109,9 +119,8 @@ Numbers are stable; closed ones are in the archive.
    start. What decides it for other neighbours? The BlockInfo dump (3.2) has no variant
    data, so: more
    reference maps before the builder places roads next to curves/checkpoints.
-4. **Template leftovers:** the copper price (decision 36) and the thumbnail image are
-   the template's, not recomputed. Harmless in all in-game tests; the user noticed the
-   thumbnail (shows their first test map) — not worth fixing now, maybe not fixable.
+4. **Template leftovers:** the copper price (decision 36) is the template's, not recomputed.
+   Harmless in all in-game tests. (The thumbnail was too; since 14.1 it is drawn from the track.)
 5. **Copper prices:** the game files give 100 for almost every block (0 for grass,
    dirt, water), but the user's 6-block map showed 329 C, not 600. The real price
    must be computed differently (maybe per cell or with a formula). Needs a few more
