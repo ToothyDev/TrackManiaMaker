@@ -109,9 +109,8 @@ Numbers are stable; closed ones are in the archive.
    start. What decides it for other neighbours? The BlockInfo dump (3.2) has no variant
    data, so: more
    reference maps before the builder places roads next to curves/checkpoints.
-4. **Template leftovers:** the copper price (decision 36) and the thumbnail image are
-   the template's, not recomputed. Harmless in all in-game tests; the user noticed the
-   thumbnail (shows their first test map) — not worth fixing now, maybe not fixable.
+4. **Template leftovers:** the copper price (decision 36) is the template's, not recomputed.
+   Harmless in all in-game tests. (The thumbnail was too; since 14.1 it is drawn from the track.)
 5. **Copper prices:** the game files give 100 for almost every block (0 for grass,
    dirt, water), but the user's 6-block map showed 329 C, not 600. The real price
    must be computed differently (maybe per cell or with a formula). Needs a few more

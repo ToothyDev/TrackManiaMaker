@@ -187,6 +187,8 @@ public class GenerateCommandTests
             var built = TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]);
             Assert.True(built.Blocks.Count > 5); // a prefab piece (e.g. a loop) is several blocks
             Assert.NotNull(built.AuthorTime); // the simulated time (decision 193)
+            var thumbnail = GBX.NET.Gbx.ParseNode<GBX.NET.Engines.Game.CGameCtnChallenge>(maps[0]).Thumbnail;
+            Assert.NotEqual(GBX.NET.Gbx.ParseNode<GBX.NET.Engines.Game.CGameCtnChallenge>(MapIoTests.Template).Thumbnail, thumbnail); // the track's own (task 14.1)
         }
         finally
         {

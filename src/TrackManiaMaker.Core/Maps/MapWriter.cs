@@ -17,10 +17,11 @@ public static class MapWriter
     /// <summary>
     /// Writes a map with exactly <paramref name="blocks"/> to <paramref name="output"/>.
     /// The map has no password and carries <paramref name="medals"/>; without them it is unvalidated (no medal times).
-    /// <paramref name="uidSeed"/> makes the map UID deterministic.
+    /// <paramref name="uidSeed"/> makes the map UID deterministic. <paramref name="thumbnail"/> = the JPEG the map browser shows
+    /// (<see cref="TrackThumbnail.Encode"/>); null keeps the template's.
     /// </summary>
     public static void Write(string templatePath, Stream output, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
-        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null)
+        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null)
     {
         GbxSetup.Ensure();
         var gbx = Gbx.Parse<CGameCtnChallenge>(templatePath);
@@ -48,6 +49,8 @@ public static class MapWriter
         map.GoldTime = medals is null ? null : TimeInt32.FromMilliseconds(medals.Gold);
         map.AuthorTime = medals is null ? null : TimeInt32.FromMilliseconds(medals.Author);
         map.AuthorScore = medals?.Author ?? -1; // a race map's author score is its author time; -1 is what the game stores unvalidated
+        if (thumbnail is not null)
+            map.Thumbnail = thumbnail;
         map.RemovePassword();
         map.GenerateMapUid(uidSeed); // also recomputes the checksum (CRC32)
         map.Xml = UpdateHeaderXml(map.Xml, map, medals);
@@ -118,12 +121,12 @@ public static class MapWriter
         return group;
     }
 
-    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int, IReadOnlyList{CameraClip}?, MedalTimes?)"/>
+    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int, IReadOnlyList{CameraClip}?, MedalTimes?, byte[])"/>
     public static void Write(string templatePath, string outputPath, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
-        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null)
+        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null)
     {
         using var file = File.Create(outputPath);
-        Write(templatePath, file, mapName, blocks, uidSeed, clips, medals);
+        Write(templatePath, file, mapName, blocks, uidSeed, clips, medals, thumbnail);
     }
 
     /// <summary>

@@ -441,3 +441,8 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 68 — medal times (2026-10-12)
 
 - [193](193.md) Medal times: `build` writes the simulated time as author time, gold/silver/bronze as the TMNF editor's default (× 1.06 / 1.2 / 1.5, cut to the second + 1 s), as 80% of the user's maps have them
+
+## Session 69 — map thumbnail (2026-10-12)
+
+- [194](194.md) Map thumbnail: `build` draws the track from above (driving line, speed colours, shadow by height, height strip, label TM MAKER / author time / type / seed), stored flipped top to bottom as TMNF keeps it; SkiaSharp (ImageSharp 4 needs a licence key, 3.1 has advisories), font Audiowide (OFL, user's pick of 9)
+- [195](195.md) Thumbnail draws every block: cells coloured by kind from the game data, road blocks as a curve between their joining ends, higher lighter with a shadow, the speed line thin on top
