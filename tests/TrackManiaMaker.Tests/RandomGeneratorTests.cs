@@ -160,27 +160,17 @@ public class RandomGeneratorTests
 
 public class GenerateCommandTests
 {
-    private static (int ExitCode, string Error) Run(params string[] args)
-    {
-        var error = new StringWriter();
-        var exitCode = TrackManiaMaker.Cli.CliApp.BuildRootCommand().Parse(args)
-            .Invoke(new System.CommandLine.InvocationConfiguration { Output = new StringWriter(), Error = error });
-        return (exitCode, error.ToString());
-    }
-
     [Fact]
     public void Generate_ThenBuild_SameSeedSameMapBytes()
     {
-        var dir = Path.Combine(Path.GetTempPath(), $"tmm-gen-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
+        using var dir = new TempDir();
         {
-            string[] maps = [Path.Combine(dir, "a.Challenge.Gbx"), Path.Combine(dir, "b.Challenge.Gbx")];
+            string[] maps = [dir.File("a.Challenge.Gbx"), dir.File("b.Challenge.Gbx")];
             foreach (var (map, i) in maps.Select((m, i) => (m, i)))
             {
-                var spec = Path.Combine(dir, $"{i}.spec.json");
-                Assert.Equal(0, Run("generate", "--environment", "Stadium", "--seed", "42", "--time", "15", "--output", spec).ExitCode);
-                Assert.Equal(0, Run("build", spec, "--output", map).ExitCode);
+                var spec = dir.File($"{i}.spec.json");
+                Assert.Equal(0, RunCli("generate", "--environment", "Stadium", "--seed", "42", "--time", "15", "--output", spec).ExitCode);
+                Assert.Equal(0, RunCli("build", spec, "--output", map).ExitCode);
             }
 
             Assert.Equal(File.ReadAllBytes(maps[0]), File.ReadAllBytes(maps[1]));

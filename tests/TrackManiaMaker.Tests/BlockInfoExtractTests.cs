@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Text;
 using TrackManiaMaker.Cli;
 using TrackManiaMaker.Core.GameData;
+using static TrackManiaMaker.Tests.TestData;
 
 namespace TrackManiaMaker.Tests;
 
@@ -11,66 +12,37 @@ namespace TrackManiaMaker.Tests;
 /// </summary>
 public class BlockInfoExtractTests
 {
-    private static string TempDir()
-    {
-        var dir = Path.Combine(Path.GetTempPath(), $"tmm-packs-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        return dir;
-    }
-
     /// <summary>A packlist.dat listing no packs: version, count 0, crc32, salt, 16-byte signature.</summary>
     private static void WriteEmptyPackList(string dir) =>
         File.WriteAllBytes(Path.Combine(dir, "packlist.dat"), [1, 0, .. new byte[8], .. new byte[16]]);
 
-    private static (int ExitCode, string Output, string Error) Run(params string[] args)
-    {
-        var output = new StringWriter();
-        var error = new StringWriter();
-        var exitCode = CliApp.BuildRootCommand().Parse(args)
-            .Invoke(new InvocationConfiguration { Output = output, Error = error });
-        return (exitCode, output.ToString(), error.ToString());
-    }
-
     [Fact]
     public void MissingPackList_IsAUsageError()
     {
-        var dir = TempDir();
-        try
-        {
-            var (exitCode, _, error) = Run("extract-blocks", "--packs", dir, "--output", Path.Combine(dir, "out.json"));
+        using var dir = new TempDir();
 
-            Assert.Equal(CliApp.UsageErrorExitCode, exitCode);
-            Assert.Contains("packlist.dat", error);
-        }
-        finally
-        {
-            Directory.Delete(dir, true);
-        }
+        var (exitCode, _, error) = RunCli("extract-blocks", "--packs", dir.Path, "--output", dir.File("out.json"));
+
+        Assert.Equal(CliApp.UsageErrorExitCode, exitCode);
+        Assert.Contains("packlist.dat", error);
     }
 
     [Fact]
     public void UnreadablePak_IsRecordedAndDoesNotStopTheRun()
     {
-        var dir = TempDir();
-        try
-        {
-            WriteEmptyPackList(dir);
-            File.WriteAllText(Path.Combine(dir, "Stadium.pak"), "not a pak");
-            var output = Path.Combine(dir, "out.json");
+        using var dir = new TempDir();
+        WriteEmptyPackList(dir.Path);
+        File.WriteAllText(dir.File("Stadium.pak"), "not a pak");
+        var output = dir.File("out.json");
 
-            var (exitCode, stdout, _) = Run("extract-blocks", "--packs", dir, "--output", output);
+        var (exitCode, stdout, _) = RunCli("extract-blocks", "--packs", dir.Path, "--output", output);
 
-            Assert.Equal(0, exitCode);
-            Assert.Contains("1 errors", stdout);
-            var json = File.ReadAllText(output);
-            Assert.Contains("\"name\": \"Stadium\"", json);
-            Assert.Contains("\"hasKey\": false", json);
-            Assert.Contains("\"error\":", json);
-        }
-        finally
-        {
-            Directory.Delete(dir, true);
-        }
+        Assert.Equal(0, exitCode);
+        Assert.Contains("1 errors", stdout);
+        var json = File.ReadAllText(output);
+        Assert.Contains("\"name\": \"Stadium\"", json);
+        Assert.Contains("\"hasKey\": false", json);
+        Assert.Contains("\"error\":", json);
     }
 
     [Fact]
