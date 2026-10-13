@@ -11,14 +11,7 @@ public static class BlockInfoDumpJson
 {
     public static byte[] Write(BlockInfoDump dump)
     {
-        var buffer = new MemoryStream();
-        using (var w = new Utf8JsonWriter(buffer, new JsonWriterOptions
-        {
-            Indented = true,
-            IndentSize = 2,
-            NewLine = "\n",
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        }))
+        return StableJson.Write(w =>
         {
             w.WriteStartObject();
             w.WriteNumber("formatVersion", 1);
@@ -59,9 +52,7 @@ public static class BlockInfoDumpJson
             w.WriteEndArray();
 
             w.WriteEndObject();
-        }
-        buffer.WriteByte((byte)'\n');
-        return buffer.ToArray();
+        });
     }
 
     private static void WriteUnits(Utf8JsonWriter w, string name, IReadOnlyList<BlockUnitRecord> units)

@@ -4,6 +4,10 @@ using TrackManiaMaker.Core.Specs;
 
 namespace TrackManiaMaker.Core.Maps;
 
+// The map's blocks the catalog knows (one entry per way it knows one), and which of them a car can enter through a cell side.
+using KnownBlocks = List<(MapBlock Map, CatalogBlock Block, PlacedBlock Placed)>;
+using Entries = Dictionary<(GridCell, Direction), List<(int Known, WorldConnector Entry)>>;
+
 /// <summary>A map can't be turned into a spec, e.g. its road uses a block the catalog doesn't have.</summary>
 public sealed class ImportException(string message) : Exception(message);
 
@@ -30,7 +34,7 @@ public static class MapImporter
         if (map.Environment != catalog.Environment)
             throw new ImportException($"The map is for '{map.Environment}' but the catalog is for '{catalog.Environment}'.");
 
-        var known = new List<(MapBlock Map, CatalogBlock Block, PlacedBlock Placed)>();
+        var known = new KnownBlocks();
         var unknown = new List<MapBlock>();
         foreach (var b in map.Blocks)
         {
@@ -48,7 +52,7 @@ public static class MapImporter
                 : $"The map has {starts.Select(s => s.Map).Distinct().Count()} start blocks; only one-start maps can be imported.");
 
         // Entries by the cell and side a car arrives through.
-        var entries = new Dictionary<(GridCell, Direction), List<(int Known, WorldConnector Entry)>>();
+        var entries = new Entries();
         for (var k = 0; k < known.Count; k++)
             foreach (var c in known[k].Placed.Connectors.Where(c => c.CanEnter))
                 (entries.TryGetValue((c.Cell, c.Side), out var list) ? list : entries[(c.Cell, c.Side)] = []).Add((k, c));
@@ -72,8 +76,7 @@ public static class MapImporter
     private sealed record Search(List<int>? Route, (int Known, int Entry) Deepest, int Depth);
 
     /// <summary>Breadth-first over (piece, road end it was entered by); the first finish reached ends the search.</summary>
-    private static Search Shortest(List<(MapBlock Map, CatalogBlock Block, PlacedBlock Placed)> known,
-        Dictionary<(GridCell, Direction), List<(int Known, WorldConnector Entry)>> entries, BlockCatalog catalog, int start)
+    private static Search Shortest(KnownBlocks known, Entries entries, BlockCatalog catalog, int start)
     {
         var parent = new Dictionary<(int, int), (int, int)?> { [(start, -1)] = null };
         var queue = new Queue<(int Known, int Entry)>();
@@ -115,8 +118,7 @@ public static class MapImporter
     /// Depth-first along the car's route: from each piece, the next is one whose entry cell the
     /// car reached next (within <see cref="RouteSlack"/> cells of the route), nearest first.
     /// </summary>
-    private static Search Guided(List<(MapBlock Map, CatalogBlock Block, PlacedBlock Placed)> known,
-        Dictionary<(GridCell, Direction), List<(int Known, WorldConnector Entry)>> entries, BlockCatalog catalog, int start, IReadOnlyList<GridCell> route)
+    private static Search Guided(KnownBlocks known, Entries entries, BlockCatalog catalog, int start, IReadOnlyList<GridCell> route)
     {
         var path = new List<int> { start };
         var used = new HashSet<MapBlock> { known[start].Map };
@@ -162,8 +164,7 @@ public static class MapImporter
 
     /// <summary>The pieces a car can drive into from piece <paramref name="k"/> (entered by <paramref name="entered"/>).</summary>
     private static IEnumerable<(int Next, WorldConnector Entry, WorldConnector Exit)> Next(
-        List<(MapBlock Map, CatalogBlock Block, PlacedBlock Placed)> known,
-        Dictionary<(GridCell, Direction), List<(int Known, WorldConnector Entry)>> entries, BlockCatalog catalog, int k, int entered)
+        KnownBlocks known, Entries entries, BlockCatalog catalog, int k, int entered)
     {
         foreach (var exit in known[k].Placed.Connectors.Where(c => c.CanExit && c.Index != entered))
         {
@@ -176,8 +177,7 @@ public static class MapImporter
     }
 
     /// <summary>Whether the route that led to <paramref name="state"/> already went through this map block (a road is driven once).</summary>
-    private static bool OnPath(Dictionary<(int, int), (int, int)?> parent, (int, int) state,
-        List<(MapBlock Map, CatalogBlock Block, PlacedBlock Placed)> known, MapBlock block)
+    private static bool OnPath(Dictionary<(int, int), (int, int)?> parent, (int, int) state, KnownBlocks known, MapBlock block)
     {
         for ((int, int)? s = state; s is { } st; s = parent[st])
             if (known[st.Item1].Map == block)

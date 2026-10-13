@@ -1,6 +1,5 @@
 using System.Text.Json;
 using TrackManiaMaker.Core.Catalog;
-using TrackManiaMaker.Core.Specs;
 
 namespace TrackManiaMaker.Core.GameData;
 
@@ -13,14 +12,7 @@ public static class BlockSurveyJson
 {
     public static byte[] Write(BlockSurveyResult survey)
     {
-        var buffer = new MemoryStream();
-        using (var w = new Utf8JsonWriter(buffer, new JsonWriterOptions
-        {
-            Indented = true,
-            IndentSize = 2,
-            NewLine = "\n",
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        }))
+        return StableJson.Write(w =>
         {
             w.WriteStartObject();
             w.WriteNumber("formatVersion", 1);
@@ -109,9 +101,7 @@ public static class BlockSurveyJson
             }
             w.WriteEndArray();
             w.WriteEndObject();
-        }
-        buffer.WriteByte((byte)'\n');
-        return buffer.ToArray();
+        });
     }
 
     private static void WriteCell(Utf8JsonWriter w, GridCell c)

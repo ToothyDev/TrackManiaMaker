@@ -51,6 +51,9 @@ public static class ReplayAnalysis
     public const double FlatMaxVerticalSpeed = 0.3;
     public const double FlatMaxVerticalAcceleration = 2;
 
+    /// <summary>Gas, brake or steering counts as fully on from <see cref="Full"/> and as off up to <see cref="None"/>.</summary>
+    private const double Full = 0.99, None = 0.01;
+
     /// <summary>Width of the speed bands in km/h.</summary>
     public const double BandWidthKmh = 25;
 
@@ -63,11 +66,13 @@ public static class ReplayAnalysis
         if (s.Attitude is not { } a || s.Velocity.Horizontal < 1)
             return 0;
         var f = a.Rotation.Rotate(new Vec3(0, 0, 1));
-        if (Math.Sqrt(f.X * f.X + f.Z * f.Z) < 0.1)
+        if (f.Horizontal < 0.1)
             return 0;
         var v = s.Velocity;
         return Math.Abs(Math.Atan2(f.X * v.Z - f.Z * v.X, f.X * v.X + f.Z * v.Z)) * 180 / Math.PI;
     }
+
+    private const double Median = 0.5;
 
     /// <summary>Which share of cornering samples may be below the reported grip (sharp steering, not every curve is at the limit).</summary>
     public const double CorneringPercentile = 0.9;
@@ -81,10 +86,10 @@ public static class ReplayAnalysis
         var falling = runs.SelectMany(r => r.Falling).ToList();
         return new ReplaySummary(
             runs.Count == 0 ? 0 : runs.Max(r => r.TopSpeedKmh),
-            falling.Count == 0 ? null : Quantile(falling, 0.5),
+            falling.Count == 0 ? null : Quantile(falling, Median),
             falling.Count,
-            Bands([.. runs.SelectMany(r => r.Throttle)], 0.5),
-            Bands([.. runs.SelectMany(r => r.Braking)], 0.5),
+            Bands([.. runs.SelectMany(r => r.Throttle)], Median),
+            Bands([.. runs.SelectMany(r => r.Braking)], Median),
             Bands([.. runs.SelectMany(r => r.Cornering)], CorneringPercentile),
             runs.Count);
     }
@@ -134,11 +139,11 @@ public static class ReplayAnalysis
                 continue;
             var window = new[] { samples[i - 1], samples[i], samples[i + 1] };
             var speed = samples[i].SpeedKmh;
-            if (window.All(s => s.Gas >= 0.99 && s.Brake <= 0.01 && Math.Abs(s.Steer) <= 0.01))
+            if (window.All(s => s.Gas >= Full && s.Brake <= None && Math.Abs(s.Steer) <= None))
                 throttle.Add((speed, accel[i]));
-            else if (window.All(s => s.Brake >= 0.99 && s.Gas <= 0.01))
+            else if (window.All(s => s.Brake >= Full && s.Gas <= None))
                 braking.Add((speed, -accel[i]));
-            else if (speed > 30 && window.All(s => s.Gas >= 0.99 && s.Brake <= 0.01 && Math.Abs(s.Steer) >= 0.99))
+            else if (speed > 30 && window.All(s => s.Gas >= Full && s.Brake <= None && Math.Abs(s.Steer) >= Full))
                 cornering.Add((speed, turn[i]));
         }
 
@@ -161,7 +166,7 @@ public static class ReplayAnalysis
     private static double Quantile(List<double> values, double q)
     {
         values.Sort();
-        if (q == 0.5)
+        if (q == Median)
         {
             var mid = values.Count / 2;
             return values.Count % 2 == 1 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
