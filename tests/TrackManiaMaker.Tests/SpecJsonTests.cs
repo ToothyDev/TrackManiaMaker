@@ -7,10 +7,10 @@ namespace TrackManiaMaker.Tests;
 public class SpecJsonTests
 {
     private static readonly string ReferenceSpecPath =
-        Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "reference-stadium.spec.json");
+        TestData.PathTo("testdata", "specs", "reference-stadium.spec.json");
 
     private static readonly string ReferenceMapPath =
-        Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium.Challenge.Gbx");
+        TestData.PathTo("testdata", "reference-stadium.Challenge.Gbx");
 
     private static TrackSpec FullSpec() => new()
     {

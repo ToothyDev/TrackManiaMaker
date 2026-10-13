@@ -5,6 +5,7 @@ using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
 using TrackManiaMaker.Core.Validation.Checks;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -40,7 +41,7 @@ public class RandomGeneratorTests
             var spec = Generate(seed, seconds);
 
             var result = TrackValidator.Validate(spec, Stadium, physics: Physics);
-            Assert.True(result.Valid && result.Warnings.Count == 0, $"seed {seed}: {ValidationJson.WriteString(result)}");
+            AssertValid(result, noWarnings: true, context: $"seed {seed}: ");
             // The last piece can be a long GT curve, driven slowly after a free wheel block (engine off).
             Assert.InRange(result.Profile!.Seconds, seconds, seconds + 12);
         }
@@ -98,9 +99,8 @@ public class RandomGeneratorTests
     [Fact]
     public void Phase9TestMap_IsTooSlowForTheWallrideAndTheLoop()
     {
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
         var spec = ReadSpec("phase9-test.spec.json");
-        var variants = spec.Pieces.Select(p => p.Prefab is null ? null : prefabs.Find(p.Prefab)!.Resolve(p.Params).Variant).ToList();
+        var variants = spec.Pieces.Select(p => p.Prefab is null ? null : FixedWallridePrefabs.Find(p.Prefab)!.Resolve(p.Params).Variant).ToList();
         var blocks = spec.Pieces.Select((p, i) => variants[i]?.Shape ?? Stadium.Find(p.Block!)).ToList();
         var context = new ValidationContext(spec, Stadium, blocks, variants, Physics);
 

@@ -6,6 +6,9 @@ using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.AreaTestData;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -13,15 +16,6 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Platform areas (task 8.5, decision 94): layout, spec format, validation, building.</summary>
 public class AreaTests
 {
-    private static CatalogArea Platform => Stadium.FindArea("platform-area")!;
-
-    private static AreaLayout Lay(int width, int shift, params AreaStep[] path)
-    {
-        var (layout, error) = AreaLayouts.Lay(Platform, width, path, shift);
-        Assert.True(layout is not null, error);
-        return layout;
-    }
-
     private static List<(int X, int Z)> Floor(AreaLayout layout) =>
         [.. layout.Variant.Blocks.Where(b => b.Block.Id == "circuit-base").Select(b => (b.X, b.Z)).Order()];
 
@@ -54,7 +48,7 @@ public class AreaTests
     [Fact]
     public void Straight_IsWidthCellsAcross_WithTheCellsAboveKeptFree()
     {
-        var layout = Lay(3, 0, new AreaStep(AreaTurn.Straight, 4));
+        var layout = Lay(3, new AreaStep(AreaTurn.Straight, 4));
 
         Assert.Equal([.. from x in new[] { -1, 0, 1 } from z in Enumerable.Range(0, 4) select (x, z)], Floor(layout).Order());
         Assert.Equal(new CatalogConnector(new GridCell(0, 0, 0), Direction.South, "platform-surface", ConnectorFlow.In), layout.Shape.Connectors[0]);
@@ -69,7 +63,7 @@ public class AreaTests
     [Fact]
     public void Straight_HasBorderPiecesAlongBothSides_NotAtTheEnds()
     {
-        var border = Border(Lay(3, 0, new AreaStep(AreaTurn.Straight, 4)))
+        var border = Border(Lay(3, new AreaStep(AreaTurn.Straight, 4)))
             .Select(b => (b.Block.Id, b.X, b.Z, b.Direction)).Order().ToList();
         // The straight piece has the floor on its North side: on the East (−X) of the floor it faces West.
         Assert.Equal([.. Enumerable.Range(0, 4).Select(z => ("circuit-border-straight", -2, z, Direction.West))
@@ -87,7 +81,7 @@ public class AreaTests
     [InlineData(2, 3, 10, "circuit-border-diag-in", "circuit-border-curve-gt4-out")]
     public void Turn_IsRingedByBorderPieces_ThatFitTheFloor(int width, int straight, int size, string inside, string outside)
     {
-        var layout = Lay(width, 0, new AreaStep(AreaTurn.Straight, straight), new AreaStep(AreaTurn.Left, size), new AreaStep(AreaTurn.Straight, straight));
+        var layout = Lay(width, new AreaStep(AreaTurn.Straight, straight), new AreaStep(AreaTurn.Left, size), new AreaStep(AreaTurn.Straight, straight));
         var floor = Floor(layout).ToHashSet();
         var border = Border(layout);
         bool IsFloor(GridCell c) => floor.Contains((c.X, c.Z));
@@ -143,8 +137,8 @@ public class AreaTests
     [InlineData(8, "circuit-border-curve-gt3")]
     public void Seam_FromAMuchWiderArea_IsRounded(int width, string curve)
     {
-        var a = Lay(width, 0, new AreaStep(AreaTurn.Straight, 3));
-        var b = Lay(2, 0, new AreaStep(AreaTurn.Straight, 5));
+        var a = Lay(width, new AreaStep(AreaTurn.Straight, 3));
+        var b = Lay(2, new AreaStep(AreaTurn.Straight, 5));
         var (pa, pb) = (At(a, 10, 10), At(b, 10, 13));
         var pieces = new[] { pa, pb };
         var occupied = new[] { a, b }.SelectMany((l, i) => Placement.Place(l.Shape, pieces[i]).Cells).ToHashSet();
@@ -162,8 +156,8 @@ public class AreaTests
     public void BorderWallsDemo_UsesEveryFlatBorderPiece()
     {
         var spec = ReadSpec("border-walls-test.spec.json");
-        Assert.True(TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table).Valid);
-        var blocks = TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);
+        Assert.True(ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs).Valid);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, FixedWallridePrefabs);
 
         var border = Platform.Border!;
         var pieces = new[] { border.Straight, border.InnerCorner, border.OuterCorner, border.DiagIn!, border.DiagOut! }.Concat(border.Curves!.Select(c => c.Block));
@@ -175,8 +169,8 @@ public class AreaTests
     [Fact]
     public void Seam_BetweenWidths_IsClosed()
     {
-        var a = Lay(4, 0, new AreaStep(AreaTurn.Straight, 3));
-        var b = Lay(2, 0, new AreaStep(AreaTurn.Straight, 3));
+        var a = Lay(4, new AreaStep(AreaTurn.Straight, 3));
+        var b = Lay(2, new AreaStep(AreaTurn.Straight, 3));
         // b's entry cell (0, 0) lies right beyond a's exit cell (0, 2), both placed on the world grid.
         var (pa, pb) = (At(a, 10, 10), At(b, 10, 13));
         var pieces = new[] { pa, pb };
@@ -200,7 +194,7 @@ public class AreaTests
     [Fact]
     public void Strip_CoversTheWholeWidth()
     {
-        var layout = Lay(3, 0, new AreaStep(AreaTurn.Right, 3), new AreaStep(AreaTurn.Straight, 1, "circuit-turbo"), new AreaStep(AreaTurn.Straight, 2));
+        var layout = Lay(3, new AreaStep(AreaTurn.Right, 3), new AreaStep(AreaTurn.Straight, 1, "circuit-turbo"), new AreaStep(AreaTurn.Straight, 2));
         var turbos = layout.Variant.Blocks.Where(b => b.Block.Id == "circuit-turbo").ToList();
 
         Assert.Equal(3, turbos.Count);
@@ -218,7 +212,7 @@ public class AreaTests
     [Fact]
     public void Strip_OneCellAcross_LiesOnTheLine()
     {
-        var layout = Lay(3, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Straight, 3, "circuit-turbo", Across: 1), new AreaStep(AreaTurn.Straight, 1));
+        var layout = Lay(3, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Straight, 3, "circuit-turbo", Across: 1), new AreaStep(AreaTurn.Straight, 1));
         var turbos = layout.Variant.Blocks.Where(b => b.Block.Id == "circuit-turbo").OrderBy(b => b.Z).ToList();
 
         Assert.Equal([1, 2, 3], turbos.Select(b => b.Z));
@@ -236,7 +230,7 @@ public class AreaTests
     [Fact]
     public void Strip_TwoCellsAcross_IncludeTheLine()
     {
-        var layout = Lay(4, 0, new AreaStep(AreaTurn.Straight, 1, "circuit-turbo", Across: 2), new AreaStep(AreaTurn.Straight, 1));
+        var layout = Lay(4, new AreaStep(AreaTurn.Straight, 1, "circuit-turbo", Across: 2), new AreaStep(AreaTurn.Straight, 1));
         var turbos = layout.Variant.Blocks.Where(b => b.Block.Id == "circuit-turbo").Select(b => b.X).Order().ToList();
 
         Assert.Equal(2, turbos.Count);
@@ -260,7 +254,7 @@ public class AreaTests
         var i = spec.Pieces.Select((p, k) => (p, k)).First(x => x.p.Path?.Any(s => s.Floor is not null) == true).k;
         var plain = spec.With(i, spec.Pieces[i] with { Path = [.. spec.Pieces[i].Path!.Select(s => s with { Floor = null })] });
 
-        double Top(TrackSpec s) => TrackValidator.Validate(s, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table).Profile!.Pieces[i + 1].MaxKmh;
+        double Top(TrackSpec s) => ValidateWithPhysics(s, prefabs: FixedWallridePrefabs).Profile!.Pieces[i + 1].MaxKmh;
         Assert.True(Top(spec) > Top(plain) + 10, $"{Top(spec)} vs {Top(plain)} km/h");
     }
 
@@ -268,7 +262,7 @@ public class AreaTests
     [Fact]
     public void SlopeUp_SpansTheWholeWidth_WithTransitionsAndBorders()
     {
-        var layout = Lay(3, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Straight, 3, Slope: AreaSlopeWay.Up), new AreaStep(AreaTurn.Straight, 1));
+        var layout = Lay(3, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Straight, 3, Slope: AreaSlopeWay.Up), new AreaStep(AreaTurn.Straight, 1));
         List<(int X, int Y, string Id, Direction Direction)> Row(int z, string kind) =>
             [.. layout.Variant.Blocks.Where(b => b.Z == z && b.Block.Id.StartsWith(kind, StringComparison.Ordinal)).Select(b => (b.X, b.Y, b.Block.Id, b.Direction)).Order()];
 
@@ -301,7 +295,7 @@ public class AreaTests
     [Fact]
     public void SlopeDown_IsTheSlopeTurnedRound()
     {
-        var layout = Lay(2, 0, new AreaStep(AreaTurn.Straight, 2, Slope: AreaSlopeWay.Down));
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 2, Slope: AreaSlopeWay.Down));
         var slopes = layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-slope", StringComparison.Ordinal)).ToList();
 
         // Downhill: the end first (its flat top at the entry), then the start; both face back uphill.
@@ -336,7 +330,7 @@ public class AreaTests
     public void SlopedDemo_OnlyTheDownhillAndTheLaunchAreRefused()
     {
         var spec = ReadSpec("sloped-area-test.spec.json");
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
         var down = spec.Pieces.Select((p, k) => (p, k)).First(x => x.p.Path?.Any(s => s.Slope == AreaSlopeWay.Down) == true).k;
         var launch = spec.Pieces.Select((p, k) => (p, k)).Last(x => x.p.Block == "platform-to-road").k;
@@ -360,7 +354,7 @@ public class AreaTests
     public void LaunchDemos_AreTakenAtFullSpeed_AndRefused(string file, string check)
     {
         var spec = ReadSpec(file);
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
         var launch = spec.Pieces.Select((p, k) => (p, k)).Last(x => x.p.Block == "platform-to-road").k;
         Assert.Equal((launch, check), result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).First());
@@ -377,7 +371,7 @@ public class AreaTests
         var spec = ReadSpec("launch-test.spec.json");
         var slow = PhysicsTestData.Table with { MaxSpeed = new PhysicsValue(200, "estimate") };
 
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, slow);
+        var result = ValidateWithPhysics(spec, slow, FixedWallridePrefabs);
 
         Assert.DoesNotContain(result.Errors, e => e.CheckId.StartsWith("physics.landing", StringComparison.Ordinal));
         Assert.DoesNotContain(result.Profile!.Flights, f => spec.Pieces[f.TakeoffPiece].Block == "platform-to-road");
@@ -390,7 +384,7 @@ public class AreaTests
         var spec = ReadSpec("sloped-area-test.spec.json");
         var slow = PhysicsTestData.Table with { MaxSpeed = new PhysicsValue(110, "estimate") };
 
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, slow);
+        var result = ValidateWithPhysics(spec, slow, FixedWallridePrefabs);
 
         Assert.DoesNotContain(result.Errors, e => e.CheckId == "physics.area-takeoff");
     }
@@ -398,7 +392,7 @@ public class AreaTests
     [Fact]
     public void Builder_LaysTheSlopesAndTheirBorders()
     {
-        var blocks = TrackBuilder.ToBlocks(ReadSpec("sloped-area-test.spec.json"), Stadium, TrackTypeTestsData.Prefabs);
+        var blocks = TrackBuilder.ToBlocks(ReadSpec("sloped-area-test.spec.json"), Stadium, FixedWallridePrefabs);
 
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitSlopeStart");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeStraightLeft");
@@ -417,7 +411,7 @@ public class AreaTests
         var spec = ReadSpec("sloped-area-test.spec.json");
         var pieces = spec.Pieces.ToList();
         pieces[4] = pieces[4] with { X = pieces[4].X + 1, Shift = 1 };
-        var result = TrackValidator.Validate(spec with { Pieces = pieces }, Stadium, TrackTypeTestsData.Prefabs);
+        var result = TrackValidator.Validate(spec with { Pieces = pieces }, Stadium, FixedWallridePrefabs);
 
         var error = Assert.Single(result.Errors);
         Assert.Equal(("geometry.open-edge", 4), (error.CheckId, error.PieceIndex));
@@ -432,7 +426,7 @@ public class AreaTests
     [InlineData("banked-area-test.spec.json")]
     public void BuiltAreas_LeaveNoFloorEdgeOpen(string file)
     {
-        var blocks = TrackBuilder.ToBlocks(ReadSpec(file), Stadium, TrackTypeTestsData.Prefabs);
+        var blocks = TrackBuilder.ToBlocks(ReadSpec(file), Stadium, FixedWallridePrefabs);
         var floorNames = Stadium.Areas.SelectMany(a => a.Strips.Concat(a.Checkpoints).Prepend(a.Floor)).Select(b => b.GameName).ToHashSet();
         var at = blocks.SelectMany(b => BuiltBlocks.Cells(b, Stadium).Select(c => (Cell: c, Block: b))).ToLookup(p => p.Cell, p => p.Block);
 
@@ -451,7 +445,7 @@ public class AreaTests
     [InlineData(3, -1, -2, 0)]
     public void Width_AndShift_PlaceTheBand(int width, int shift, int minX, int maxX)
     {
-        var floor = Floor(Lay(width, shift, new AreaStep(AreaTurn.Straight, 2)));
+        var floor = Floor(LayShifted(width, shift, new AreaStep(AreaTurn.Straight, 2)));
         Assert.Equal(minX, floor.Min(c => c.X));
         Assert.Equal(maxX, floor.Max(c => c.X));
     }
@@ -461,7 +455,7 @@ public class AreaTests
     {
         // Left turn of size 4 (radius 3.5 cells) after 1 straight cell: the line goes from
         // (0.5, 0) to (0.5 + 3.5, 1 + 3.5), then 1 cell West (+X).
-        var layout = Lay(3, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Left, 4), new AreaStep(AreaTurn.Straight, 1));
+        var layout = Lay(3, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Left, 4), new AreaStep(AreaTurn.Straight, 1));
 
         Assert.Equal(new CatalogConnector(new GridCell(4, 0, 4), Direction.West, "platform-surface", ConnectorFlow.Out), layout.Shape.Connectors[1]);
         var line = layout.Variant.Line!;
@@ -543,7 +537,7 @@ public class AreaTests
     public void AreaTrack_DrivesAlongTheAreasLines()
     {
         var spec = ReadSpec("platform-area-test.spec.json");
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
         // Its only fault since decision 105: the last platform-to-road launches the car over the GT curve behind it;
         // taken at full speed (decision 108) the car is still too fast at the slope end three pieces on. And (decision 183) the
@@ -564,7 +558,7 @@ public class AreaTests
     public void Builder_PutsTheFloorBlockOnEveryAreaCell()
     {
         var spec = ReadSpec("platform-area-test.spec.json");
-        var blocks = TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, FixedWallridePrefabs);
 
         var cells = spec.Pieces.Where(p => p.Area is not null)
             .Sum(p => AreaLayouts.Resolve(p, Stadium).Layout!.Variant.Blocks.Count(b => b.Block.Id == "circuit-base"));
@@ -583,7 +577,7 @@ public class AreaTests
         spec = spec.With(8, spec.Pieces[8] with { Area = area, Width = width });
 
         // The first error; the checkpoint after the broken piece is then unreachable too.
-        var error = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs).Errors[0];
+        var error = TrackValidator.Validate(spec, Stadium, FixedWallridePrefabs).Errors[0];
         Assert.Equal((checkId, path, 8), (error.CheckId, error.Path, error.PieceIndex));
     }
 
@@ -594,14 +588,14 @@ public class AreaTests
         // Widen the first area so its band reaches over the road that leads onto the platform.
         spec = spec.With(8, spec.Pieces[8] with { Width = 12, Shift = 0 });
 
-        Assert.Contains(TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs).Errors, e => e.PieceIndex == 8 || e.CheckId.StartsWith("track.", StringComparison.Ordinal));
+        Assert.Contains(TrackValidator.Validate(spec, Stadium, FixedWallridePrefabs).Errors, e => e.PieceIndex == 8 || e.CheckId.StartsWith("track.", StringComparison.Ordinal));
     }
 
     /// <summary>Decision 104: a checkpoint replaces the floor on the one cell of its row the line passes, facing the driving direction.</summary>
     [Fact]
     public void Checkpoint_ReplacesTheFloorCellOnTheLine()
     {
-        var layout = Lay(3, 0, new AreaStep(AreaTurn.Right, 3), new AreaStep(AreaTurn.Straight, 1, Checkpoint: "platform-checkpoint"), new AreaStep(AreaTurn.Straight, 2));
+        var layout = Lay(3, new AreaStep(AreaTurn.Right, 3), new AreaStep(AreaTurn.Straight, 1, Checkpoint: "platform-checkpoint"), new AreaStep(AreaTurn.Straight, 2));
         var gate = Assert.Single(layout.Variant.Blocks, b => b.Block.Id == "platform-checkpoint");
 
         // After the right turn the line heads East (−X); the gate sits in the line's own cell.
@@ -631,7 +625,7 @@ public class AreaTests
     public void AreaCheckpointTrack_BuildsTheGates()
     {
         var spec = ReadSpec("area-checkpoint-test.spec.json");
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
         // Its only faults since decision 105, as in the sloped track it came from: the down slope and the last platform-to-road
         // (and, taken at full speed since decision 108, the slope end behind it). (From decision 183 until flights had air
@@ -639,10 +633,10 @@ public class AreaTests
         Assert.Equal([(4, "physics.area-takeoff"), (7, "physics.landing"), (10, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)).ToList());
         Assert.Empty(result.Warnings);
         Assert.DoesNotContain(spec.Pieces, p => p.Block == "platform-checkpoint");
-        var blocks = TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, FixedWallridePrefabs);
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformCheckpoint"));
         // Same cells driven as the sloped area track, which had them as one-cell pieces: same time.
-        var before = TrackValidator.Validate(ReadSpec("sloped-area-test.spec.json"), Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        var before = ValidateWithPhysics(ReadSpec("sloped-area-test.spec.json"), prefabs: FixedWallridePrefabs);
         Assert.Equal(before.Profile!.Seconds, result.Profile!.Seconds, 1);
     }
 
@@ -671,14 +665,7 @@ public class AreaTests
         // Lift the piece before the first area with a checkpoint: the road breaks before it.
         spec = spec.With(4, spec.Pieces[4] with { Y = spec.Pieces[4].Y + 3 });
 
-        Assert.Contains(TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs).Errors,
+        Assert.Contains(TrackValidator.Validate(spec, Stadium, FixedWallridePrefabs).Errors,
             e => e.CheckId == "track.checkpoint-unreachable" && e.PieceIndex == 5);
     }
-}
-
-internal static class TrackTypeTestsData
-{
-    // With the old fixed wallride (testdata/prefabs, task 10.5): the older test specs use it.
-    public static Core.Prefabs.PrefabLibrary Prefabs { get; } =
-        Core.Prefabs.PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
 }

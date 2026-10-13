@@ -5,6 +5,9 @@ using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.AreaTestData;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -12,17 +15,6 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Turns that go down (or up) while turning, in platform areas (task 8.16).</summary>
 public class SlopedTurnTests
 {
-    private static CatalogArea Platform => Stadium.FindArea("platform-area")!;
-
-    private static AreaLayout Lay(int width, int shift, params AreaStep[] path)
-    {
-        var (layout, error) = AreaLayouts.Lay(Platform, width, path, shift);
-        Assert.True(layout is not null, error);
-        return layout;
-    }
-
-    private static List<PrefabBlock> Blocks(AreaLayout layout, string id) => [.. layout.Variant.Blocks.Where(b => b.Block.Id == id)];
-
     /// <summary>
     /// A right turn of size 14 going down 2 rows, the band shifted to the turn's outside: the
     /// slope end and slope start run along the heading the turn starts with (North), right beside
@@ -34,7 +26,7 @@ public class SlopedTurnTests
     [Fact]
     public void Down_RowsRunAlongTheStartHeading_BesideTheBand()
     {
-        var layout = Lay(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 2), new AreaStep(AreaTurn.Straight, 2));
+        var layout = LayShifted(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 2), new AreaStep(AreaTurn.Straight, 2));
 
         var end = Blocks(layout, "circuit-slope-end");
         var start = Blocks(layout, "circuit-slope-start");
@@ -56,7 +48,7 @@ public class SlopedTurnTests
     [Fact]
     public void Down_TopRowRunsBackBesideTheFloor_AndEndsInItsSideBorder()
     {
-        var layout = Lay(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 2), new AreaStep(AreaTurn.Straight, 2));
+        var layout = LayShifted(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 2), new AreaStep(AreaTurn.Straight, 2));
 
         Assert.DoesNotContain(layout.Ring, c => c.X == -1);
         var borders = layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-border-slope", StringComparison.Ordinal))
@@ -81,7 +73,7 @@ public class SlopedTurnTests
     [Fact]
     public void Down_StepsBetweenRows_AreClosedWithTheStepPieces()
     {
-        var layout = Lay(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 4), new AreaStep(AreaTurn.Straight, 2));
+        var layout = LayShifted(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 4), new AreaStep(AreaTurn.Straight, 2));
 
         Assert.Equal((0, 12), Span(layout, "circuit-slope-end"));
         Assert.Equal([(7, 12), (8, 13)], Blocks(layout, "circuit-slope-straight").GroupBy(b => b.X).OrderByDescending(g => g.Key).Select(g => (g.Min(b => b.Z), g.Max(b => b.Z))));
@@ -109,7 +101,7 @@ public class SlopedTurnTests
     [Fact]
     public void Down_FlushRowsUnderALongerRow_GetTheSquarePieces()
     {
-        var layout = Lay(2, 0, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5, Slope: AreaSlopeWay.Down, Rows: 3), new AreaStep(AreaTurn.Straight, 2));
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5, Slope: AreaSlopeWay.Down, Rows: 3), new AreaStep(AreaTurn.Straight, 2));
 
         Assert.DoesNotContain(layout.Variant.Blocks, b => b.Block.Id.Contains("curve", StringComparison.Ordinal));
         var pieces = layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-border-slope", StringComparison.Ordinal))
@@ -135,7 +127,7 @@ public class SlopedTurnTests
     [Fact]
     public void Down_FiveRows_CurvedPiecesBetweenThreeStraights()
     {
-        var layout = Lay(1, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Right, 20, Slope: AreaSlopeWay.Down, Rows: 5), new AreaStep(AreaTurn.Straight, 1));
+        var layout = Lay(1, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Right, 20, Slope: AreaSlopeWay.Down, Rows: 5), new AreaStep(AreaTurn.Straight, 1));
 
         var straights = Blocks(layout, "circuit-slope-straight").GroupBy(b => b.X).OrderByDescending(g => g.Key).Select(g => (g.Key, g.Min(b => b.Z), g.Max(b => b.Z), g.First().Y)).ToList();
         var curves = layout.Variant.Blocks.Where(b => b.Block.Id.Contains("curve", StringComparison.Ordinal)).Select(b => (b.X, b.Z, b.Y, b.Block.Id["circuit-border-slope-".Length..])).Order().ToList();
@@ -162,7 +154,7 @@ public class SlopedTurnTests
     [InlineData(AreaTurn.Right, 14, "curve-out-left-bottom")]
     public void Down_FiveRows_CurvedOuterPieces(AreaTurn turn, int size, string piece)
     {
-        var layout = Lay(1, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(turn, size, Slope: AreaSlopeWay.Down, Rows: 5), new AreaStep(AreaTurn.Straight, 1));
+        var layout = Lay(1, new AreaStep(AreaTurn.Straight, 1), new AreaStep(turn, size, Slope: AreaSlopeWay.Down, Rows: 5), new AreaStep(AreaTurn.Straight, 1));
 
         var curve = Assert.Single(layout.Variant.Blocks, b => b.Block.Id == "circuit-border-slope-" + piece);
         var cells = Placement.Transform(curve.Block.Cells, curve.X, 0, curve.Z, curve.Direction) is var toWorld
@@ -184,7 +176,7 @@ public class SlopedTurnTests
         foreach (var size in new[] { 10, 14, 20 })
             foreach (var turn in new[] { AreaTurn.Left, AreaTurn.Right })
             {
-                var layout = Lay(1, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(turn, size, Slope: AreaSlopeWay.Down, Rows: 4), new AreaStep(AreaTurn.Straight, 1));
+                var layout = Lay(1, new AreaStep(AreaTurn.Straight, 1), new AreaStep(turn, size, Slope: AreaSlopeWay.Down, Rows: 4), new AreaStep(AreaTurn.Straight, 1));
                 Assert.DoesNotContain(layout.Variant.Blocks, b => b.Block.Id.Contains("curve", StringComparison.Ordinal));
             }
     }
@@ -199,7 +191,7 @@ public class SlopedTurnTests
     [Fact]
     public void Down_TheLineCrossesTheCrestAlmostAlongIt()
     {
-        var layout = Lay(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 2), new AreaStep(AreaTurn.Straight, 2));
+        var layout = LayShifted(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 2), new AreaStep(AreaTurn.Straight, 2));
         var rows = layout.Variant.LineRows!;
 
         var crossing = rows.Where(r => r.Level0 != r.Level1).ToList();
@@ -217,7 +209,7 @@ public class SlopedTurnTests
     [Fact]
     public void Up_RowsRunAlongTheEndHeading()
     {
-        var layout = Lay(1, 0, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Left, 12, Slope: AreaSlopeWay.Up, Rows: 3), new AreaStep(AreaTurn.Straight, 1));
+        var layout = Lay(1, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Left, 12, Slope: AreaSlopeWay.Up, Rows: 3), new AreaStep(AreaTurn.Straight, 1));
 
         Assert.All(Blocks(layout, "circuit-slope-end"), b => Assert.Equal((11, 3, Direction.North), (b.Z, b.Y, b.Direction)));
         Assert.All(Blocks(layout, "circuit-slope-straight"), b => Assert.Equal((10, 1), (b.Z, b.Y)));
@@ -270,9 +262,9 @@ public class SlopedTurnTests
     {
         var spec = ReadSpec("sloped-turn-test.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        AssertValid(result, noWarnings: true);
         Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Slope is not null && s.Turn != AreaTurn.Straight) == true);
         Assert.DoesNotContain(result.Profile!.Flights, f => spec.Pieces[f.TakeoffPiece].Area is not null);
         Assert.True(result.Profile.Pieces[2].ExitKmh > 500, $"{result.Profile.Pieces[2].ExitKmh} km/h");
@@ -290,9 +282,9 @@ public class SlopedTurnTests
     {
         var spec = ReadSpec("stepped-slope-test.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        AssertValid(result, noWarnings: true);
         Assert.DoesNotContain(result.Profile!.Flights, f => spec.Pieces[f.TakeoffPiece].Area is not null);
         var area = spec.Pieces[2];
         var (layout, error) = AreaLayouts.Lay(Stadium.FindArea(area.Area!)!, area.Width!.Value, area.Path!, area.Shift ?? 0);
@@ -322,7 +314,7 @@ public class SlopedTurnTests
         }
         var tighter = spec with { Pieces = [.. spec.Pieces.Select(p => p.Path is null ? p : p with { Path = Tighter(p.Path) })] };
 
-        var errors = TrackValidator.Validate(tighter, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table).Errors;
+        var errors = ValidateWithPhysics(tighter, prefabs: FixedWallridePrefabs).Errors;
 
         Assert.Equal([("physics.area-takeoff", 2)], errors.Select(e => (e.CheckId, e.PieceIndex)));
     }
@@ -330,7 +322,7 @@ public class SlopedTurnTests
     [Fact]
     public void Demo_BuildsTheRowsAndTheirBorders()
     {
-        var blocks = TrackBuilder.ToBlocks(ReadSpec("sloped-turn-test.spec.json"), Stadium, TrackTypeTestsData.Prefabs);
+        var blocks = TrackBuilder.ToBlocks(ReadSpec("sloped-turn-test.spec.json"), Stadium, FixedWallridePrefabs);
 
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitSlopeEnd");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitSlopeStraight");

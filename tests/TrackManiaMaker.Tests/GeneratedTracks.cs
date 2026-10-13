@@ -15,20 +15,14 @@ namespace TrackManiaMaker.Tests;
 /// </summary>
 internal static class GeneratedTracks
 {
-    public static PrefabLibrary Prefabs { get; } =
-        PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
-
-    public static TrackTypeLibrary Types { get; } =
-        TrackTypeJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "track-types"), Stadium, Prefabs);
-
-    public static TrackType Fullspeed => Types.Find("fullspeed")!;
+    public static TrackType Fullspeed => TestData.Types.Find("fullspeed")!;
 
     private static readonly ConcurrentDictionary<(string Key, int Seed, int Seconds), Lazy<TrackSpec?>> Cache = new();
 
     /// <summary>The track of <paramref name="seed"/>, or null when the seed finds none.</summary>
     public static TrackSpec? Get(int seed, int seconds = 30, TrackType? type = null, PrefabLibrary? prefabs = null)
     {
-        prefabs ??= Prefabs;
+        prefabs ??= TestData.Prefabs;
         return Cache.GetOrAdd((Key(type, prefabs), seed, seconds), _ => new Lazy<TrackSpec?>(() =>
         {
             try
@@ -74,7 +68,7 @@ internal static class GeneratedTracks
 
     /// <summary>The prefabs with <paramref name="ids"/> weighed 500 (against ~2–34), so untyped tracks lay them often.</summary>
     public static PrefabLibrary Boost(params string[] ids) =>
-        Prefabs with { Prefabs = [.. Prefabs.Prefabs.Select(p => ids.Contains(p.Id) ? p with { Weight = 500 } : p)] };
+        TestData.Prefabs with { Prefabs = [.. TestData.Prefabs.Prefabs.Select(p => ids.Contains(p.Id) ? p with { Weight = 500 } : p)] };
 
     /// <summary>What a track depends on besides seed and time: a changed type or prefab weight is another track.</summary>
     private static string Key(TrackType? type, PrefabLibrary prefabs) =>

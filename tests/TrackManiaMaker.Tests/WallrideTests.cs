@@ -6,6 +6,9 @@ using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.AreaTestData;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -13,17 +16,6 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Walled turns (wallrides) in platform areas (task 10.5, decisions 142 and 144).</summary>
 public class WallrideTests
 {
-    private static CatalogArea Platform => Stadium.FindArea("platform-area")!;
-
-    private static AreaLayout Lay(int width, params AreaStep[] path)
-    {
-        var (layout, error) = AreaLayouts.Lay(Platform, width, path);
-        Assert.True(layout is not null, error);
-        return layout;
-    }
-
-    private static List<PrefabBlock> Blocks(AreaLayout layout, string id) => [.. layout.Variant.Blocks.Where(b => b.Block.Id == id)];
-
     private static readonly AreaStep[] LeftCorner =
     [
         new(AreaTurn.Straight, 4),
@@ -286,14 +278,13 @@ public class WallrideTests
     [Fact]
     public void WallrideDemo_IsValid_AndBuildsItsWalls()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "wallride-demo.spec.json")));
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var spec = ReadSpec("wallride-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
         Assert.Equal(3, spec.Pieces.Sum(p => p.Path?.Count(s => s.Wall is not null) ?? 0));
         Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.UTurn == true) == true);
-        var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.Equal(5, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
         Assert.Equal(34, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
     }
@@ -305,13 +296,12 @@ public class WallrideTests
     [Fact]
     public void Radius2WallrideDemo_IsValid_AndBuildsItsWalls()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "wallride-r2-demo.spec.json")));
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var spec = ReadSpec("wallride-r2-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
         Assert.Equal(2, spec.Pieces.Sum(p => p.Path?.Count(s => s.Radius == 2) ?? 0));
-        var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.Equal(3, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve2Wall", StringComparison.Ordinal)));
         Assert.Equal(2, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
         Assert.Equal(38, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
@@ -321,13 +311,12 @@ public class WallrideTests
     [Fact]
     public void Radius2UTurnDemo_IsValid_AndBuildsItsWalls()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "wallride-r2-uturn-demo.spec.json")));
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var spec = ReadSpec("wallride-r2-uturn-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
         Assert.Single(spec.Pieces, p => p.Path?.Any(s => s.UTurn == true && s.Radius == 2) == true);
-        var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformGTCurve2Wall4"));
     }
 

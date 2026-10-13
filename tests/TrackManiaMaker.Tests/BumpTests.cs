@@ -18,9 +18,6 @@ public class BumpTests
 {
     private static readonly string[] StreetBumps = ["road-bump", "road-bump-slope", "road-bump-tilt"];
 
-    private static TrackSpec BumpTest() =>
-        SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "bump-test.spec.json")));
-
     [Fact]
     public void StreetBumps_DipAsMeasured_AndAreGenerated()
     {
@@ -29,11 +26,9 @@ public class BumpTests
             Assert.Equal(1.83, Table.Blocks[id].Dip!.Value);
             Assert.True(Stadium.Find(id)!.Weight > 0);
         });
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
-        var types = TrackTypeJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "track-types"), Stadium, prefabs);
         // Not in the track types: their smallest weight (1) made ~2 bumps per 30 s tech track, real
         // maps have about one in 20 (decision 133).
-        Assert.All(types.Types.Values, t => Assert.All(StreetBumps, id => Assert.Equal(0, t.Weight(id))));
+        Assert.All(TestData.Types.Types.Values, t => Assert.All(StreetBumps, id => Assert.Equal(0, t.Weight(id))));
     }
 
     [Fact]
@@ -68,10 +63,10 @@ public class BumpTests
     [Fact]
     public void BumpTest_IsValid_AndEveryBumpThrowsTheCar()
     {
-        var spec = BumpTest();
+        var spec = ReadSpec("bump-test.spec.json");
         var result = ValidateWithPhysics(spec);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
         var bumps = spec.Pieces.Select((p, i) => (p, i)).Where(x => StreetBumps.Contains(x.p.Block)).Select(x => x.i).ToList();
         Assert.Equal(4, bumps.Count);
         Assert.All(bumps, i => Assert.Contains(result.Profile!.Flights, f => f.TakeoffPiece == i));
@@ -87,7 +82,7 @@ public class BumpTests
     {
         // User, session 39: in real maps they are decoration or "do not drive here" blocks.
         Assert.Null(Stadium.Blocks.FirstOrDefault(b => b.GameName.StartsWith("StadiumCircuitBumpUp", StringComparison.Ordinal)));
-        var coverage = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "catalog", "Stadium.coverage.json"));
+        var coverage = File.ReadAllText(TestData.PathTo("data", "catalog", "Stadium.coverage.json"));
         Assert.Contains("{\"gameName\": \"StadiumCircuitBumpUp\", \"reason\": \"user\"", coverage);
         Assert.Contains("{\"gameName\": \"StadiumCircuitBumpUp2\", \"reason\": \"user\"", coverage);
     }

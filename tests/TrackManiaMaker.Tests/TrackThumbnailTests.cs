@@ -13,9 +13,9 @@ namespace TrackManiaMaker.Tests;
 public class TrackThumbnailTests
 {
     private static readonly SKTypeface Font =
-        TrackThumbnail.LoadFont(Path.Combine(AppContext.BaseDirectory, "data", "fonts", TrackThumbnail.FontFile));
+        TrackThumbnail.LoadFont(TestData.PathTo("data", "fonts", TrackThumbnail.FontFile));
 
-    private static readonly BlockShapes Shapes = BlockShapes.Load(Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json"));
+    private static readonly BlockShapes Shapes = BlockShapes.Load(TestData.PathTo("data", "raw", "tmnf-blocks.json"));
 
     /// <summary>Start, a curve between straights, a checkpoint, finish: drawn with the given layers, with every block or without.</summary>
     private static SKBitmap Draw(ThumbnailLayers? layers = null, bool blocks = false)
@@ -55,10 +55,10 @@ public class TrackThumbnailTests
     {
         foreach (var (seed, spec) in GeneratedTracks.First(3))
         {
-            var line = TrackBuilder.Line(spec, Stadium, GeneratedTracks.Prefabs, Table);
-            var profile = TrackManiaMaker.Core.Validation.TrackValidator.Validate(spec, Stadium, GeneratedTracks.Prefabs, Table).Profile;
+            var line = TrackBuilder.Line(spec, Stadium, TestData.Prefabs, Table);
+            var profile = ValidateWithPhysics(spec, prefabs: TestData.Prefabs).Profile;
             using var picture = TrackThumbnail.Draw(line, profile, Stadium.Grid.SizeX, ThumbnailLayers.All, new ThumbnailText(30_000, null, seed), Font,
-                Blocks(spec, GeneratedTracks.Prefabs), Table.CellHeight, Stadium.Environment);
+                Blocks(spec, TestData.Prefabs), Table.CellHeight, Stadium.Environment);
 
             Assert.True(Count(picture, SKColor.Parse("2FD15A")) > 10, $"seed {seed}: no green start dot");
             Assert.True(Count(picture, SKColor.Parse("E8333A")) > 10, $"seed {seed}: no red finish dot");

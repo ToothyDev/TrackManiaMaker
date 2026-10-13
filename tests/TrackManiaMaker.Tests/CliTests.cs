@@ -44,7 +44,7 @@ public class CliTests
     [Fact]
     public void Simulate_PrintsTheSpeedProfile()
     {
-        var spec = Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "slopes-test.spec.json");
+        var spec = TestData.PathTo("testdata", "specs", "slopes-test.spec.json");
 
         var (exitCode, output, _) = Run("simulate", spec);
 
@@ -56,7 +56,7 @@ public class CliTests
     [Fact]
     public void Validate_IncludesPhysics()
     {
-        var spec = Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "real", "trackmaster-014.spec.json");
+        var spec = TestData.PathTo("testdata", "specs", "real", "trackmaster-014.spec.json");
 
         var (exitCode, output, _) = Run("validate", spec);
 

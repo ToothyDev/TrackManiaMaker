@@ -48,7 +48,7 @@ public class GeneratedTrackSnapshotTests
         foreach (var (seed, spec) in GeneratedTracks.First(2))
             specs.Add(($"untyped 30 s seed {seed}", spec));
         foreach (var (type, count) in new[] { ("tech", 2), ("dirt", 1), ("fullspeed", 2) })
-            foreach (var (seed, spec) in GeneratedTracks.First(count, GeneratedTracks.Types.Find(type)))
+            foreach (var (seed, spec) in GeneratedTracks.First(count, TestData.Types.Find(type)))
                 specs.Add(($"{type} 30 s seed {seed}", spec));
         return new(specs.ToDictionary(s => s.Name,
             s => $"{Convert.ToHexStringLower(SHA256.HashData(SpecJson.Write(s.Spec)))[..16]} ({s.Spec.Pieces.Count} pieces)"), StringComparer.Ordinal);

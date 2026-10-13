@@ -4,6 +4,9 @@ using TrackManiaMaker.Core.Validation;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
+using static TrackManiaMaker.Tests.AreaTestData;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -11,17 +14,6 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Banked turns and sideways slopes in platform areas (task 8.9, decision 110).</summary>
 public class BankTests
 {
-    private static CatalogArea Platform => Stadium.FindArea("platform-area")!;
-
-    private static AreaLayout Lay(int width, params AreaStep[] path)
-    {
-        var (layout, error) = AreaLayouts.Lay(Platform, width, path);
-        Assert.True(layout is not null, error);
-        return layout;
-    }
-
-    private static List<PrefabBlock> Blocks(AreaLayout layout, string id) => [.. layout.Variant.Blocks.Where(b => b.Block.Id == id)];
-
     /// <summary>
     /// A hairpin (two left quarter turns of size 9) banked with 3 rows: where the turns meet, the
     /// band's outer edge and the two rows inside it are a slope start and two slope straights
@@ -165,9 +157,9 @@ public class BankTests
     {
         var spec = ReadSpec("banked-area-test.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        AssertValid(result, noWarnings: true);
         Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Side is not null) == true);
         Assert.Contains(spec.Pieces, p => p.Path?.Any(s => s.Bank is not null) == true);
         Assert.DoesNotContain(result.Profile!.Flights, f => spec.Pieces[f.TakeoffPiece].Area is not null);
@@ -184,7 +176,7 @@ public class BankTests
         var spec = ReadSpec("banked-area-test.spec.json");
         var light = PhysicsTestData.Table with { Gravity = new Core.Physics.PhysicsValue(8, "estimate") };
 
-        var errors = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, light).Errors;
+        var errors = ValidateWithPhysics(spec, light, FixedWallridePrefabs).Errors;
 
         Assert.Contains(errors, e => (e.CheckId, e.PieceIndex) == ("physics.area-takeoff", 2));
         Assert.DoesNotContain(errors, e => (e.CheckId, e.PieceIndex) == ("physics.area-takeoff", 3));
@@ -193,7 +185,7 @@ public class BankTests
     [Fact]
     public void Demo_BuildsTheBankAndItsWalls()
     {
-        var blocks = TrackBuilder.ToBlocks(ReadSpec("banked-area-test.spec.json"), Stadium, TrackTypeTestsData.Prefabs);
+        var blocks = TrackBuilder.ToBlocks(ReadSpec("banked-area-test.spec.json"), Stadium, FixedWallridePrefabs);
 
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeStraightTop");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitSlopeEnd");

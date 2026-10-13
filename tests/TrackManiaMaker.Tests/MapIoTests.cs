@@ -7,15 +7,15 @@ namespace TrackManiaMaker.Tests;
 public class MapIoTests
 {
     public static readonly string Template =
-        Path.Combine(AppContext.BaseDirectory, "data", "templates", "Stadium.Challenge.Gbx");
+        TestData.PathTo("data", "templates", "Stadium.Challenge.Gbx");
 
     /// <summary>User-made TMNF 2.11.25 map: start, 2 straights, curve, checkpoint, finish (task 1.1).</summary>
     public static readonly string Reference =
-        Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium.Challenge.Gbx");
+        TestData.PathTo("testdata", "reference-stadium.Challenge.Gbx");
 
     /// <summary>User-made map: start, 3 straights, finish in one line (decision 35).</summary>
     public static readonly string ReferenceStraight =
-        Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium-straight.Challenge.Gbx");
+        TestData.PathTo("testdata", "reference-stadium-straight.Challenge.Gbx");
 
     [Fact]
     public void Read_ReferenceMap_ListsExactBlocks()

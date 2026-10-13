@@ -195,7 +195,7 @@ public class ConnectorCheckTests
     {
         var result = TrackValidator.Validate(ReadSpec("banked-platform-test.spec.json"), Stadium, physics: PhysicsTestData.Table);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
         Assert.All(result.Profile!.Flights, f => Assert.NotNull(f.LandingPiece));
         Assert.Empty(result.Warnings);
     }
@@ -210,7 +210,7 @@ public class ConnectorCheckTests
     {
         var result = TrackValidator.Validate(ReadSpec("thin-slope-test.spec.json"), Stadium, physics: PhysicsTestData.Table);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
         Assert.All(result.Profile!.Flights, f => Assert.NotNull(f.LandingPiece));
         Assert.Empty(result.Warnings);
     }

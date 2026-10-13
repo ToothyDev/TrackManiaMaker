@@ -6,13 +6,13 @@ namespace TrackManiaMaker.Tests;
 
 public class CatalogJsonTests
 {
-    private static string CatalogDir => Path.Combine(AppContext.BaseDirectory, "data", "catalog");
+    private static string CatalogDir => TestData.PathTo("data", "catalog");
 
-    private static string RawBlocksPath => Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json");
-    private static string SurveyPath => Path.Combine(AppContext.BaseDirectory, "data", "raw", "stadium-survey.json");
+    private static string RawBlocksPath => TestData.PathTo("data", "raw", "tmnf-blocks.json");
+    private static string SurveyPath => TestData.PathTo("data", "raw", "stadium-survey.json");
 
     private static string ReferenceSpecPath =>
-        Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "reference-stadium.spec.json");
+        TestData.PathTo("testdata", "specs", "reference-stadium.spec.json");
 
     private const string Minimal = """
         {

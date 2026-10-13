@@ -5,6 +5,8 @@ using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -12,8 +14,6 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Road pipe loops (task 10.7d, decision 159): the platform's pipe loops built from roads, by prefab layouts.</summary>
 public class RoadPipeLoopTests
 {
-    private static PrefabLibrary Prefabs => PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
-
     private static PrefabVariant Swap(string side, int climb) =>
         Prefabs.Find("road-lane-swap-loop")!.Resolve(new Dictionary<string, ParamValue> { ["side"] = side, ["climb"] = climb }).Variant!;
 
@@ -219,9 +219,9 @@ public class RoadPipeLoopTests
     [Fact]
     public void VariantsDemo_IsValid()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "pipe-loop-variants-demo.spec.json")));
+        var spec = ReadSpec("pipe-loop-variants-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
         var error = Assert.Single(result.Errors);
         Assert.Equal((15, "physics.ride-landing"), (error.PieceIndex, error.CheckId));
         Assert.Empty(result.Warnings);
@@ -239,10 +239,10 @@ public class RoadPipeLoopTests
     [Fact]
     public void LoopTimingDemo_IsValid()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "loop-timing-demo.spec.json")));
+        var spec = ReadSpec("loop-timing-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result, noWarnings: true);
         Assert.Equal(["road-lane-swap-loop", "road-lane-swap-loop", "road-gap-loop", "road-gap-loop"],
             spec.Pieces.Where(p => p.Prefab is not null).Select(p => p.Prefab));
         Assert.All(spec.Pieces, p => Assert.Equal(Direction.North, p.Direction));
@@ -267,10 +267,10 @@ public class RoadPipeLoopTests
     [Fact]
     public void GapUpOntoAPlatform_Demo_IsValid()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-gap-loop-platform-demo.spec.json")));
+        var spec = ReadSpec("road-gap-loop-platform-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumRoadMain" && b.Variant == 1));
     }
@@ -306,10 +306,10 @@ public class RoadPipeLoopTests
     [Fact]
     public void LaneSwap_BetweenPlatformAndRoad_Demo_IsValid()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-platform-swap-loop-demo.spec.json")));
+        var spec = ReadSpec("road-platform-swap-loop-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformLoopStart"));
@@ -322,10 +322,10 @@ public class RoadPipeLoopTests
     [Fact]
     public void Demo_IsValid_AndBuildsItsLoops()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-pipe-loop-demo.spec.json")));
+        var spec = ReadSpec("road-pipe-loop-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.Equal(6, blocks.Count(b => b.Name == "StadiumPlatformToRoad"));
         Assert.Equal(6, blocks.Count(b => b.Name == "StadiumPlatformLoopStart"));
@@ -338,10 +338,10 @@ public class RoadPipeLoopTests
     [Fact]
     public void TooSlow_IsAPhysicsError()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-pipe-loop-demo.spec.json")));
+        var spec = ReadSpec("road-pipe-loop-demo.spec.json");
         spec = spec with { Pieces = [.. spec.Pieces.Select(p => p.Block == "road-turbo" ? p with { Block = "road-straight" } : p)] };
 
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
         Assert.Contains(result.Errors, e => e.CheckId == "physics.min-speed" && e.PieceIndex == 9 && e.Message.Contains("334", StringComparison.Ordinal));
     }
 
@@ -364,8 +364,8 @@ public class RoadPipeLoopTests
         var prefabs = GeneratedTracks.Boost(alsoBoosted is null ? [prefab] : [prefab, alsoBoosted]);
         var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), prefabs: prefabs, seconds: 60, budget: 20);
 
-        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: prefabs);
+        AssertValid(result);
     }
 
     /// <summary>A loop layout takes its own parameters, and a gap loop driven down needs its dead-end road.</summary>
@@ -374,7 +374,7 @@ public class RoadPipeLoopTests
     [InlineData(",\n        \"road\": \"road-dead-end\"", "", "dead-end road")]
     public void BadLayout_IsAnError(string find, string replace, string message)
     {
-        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "prefabs", "Stadium.json"));
+        var json = File.ReadAllText(TestData.PathTo("data", "prefabs", "Stadium.json"));
         var at = json.IndexOf(find, StringComparison.Ordinal);
         Assert.True(at >= 0, find);
         json = json[..at] + replace + json[(at + find.Length)..];

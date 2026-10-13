@@ -3,6 +3,7 @@ using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
 using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -47,10 +48,7 @@ public class RingTests
     [Fact]
     public void TrackTypes_TryARingOnATenthOfTheirJumps()
     {
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
-        var types = TrackTypeJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "track-types"), Stadium, prefabs);
-
-        Assert.All(types.Types.Values, t => Assert.Equal(10, t.Rings));
+        Assert.All(Types.Types.Values, t => Assert.Equal(10, t.Rings));
     }
 
     [Theory]
@@ -60,7 +58,7 @@ public class RingTests
     {
         var result = ValidateWithPhysics(RingJump(ringY: 2, ringZ));
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
         // One flight from the lip over the ring onto the road beyond it.
         var jump = Assert.Single(result.Profile!.Flights, f => f.Jump);
         Assert.Equal(15, jump.TakeoffPiece);
@@ -87,7 +85,7 @@ public class RingTests
     public void Ring_InAJump_Test_TooLow_TheCarPassesAboveIt()
     {
         // jump-test's low road ramp (piece 12, 421 km/h): a ring on the cell after its lip.
-        var original = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "jump-test.spec.json")));
+        var original = ReadSpec("jump-test.spec.json");
         TrackSpec WithRing(int y) => new() { Environment = original.Environment, Pieces = [.. original.Pieces.Take(13), Piece("checkpoint-ring", 22, y, 12), .. original.Pieces.Skip(13)] };
 
         // (jump-test's first landing is refused since decision 183: the curve comes before the car has settled; not this test's subject)
@@ -106,7 +104,7 @@ public class RingTests
     public void RingTestSpec_BothJumpsFlyThroughTheirRings()
     {
         // jump-test with a ring on each jump (the in-game demo, session 38).
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "ring-test.spec.json")));
+        var spec = ReadSpec("ring-test.spec.json");
 
         var result = ValidateWithPhysics(spec);
 
@@ -137,16 +135,15 @@ public class RingTests
     {
         // Tech with many jumps, every one through a ring (the real types: 10 % of jumps, decision 132),
         // started 3 levels up (a ring can't stand on the ground, so jumps there get none).
-        var prefabs = GeneratedTracks.Prefabs;
         // Still few tracks get one (2–4 of 20 seeds: a jump high enough is rare), but tech tracks take ~0.2 s, so the search goes far.
-        var type = GeneratedTracks.Types.Find("tech")!.With(("road-ramp-low", 30), ("road-ramp", 15)) with { Gaps = 100, Rings = 100, StartHeight = 3 };
+        var type = Types.Find("tech")!.With(("road-ramp-low", 30), ("road-ramp", 15)) with { Gaps = 100, Rings = 100, StartHeight = 3 };
 
         var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Block == "checkpoint-ring"), type, budget: 60);
 
         var ring = spec.Pieces.ToList().FindIndex(p => p.Block == "checkpoint-ring");
         Assert.True(ring > 0);
-        var result = TrackValidator.Validate(spec, Stadium, prefabs, Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
         var jump = Assert.Single(result.Profile!.Flights, f => f.TakeoffPiece == ring - 1 && f.Jump);
         Assert.True(jump.LandingPiece > ring);
     }
