@@ -191,7 +191,7 @@ public static class AreaBorders
     {
         var entryGap = Placement.Neighbour(layout.Shape.Connectors[0].Cell, layout.Shape.Connectors[0].Side);
         var exitGap = Placement.Neighbour(layout.Shape.Connectors[1].Cell, layout.Shape.Connectors[1].Side);
-        static bool Near(GridCell c, GridCell gap) => Math.Abs(c.X - gap.X) + Math.Abs(c.Z - gap.Z) <= 1;
+        static bool Near(GridCell c, GridCell gap) => GridCell.FlatDistance(c, gap) <= 1;
         return layout.EntryEnd.Where(c => !entryJump || !Near(c, entryGap)).Concat(layout.ExitEnd.Where(c => !exitJump || !Near(c, exitGap)));
     }
 

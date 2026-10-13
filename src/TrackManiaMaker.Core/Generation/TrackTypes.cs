@@ -82,7 +82,7 @@ public static class TrackTypeJson
     /// </summary>
     public static TrackTypeLibrary LoadForEnvironment(string directory, BlockCatalog catalog, PrefabLibrary prefabs)
     {
-        var path = System.IO.Path.Combine(directory, catalog.Environment + ".json");
+        var path = CatalogJson.EnvironmentFile(directory, catalog.Environment);
         var library = Read(File.ReadAllBytes(path));
         if (library.Environment != catalog.Environment)
             throw new TrackTypeFormatException("track-type.invalid-value", "/environment",
@@ -120,7 +120,7 @@ public static class TrackTypeJson
                 || catalog.Areas.Any(a => a.Stunt?.Top?.Id == id)
                 // An area's gap loop exit pipe: its weight says how often the area's straights get a gap loop (task 10.7b).
                 || catalog.Areas.Any(a => a.Stunt?.Gap?.Pipe.Id == id)
-            : prefabs.Prefabs.Any(p => p.Id == id) || catalog.FindArea(id) is not null;
+            : prefabs.Find(id) is not null || catalog.FindArea(id) is not null;
 
     public static TrackTypeLibrary Read(string json) => Read(Encoding.UTF8.GetBytes(json));
 

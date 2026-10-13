@@ -52,9 +52,15 @@ public static partial class CatalogJson
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex IdPattern();
 
+    /// <summary>
+    /// An environment's file in a data folder: <c>&lt;directory&gt;/&lt;environment&gt;.json</c> (the catalog, prefabs,
+    /// physics table and track types).
+    /// </summary>
+    public static string EnvironmentFile(string directory, string environment) => System.IO.Path.Combine(directory, environment + ".json");
+
     /// <summary>The catalog of an environment: <c>&lt;catalogDirectory&gt;/&lt;environment&gt;.json</c>.</summary>
     public static BlockCatalog LoadForEnvironment(string catalogDirectory, string environment) =>
-        Load(System.IO.Path.Combine(catalogDirectory, environment + ".json"));
+        Load(EnvironmentFile(catalogDirectory, environment));
 
     /// <summary>Reads a catalog file; its <c>environment</c> must match the file name.</summary>
     public static BlockCatalog Load(string path)

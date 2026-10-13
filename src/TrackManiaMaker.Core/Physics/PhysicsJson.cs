@@ -45,7 +45,7 @@ public static class PhysicsJson
     /// <summary>The table of an environment: <c>&lt;directory&gt;/&lt;environment&gt;.json</c>; its block ids must be in the catalog.</summary>
     public static PhysicsTable LoadForEnvironment(string directory, BlockCatalog catalog)
     {
-        var path = System.IO.Path.Combine(directory, catalog.Environment + ".json");
+        var path = CatalogJson.EnvironmentFile(directory, catalog.Environment);
         var table = Read(File.ReadAllBytes(path));
         if (table.Environment != catalog.Environment)
             throw new PhysicsFormatException("physics.invalid-value", "/environment",

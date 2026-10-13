@@ -429,7 +429,7 @@ public static class CliApp
 
     /// <summary>Whether <paramref name="directory"/> holds the environment's data file (<c>&lt;environment&gt;.json</c>).</summary>
     private static bool HasEnvironmentFile(string directory, string environment) =>
-        File.Exists(Path.Combine(directory, environment + ".json"));
+        File.Exists(CatalogJson.EnvironmentFile(directory, environment));
 
     /// <summary>The environment's catalog from <c>data/catalog/</c>; null if there is none.</summary>
     private static BlockCatalog? LoadCatalog(string environment) =>

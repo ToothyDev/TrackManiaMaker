@@ -54,8 +54,7 @@ public static partial class SpeedSimulation
         var blockedPiece = -1;
         var blockedByWall = false;
         double cellWidth = physics.CellWidth, cellHeight = physics.CellHeight;
-        GridCell CellAt(int j, double z) =>
-            new((int)Math.Floor(pts[j].X / cellWidth), (int)Math.Floor(z / cellHeight), (int)Math.Floor(pts[j].Z / cellWidth));
+        GridCell CellAt(int j, double z) => GridCell.At(pts[j].X, z, pts[j].Z, cellWidth, cellHeight);
         // Looks the cell up in the grid (walls or pieces), notes what it found for a later run, and returns whose it is (-1 = nobody's).
         int Look(bool wall, IReadOnlyDictionary<GridCell, int> grid, GridCell cell)
         {

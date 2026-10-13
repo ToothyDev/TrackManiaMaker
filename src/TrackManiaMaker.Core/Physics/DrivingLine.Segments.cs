@@ -243,13 +243,7 @@ public sealed partial class DrivingLine
     }
 
     /// <summary>Unit vector of a direction in (x, z): North = +Z, East = −X.</summary>
-    private static (double X, double Z) Heading(Direction d) => d switch
-    {
-        Direction.North => (0, 1),
-        Direction.East => (-1, 0),
-        Direction.South => (0, -1),
-        _ => (1, 0),
-    };
+    private static (double X, double Z) Heading(Direction d) => Placement.Step(d);
 
     /// <summary>The middle of the connector's cell side, in metres.</summary>
     private static (double X, double Z) Point(WorldConnector c, double width)

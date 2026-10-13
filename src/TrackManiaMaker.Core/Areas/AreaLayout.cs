@@ -99,6 +99,16 @@ public static partial class AreaLayouts
     /// </summary>
     internal const double WallHug = 0.04, WallOn = 1.5, WallOff = 1.8, WallBlend = 7;
 
+    /// <summary>
+    /// How far the car's line is off a walled turn's face at <paramref name="s"/> cells along it (the curved wall from 0 to
+    /// <paramref name="end"/>): WallHug from WallOn before it to WallOff after it, a smooth step from and back to the
+    /// <paramref name="lane"/> outside that, squeezed by <paramref name="squeezeIn"/> and <paramref name="squeezeOut"/> (≤ 1)
+    /// where the road before or after is shorter than the move (decision 149).
+    /// </summary>
+    internal static double WallOffset(double s, double end, double squeezeIn, double squeezeOut, double lane) =>
+        WallHug + (lane - WallHug) * (s < -WallOn * squeezeIn ? RoadLayout.Smooth((-WallOn * squeezeIn - s) / (WallBlend * squeezeIn))
+            : s > end + WallOff * squeezeOut ? RoadLayout.Smooth((s - end - WallOff * squeezeOut) / (WallBlend * squeezeOut)) : 0);
+
     /// <summary>How far (cells) the car's move to the wall reaches before the curved wall (<see cref="WallOn"/> + <see cref="WallBlend"/>) and after it (<see cref="WallOff"/> + <see cref="WallBlend"/>).</summary>
     private const double WallLeadIn = WallOn + WallBlend, WallLeadOut = WallOff + WallBlend;
 
@@ -506,22 +516,7 @@ public static partial class AreaLayouts
     /// <summary>How many levels a block rises above its lowest cell.</summary>
     private static int Rise(CatalogBlock block) => block.Cells.Max(c => c.Y);
 
-    /// <summary>A smooth step from 0 (<paramref name="t"/> ≤ 0) to 1 (≥ 1), with no slope or curvature at its ends.</summary>
-    private static double Smooth(double t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (6 * t - 15) + 10);
+    private static (int X, int Z) Heading(Direction d) => Placement.Step(d);
 
-    private static (int X, int Z) Heading(Direction d) => d switch
-    {
-        Direction.North => (0, 1),
-        Direction.East => (-1, 0),
-        Direction.South => (0, -1),
-        _ => (1, 0),
-    };
-
-    private static Direction Side(int hx, int hz) => (hx, hz) switch
-    {
-        (0, 1) => Direction.North,
-        (-1, 0) => Direction.East,
-        (0, -1) => Direction.South,
-        _ => Direction.West,
-    };
+    private static Direction Side(int hx, int hz) => Placement.Facing(hx, hz);
 }

@@ -72,7 +72,7 @@ public static class ConnectorCheck
         // of piece i+1 nearest to it (ties: same facing first, then catalog order).
         var (exit, nearest) = exits
             .SelectMany(e => entries.Select(c => (Exit: e, Entry: c)))
-            .OrderBy(p => Distance(p.Entry.Cell, p.Exit.Target))
+            .OrderBy(p => GridCell.Distance(p.Entry.Cell, p.Exit.Target))
             .ThenBy(p => p.Entry.Side == Placement.Opposite(p.Exit.Side) ? 0 : 1)
             .First();
         var target = exit.Target;
@@ -88,8 +88,6 @@ public static class ConnectorCheck
             $"Piece {next} {where} piece {i} ends: piece {i}'s road leads into cell ({target.X}, {target.Y}, {target.Z}) from the {side} side.",
             next, path, Expected: End(target, side), Actual: End(nearest.Cell, nearest.Side), Delta: delta.Count > 0 ? delta : null);
     }
-
-    private static int Distance(GridCell a, GridCell b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z);
 
     private static JsonObject End(GridCell cell, Specs.Direction side) =>
         new() { ["x"] = cell.X, ["y"] = cell.Y, ["z"] = cell.Z, ["side"] = side.ToString() };

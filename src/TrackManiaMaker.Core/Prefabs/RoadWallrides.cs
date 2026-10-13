@@ -141,9 +141,7 @@ public static class RoadWallrides
         var quarter = size * span;
         var squeezeIn = Math.Min(1, a / (AreaLayouts.WallOn + AreaLayouts.WallBlend));
         var squeezeOut = Math.Min(1, b / (AreaLayouts.WallOff + AreaLayouts.WallBlend));
-        double Off(double s) => AreaLayouts.WallHug + (Lane - AreaLayouts.WallHug) * (s < -AreaLayouts.WallOn * squeezeIn
-            ? RoadLayout.Smooth((-AreaLayouts.WallOn * squeezeIn - s) / (AreaLayouts.WallBlend * squeezeIn))
-            : s > quarter + AreaLayouts.WallOff * squeezeOut ? RoadLayout.Smooth((s - quarter - AreaLayouts.WallOff * squeezeOut) / (AreaLayouts.WallBlend * squeezeOut)) : 0);
+        double Off(double s) => AreaLayouts.WallOffset(s, quarter, squeezeIn, squeezeOut, Lane);
         // The face: row A's outer side x = 2 (z from 0 to a), the curved wall about (2 − size, a), then row B's outer side
         // (a corner: z = a + size, heading −X; a smooth 180°: x = 2 − 2 size, heading −Z).
         (double X, double Z) Point(double s)
@@ -202,11 +200,5 @@ public static class RoadWallrides
         }, null);
     }
 
-    private static Direction Side(int dx, int dz) => (dx, dz) switch
-    {
-        (0, 1) => Direction.North,
-        (-1, 0) => Direction.East,
-        (0, -1) => Direction.South,
-        _ => Direction.West,
-    };
+    private static Direction Side(int dx, int dz) => Placement.Facing(dx, dz);
 }

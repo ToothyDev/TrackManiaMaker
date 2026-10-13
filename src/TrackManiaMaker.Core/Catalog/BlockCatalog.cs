@@ -330,7 +330,18 @@ public sealed record CatalogBlock
 }
 
 /// <summary>A grid position in cells.</summary>
-public readonly record struct GridCell(int X, int Y, int Z);
+public readonly record struct GridCell(int X, int Y, int Z)
+{
+    /// <summary>The cell holding the world position (x, y, z) in metres, for cells <paramref name="width"/> wide and <paramref name="height"/> high.</summary>
+    public static GridCell At(double x, double y, double z, double width, double height) =>
+        new((int)Math.Floor(x / width), (int)Math.Floor(y / height), (int)Math.Floor(z / width));
+
+    /// <summary>Cells between a and b along the grid (Manhattan distance).</summary>
+    public static int Distance(GridCell a, GridCell b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z);
+
+    /// <summary>Cells between a and b along the grid on the ground plan (heights ignored).</summary>
+    public static int FlatDistance(GridCell a, GridCell b) => Math.Abs(a.X - b.X) + Math.Abs(a.Z - b.Z);
+}
 
 /// <summary>
 /// Where a car can drive in or out: a cell, the side of it the road passes, the connector

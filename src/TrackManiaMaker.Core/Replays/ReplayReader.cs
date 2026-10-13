@@ -15,7 +15,7 @@ public readonly record struct Vec3(double X, double Y, double Z)
     public double Horizontal => Math.Sqrt(X * X + Z * Z);
 
     /// <summary>The grid cell this position lies in, for cells <paramref name="width"/> (x, z) and <paramref name="height"/> (y) metres big.</summary>
-    public GridCell Cell(double width, double height) => new((int)Math.Floor(X / width), (int)Math.Floor(Y / height), (int)Math.Floor(Z / width));
+    public GridCell Cell(double width, double height) => GridCell.At(X, Y, Z, width, height);
 }
 
 /// <summary>The car's rotation as a unit quaternion (the game's axes: y up).</summary>

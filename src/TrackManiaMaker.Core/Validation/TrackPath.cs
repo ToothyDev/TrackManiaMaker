@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 
 namespace TrackManiaMaker.Core.Validation;
@@ -55,7 +56,7 @@ public sealed class TrackPath
 
     /// <summary>Cells of road a straight piece covers from <paramref name="entry"/> to <paramref name="exit"/>.</summary>
     public static int StraightCells(WorldConnector entry, WorldConnector exit) =>
-        Math.Abs(exit.Cell.X - entry.Cell.X) + Math.Abs(exit.Cell.Z - entry.Cell.Z) + 1;
+        GridCell.FlatDistance(exit.Cell, entry.Cell) + 1;
 
     /// <summary>Connectors a car can leave <paramref name="piece"/> through, given how it came in.</summary>
     public static IEnumerable<WorldConnector> Exits(PlacedBlock piece, WorldConnector? entered) =>

@@ -236,7 +236,7 @@ public static class BlockSurvey
             var (dx, dz) = (b.Cell.X - a.Cell.X, b.Cell.Z - a.Cell.Z);
             if (Math.Abs(dx) + Math.Abs(dz) != 1)
                 continue;
-            var side = (dx, dz) switch { (0, 1) => Direction.North, (-1, 0) => Direction.East, (0, -1) => Direction.South, _ => Direction.West };
+            var side = Placement.Facing(dx, dz);
             if (Local(map.Blocks[a.Block], placed[a.Block]!, a.Cell, side) is not { } exit
                 || Local(map.Blocks[b.Block], placed[b.Block]!, b.Cell, Placement.Opposite(side)) is not { } entry)
                 continue;

@@ -125,7 +125,7 @@ internal static class Blocks
     /// <summary>The road of a road block: from one road end to the other (a cubic curve leaving each end straight in).</summary>
     private static SKPath RoadPath(IReadOnlyList<PlacedUnit> units, List<(GridCell World, int Side)> ends, Func<double, double, SKPoint> at, double cell)
     {
-        (double X, double Z) Dir(int side) => side switch { 0 => (0, 1), 1 => (-1, 0), 2 => (0, -1), _ => (1, 0) };
+        (double X, double Z) Dir(int side) => Placement.Step((Direction)side);
         (double X, double Z) Mid(GridCell c, int side)
         {
             var (dx, dz) = Dir(side);

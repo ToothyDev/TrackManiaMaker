@@ -1699,12 +1699,7 @@ public static partial class AreaLayouts
                         $"(it leaves the wall heading into the turn's inside, the user's replays), not {straight:0.#} (a longer straight after it).");
                 var squeezeIn = Math.Clamp(head / WallLeadIn, 1e-3, 1);
                 var squeezeOut = Math.Clamp(tail / WallLeadOut, 1e-3, 1);
-                double Off(double s)
-                {
-                    var g = s < -WallOn * squeezeIn ? Smooth((-WallOn * squeezeIn - s) / (WallBlend * squeezeIn))
-                        : s > end + WallOff * squeezeOut ? Smooth((s - end - WallOff * squeezeOut) / (WallBlend * squeezeOut)) : 0;
-                    return WallHug + (lane - WallHug) * g;
-                }
+                double Off(double s) => WallOffset(s, end, squeezeIn, squeezeOut, lane);
                 var (first, last, rideFirst, rideLast) = (int.MaxValue, -1, int.MaxValue, -1);
                 void Ride(int i, double s, (double X, double Z) at)
                 {
@@ -1757,7 +1752,7 @@ public static partial class AreaLayouts
                 for (var i = t.From; i >= 0 && Frame(i).A >= -leave; i--)
                 {
                     var a = Frame(i).A;
-                    ridden[i] = At(a, onRow * Smooth((a + leave) / blend));
+                    ridden[i] = At(a, onRow * RoadLayout.Smooth((a + leave) / blend));
                     rideFirst = i;
                     if (a >= -TurnaroundSpan)
                         wallFirst = i;

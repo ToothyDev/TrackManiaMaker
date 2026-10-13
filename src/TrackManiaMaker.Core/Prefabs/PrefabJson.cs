@@ -43,7 +43,7 @@ public static partial class PrefabJson
 
     /// <summary>The prefabs of an environment: <c>&lt;prefabDirectory&gt;/&lt;environment&gt;.json</c>.</summary>
     public static PrefabLibrary LoadForEnvironment(string prefabDirectory, BlockCatalog catalog) =>
-        Load(System.IO.Path.Combine(prefabDirectory, catalog.Environment + ".json"), catalog);
+        Load(CatalogJson.EnvironmentFile(prefabDirectory, catalog.Environment), catalog);
 
     /// <summary>Reads a prefab file; its <c>environment</c> must match the file name and the catalog.</summary>
     public static PrefabLibrary Load(string path, BlockCatalog catalog)

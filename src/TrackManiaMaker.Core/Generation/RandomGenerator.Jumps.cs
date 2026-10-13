@@ -143,7 +143,7 @@ public static partial class RandomGenerator
 
         /// <summary>Cells straight on from the cell after road end <paramref name="a"/> to the cell after <paramref name="b"/>.</summary>
         private static int Cells(WorldConnector a, WorldConnector b) =>
-            Math.Abs(a.Target.X - b.Target.X) + Math.Abs(a.Target.Z - b.Target.Z);
+            GridCell.FlatDistance(a.Target, b.Target);
 
         /// <summary>
         /// Ring checkpoints (task 9.17, decision 132) straight ahead of a road end of <paramref name="last"/>
