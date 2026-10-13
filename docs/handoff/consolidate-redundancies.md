@@ -46,7 +46,9 @@ half-done step the State column describes).
 4. `dotnet build -v q 2>&1 | tail -n 3`, then the full `dotnet test 2>&1 | tail -n 3`. The snapshot test
    must pass without updating snapshots. If one branch breaks it, revert that branch's merge rather than
    updating the snapshot.
-5. Then do the second round below, then `/finish-pr`.
+5. Before merging a code branch, it is worth running its equivalence check from `consolidate-tools/` (see its
+   README), base build vs branch build. The snapshot test alone covers only a few seeds.
+6. Then do the second round below, then `/finish-pr`.
 
 ## Second round: duplicates that cross folders (not started)
 
