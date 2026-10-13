@@ -6,10 +6,9 @@ using TrackManiaMaker.Core.Prefabs;
 namespace TrackManiaMaker.Core.Generation;
 
 /// <summary>A track type file that can't be used; <see cref="Path"/> is a JSON Pointer to the offending field.</summary>
-public sealed class TrackTypeFormatException(string checkId, string path, string message) : Exception(message)
+public sealed class TrackTypeFormatException(string checkId, string path, string message) : DataFormatException(checkId, path, message)
 {
-    public string CheckId { get; } = checkId;
-    public string Path { get; } = path;
+    public override string FileKind => "Track type";
 }
 
 /// <summary>
@@ -127,20 +126,8 @@ public static class TrackTypeJson
 
     public static TrackTypeLibrary Read(ReadOnlyMemory<byte> utf8Json)
     {
-        if (utf8Json.Span.StartsWith(Encoding.UTF8.Preamble))
-            utf8Json = utf8Json[Encoding.UTF8.Preamble.Length..];
-        JsonDocument doc;
-        try
-        {
-            doc = JsonDocument.Parse(utf8Json);
-        }
-        catch (JsonException e)
-        {
-            throw new TrackTypeFormatException("track-type.invalid-json", "",
-                $"Not valid JSON (line {e.LineNumber + 1}, byte {e.BytePositionInLine + 1}): {e.Message}");
-        }
-        using (doc)
-            return ReadLibrary(doc.RootElement);
+        using var doc = JsonFormat.Parse(utf8Json, message => new TrackTypeFormatException("track-type.invalid-json", "", message));
+        return ReadLibrary(doc.RootElement);
     }
 
     private static TrackTypeLibrary ReadLibrary(JsonElement root)
@@ -254,41 +241,15 @@ public static class TrackTypeJson
     }
 
     /// <summary>The object's fields by name; unknown (when <paramref name="allowed"/> is given), duplicate and null fields are errors.</summary>
-    private static Dictionary<string, JsonElement> Fields(JsonElement element, string path, string[]? allowed)
-    {
-        if (element.ValueKind != JsonValueKind.Object)
-            throw new TrackTypeFormatException("track-type.invalid-value", path, "Expected an object.");
-        var fields = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        foreach (var property in element.EnumerateObject())
-        {
-            var fieldPath = path + "/" + property.Name;
-            if (allowed is not null && !allowed.Contains(property.Name))
-                throw new TrackTypeFormatException("track-type.unknown-field", fieldPath, $"Unknown field '{property.Name}'.");
-            if (property.Value.ValueKind == JsonValueKind.Null)
-                throw new TrackTypeFormatException("track-type.invalid-value", fieldPath, $"Field '{property.Name}' is null.");
-            if (!fields.TryAdd(property.Name, property.Value))
-                throw new TrackTypeFormatException("track-type.duplicate-field", fieldPath, $"Field '{property.Name}' appears more than once.");
-        }
-        return fields;
-    }
+    private static Exception Fail(string check, string path, string message) => new TrackTypeFormatException("track-type." + check, path, message);
 
-    private static JsonElement Required(Dictionary<string, JsonElement> f, string name, string path) =>
-        f.TryGetValue(name, out var element)
-            ? element
-            : throw new TrackTypeFormatException("track-type.missing-field", path + "/" + name, $"Field '{name}' is missing.");
+    private static Dictionary<string, JsonElement> Fields(JsonElement element, string path, string[]? allowed) => JsonFormat.PlainFields(element, path, allowed, Fail);
 
-    private static double Number(JsonElement element, string path) =>
-        element.ValueKind == JsonValueKind.Number && element.TryGetDouble(out var v) && double.IsFinite(v)
-            ? v
-            : throw new TrackTypeFormatException("track-type.invalid-value", path, "Expected a number.");
+    private static JsonElement Required(Dictionary<string, JsonElement> f, string name, string path) => JsonFormat.Required(f, name, path, Fail);
 
-    private static int Integer(JsonElement element, string path) =>
-        element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out var v)
-            ? v
-            : throw new TrackTypeFormatException("track-type.invalid-value", path, "Expected an integer.");
+    private static double Number(JsonElement element, string path) => JsonFormat.Number(element, path, Fail);
 
-    private static string Text(JsonElement element, string path) =>
-        element.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(element.GetString())
-            ? element.GetString()!
-            : throw new TrackTypeFormatException("track-type.invalid-value", path, "Expected a non-empty string.");
+    private static int Integer(JsonElement element, string path) => JsonFormat.Integer(element, path, Fail);
+
+    private static string Text(JsonElement element, string path) => JsonFormat.Text(element, path, Fail);
 }

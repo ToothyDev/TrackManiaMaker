@@ -11,7 +11,7 @@ public static class BlockInfoDumpJson
 {
     public static byte[] Write(BlockInfoDump dump)
     {
-        return StableJson.Write(w =>
+        return JsonFormat.Write(w =>
         {
             w.WriteStartObject();
             w.WriteNumber("formatVersion", 1);
@@ -37,14 +37,14 @@ public static class BlockInfoDumpJson
             foreach (var block in dump.Blocks)
             {
                 w.WriteStartObject();
-                WriteOptional(w, "name", block.Name);
-                WriteOptional(w, "collection", block.Collection);
+                w.WriteOptional("name", block.Name);
+                w.WriteOptional("collection", block.Collection);
                 w.WriteString("class", block.ClassName);
                 w.WriteString("pak", block.Pak);
                 w.WriteString("path", block.Path);
                 if (block.CopperPrice is { } price) w.WriteNumber("copperPrice", price);
-                WriteOptional(w, "wayPointType", block.WayPointType);
-                WriteOptional(w, "error", block.Error);
+                w.WriteOptional("wayPointType", block.WayPointType);
+                w.WriteOptional("error", block.Error);
                 WriteUnits(w, "groundUnits", block.GroundUnits);
                 WriteUnits(w, "airUnits", block.AirUnits);
                 w.WriteEndObject();
@@ -64,7 +64,7 @@ public static class BlockInfoDumpJson
             w.WriteNumber("x", unit.X);
             w.WriteNumber("y", unit.Y);
             w.WriteNumber("z", unit.Z);
-            WriteOptional(w, "surface", unit.Surface);
+            w.WriteOptional("surface", unit.Surface);
             if (unit.Underground) w.WriteBoolean("underground", true);
             w.WriteStartObject("clips");
             foreach (var (side, clips) in unit.Clips.OrderBy(c => c.Key, StringComparer.Ordinal))
@@ -73,8 +73,8 @@ public static class BlockInfoDumpJson
                 foreach (var clip in clips)
                 {
                     w.WriteStartObject();
-                    WriteOptional(w, "id", clip.Id);
-                    WriteOptional(w, "file", clip.File);
+                    w.WriteOptional("id", clip.Id);
+                    w.WriteOptional("file", clip.File);
                     w.WriteEndObject();
                 }
                 w.WriteEndArray();
@@ -83,10 +83,5 @@ public static class BlockInfoDumpJson
             w.WriteEndObject();
         }
         w.WriteEndArray();
-    }
-
-    private static void WriteOptional(Utf8JsonWriter w, string name, string? value)
-    {
-        if (value is not null) w.WriteString(name, value);
     }
 }

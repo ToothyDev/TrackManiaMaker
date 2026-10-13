@@ -13,11 +13,10 @@ namespace TrackManiaMaker.Core.Prefabs;
 /// <see cref="PrefabId"/> the prefab the error is in (when known).
 /// </summary>
 public sealed class PrefabFormatException(string checkId, string path, string message, string? prefabId = null)
-    : Exception(prefabId is null ? message : $"Prefab '{prefabId}': {message}")
+    : DataFormatException(checkId, path, prefabId is null ? message : $"Prefab '{prefabId}': {message}")
 {
-    public string CheckId { get; } = checkId;
-    public string Path { get; } = path;
     public string? PrefabId { get; } = prefabId;
+    public override string FileKind => "Prefab";
 }
 
 /// <summary>
@@ -60,20 +59,8 @@ public static partial class PrefabJson
     /// <summary>JSON bytes → prefabs. Throws <see cref="PrefabFormatException"/> on any error.</summary>
     public static PrefabLibrary Read(ReadOnlyMemory<byte> utf8Json, BlockCatalog catalog)
     {
-        if (utf8Json.Span.StartsWith(Encoding.UTF8.Preamble))
-            utf8Json = utf8Json[Encoding.UTF8.Preamble.Length..];
-        JsonDocument doc;
-        try
-        {
-            doc = JsonDocument.Parse(utf8Json);
-        }
-        catch (JsonException e)
-        {
-            throw new PrefabFormatException("prefab.invalid-json", "",
-                $"Not valid JSON (line {e.LineNumber + 1}, byte {e.BytePositionInLine + 1}): {e.Message}");
-        }
-        using (doc)
-            return ReadLibrary(doc.RootElement, catalog);
+        using var doc = JsonFormat.Parse(utf8Json, message => new PrefabFormatException("prefab.invalid-json", "", message));
+        return ReadLibrary(doc.RootElement, catalog);
     }
 
     public static PrefabLibrary Read(string json, BlockCatalog catalog) => Read(Encoding.UTF8.GetBytes(json), catalog);
@@ -528,17 +515,7 @@ public static partial class PrefabJson
     {
         if (element.ValueKind != JsonValueKind.Object)
             throw WrongType(path, "an object", element, prefabId);
-        var fields = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        foreach (var property in element.EnumerateObject())
-        {
-            var fieldPath = path + "/" + property.Name.Replace("~", "~0").Replace("/", "~1");
-            if (!allowed.Contains(property.Name, StringComparer.Ordinal))
-                throw new PrefabFormatException("prefab.unknown-field", fieldPath,
-                    $"Unknown field '{property.Name}'. Allowed: {string.Join(", ", allowed)}.", prefabId);
-            if (!fields.TryAdd(property.Name, property.Value))
-                throw new PrefabFormatException("prefab.duplicate-field", fieldPath, $"Field '{property.Name}' appears more than once.", prefabId);
-        }
-        return fields;
+        return JsonFormat.Fields(element, path, allowed, (kind, fieldPath, message) => new PrefabFormatException("prefab." + kind, fieldPath, message, prefabId));
     }
 
     /// <summary>A parameter value: a string or an integer.</summary>
@@ -559,10 +536,9 @@ public static partial class PrefabJson
     {
         if (value.ValueKind != JsonValueKind.Number)
             throw WrongType(path, "an integer", value, prefabId);
-        var raw = value.GetRawText();
-        if (raw.Contains('.') || raw.Contains('e') || raw.Contains('E') || !value.TryGetInt32(out var number))
-            throw new PrefabFormatException("prefab.wrong-type", path, $"Expected an integer, got {raw}.", prefabId);
-        return number;
+        return JsonFormat.TryGetInt(value, out var number)
+            ? number
+            : throw new PrefabFormatException("prefab.wrong-type", path, $"Expected an integer, got {value.GetRawText()}.", prefabId);
     }
 
     private static PrefabFormatException WrongType(string path, string expected, JsonElement actual, string? prefabId) =>

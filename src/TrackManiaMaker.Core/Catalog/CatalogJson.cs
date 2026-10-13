@@ -11,11 +11,10 @@ namespace TrackManiaMaker.Core.Catalog;
 /// <see cref="BlockId"/> the id of the block the error is in (when known).
 /// </summary>
 public sealed class CatalogFormatException(string checkId, string path, string message, string? blockId = null)
-    : Exception(blockId is null ? message : $"Block '{blockId}': {message}")
+    : DataFormatException(checkId, path, blockId is null ? message : $"Block '{blockId}': {message}")
 {
-    public string CheckId { get; } = checkId;
-    public string Path { get; } = path;
     public string? BlockId { get; } = blockId;
+    public override string FileKind => "Catalog";
 }
 
 /// <summary>

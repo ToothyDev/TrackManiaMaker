@@ -12,7 +12,7 @@ public static class BlockSurveyJson
 {
     public static byte[] Write(BlockSurveyResult survey)
     {
-        return StableJson.Write(w =>
+        return JsonFormat.Write(w =>
         {
             w.WriteStartObject();
             w.WriteNumber("formatVersion", 1);

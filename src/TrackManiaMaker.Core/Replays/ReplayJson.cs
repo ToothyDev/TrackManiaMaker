@@ -11,7 +11,7 @@ public static class ReplayJson
 {
     public static byte[] Write(ReplayInfo replay, ReplaySummary summary)
     {
-        return StableJson.Write(w =>
+        return JsonFormat.Write(w =>
         {
             w.WriteStartObject();
             w.WriteNumber("formatVersion", 1);
@@ -22,24 +22,24 @@ public static class ReplayJson
                 w.WriteString("name", map.Name);
                 w.WriteString("environment", map.Environment);
                 if (map.AuthorTime is { } at)
-                    Number(w, "authorTime", at.TotalSeconds);
+                    w.WriteRounded("authorTime", at.TotalSeconds, 3);
                 w.WriteEndObject();
             }
             if (replay.Driver is not null)
                 w.WriteString("driver", replay.Driver);
             if (replay.RaceTime is { } rt)
-                Number(w, "raceTime", rt.TotalSeconds);
+                w.WriteRounded("raceTime", rt.TotalSeconds, 3);
             w.WriteStartArray("checkpoints");
             foreach (var cp in replay.Checkpoints)
                 w.WriteNumberValue(Math.Round(cp.TotalSeconds, 3));
             w.WriteEndArray();
-            Number(w, "samplePeriod", replay.SamplePeriod);
+            w.WriteRounded("samplePeriod", replay.SamplePeriod, 3);
 
             w.WriteStartObject("measured");
             w.WriteNumber("runs", summary.Runs);
-            Number(w, "topSpeedKmh", summary.TopSpeedKmh);
+            w.WriteRounded("topSpeedKmh", summary.TopSpeedKmh, 3);
             if (summary.Gravity is { } g)
-                Number(w, "gravity", g);
+                w.WriteRounded("gravity", g, 3);
             w.WriteNumber("gravitySamples", summary.GravitySamples);
             Bands(w, "acceleration", summary.Acceleration);
             Bands(w, "braking", summary.Braking);
@@ -50,17 +50,17 @@ public static class ReplayJson
             foreach (var s in replay.Samples)
             {
                 w.WriteStartObject();
-                Number(w, "t", s.Time);
-                Number(w, "x", s.Position.X);
-                Number(w, "y", s.Position.Y);
-                Number(w, "z", s.Position.Z);
-                Number(w, "vx", s.Velocity.X);
-                Number(w, "vy", s.Velocity.Y);
-                Number(w, "vz", s.Velocity.Z);
-                Number(w, "kmh", s.SpeedKmh);
-                Number(w, "gas", s.Gas);
-                Number(w, "brake", s.Brake);
-                Number(w, "steer", s.Steer);
+                w.WriteRounded("t", s.Time, 3);
+                w.WriteRounded("x", s.Position.X, 3);
+                w.WriteRounded("y", s.Position.Y, 3);
+                w.WriteRounded("z", s.Position.Z, 3);
+                w.WriteRounded("vx", s.Velocity.X, 3);
+                w.WriteRounded("vy", s.Velocity.Y, 3);
+                w.WriteRounded("vz", s.Velocity.Z, 3);
+                w.WriteRounded("kmh", s.SpeedKmh, 3);
+                w.WriteRounded("gas", s.Gas, 3);
+                w.WriteRounded("brake", s.Brake, 3);
+                w.WriteRounded("steer", s.Steer, 3);
                 if (s.Attitude is { } a)
                 {
                     // How the car lies (decision 183): rotation, spin (rad/s), wheels down and sliding (front left, front right,
@@ -75,7 +75,7 @@ public static class ReplayJson
                     w.WriteEndArray();
                     w.WriteString("wheelsDown", string.Concat(a.Wheels.Select(x => x.OnGround ? '1' : '0')));
                     w.WriteString("wheelsSliding", string.Concat(a.Wheels.Select(x => x.Sliding ? '1' : '0')));
-                    Number(w, "slipDegrees", ReplayAnalysis.Slip(s));
+                    w.WriteRounded("slipDegrees", ReplayAnalysis.Slip(s), 3);
                 }
                 w.WriteEndObject();
             }
@@ -87,16 +87,16 @@ public static class ReplayJson
     /// <summary>The pooled numbers of many replays (a folder), with one line per replay used.</summary>
     public static byte[] WritePooled(IReadOnlyList<(string File, ReplayInfo Replay)> runs, IReadOnlyList<(string File, string Reason)> skipped, ReplaySummary summary)
     {
-        return StableJson.Write(w =>
+        return JsonFormat.Write(w =>
         {
             w.WriteStartObject();
             w.WriteNumber("formatVersion", 1);
             w.WriteString("tool", $"{AppInfo.Name} analyze-replay");
             w.WriteStartObject("measured");
             w.WriteNumber("runs", summary.Runs);
-            Number(w, "topSpeedKmh", summary.TopSpeedKmh);
+            w.WriteRounded("topSpeedKmh", summary.TopSpeedKmh, 3);
             if (summary.Gravity is { } g)
-                Number(w, "gravity", g);
+                w.WriteRounded("gravity", g, 3);
             w.WriteNumber("gravitySamples", summary.GravitySamples);
             Bands(w, "acceleration", summary.Acceleration);
             Bands(w, "braking", summary.Braking);
@@ -110,7 +110,7 @@ public static class ReplayJson
                 if (replay.Map is { } map)
                     w.WriteString("map", map.Name);
                 if (replay.RaceTime is { } rt)
-                    Number(w, "raceTime", rt.TotalSeconds);
+                    w.WriteRounded("raceTime", rt.TotalSeconds, 3);
                 w.WriteEndObject();
             }
             w.WriteEndArray();
@@ -133,14 +133,12 @@ public static class ReplayJson
         foreach (var b in bands)
         {
             w.WriteStartObject();
-            Number(w, "fromKmh", b.FromKmh);
-            Number(w, "toKmh", b.ToKmh);
-            Number(w, "value", b.Value);
+            w.WriteRounded("fromKmh", b.FromKmh, 3);
+            w.WriteRounded("toKmh", b.ToKmh, 3);
+            w.WriteRounded("value", b.Value, 3);
             w.WriteNumber("samples", b.Count);
             w.WriteEndObject();
         }
         w.WriteEndArray();
     }
-
-    private static void Number(Utf8JsonWriter w, string name, double value) => w.WriteNumber(name, Math.Round(value, 3));
 }

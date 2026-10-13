@@ -1,4 +1,3 @@
-using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace TrackManiaMaker.Core.Physics;
@@ -8,35 +7,28 @@ public static class SpeedProfileJson
 {
     public static byte[] Write(SpeedProfile profile, IReadOnlyList<string> pieceBlocks)
     {
-        var buffer = new MemoryStream();
-        using (var w = new Utf8JsonWriter(buffer, new JsonWriterOptions
-        {
-            Indented = true,
-            IndentSize = 2,
-            NewLine = "\n",
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        }))
+        return JsonFormat.Write(w =>
         {
             w.WriteStartObject();
             if (double.IsFinite(profile.Seconds))
-                Number(w, "estimatedSeconds", profile.Seconds, 2);
-            Number(w, "metres", profile.Metres);
+                w.WriteRounded("estimatedSeconds", profile.Seconds, 2);
+            w.WriteRounded("metres", profile.Metres, 1);
             w.WriteStartArray("pieces");
             foreach (var p in profile.Pieces)
             {
                 w.WriteStartObject();
                 w.WriteNumber("pieceIndex", p.PieceIndex);
                 w.WriteString("block", pieceBlocks[p.PieceIndex]);
-                Number(w, "entryKmh", p.EntryKmh);
-                Number(w, "exitKmh", p.ExitKmh);
-                Number(w, "minKmh", p.MinKmh);
-                Number(w, "maxKmh", p.MaxKmh);
+                w.WriteRounded("entryKmh", p.EntryKmh, 1);
+                w.WriteRounded("exitKmh", p.ExitKmh, 1);
+                w.WriteRounded("minKmh", p.MinKmh, 1);
+                w.WriteRounded("maxKmh", p.MaxKmh, 1);
                 if (p.LimitKmh < 999)
-                    Number(w, "limitKmh", p.LimitKmh);
-                Number(w, "seconds", p.Seconds, 2);
-                Number(w, "metres", p.Metres);
+                    w.WriteRounded("limitKmh", p.LimitKmh, 1);
+                w.WriteRounded("seconds", p.Seconds, 2);
+                w.WriteRounded("metres", p.Metres, 1);
                 if (p.AirborneMetres > 0)
-                    Number(w, "airborneMetres", p.AirborneMetres);
+                    w.WriteRounded("airborneMetres", p.AirborneMetres, 1);
                 w.WriteEndObject();
             }
             w.WriteEndArray();
@@ -45,44 +37,40 @@ public static class SpeedProfileJson
             {
                 w.WriteStartObject();
                 w.WriteNumber("takeoffPiece", f.TakeoffPiece);
-                Number(w, "takeoffKmh", f.SpeedKmh);
-                Number(w, "metres", f.Metres);
-                Number(w, "heightMetres", f.Height);
+                w.WriteRounded("takeoffKmh", f.SpeedKmh, 1);
+                w.WriteRounded("metres", f.Metres, 1);
+                w.WriteRounded("heightMetres", f.Height, 1);
                 if (f.Jump)
                     w.WriteBoolean("jump", true);
                 if (f.LandingPiece is { } landing)
                 {
                     w.WriteNumber("landingPiece", landing);
-                    Number(w, "landingKmh", f.LandingKmh);
+                    w.WriteRounded("landingKmh", f.LandingKmh, 1);
                     if (f.Gap)
-                        Number(w, "landingDegrees", f.LandingAngle);
-                    Number(w, "slipDegrees", f.Slip);
-                    Number(w, "impactMs", f.Impact);
+                        w.WriteRounded("landingDegrees", f.LandingAngle, 1);
+                    w.WriteRounded("slipDegrees", f.Slip, 1);
+                    w.WriteRounded("impactMs", f.Impact, 1);
                 }
                 if (f.CurveHit is { } curve)
                 {
                     w.WriteNumber("curvePiece", curve);
-                    Number(w, "curveGapMetres", f.CurveGap);
-                    Number(w, "settleMetres", f.CurveRoom);
+                    w.WriteRounded("curveGapMetres", f.CurveGap, 1);
+                    w.WriteRounded("settleMetres", f.CurveRoom, 1);
                 }
                 if (f.GateMissed is { } gate)
                 {
                     w.WriteNumber("gateMissedPiece", gate);
-                    Number(w, "gateHeightMetres", f.GateHeight);
+                    w.WriteRounded("gateHeightMetres", f.GateHeight, 1);
                 }
                 if (f.RingMissed is { } ring)
                 {
                     w.WriteNumber("ringMissedPiece", ring);
-                    Number(w, "ringOffsetMetres", f.RingOffset);
+                    w.WriteRounded("ringOffsetMetres", f.RingOffset, 1);
                 }
                 w.WriteEndObject();
             }
             w.WriteEndArray();
             w.WriteEndObject();
-        }
-        buffer.WriteByte((byte)'\n');
-        return buffer.ToArray();
+        });
     }
-
-    private static void Number(Utf8JsonWriter w, string name, double value, int digits = 1) => w.WriteNumber(name, Math.Round(value, digits));
 }

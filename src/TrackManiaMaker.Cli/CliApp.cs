@@ -510,10 +510,7 @@ public static class CliApp
 
     private static string Describe(Exception e) => e switch
     {
-        CatalogFormatException c => $"Catalog error {c.CheckId} at '{c.Path}': {c.Message}",
-        PrefabFormatException p => $"Prefab error {p.CheckId} at '{p.Path}': {p.Message}",
-        PhysicsFormatException p => $"Physics table error {p.CheckId} at '{p.Path}': {p.Message}",
-        TrackTypeFormatException t => $"Track type error {t.CheckId} at '{t.Path}': {t.Message}",
+        DataFormatException d => $"{d.FileKind} error {d.CheckId} at '{d.Path}': {d.Message}",
         BuildException b => $"Build error {b.CheckId}: {b.Message}",
         _ => e.Message,
     };
