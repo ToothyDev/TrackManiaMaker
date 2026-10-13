@@ -35,10 +35,11 @@ public static class TrackThumbnail
     /// <summary>Road heights (m) drawn as one layer: higher layers are drawn over lower ones, so bridges cross on top.</summary>
     private const double LayerStep = 4;
     /// <summary>Shadow offset per metre the road is above the lowest point, in pixels, and its largest offset.</summary>
-    private const double ShadowPerMetre = 0.12, MaxShadow = 9;
+    internal const double ShadowPerMetre = 0.12, MaxShadow = 9;
 
     private static readonly SKColor GrassDark = SKColor.Parse("2E5E26"), GrassLight = SKColor.Parse("356B2C");
-    private static readonly SKColor Outline = SKColor.Parse("15181B"), Road = SKColor.Parse("D9DCDF");
+    internal static readonly SKColor Outline = SKColor.Parse("15181B");
+    private static readonly SKColor Road = SKColor.Parse("D9DCDF");
     private static readonly SKColor Shadow = SKColors.Black.WithAlpha(90), Panel = SKColors.Black.WithAlpha(128);
     private static readonly SKColor StartColor = SKColor.Parse("2FD15A"), FinishColor = SKColor.Parse("E8333A"), CheckpointColor = SKColor.Parse("2E9BFF");
 
