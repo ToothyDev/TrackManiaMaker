@@ -100,11 +100,17 @@ public sealed record BlockPhysics(
     /// </summary>
     public const string TurnaroundSuffix = "/turnaround";
 
+    /// <summary>The variants a block's table entry can hold, as the JSON field they are written in and the suffix they are kept under.</summary>
+    internal static readonly (string Field, string Suffix)[] Variants = [("down", DownSuffix), ("climb", ClimbSuffix), ("turnaround", TurnaroundSuffix)];
+
     /// <summary>The catalog block whose physics <paramref name="id"/> (a block id, perhaps with a suffix above) are.</summary>
-    public static string BlockOf(string id) =>
-        id.EndsWith(DownSuffix, StringComparison.Ordinal) ? id[..^DownSuffix.Length]
-        : id.EndsWith(ClimbSuffix, StringComparison.Ordinal) ? id[..^ClimbSuffix.Length]
-        : id.EndsWith(TurnaroundSuffix, StringComparison.Ordinal) ? id[..^TurnaroundSuffix.Length] : id;
+    public static string BlockOf(string id)
+    {
+        foreach (var (_, suffix) in Variants)
+            if (id.EndsWith(suffix, StringComparison.Ordinal))
+                return id[..^suffix.Length];
+        return id;
+    }
 }
 
 /// <summary>
@@ -121,11 +127,6 @@ public sealed record TurboPhysics(PhysicsCurve Acceleration, PhysicsCurve Second
 /// </summary>
 public sealed record SurfacePhysics(PhysicsValue Height, PhysicsValue? SlopeGrade = null);
 
-/// <summary>
-/// The physics table of one environment (docs/physics-format.md, <c>data/physics/</c>):
-/// pure data, so measured numbers replace estimates without code changes (decision 8).
-/// Units: metres, seconds, m/s² — except speeds, which are km/h like the game shows them.
-/// </summary>
 /// <summary>
 /// How a car lands and settles (decision 183). It keeps spinning in the air at the rate it took off with, so it touches down
 /// turned against its path by that spin × the airtime: <see cref="RoadSpin"/>, <see cref="CurveSpin"/> or
@@ -144,6 +145,11 @@ public sealed record LandingPhysics(PhysicsValue RoadSpin, PhysicsValue CurveSpi
         clearance + SettlePerDegree * Math.Min(slip, MaxSlip) + SettlePerImpact * Math.Max(0, hit);
 }
 
+/// <summary>
+/// The physics table of one environment (docs/physics-format.md, <c>data/physics/</c>):
+/// pure data, so measured numbers replace estimates without code changes (decision 8).
+/// Units: metres, seconds, m/s² — except speeds, which are km/h like the game shows them.
+/// </summary>
 public sealed record PhysicsTable
 {
     public const int CurrentFormatVersion = 1;

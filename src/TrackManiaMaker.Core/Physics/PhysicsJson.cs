@@ -35,6 +35,14 @@ public static class PhysicsJson
     private static readonly string[] LandingFields = ["roadSpin", "curveSpin", "diagonalSpin", "settlePerDegree", "maxSlip", "settlePerImpact", "hitShare"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
 
+    /// <summary>What a number must be to be valid, and how the error says so.</summary>
+    private readonly record struct Rule(Func<double, bool> Valid, string Text);
+
+    private static readonly Rule Positive = new(v => v > 0, "positive");
+    private static readonly Rule NonNegative = new(v => v >= 0, "0 or more");
+    private static readonly Rule Share = new(v => v is > 0 and <= 1, "between 0 (exclusive) and 1");
+    private static readonly Rule WallShare = new(v => v > 0 && v <= 1, "above 0 and at most 1");
+
     /// <summary>The table of an environment: <c>&lt;directory&gt;/&lt;environment&gt;.json</c>; its block ids must be in the catalog.</summary>
     public static PhysicsTable LoadForEnvironment(string directory, BlockCatalog catalog)
     {
@@ -88,11 +96,11 @@ public static class PhysicsJson
 
         var marginFields = Fields(Required(f, "margins", ""), "/margins", MarginFields);
         var margins = new PhysicsMargins(
-            Value(marginFields, "curveSpeed", "/margins", v => v is > 0 and <= 1, "between 0 (exclusive) and 1"),
-            Value(marginFields, "minSpeed", "/margins", v => v >= 1, "1 or more"),
-            Value(marginFields, "landingClearance", "/margins", v => v >= 0, "0 or more"),
-            Value(marginFields, "landingAngle", "/margins", v => v is > 0 and < 90, "between 0 and 90 (degrees, exclusive)"),
-            Value(marginFields, "jumpSpeed", "/margins", v => v is > 0 and <= 1, "between 0 (exclusive) and 1"));
+            Value(marginFields, "curveSpeed", "/margins", Share),
+            Value(marginFields, "minSpeed", "/margins", new(v => v >= 1, "1 or more")),
+            Value(marginFields, "landingClearance", "/margins", NonNegative),
+            Value(marginFields, "landingAngle", "/margins", new(v => v is > 0 and < 90, "between 0 and 90 (degrees, exclusive)")),
+            Value(marginFields, "jumpSpeed", "/margins", Share));
 
         var blocks = new SortedDictionary<string, BlockPhysics>(StringComparer.Ordinal);
         if (f.TryGetValue("blocks", out var blocksElement))
@@ -104,21 +112,21 @@ public static class PhysicsJson
                 if (bf.Count == 0)
                     throw new PhysicsFormatException("physics.invalid-value", path, $"Block '{id}' has no values.");
                 var block = new BlockPhysics(
-                    OptionalValue(bf, "minEntrySpeed", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "maxSpeed", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "turbo", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "freeWheel", path, v => v >= 0, "0 or more"),
-                    OptionalValue(bf, "launch", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "ringBelow", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "ringAbove", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "dip", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "wallExit", path, v => v > 0 && v <= 1, "above 0 and at most 1"),
-                    OptionalValue(bf, "wallPath", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "wallClimb", path, v => v >= 0, "0 or more"),
-                    OptionalValue(bf, "wallTime", path, v => v > 0, "positive"),
-                    OptionalValue(bf, "takeoffSpin", path, v => v >= 0, "0 or more"),
-                    OptionalValue(bf, "exitSlip", path, v => v is >= 0 and < 90, "0 or more, below 90 (degrees)"),
-                    OptionalValue(bf, "exitImpact", path, v => v >= 0, "0 or more"));
+                    OptionalValue(bf, "minEntrySpeed", path, Positive),
+                    OptionalValue(bf, "maxSpeed", path, Positive),
+                    OptionalValue(bf, "turbo", path, Positive),
+                    OptionalValue(bf, "freeWheel", path, NonNegative),
+                    OptionalValue(bf, "launch", path, Positive),
+                    OptionalValue(bf, "ringBelow", path, Positive),
+                    OptionalValue(bf, "ringAbove", path, Positive),
+                    OptionalValue(bf, "dip", path, Positive),
+                    OptionalValue(bf, "wallExit", path, WallShare),
+                    OptionalValue(bf, "wallPath", path, Positive),
+                    OptionalValue(bf, "wallClimb", path, NonNegative),
+                    OptionalValue(bf, "wallTime", path, Positive),
+                    OptionalValue(bf, "takeoffSpin", path, NonNegative),
+                    OptionalValue(bf, "exitSlip", path, new(v => v is >= 0 and < 90, "0 or more, below 90 (degrees)")),
+                    OptionalValue(bf, "exitImpact", path, NonNegative));
                 if ((block.ExitSlip is null) != (block.ExitImpact is null))
                     throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' needs both 'exitSlip' and 'exitImpact' (how its ride lands), or neither.");
                 if (block.WallClimb is not null && block.WallPath is null)
@@ -132,16 +140,16 @@ public static class PhysicsJson
                 // turnaround (task 10.10, keyed by the area's quarter pipe):
                 // the same wall values for that ride, kept under the block's id + DownSuffix or ClimbSuffix. A ride without its own
                 // path takes the block's (and its growth with the climb, task 10.7j).
-                foreach (var (field, suffix) in new[] { ("down", BlockPhysics.DownSuffix), ("climb", BlockPhysics.ClimbSuffix), ("turnaround", BlockPhysics.TurnaroundSuffix) })
+                foreach (var (field, suffix) in BlockPhysics.Variants)
                 {
                     if (!bf.TryGetValue(field, out var variantElement))
                         continue;
                     var variantPath = path + "/" + field;
                     var vf = Fields(variantElement, variantPath, VariantFields);
-                    var variantWallPath = OptionalValue(vf, "wallPath", variantPath, v => v > 0, "positive");
+                    var variantWallPath = OptionalValue(vf, "wallPath", variantPath, Positive);
                     blocks[id + suffix] = new BlockPhysics(
-                        MinEntrySpeed: OptionalValue(vf, "minEntrySpeed", variantPath, v => v > 0, "positive"),
-                        WallExit: OptionalValue(vf, "wallExit", variantPath, v => v > 0 && v <= 1, "above 0 and at most 1"),
+                        MinEntrySpeed: OptionalValue(vf, "minEntrySpeed", variantPath, Positive),
+                        WallExit: OptionalValue(vf, "wallExit", variantPath, WallShare),
                         WallPath: variantWallPath ?? block.WallPath,
                         WallClimb: variantWallPath is null ? block.WallClimb : null);
                 }
@@ -156,8 +164,8 @@ public static class PhysicsJson
                 var path = "/surfaces/" + type;
                 var sf = Fields(element, path, SurfaceFields);
                 surfaces[type] = new SurfacePhysics(
-                    Value(sf, "height", path, v => Math.Abs(v) < 1000, "a height in metres"),
-                    OptionalValue(sf, "slopeGrade", path, v => v > 0, "positive"));
+                    Value(sf, "height", path, new(v => Math.Abs(v) < 1000, "a height in metres")),
+                    OptionalValue(sf, "slopeGrade", path, Positive));
             }
         }
 
@@ -165,22 +173,22 @@ public static class PhysicsJson
         {
             FormatVersion = version,
             Environment = environmentElement.GetString()!,
-            CellWidth = Value(f, "cellWidth", "", v => v > 0, "positive"),
-            CellHeight = Value(f, "cellHeight", "", v => v > 0, "positive"),
-            Gravity = Value(f, "gravity", "", v => v > 0, "positive"),
-            AirDrag = OptionalValue(f, "airDrag", "", v => v >= 0, "0 or more"),
-            SlopeGravity = OptionalValue(f, "slopeGravity", "", v => v > 0, "positive"),
-            SlopeGrade = Value(f, "slopeGrade", "", v => v > 0, "positive"),
-            MaxSpeed = Value(f, "maxSpeed", "", v => v > 0, "positive"),
+            CellWidth = Value(f, "cellWidth", "", Positive),
+            CellHeight = Value(f, "cellHeight", "", Positive),
+            Gravity = Value(f, "gravity", "", Positive),
+            AirDrag = OptionalValue(f, "airDrag", "", NonNegative),
+            SlopeGravity = OptionalValue(f, "slopeGravity", "", Positive),
+            SlopeGrade = Value(f, "slopeGrade", "", Positive),
+            MaxSpeed = Value(f, "maxSpeed", "", Positive),
             Acceleration = Curve(Required(f, "acceleration", ""), "/acceleration"),
             Braking = Curve(Required(f, "braking", ""), "/braking", positive: true),
             CornerGrip = Curve(Required(f, "cornerGrip", ""), "/cornerGrip", positive: true),
-            LineOffset = Value(f, "lineOffset", "", v => v >= 0, "0 or more"),
-            LineSmoothing = Value(f, "lineSmoothing", "", v => v >= 0, "0 or more"),
-            StartRun = Value(f, "startRun", "", v => v >= 0, "0 or more"),
-            FinishRun = Value(f, "finishRun", "", v => v >= 0, "0 or more"),
-            BumpHeight = Value(f, "bumpHeight", "", v => v >= 0, "0 or more"),
-            GateHeight = Value(f, "gateHeight", "", v => v > 0, "positive"),
+            LineOffset = Value(f, "lineOffset", "", NonNegative),
+            LineSmoothing = Value(f, "lineSmoothing", "", NonNegative),
+            StartRun = Value(f, "startRun", "", NonNegative),
+            FinishRun = Value(f, "finishRun", "", NonNegative),
+            BumpHeight = Value(f, "bumpHeight", "", NonNegative),
+            GateHeight = Value(f, "gateHeight", "", Positive),
             Margins = margins,
             Blocks = blocks,
             Surfaces = surfaces,
@@ -193,13 +201,13 @@ public static class PhysicsJson
     {
         var lf = Fields(element, "/landing", LandingFields);
         return new LandingPhysics(
-            Value(lf, "roadSpin", "/landing", v => v >= 0, "0 or more"),
-            Value(lf, "curveSpin", "/landing", v => v >= 0, "0 or more"),
-            Value(lf, "diagonalSpin", "/landing", v => v >= 0, "0 or more"),
-            Value(lf, "settlePerDegree", "/landing", v => v >= 0, "0 or more"),
-            Value(lf, "maxSlip", "/landing", v => v is >= 0 and <= 90, "0 to 90 (degrees)"),
-            Value(lf, "settlePerImpact", "/landing", v => v >= 0, "0 or more"),
-            Value(lf, "hitShare", "/landing", v => v is >= 0 and <= 1, "0 to 1"));
+            Value(lf, "roadSpin", "/landing", NonNegative),
+            Value(lf, "curveSpin", "/landing", NonNegative),
+            Value(lf, "diagonalSpin", "/landing", NonNegative),
+            Value(lf, "settlePerDegree", "/landing", NonNegative),
+            Value(lf, "maxSlip", "/landing", new(v => v is >= 0 and <= 90, "0 to 90 (degrees)")),
+            Value(lf, "settlePerImpact", "/landing", NonNegative),
+            Value(lf, "hitShare", "/landing", new(v => v is >= 0 and <= 1, "0 to 1")));
     }
 
     private static TurboPhysics ReadTurbo(JsonElement element)
@@ -234,18 +242,18 @@ public static class PhysicsJson
         return new PhysicsCurve(list);
     }
 
-    private static PhysicsValue Value(Dictionary<string, JsonElement> f, string name, string path, Func<double, bool> valid, string rule) =>
-        OptionalValue(f, name, path, valid, rule) ?? throw Missing(path, name);
+    private static PhysicsValue Value(Dictionary<string, JsonElement> f, string name, string path, Rule rule) =>
+        OptionalValue(f, name, path, rule) ?? throw Missing(path, name);
 
-    private static PhysicsValue? OptionalValue(Dictionary<string, JsonElement> f, string name, string path, Func<double, bool> valid, string rule)
+    private static PhysicsValue? OptionalValue(Dictionary<string, JsonElement> f, string name, string path, Rule rule)
     {
         if (!f.TryGetValue(name, out var element))
             return null;
         var vPath = path + "/" + name;
         var vf = Fields(element, vPath, ValueFields);
         var value = Number(Required(vf, "value", vPath), vPath + "/value");
-        if (!valid(value))
-            throw new PhysicsFormatException("physics.invalid-value", vPath + "/value", $"{name} must be {rule}, not {value}.");
+        if (!rule.Valid(value))
+            throw new PhysicsFormatException("physics.invalid-value", vPath + "/value", $"{name} must be {rule.Text}, not {value}.");
         var (source, reference, note) = Provenance(vf, vPath);
         return new PhysicsValue(value, source, reference, note);
     }
