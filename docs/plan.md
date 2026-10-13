@@ -117,10 +117,10 @@ Numbers are stable; closed ones are in the archive.
    hand-built maps with known prices, or a source that explains the formula.
 15. **Dirt surface physics:** acceleration/grip on dirt road barely measured (few clean
     samples); dirt uses road numbers for now (decision 88). More dirt replays would help.
-16. **Blocks left out (decision 87):** `StadiumPlatformRoad`, platform slopes starting a
-    level below their block, ring checkpoints, platform ramps/bumps, terrain driving.
+16. **Blocks left out:** answered by `data/catalog/Stadium.coverage.json` (decision 98): every game block not in the
+    catalog has its reason there, pending ones name their task. Terrain driving is L14 and L16.
 17. **Fullspeed at 60 s** (seen in session 57): no fullspeed seed of 0–19 finds a 60 s track (all give up; at the
-    default 30 s 16 of 20 do). Decision 91's check found some at 60 s back then. Not looked into: is 60 s fullspeed
-    wanted, and should the search get more room for it?
+    default 30 s 16 of 20 did then, all of seeds 0–47 do since 0.64.0, decision 188). Decision 91's check found
+    some at 60 s back then. Not looked into: is 60 s fullspeed wanted, and should the search get more room for it?
 18. **`handoff-cleared` as a required check** (from Phase 12): make it a required status check for `main`
     (GitHub Settings → Rules → Rulesets, or Branches), so a PR with a handoff left in can't be merged (decision 180).

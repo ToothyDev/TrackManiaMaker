@@ -17,7 +17,7 @@ code changes.
 2. **Surface rules (optional):**
    - `minShare`: at least this share of the driven distance is on pieces with a road end
      of the listed connector types (dirt), or on the listed `parts` (block, prefab or
-     area ids, e.g. the wallride). Checked once the track is a quarter of the wanted time
+     area ids; the Stadium types use none). Checked once the track is a quarter of the wanted time
      long, and over the whole finished track.
    - `maxTransitions`: at most this many pieces join the listed connector types to another
      type (road ↔ platform). With `lastIntoFinish`, the last of them is followed by the
@@ -74,30 +74,25 @@ tech map) peaks at 249 km/h. Tracks generate in 1–2 s.
 The user's full-speed maps mostly drive on the flat platform (in 13 full-speed replays
 the platform floor `circuit-base` is the most driven block, 13.5 % of the time), with
 very few road ↔ platform transitions — often only after the start and before the
-finish. So: platform areas (30, see below; until task 8.5 single platform cells), platform slopes, turbos and checkpoints, the platform
-onramp `platform-to-road` (8), big road curves (GT4/GT5), long diagonals, road turbos,
-banked straights and wide banked curves, loops and wallrides (3 each), all five ramps
+finish. So: platform areas (`platform-area`, 30, see below), platform slopes, turbos and
+checkpoints, the platform onramp `platform-to-road` (8), big road curves (GT3–GT5), long
+diagonals, road turbos, banked straights and wide banked curves, road loops (`loop`, 3), all five ramps
 (`road-ramp`, `road-ramp-low`, `circuit-ramp-big`, `circuit-ramp-small-1x05`,
 `circuit-ramp-small-1x1`, 1 each); no 1 × 1 corners or GT2 curves. **gaps 1.8** (task 9.5:
 measured in the user's full-speed replays). **minSpeed 180 km/h**, and **maxTransitions 4** on `platform-surface` with
 `lastIntoFinish` (onto the platform and off it at most twice each; the last time off it,
-`platform-to-road` launches straight into the finish, decision 108). Tracks generate in
-3–50 s; about half the seeds find one (12 of seeds 0–23, decision 108), the others give up
-after ~50 s. For the first half of the run the search tries pieces leading onto the platform
-first, then areas that stay on it, so the platform starts right after the start block.
-Typical result: a first platform stint, a launch onto road (straights, slopes, a wallride),
-back onto the platform building up to 600–750 km/h, then off into the finish. The platform
-can't carry a whole 30 s run on its own: the car keeps speeding up and its turns get too wide
-for the map; draining speed with wallrides and quarter pipes on the platform is task 10.1.
+`platform-to-road` launches straight into the finish, decision 108). For the first half of
+the run the search tries pieces leading onto the platform first, then areas that stay on it, so the platform
+starts right after the start block. A 30 s track takes ~14 s to generate (median; all of seeds 0–47 find one,
+decision 188); a seed that finds none gives up (try another seed or a shorter time). Stunts on the areas come from
+the weights of their parts (below).
 
 **Platform areas** (task 8.5, decision 94): fullspeed lays the platform as wide areas
 (`platform-area`, weight 30) instead of single platform cells (`circuit-base` and the
 border pieces are out). It starts 2 levels up (`startHeight`), so it can drop onto the
-platform right away, and at least **65 %** of the driven distance is on the platform or
-on wallrides (`minShare` with `parts: ["wallride"]`; the user: "65 % platform, quarter
-pipes, wallrides, similar — just not too much road"). Typical result: a short road
-start, 3–6 areas at 300–650 km/h with checkpoints between them, then road with wallrides
-to the finish. Areas are ringed by circuit border walls (decisions 95, 96). **Turbos** come
+platform right away, and at least **65 %** of the driven distance is on the platform (`minShare` on `platform-surface` and the
+bank ends; the user: "65 % platform, quarter pipes, wallrides, similar — just not too much road"). Typical result:
+a short road start, 3–6 areas at 300–650 km/h with checkpoints between them, then road to the finish. Areas are ringed by circuit border walls (decisions 95, 96). **Turbos** come
 as a strip across a whole area (decision 97; user: "turbos should generally just be a strip
 of the same width as the area"): `circuit-turbo` 10 against the area's 30, so about one
 area in three has one; `platform-turbo` (a one-cell neck of the thin platform set) is out.
@@ -111,7 +106,9 @@ a lane change over the rows beside the band, as long as the car's speed needs); 
 straight up or down. **Banked hairpins** (decision 110): the bank's top wall
 `circuit-border-slope-straight-top` 8 against the area's 30 says how often a drawn area turn
 gets a bank; it then becomes a hairpin whose end is banked.
-Generating a 30 s fullspeed track takes about 15–75 s, and some seeds find none (task 11.1).
+**Stunts on areas** (Phase 10): `circuit-quarter-pipe` 10 says how often a drawn turn is walled (a wallride; also
+turnarounds and rows of pipes beside a straight), `platform-loop-end` 4 how often a straight area gets a lane-swap
+pipe loop and `platform-quarter-pipe` 1 a gap loop.
 
 ### dirt — at least 50 % of the track on dirt (user, task 8.3)
 
@@ -121,21 +118,6 @@ pieces with a dirt road end (dirt-to-road transitions count: "dirt in some way")
 transitions to road have low weights so the track doesn't hop between dirt and road
 (first try: up to 16 transitions in one track, now 4–6). **gaps 0.3** (task 9.5: measured
 in the user's dirt replays; no ramps). Tracks generate in 2–12 s.
-
-## In-game test (task 8.1)
-
-- **tech** (seed 1): works.
-- **fullspeed** (seed 3): "a bit undrivable": two right curves straight into a
-  left-turning wallride leave too little room to get up the quarter pipe. That is a rule
-  about the wallride, not the type, so it became the prefab's `approach` rule (decision
-  81): 2 straight cells before it, or a curve turning the wallride's way.
-- **fullspeed** (seed 12): drivable but clunky. The wallride's own quarter-pipe run-up and
-  exit are short (its fixed layout; dynamic prefabs are task 10.1), and it exited straight
-  into a curve the other way. Now the same rule applies after it (`departure`, decision
-  82). Retest (seed 16): "still very clunky and feels computer generated", but good
-  enough for now; better wallrides need dynamic prefabs (task 10.1).
-- The user isn't sure types should be a fixed set of blocks, and finds the set small
-  (Phase 9 adds blocks); fine for now.
 
 ## File
 
@@ -166,14 +148,16 @@ and connector types not in the catalog are errors.
 | `types.<id>.weights` | Block id (a block with two road ends, not start/finish), prefab or area id, or an area's bank top wall, quarter pipe (how often its turns are walled) loop end (how often its straight areas get a lane-swap pipe loop, task 10.7a) or gap loop exit pipe (how often they get a gap loop, task 10.7b) → whole number 0–1000. |
 | `types.<id>.maxSpeed` | Optional, km/h. |
 | `types.<id>.minSpeed` | Optional, km/h. |
-| `types.<id>.minShare` | Optional: `connectorTypes` (catalog connector types), `percent` (above 0, at most 100). |
+| `types.<id>.minShare` | Optional: `connectorTypes` (catalog connector types), `percent` (above 0, at most 100), `parts` (optional: block, prefab or area ids that count too). |
 | `types.<id>.maxTransitions` | Optional: `connectorTypes`, `count` (0 or more), `lastIntoFinish` (optional, true/false; default false). |
+| `types.<id>.startHeight` | Optional: levels above the ground the start is placed at, 0 or more (default 0). |
 | `types.<id>.gaps` | Optional: jumps over a gap off a plain road end per 1000 cells driven, a number from 0 to 1000 (default 0; task 9.5, decision 124). |
+| `types.<id>.rings` | Optional: the percentage of jumps that fly through a ring checkpoint, 0 to 100 (default 0; task 9.17, decision 132). |
 
 ## Questions for the user
 
 1. Do tech and fullspeed feel right in-game? Too many or too few slopes, checkpoints,
    straights?
 2. Are 250 km/h (tech ceiling) and 180 km/h (fullspeed floor) good numbers?
-3. Should prefab parameters also depend on the type (e.g. fullspeed only 180°
-   wallrides)? The format has no way to say that yet; weights apply to a whole prefab.
+3. Should prefab parameters also depend on the type? The format has no way to say that yet; weights apply to
+   a whole prefab.

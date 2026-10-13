@@ -1,12 +1,10 @@
 # Platform areas (task 8.5)
 
-**Status: approved with the user's answers and implemented (task 8.5, decision 94).** The spec format is in [spec-format.md](spec-format.md#areas); what was decided is in decision 94. The draft below is kept as the record of the data behind it.
+**Status: built** (task 8.5, decision 94; borders, turbos, slopes, banks and stunts followed in decisions 95–123 and Phase 10). The spec step formats are in [spec-format.md](spec-format.md#areas), the catalog side in [catalog-format.md](catalog-format.md#areas). This file keeps the data behind the design: how the user's full-speed maps and replays use the platform.
 
-Full-speed tracks drive on the platform (the flat concrete "circuit" blocks) as open
-ground. Today the generator lays a chain of single cells, so every platform turn is a
-90° corner inside one 32 m cell. At full speed the physics correctly finds that
-undrivable. This draft is about laying **wide platform areas** and letting the driving
-line curve across them.
+Full-speed tracks drive on the platform (the flat concrete "circuit" blocks) as open ground. A chain of single
+cells can only turn inside one 32 m cell, which at full speed the physics finds undrivable. So the platform is laid
+as **wide areas** with the driving line curving across them.
 
 ## What the user's full-speed maps show
 
@@ -59,77 +57,18 @@ floor → quarter pipe (CircuitLoopStart) → wall (PlatformWall4 / LoopEnd / Wa
 floor → slope up/down → floor
 ```
 
-The wallride off the platform's edge is the signature element (this is task 10.1).
+The wallride off the platform's edge is the signature element (Phase 10).
 
 **6. Height and edges.** Most floors are raised (90 % of floor blocks are not on the
 ground; driven heights range over levels 1–28). What lies beside a driven floor cell:
 a quarter pipe 20 %, a lower platform (drop) 15 %, nothing (open drop) 13 %, a border
 wall 5 %, the rest mixed (slopes, pillars, ramps).
 
-## Proposal
+## What was built from it
 
-### A. A new piece kind: the platform area
-
-A spec piece today is one block or one prefab. We add a third kind, **`area`**: a set of
-flat platform floor cells at one height, with an entry and an exit on its border. In
-driving order it is **one piece**, like a prefab, so the rest of the pipeline (piece
-index in validator errors, the connection check at its entry and exit) stays the same.
-
-```json
-{ "area": "platform", "y": 5,
-  "cells": [[3,10],[4,10],[3,11],[4,11],[5,11], …],
-  "entry": {"x": 3, "z": 10, "side": "South"},
-  "exit":  {"x": 9, "z": 17, "side": "East"},
-  "line":  [[3.5,10.0],[4.1,11.2], …] }
-```
-
-- `cells`: the floor cells (x, z) at height `y`. The builder places `StadiumCircuitBase`
-  on each one (it is in the catalog as `circuit-base`).
-- `entry`/`exit`: where the car comes in and leaves, as road ends on a cell side (type
-  `platform-surface`), so any platform piece (slope, turbo, checkpoint,
-  platform-to-road, later a quarter pipe) attaches as it does today.
-- `line`: the driving line the generator planned (points in cell units). The validator
-  and physics use it instead of the cell-to-cell centre line. Without it, a
-  hand-written or AI spec gets a line computed from the cells (a smooth path from entry to
-  exit through the middle of the band).
-
-This **changes the spec format** (a new piece kind), which needs your OK.
-
-### B. How the generator lays an area
-
-When the track is on the platform (fullspeed type), the generator:
-
-1. Picks a **turn** (left or right, 0–120°) or goes straight on. The **radius** comes from the
-   simulated speed there and the grip curve (point 3 above), plus a margin, so the
-   tighter the turn, the slower the car must be.
-2. Traces that arc, then marks every cell within **half the width** of it as floor.
-   The width is picked from **2, 3 or 4 cells**, weighted like the real maps (20 / 24 / 16).
-3. Ends the area where the band leaves a cell side. The next piece attaches there, as
-   today. An area can be followed by another area at another height via a slope.
-
-Checks for an area (new validator checks, JSON like the others):
-
-- the line stays inside the area, at least half a cell from open edges;
-- the area doesn't overlap anything else on the track (as today, per cell);
-- the physics runs on the planned line (speed, grip, flight checks unchanged).
-
-### C. What stays out of this task
-
-- **Wallrides off the platform edge** (quarter pipe → wall → quarter pipe → back onto the
-  floor): the most typical full-speed element. It is task 10.1 (dynamic prefabs). Areas
-  make it possible: the quarter pipe sits on an area's edge.
-- **Border walls / decoration**: a later phase (the user). Edges stay open (the most
-  common case after quarter pipes and drops).
-- **Ramps and jumps between areas**: task 9.5.
-
-## Questions for the user
-
-1. **Spec change**: OK to add the `area` piece kind as above?
-2. **Width**: random 2–4 cells as in the real maps, or always 3?
-3. **Open edges**: fine for now (the car can fall off a raised area if it leaves the
-   line), or should areas sit on the ground until border walls exist?
-4. **Planned line**: the validator judges the generator's own line, the one a
-   driver can take in the game. Drivers pick their own line in a wide area; the check
-   only proves that one line works. OK?
-5. **Afterwards**: with areas done, bring `minShare` ≥ 50 % platform back into the
-   fullspeed type (it failed every seed before, decision 93)?
+- A third piece kind, `area`: `width`, `shift` and a `path` of straight / quarter-turn steps; the floor cells are
+  derived from them, not listed (decision 94; the draft's `cells` / `entry` / `exit` / `line` fields were dropped).
+- Widths drawn by the catalog's `widthWeights` (point 2 above; weighted towards 3).
+- A turn's size comes from the car's speed and the grip curve (point 3): no new physics numbers.
+- The validator judges the one planned line; drivers choose their own in a wide area (decision 94).
+- Point 5's wallrides, quarter pipes and slopes became steps on an area's path ([dynamic-prefabs.md](dynamic-prefabs.md)).

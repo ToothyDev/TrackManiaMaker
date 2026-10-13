@@ -3,10 +3,9 @@
 **Status: approved (task 6.1, with the user's answers from the review, decisions 61–63).**
 Implemented in task 6.2.
 
-> **Very early stage.** Prefabs are foundation work, far from where the user wants them
-> to end up: only a handful of fixed layouts copied from hand-built maps (one loop; the four
-> fixed wallrides were replaced by walled turns of platform areas, task 10.5), no variety beyond that, and no speed awareness. Expect the prefab set, and
-> possibly this format, to grow and change a lot later.
+> Every Stadium prefab is now built by a `layout` rule (road loop, road wallrides, road pipe loops; see the
+> sections below). Stunts on platform areas are not prefabs but steps of an area's path
+> ([dynamic-prefabs.md](dynamic-prefabs.md), [spec-format.md](spec-format.md#areas)).
 
 A **prefab** is a track element made of **several** catalog blocks that must sit in one
 exact arrangement, which the blocks' road ends can't guarantee on their own. Examples
@@ -163,9 +162,9 @@ has no `blockIndex`). This one list is what:
 
 - the builder writes to the map;
 - the overlap, bounds, placement and checkpoint checks look at;
-- physics (Phase 7) walks along, block by block — e.g. the speed going into the second
-  half of a loop. If a prefab needs extra physics facts (e.g. the minimum speed to get
-  round a loop), they are added to the prefab or the physics table in Phase 7;
+- physics walks along, block by block — e.g. the speed going into the second
+  half of a loop. Extra physics facts (e.g. the minimum speed to get round a loop) are
+  in the physics table's `blocks` ([physics-format.md](physics-format.md#values));
 - error messages point into: `pieceIndex` names the spec piece and `blockIndex` the
   block inside it, as the spec format already describes.
 
@@ -216,16 +215,15 @@ real loop comes from the user's reference map (decision 63).
 
 ## First prefabs
 
-Everything below needs the user's knowledge and a hand-built reference map; nothing is
-guessed (hard rule).
+Every arrangement comes from the user's maps and replays; nothing is guessed (hard rule).
 
-| Prefab | What we know from the game data | Needed from the user |
+| Prefab | What we know from the game data | Source |
 |---|---|---|
 | `loop` ✅ | `StadiumLoopLeft` and `StadiumLoopRight`: 31 cells each (3 wide, 11 high, 2 deep), one road end each (South on the bottom cell). | Done from the user's loop map (decision 64): parameter `side` (left/right); built by a `layout` with the line the replays drive (task 10.3, decision 165, [Road loop](#road-loop)). |
 | `road-wallride`, `-r2`, `-uturn` ✅ | `StadiumPlatformLoopStart`, `StadiumPlatformToRoad2`/`Mirror`, the platform walls (catalog). | Done from the user's maps and replays (tasks 10.5c, 10.5e, decisions 151, 152), built by a `layout` (below): radius 3, radius 2, a radius-3 smooth 180°. |
-| `road-lane-swap-loop` (`-from-platform`, `-to-platform`), `road-gap-loop`, `road-gap-loop-to-platform` ✅ | `StadiumPlatformLoopStart`, `StadiumPlatformLoopEnd`, `StadiumPlatformToRoad`, the platform walls, `StadiumRoadMain` (dead end). | Done from the user's maps and replays (task 10.7d, decision 159), built by a `layout` (below): the platform's pipe loops (lane-swap, gap up, gap down) from roads. |
+| `road-lane-swap-loop` (`-from-platform`, `-to-platform`), `road-gap-loop`, `road-gap-loop-to-platform`, `-from-platform` ✅ | `StadiumPlatformLoopStart`, `StadiumPlatformLoopEnd`, `StadiumPlatformToRoad`, the platform walls, `StadiumRoadMain` (dead end). | Done from the user's maps and replays (task 10.7d, decision 159), built by a `layout` (below): the platform's pipe loops (lane-swap, gap up, gap down) from roads. |
 | `wallride` (removed) | The four fixed layouts of decision 66. | Removed in task 10.5 (decision 142, user: "a really bad stopgap"): wallrides are now walled turns of platform areas, built by rules from the area's stunt parts (spec-format.md, "Areas"; dynamic-prefabs.md). The old prefab stays in `testdata/prefabs/` for the tests of the approach/departure rules. |
-| ramp / jump | `StadiumRamp` (one road end), `StadiumRampLow`, `StadiumCircuitRampBig`, `StadiumCircuitRampSmall1x05/1x1` (no road ends). | Later, see "Gaps" below. |
+| ramp / jump | `StadiumRamp` (one road end), `StadiumRampLow`, `StadiumCircuitRampBig`, `StadiumCircuitRampSmall1x05/1x1` (no road ends). | Not prefabs: plain blocks with a lip road end, and jumps over gaps are spec-level (decision 124, [spec-format.md](spec-format.md#pieces)). |
 
 ## Road wallride
 
@@ -317,12 +315,10 @@ it (decision 64), in the prefab's grid (entered from the South, driving North):
 
 ## Not covered (on purpose)
 
-- **Gaps (jumps):** a jump has empty air between the ramp and the landing that must
-  stay free. That needs an extra rule (cells a prefab keeps empty), added in a
-  reviewed change with the first jump prefab.
-- **Stunt blocks entered from something other than road:** if a stunt element is
-  entered from a platform surface rather than a road end, it needs a new connector
-  type; added with that prefab.
+- **Jumps over gaps** are a spec-level matter ([spec-format.md](spec-format.md#pieces)). A `layout`'s shape
+  holds the air its line crosses, so nothing else is placed there.
+- **Stunt blocks entered from something other than road:** a platform floor joins through the layout's `landing`
+  cell and its road end ([Road pipe loops](#road-pipe-loops)).
 - **Prefabs inside prefabs.**
 - **Which track type uses which prefab:** without a track type the generator picks by
   `weight`; a track type ([track-types.md](track-types.md)) has its own weights instead.
