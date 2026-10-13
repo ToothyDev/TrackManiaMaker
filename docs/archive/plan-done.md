@@ -1430,6 +1430,8 @@ Numbers are kept; the open ones stay in `docs/plan.md`.
 14. ~~Track types (task 8.1)~~ — tech works; fullspeed "good enough for now" after the
     wallride rules (decisions 81, 82). The doc's questions (speed limits, per-type prefab
     parameters, fixed block sets) stay open until more blocks and dynamic prefabs exist.
+16. ~~Blocks left out~~ — answered by `data/catalog/Stadium.coverage.json` (decision 98): every game block not in the
+    catalog has its reason there, pending ones name their task. Terrain driving is L14 and L16.
 
 ## Research notes
 
