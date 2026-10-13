@@ -35,10 +35,10 @@ public static partial class CatalogJson
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
     private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
     private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top", "topLeft", "topRight", "steps", "curves"];
+    private static readonly bool[] Both = [true, false];
     private static readonly string[] SlopeStepFields = [.. new[] { "bottom" }.Concat(
-        from kind in Enum.GetNames<SlopeStepKind>() from side in new[] { "Left", "Right" } from end in new[] { "Top", "Bottom" }
-        select char.ToLowerInvariant(kind[0]) + kind[1..] + side + end)];
-    private static readonly string[] SlopeCurveFields = [.. from kind in new[] { "in", "out" } from side in new[] { "Left", "Right" } from end in new[] { "Top", "Bottom" } select kind + side + end];
+        from kind in Enum.GetValues<SlopeStepKind>() from left in Both from top in Both select StepField(kind, left, top))];
+    private static readonly string[] SlopeCurveFields = [.. from inner in Both from left in Both from top in Both select CurveField(inner, left, top)];
     private static readonly string[] OpenEndClipFields = ["block", "connectorTypes"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     /// <summary>The skins layouts ask a block for (task 10.7f): a stunt sign's arrows (up: a gap loop's, task L2).</summary>
@@ -71,27 +71,15 @@ public static partial class CatalogJson
     /// <summary>JSON bytes → catalog. Throws <see cref="CatalogFormatException"/> on any error.</summary>
     public static BlockCatalog Read(ReadOnlyMemory<byte> utf8Json)
     {
-        if (utf8Json.Span.StartsWith(Encoding.UTF8.Preamble))
-            utf8Json = utf8Json[Encoding.UTF8.Preamble.Length..];
-        JsonDocument doc;
-        try
-        {
-            doc = JsonDocument.Parse(utf8Json);
-        }
-        catch (JsonException e)
-        {
-            throw new CatalogFormatException("catalog.invalid-json", "",
-                $"Not valid JSON (line {e.LineNumber + 1}, byte {e.BytePositionInLine + 1}): {e.Message}");
-        }
-        using (doc)
-            return ReadCatalog(doc.RootElement);
+        using var doc = JsonFormat.Parse(utf8Json, message => new CatalogFormatException("catalog.invalid-json", "", message));
+        return ReadCatalog(doc.RootElement);
     }
 
     public static BlockCatalog Read(string json) => Read(Encoding.UTF8.GetBytes(json));
 
     private static BlockCatalog ReadCatalog(JsonElement root)
     {
-        var f = new Reader(Fields(root, "", TopLevelFields, null), "", null);
+        var f = Open(root, "", TopLevelFields);
         var version = f.RequiredInt("formatVersion");
         if (version != BlockCatalog.CurrentFormatVersion)
             throw new CatalogFormatException("catalog.unsupported-version", "/formatVersion",
@@ -100,14 +88,7 @@ public static partial class CatalogJson
         var environment = f.RequiredText("environment");
         var grid = ReadGrid(f.Required("grid"), "/grid");
 
-        var connectorTypes = new List<string>();
-        foreach (var (element, path) in Array(f.Required("connectorTypes"), "/connectorTypes", null, allowEmpty: false))
-        {
-            var type = NonEmpty(Text(element, path, null), path, null);
-            if (connectorTypes.Contains(type))
-                throw new CatalogFormatException("catalog.duplicate-value", path, $"Connector type '{type}' is listed twice.");
-            connectorTypes.Add(type);
-        }
+        var connectorTypes = ConnectorTypeList(f.Required("connectorTypes"), "/connectorTypes", null);
 
         var connectorPairs = new List<(string, string)>();
         if (f.Optional("connectorPairs") is { } pairsElement)
@@ -119,9 +100,7 @@ public static partial class CatalogJson
                     throw new CatalogFormatException("catalog.invalid-value", path, "A connector pair names two different connector types.");
                 foreach (var type in ends)
                 {
-                    if (!connectorTypes.Contains(type))
-                        throw new CatalogFormatException("catalog.invalid-value", path,
-                            $"Unknown connector type '{type}'. Listed in connectorTypes: {string.Join(", ", connectorTypes)}.");
+                    CheckConnectorType(type, connectorTypes, path, null);
                     if (connectorPairs.Any(p => p.Item1 == type || p.Item2 == type))
                         throw new CatalogFormatException("catalog.duplicate-value", path, $"Connector type '{type}' is in more than one pair.");
                 }
@@ -132,18 +111,8 @@ public static partial class CatalogJson
         OpenEndClip? openEndClip = null;
         if (f.Optional("openEndClip") is { } clipElement)
         {
-            var c = new Reader(Fields(clipElement, "/openEndClip", OpenEndClipFields, null), "/openEndClip", null);
-            var types = new List<string>();
-            foreach (var (e, path) in Array(c.Required("connectorTypes"), "/openEndClip/connectorTypes", null, allowEmpty: false))
-            {
-                var type = NonEmpty(Text(e, path, null), path, null);
-                if (!connectorTypes.Contains(type))
-                    throw new CatalogFormatException("catalog.invalid-value", path,
-                        $"Unknown connector type '{type}'. Listed in connectorTypes: {string.Join(", ", connectorTypes)}.");
-                if (types.Contains(type))
-                    throw new CatalogFormatException("catalog.duplicate-value", path, $"Connector type '{type}' is listed twice.");
-                types.Add(type);
-            }
+            var c = Open(clipElement, "/openEndClip", OpenEndClipFields);
+            var types = ConnectorTypeList(c.Required("connectorTypes"), "/openEndClip/connectorTypes", connectorTypes);
             openEndClip = new OpenEndClip(c.RequiredText("block"), types);
         }
 
