@@ -83,9 +83,6 @@ when they become a task (say "from L7").
   crests and launches included, now needs road to settle after a rough landing (slip and hit) before a curve or stunt,
   and a crest landing without that room is braked for. Left: ask the user whether the 10° angle should also apply to
   crests and launches, or whether the settling rule is enough and this item can go.
-- **L20** `scripts/stadium-catalog.py` is behind `data/catalog/Stadium.json` (found 2026-10-08): rerunning it
-  drops `StadiumPlatformWallPub2`'s skins and description from decision 164 (task 10.7f edited the JSON, not the
-  script). Port that entry into the script before the catalog is next regenerated.
 - **L21** Split `AreaLayouts.Lay` (was 12.6; optional, user to decide): its ~40 local functions share its
   locals, so splitting by topic means a layouter class with fields (a refactor, not a move; decision 181).
 - **L22** Tube-road ring checkpoint (`StadiumCheckpointRingHRoad`, drivable; decision 168 kept it when the tubes went):
