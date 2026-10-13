@@ -1,10 +1,6 @@
-using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
-using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
-using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
-using TrackManiaMaker.Core.Validation;
 using TrackManiaMaker.Core.Validation.Checks;
 
 namespace TrackManiaMaker.Core.Generation;
@@ -134,35 +130,34 @@ public static partial class RandomGenerator
         {
             if (area.Stunt is not { } stunt)
                 return null;
-            var weight = type?.Weight(stunt.Pipe.Id) ?? 0;
-            if (weight <= 0 || !turnBack && random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
+            var weight = WeightOf(stunt.Pipe.Id);
+            if (weight <= 0 || !turnBack && !Roll(area, weight))
                 return null;
-            bool Fast(int radius) => physics.Blocks.GetValueOrDefault(Areas.AreaLayouts.WallPhysicsBlock(stunt, radius))?.MinEntrySpeed is not { } entry
-                || kmh >= entry * physics.Margins.MinSpeed.Value;
             // Half the walled turns are a smooth 180° (task 10.5d), a third of those a turnaround (task 10.10) where the car is
             // fast enough for it.
             var uturn = turnBack || random.Next(2) == 1;
             if (uturn && stunt.Top is not null && random.Next(TurnaroundRarity) == 0)
             {
-                if (physics.Blocks.GetValueOrDefault(stunt.Pipe.Id + TrackManiaMaker.Core.Physics.BlockPhysics.TurnaroundSuffix)?.MinEntrySpeed is { } least
-                    && kmh < least * physics.Margins.MinSpeed.Value)
+                if (!FastEnough(stunt.Pipe.Id + BlockPhysics.TurnaroundSuffix, kmh))
                     return null;
-                var rowPick = random.Next(TurnaroundRows.Sum(r => r.Weight));
-                return (0, 0, true, TurnaroundRows.First(r => (rowPick -= r.Weight) < 0).Pipes, random.Next(2) + 1);
+                return (0, 0, true, PickWeighted(TurnaroundRows, r => r.Weight).Pipes, random.Next(2) + 1);
             }
             // A radius-2 smooth 180° needs a turn on the floor after it (its exit lane touches its entry lane, task 10.5g).
-            var radii = (uturn ? UTurnRadii : WallRadii).Where(r => stunt.CornersOf(r.Radius).Count > 0 && Fast(r.Radius) && (!uturn || r.Radius != 2 || turnAway)).ToList();
+            var radii = (uturn ? UTurnRadii : WallRadii)
+                .Where(r => stunt.CornersOf(r.Radius).Count > 0 && FastEnough(Areas.AreaLayouts.WallPhysicsBlock(stunt, r.Radius), kmh) && (!uturn || r.Radius != 2 || turnAway)).ToList();
             if (radii.Count == 0)
                 return null;
-            var radiusPick = radii.Count == 1 ? 0 : random.Next(radii.Sum(r => r.Weight));
-            var radius = radii.First(r => (radiusPick -= r.Weight) < 0).Radius;
+            var radius = (radii.Count == 1 ? radii[0] : PickWeighted(radii, r => r.Weight)).Radius;
             var walls = (radius == Areas.AreaLayouts.DefaultWallRadius ? WallHeights : WallHeights2)
                 .Where(w => Enumerable.Range(1, w.Height).All(h => AreaStunt.Stack(stunt.Walls, h) is not null) && AreaStunt.Stack(stunt.CornersOf(radius), w.Height) is not null).ToList();
             if (walls.Count == 0)
                 return null;
-            var pick = random.Next(walls.Sum(w => w.Weight));
-            return (walls.First(w => (pick -= w.Weight) < 0).Height, radius, uturn, 0, 0);
+            return (PickWeighted(walls, w => w.Weight).Height, radius, uturn, 0, 0);
         }
+
+        /// <summary>Whether a car arriving at <paramref name="kmh"/> is fast enough for a block (its minimum entry speed, with the margin).</summary>
+        private bool FastEnough(string blockId, double kmh) =>
+            physics.Blocks.GetValueOrDefault(blockId)?.MinEntrySpeed is not { } entry || kmh >= entry * physics.Margins.MinSpeed.Value;
 
         /// <summary>
         /// A pipe loop for a straight area a car enters at <paramref name="kmh"/>, or null (most). A lane-swap loop (task 10.7a,
@@ -178,9 +173,9 @@ public static partial class RandomGenerator
         {
             if (area.Stunt is not { Top: { } top } stunt)
                 return null;
-            bool Fast(string id) => physics.Blocks.GetValueOrDefault(id)?.MinEntrySpeed is not { } entry || kmh >= entry * physics.Margins.MinSpeed.Value;
-            var laneWeight = type?.Weight(top.Id) ?? 0;
-            if (laneWeight > 0 && random.Next(Math.Max(laneWeight, type!.Weight(area.Id))) < laneWeight)
+            bool Fast(string id) => FastEnough(id, kmh);
+            var laneWeight = WeightOf(top.Id);
+            if (laneWeight > 0 && Roll(area, laneWeight))
             {
                 if (!Fast(top.Id))
                     return null;
@@ -190,10 +185,9 @@ public static partial class RandomGenerator
                 var climbs = LoopClimbs.Where(c => (c.Climb == 0 || AreaStunt.Stack(stunt.Walls, Math.Abs(c.Climb)) is not null)
                     && Fast(Areas.AreaLayouts.LoopPhysicsBlock(top.Id, c.Climb)))
                     .Select(c => (c.Climb, Weight: c.Climb >= Areas.AreaLayouts.HighLoopClimb ? c.Weight : c.Weight * HighClimbRarity)).ToList();
-                var pick = random.Next(climbs.Sum(c => c.Weight));
-                return (side, climbs.First(c => (pick -= c.Weight) < 0).Climb, false);
+                return (side, PickWeighted(climbs, c => c.Weight).Climb, false);
             }
-            var gapWeight = stunt.Gap is { } gapParts ? type?.Weight(gapParts.Pipe.Id) ?? 0 : 0;
+            var gapWeight = stunt.Gap is { } gapParts ? WeightOf(gapParts.Pipe.Id) : 0;
             if (gapWeight <= 0)
                 return null;
             // Driven down (task 10.7c) only where the drop fits (its lower floor at least a level above the ground) and the car
@@ -202,7 +196,7 @@ public static partial class RandomGenerator
                 && Areas.AreaLayouts.GapDownWallBelow(stunt, -c.Climb) is var below && below >= 0
                 && (below == 0 || AreaStunt.Stack(stunt.Walls, below) is not null)).ToList();
             var downFits = drops.Count > 0 && Fast(Areas.AreaLayouts.GapPhysicsBlock(stunt, down: true));
-            if (random.Next((downFits ? GapDownRarity : GapLoopRarity) * Math.Max(gapWeight, type!.Weight(area.Id))) >= gapWeight)
+            if (!Roll(area, gapWeight, downFits ? GapDownRarity : GapLoopRarity))
                 return null;
             var down = downFits && random.Next(GapDownWeight + GapUpWeight) < GapDownWeight;
             if (!Fast(Areas.AreaLayouts.GapPhysicsBlock(stunt, down)))
@@ -213,8 +207,7 @@ public static partial class RandomGenerator
                     && AreaStunt.Stack(stunt.Walls, below) is not null).ToList();
             if (gapClimbs.Count == 0)
                 return null;
-            var gapPick = random.Next(gapClimbs.Sum(c => c.Weight));
-            var gapClimb = gapClimbs.First(c => (gapPick -= c.Weight) < 0).Climb;
+            var gapClimb = PickWeighted(gapClimbs, c => c.Weight).Climb;
             var arrow = Areas.AreaLayouts.GapArrowFits(stunt, gapClimb) && arrows.Next(GapArrowWeight + GapPlainWeight) < GapArrowWeight;
             return (AreaLoop.Gap, gapClimb, arrow);
         }
@@ -230,8 +223,8 @@ public static partial class RandomGenerator
         {
             if (area.Stunt is not { } stunt)
                 return null;
-            var weight = type?.Weight(stunt.Pipe.Id) ?? 0;
-            if (weight <= 0 || random.Next(PipeRowRarity * Math.Max(weight, type!.Weight(area.Id))) >= weight)
+            var weight = WeightOf(stunt.Pipe.Id);
+            if (weight <= 0 || !Roll(area, weight, PipeRowRarity))
                 return null;
             static bool Plain(AreaStep s) => s is { Turn: AreaTurn.Straight, Slope: null, Side: null, Pipe: null };
             var spots = new List<(int Step, AreaSide? Side)>();
@@ -249,8 +242,8 @@ public static partial class RandomGenerator
                 return null;
             var (step, side) = spots[random.Next(spots.Count)];
             var walls = PipeRowWalls.Where(w => w.Height == 0 || AreaStunt.Stack(stunt.Walls, w.Height) is not null).ToList();
-            var pick = random.Next(walls.Sum(w => w.Weight));
-            return (step, side ?? (random.Next(2) == 0 ? AreaSide.Left : AreaSide.Right), walls.First(w => (pick -= w.Weight) < 0).Height);
+            var wall = PickWeighted(walls, w => w.Weight).Height;
+            return (step, side ?? (random.Next(2) == 0 ? AreaSide.Left : AreaSide.Right), wall);
         }
 
         /// <summary>
@@ -266,7 +259,7 @@ public static partial class RandomGenerator
             var back = catchWidth == 2 ? Areas.AreaLayouts.TurnaroundGate + 1 + random.Next(4) : row + 1 + random.Next(3);
             var lead = (int)Math.Ceiling(catchWidth == 2 ? Areas.AreaLayouts.TurnaroundLeave : Areas.AreaLayouts.TurnaroundLeaveFar);
             steps.Add(new AreaStep(AreaTurn.Straight, Math.Max(Math.Max(row, lead), back + 2) + random.Next(3)));
-            steps.Add(new AreaStep(turn, Areas.AreaLayouts.TurnaroundSize, Checkpoint: area.Checkpoints.FirstOrDefault(b => type?.Weight(b.Id) > 0)?.Id ?? area.Checkpoints.FirstOrDefault()?.Id,
+            steps.Add(new AreaStep(turn, Areas.AreaLayouts.TurnaroundSize, Checkpoint: area.Checkpoints.FirstOrDefault(b => WeightOf(b.Id) > 0)?.Id ?? area.Checkpoints.FirstOrDefault()?.Id,
                 Turnaround: row, Catch: catchWidth == 2 ? null : catchWidth));
             steps.Add(new AreaStep(AreaTurn.Straight, back));
         }
@@ -284,11 +277,11 @@ public static partial class RandomGenerator
             // where room is short (task 11.6), the shortest full-height part real maps have.
             int Run() => wall + (shortest ? MinFullWall : random.Next(MinFullWall, MaxFullWall + 1)) - (uturn ? 0 : 1);
             var (runIn, runOut) = (Run(), Run());
+            var custom = radius == Areas.AreaLayouts.DefaultWallRadius ? (int?)null : radius;
             steps.Add(new AreaStep(AreaTurn.Straight, runIn));
             steps.Add(uturn
-                ? new AreaStep(turn, radius, Wall: wall, RunIn: runIn, RunOut: runOut, UTurn: true, Radius: radius == Areas.AreaLayouts.DefaultWallRadius ? null : radius)
-                : new AreaStep(turn, width + 1, Wall: wall, RunIn: runIn, RunOut: runOut,
-                    Radius: radius == Areas.AreaLayouts.DefaultWallRadius ? null : radius));
+                ? new AreaStep(turn, radius, Wall: wall, RunIn: runIn, RunOut: runOut, UTurn: true, Radius: custom)
+                : new AreaStep(turn, width + 1, Wall: wall, RunIn: runIn, RunOut: runOut, Radius: custom));
             // The car drifts back into its lane after the wall (task 10.5d step 4): the straight after it gives it room.
             steps.Add(new AreaStep(AreaTurn.Straight, Math.Max(runOut, Areas.AreaLayouts.WalledRoom)));
         }
