@@ -119,7 +119,7 @@ fixed prefab used are rare in the ones people drive (~5 %).
    standing at the floor's level, its North side facing the floor), the straight walls and the loop end stacked
    directly on it, the curved corner walls by height ([catalog-format.md](catalog-format.md#areas), decision 141). The
    platform quarter pipe (4 high) stands beside roads in the user's maps, so it serves the road prefabs.
-2. **One layout rule per kind, in code** (a small module each, in `Areas/` and `Prefabs/`), turning a few parameters
+2. **One layout rule per kind, in code** (a small module each, in `src/TrackManiaMaker.Core/Areas/` and `Prefabs/`), turning a few parameters
    into blocks. No general rule language in the data files (a speculative abstraction). A kind with nothing to vary
    stays a fixed prefab.
 3. **On an area, a stunt is a step on its path** (next to `straight`, `left` / `right`, `slope`, `bank`), laid from the
