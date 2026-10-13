@@ -44,11 +44,11 @@ public static class MapWriter
         map.MapName = mapName;
         map.AuthorLogin = AuthorName;
         map.AuthorNickname = AuthorName;
-        map.BronzeTime = medals is null ? null : TimeInt32.FromMilliseconds(medals.Bronze);
-        map.SilverTime = medals is null ? null : TimeInt32.FromMilliseconds(medals.Silver);
-        map.GoldTime = medals is null ? null : TimeInt32.FromMilliseconds(medals.Gold);
-        map.AuthorTime = medals is null ? null : TimeInt32.FromMilliseconds(medals.Author);
-        map.AuthorScore = medals?.Author ?? -1; // a race map's author score is its author time; -1 is what the game stores unvalidated
+        map.BronzeTime = Time(medals?.Bronze);
+        map.SilverTime = Time(medals?.Silver);
+        map.GoldTime = Time(medals?.Gold);
+        map.AuthorTime = Time(medals?.Author);
+        map.AuthorScore = medals?.Author ?? Unvalidated; // a race map's author score is its author time
         if (thumbnail is not null)
             map.Thumbnail = thumbnail;
         map.RemovePassword();
@@ -57,6 +57,11 @@ public static class MapWriter
 
         gbx.Save(output);
     }
+
+    /// <summary>What the game stores as medal times and author score of a map nobody has validated.</summary>
+    private const int Unvalidated = -1;
+
+    private static TimeInt32? Time(int? milliseconds) => milliseconds is { } ms ? TimeInt32.FromMilliseconds(ms) : null;
 
     /// <summary>The block flag the editor sets on a clip block, the cap of an open road end (decision 189: flags 0x2FC0 = this + sub-variant 63).</summary>
     private const int ClipFlag = 0x2000;
@@ -146,10 +151,10 @@ public static class MapWriter
         ident.SetAttributeValue("author", map.AuthorLogin);
 
         var times = header.Element("times") ?? throw new InvalidDataException("Template header XML has no <times>.");
-        times.SetAttributeValue("bronze", medals?.Bronze ?? -1);
-        times.SetAttributeValue("silver", medals?.Silver ?? -1);
-        times.SetAttributeValue("gold", medals?.Gold ?? -1);
-        times.SetAttributeValue("authortime", medals?.Author ?? -1);
+        times.SetAttributeValue("bronze", medals?.Bronze ?? Unvalidated);
+        times.SetAttributeValue("silver", medals?.Silver ?? Unvalidated);
+        times.SetAttributeValue("gold", medals?.Gold ?? Unvalidated);
+        times.SetAttributeValue("authortime", medals?.Author ?? Unvalidated);
         times.SetAttributeValue("authorscore", map.AuthorScore);
 
         return header.ToString(SaveOptions.DisableFormatting);

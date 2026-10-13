@@ -1,5 +1,4 @@
 using SkiaSharp;
-using TrackManiaMaker.Core.GameData;
 using TrackManiaMaker.Core.Physics;
 
 namespace TrackManiaMaker.Core.Maps;
