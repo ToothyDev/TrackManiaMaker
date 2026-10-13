@@ -145,8 +145,8 @@ the line crosses it at (decision 110).
 Reading is strict, because a mistake silently producing a different track is worse
 than an error (especially for an AI agent writing specs):
 
-- Unknown fields, duplicate fields, missing required fields, wrong types, both or
-  neither of `block`/`prefab`, empty ids, a `formatVersion` other than `1`, a direction
+- Unknown fields, duplicate fields, missing required fields, wrong types, not
+  exactly one of `block`/`prefab`/`area`, empty ids, a `formatVersion` other than `1`, a direction
   that isn't one of the four names, decimal numbers and `null` values are all errors.
 - Field order and whitespace don't matter.
 
@@ -158,11 +158,10 @@ Writing is stable, so the same spec always gives the same bytes:
 
 ## Examples
 
-Block and prefab ids are **placeholders** until the catalog (tasks 3.1, 3.4) and the
-prefab list (task 6.1) exist. The examples are shown compact; written files put every
-field on its own line.
+The block and prefab ids are real; the positions in example 3 are illustrative. The examples are shown compact;
+written files put every field on its own line.
 
-### 1. The demo track (what `build --demo` makes today)
+### 1. The demo track (what `build --demo` makes)
 
 ```json
 {
@@ -266,5 +265,6 @@ above or below its opening the car passes.
 - **Multilap tracks and branches/shortcuts.** A spec is one line from start to finish.
 - **Scenery** (blocks that are not part of the driven line).
 - **Road variants, pillars/supports under elevated pieces** — the builder's job.
-- **Mood, medal times, author.** Mood comes from the map template, medal times stay
-  empty (the map must be validated in-game), the author is a CLI option.
+- **Mood, medal times, author.** Mood comes from the map template. Medal times are not in the spec:
+  `build` writes the simulated time as the author time and the other medals behind it (decision 193; no physics
+  table, no medals). The author is the tool's name.
