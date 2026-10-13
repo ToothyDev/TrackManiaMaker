@@ -20,6 +20,21 @@ passes without `UPDATE_SNAPSHOTS`. Work that is not merged yet is backed up on
 | Core/Maps, Building, GameData, Replays, Cli | `-wip-maps-cli` | WIP 1e04e90 builds, targeted tests pass: CliApp shared option/path/load helpers, new Core/StableJson.cs (JSON writer setup, 4 copies replaced), TrackBuilder.PlaceAll, Vec3.Cell, ReplayAnalysis constants. Left: TrackThumbnail shadow/outline constants, Placement.Neighbour in Blocks.Joined |
 | tests/ | `-wip-tests` | WIP 155bb37 builds, full suite 717/717 (= baseline): TestData.cs (PathTo, shared prefab/type loads, RunCli, TempDir), AreaTestData.cs, ValidatorTestData/PhysicsTestData helpers. Left: RunCli in CliTests/BlockInfoExtract/RandomGenerator/TrackBuilder/Validator tests, TempDir for try/finally dirs, WithoutTurbos/WallPathSeconds in GapLoop/PipeLoop/Turnaround, ErrorsOf in Overlap/Checkpoint/Bounds |
 
+## Final state of the backup branches (all agents stopped)
+
+| Backup branch | Tip | Last commit known to build |
+|---|---|---|
+| `-wip-areas` | 5b59986 | 5b59986 (tip) |
+| `-wip-physics` | d38db2d | d38db2d (tip) |
+| `-wip-prefabs` | 9f9d4b5 | 9f9d4b5 (tip) |
+| `-wip-generation` | e334fd5 = snapshot of uncommitted edits | cf2aa2a |
+| `-wip-maps-cli` | 11cddcb = snapshot of uncommitted edits | 1e04e90 |
+| `-wip-tests` | 5d4c98c = snapshot of uncommitted edits | 155bb37 (full suite 717/717) |
+| `-wip-catalog-specs` | 13e19b2 = snapshot on top of 3b72f09, both mid-refactor | 5995212 |
+
+For a snapshot tip, try building it; if it fails, merge the last commit known to build instead (or finish the
+half-done step the State column describes).
+
 ## How to resume in a new session
 
 1. `git fetch origin` and list `git branch -r | grep consolidate-redundancies-wip`.
