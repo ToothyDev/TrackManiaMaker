@@ -1,10 +1,7 @@
 using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
-using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
-using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
-using TrackManiaMaker.Core.Validation;
 using TrackManiaMaker.Core.Validation.Checks;
 
 namespace TrackManiaMaker.Core.Generation;
@@ -42,6 +39,7 @@ public static partial class RandomGenerator
                 var steps = new List<AreaStep>();
                 var turnBack = cramped && k % 2 == 0;
                 var kind = turnBack ? 1 + random.Next(2) : random.Next(3);
+                var turn = kind == 1 ? AreaTurn.Left : AreaTurn.Right;
                 // A walled turn (task 10.5): a corner ridden on the wall, or a U-turn of two; no grip
                 // limit there, so also when the car is too fast for a turn on the floor.
                 var wall = kind != 0 ? PickWall(area, kmh, turnAway: fit is not null, turnBack) : null;
@@ -61,13 +59,13 @@ public static partial class RandomGenerator
                 else if (wall is { Turnaround: > 0 } around)
                 {
                     width = 1;
-                    TurnaroundSteps(steps, area, around.Turnaround, around.Catch, kind == 1 ? AreaTurn.Left : AreaTurn.Right);
+                    TurnaroundSteps(steps, area, around.Turnaround, around.Catch, turn);
                 }
                 else if (wall is not null)
                 {
                     // Walled turns run along lanes 2 cells wide (decision 145); a radius-2 smooth 180°'s are 1 wide (task 10.5g).
                     width = wall.Value.UTurn && wall.Value.Radius == 2 ? 1 : Areas.AreaLayouts.WalledWidth;
-                    WalledSteps(steps, wall.Value.Height, wall.Value.Radius, wall.Value.UTurn, width, kind == 1 ? AreaTurn.Left : AreaTurn.Right, shortest: turnBack);
+                    WalledSteps(steps, wall.Value.Height, wall.Value.Radius, wall.Value.UTurn, width, turn, shortest: turnBack);
                     // A radius-2 smooth 180°'s exit lane touches its entry lane (task 10.5g): the area turns away from it
                     // after the room the car needs, else the next piece would run into the entry lane.
                     // The run-up is long enough that the exit and the turn stay beside it, off the piece before the area.
@@ -85,7 +83,6 @@ public static partial class RandomGenerator
                 {
                     AddStraight(steps, random.Next(3));
                     var size = fit!.Value + TurnWidening[random.Next(TurnWidening.Length)];
-                    var turn = kind == 1 ? AreaTurn.Left : AreaTurn.Right;
                     // A banked turn (decision 110) is a hairpin: its outside banked where the two
                     // quarter turns meet, the line crossing the bank as it turns.
                     var bank = PickBank(area);
@@ -115,10 +112,7 @@ public static partial class RandomGenerator
                         AddStraight(steps, cells - stripStep.Cells - before);
                     }
                     else
-                    {
-                        steps.Add(StripStep(strip, width, SingleStripRows.Length));
-                        AddStraight(steps, random.Next(2));
-                    }
+                        AddAfterTurns(steps, StripStep(strip, width, SingleStripRows.Length));
                 }
                 // A slope (decision 101), as often as the type weighs the slope pieces against the
                 // area. In a straight area anywhere, mostly laid sideways, the line changing lanes
@@ -140,27 +134,14 @@ public static partial class RandomGenerator
                         var slope = straight || turning
                             ? new AreaStep(AreaTurn.Straight, random.Next(MinSlopeRows, MaxSlopeRows + 1), Slope: way)
                             : Sideways(width, fit, way);
-                        if (!turning)
-                            steps.Insert(random.Next(steps.Count + 1), slope);
-                        else
-                        {
-                            steps.Add(slope);
-                            AddStraight(steps, random.Next(2));
-                        }
+                        AddStep(steps, slope, anywhere: !turning);
                     }
                 }
                 // A checkpoint on the line (decision 104), as often as the type weighs the checkpoint
                 // blocks against the area: anywhere in a straight area, else after the turns.
                 if (loop is null && !turnaround && Pick(area.Checkpoints, area) is { } checkpoint)
                 {
-                    var gate = new AreaStep(AreaTurn.Straight, 1, Checkpoint: checkpoint);
-                    if (straightArea)
-                        steps.Insert(random.Next(steps.Count + 1), gate);
-                    else
-                    {
-                        steps.Add(gate);
-                        AddStraight(steps, random.Next(2));
-                    }
+                    AddStep(steps, new AreaStep(AreaTurn.Straight, 1, Checkpoint: checkpoint), anywhere: straightArea);
                 }
                 // A row of quarter pipes beside a straight (task 10.6, decision 155), as often as the type weighs the area's
                 // pipe against the area: on the outside of a turn on the floor, before or after it (the user's maps: the car
@@ -229,12 +210,7 @@ public static partial class RandomGenerator
             var (single, two, full) = StripShapes[Math.Min(width, StripShapes.Length - 1)];
             var pick = random.Next(single + two + full);
             var (across, rowWeights) = pick < single ? (1, SingleStripRows) : pick < single + two ? (2, TwoStripRows) : (width, FullStripRows);
-            var weights = rowWeights.Take(Math.Min(maxRows, rowWeights.Length)).ToArray();
-            var row = random.Next(weights.Sum());
-            var rows = 1;
-            for (; row >= weights[rows - 1]; rows++)
-                row -= weights[rows - 1];
-            return new AreaStep(AreaTurn.Straight, rows, strip, Across: across < width ? across : null);
+            return new AreaStep(AreaTurn.Straight, PickCount(rowWeights, maxRows), strip, Across: across < width ? across : null);
         }
 
         /// <summary>
@@ -249,18 +225,8 @@ public static partial class RandomGenerator
         /// </summary>
         private string? Pick(IReadOnlyList<CatalogBlock> blocks, CatalogArea area)
         {
-            var strips = blocks.Select(b => (b.Id, Weight: type?.Weight(b.Id) ?? 0)).Where(s => s.Weight > 0).ToList();
-            var total = strips.Sum(s => s.Weight);
-            if (total == 0)
-                return null;
-            var pick = random.Next(Math.Max(total, type!.Weight(area.Id)));
-            foreach (var (id, weight) in strips)
-            {
-                if (pick < weight)
-                    return id;
-                pick -= weight;
-            }
-            return null;
+            var strips = blocks.Select(b => (b.Id, Weight: WeightOf(b.Id))).Where(s => s.Weight > 0).ToList();
+            return TryPickAgainst(strips, s => s.Weight, WeightOf(area.Id), out var picked) ? picked.Id : null;
         }
 
         /// <summary>
@@ -271,8 +237,8 @@ public static partial class RandomGenerator
         {
             if (area.Slope is not { } slope)
                 return null;
-            var weight = new[] { slope.Start, slope.Straight, slope.End }.Sum(b => type?.Weight(b.Id) ?? 0);
-            if (weight == 0 || random.Next(Math.Max(weight, type!.Weight(area.Id))) >= weight)
+            var weight = new[] { slope.Start, slope.Straight, slope.End }.Sum(b => WeightOf(b.Id));
+            if (weight == 0 || !Roll(area, weight))
                 return null;
             return random.Next(2) == 0 ? AreaSlopeWay.Up : AreaSlopeWay.Down;
         }
@@ -285,8 +251,8 @@ public static partial class RandomGenerator
         {
             if (area.Slope?.Border.Top is not { } top)
                 return false;
-            var weight = type?.Weight(top.Id) ?? 0;
-            return weight > 0 && random.Next(Math.Max(weight, type!.Weight(area.Id))) < weight;
+            var weight = WeightOf(top.Id);
+            return weight > 0 && Roll(area, weight);
         }
 
         /// <summary>
@@ -302,18 +268,10 @@ public static partial class RandomGenerator
             var uphill = turn == AreaTurn.Left ? Direction.East : Direction.West;
             var fitting = bank.Turbos.Select(b => (Block: b, Gate: false)).Concat(bank.Checkpoints.Select(b => (Block: b, Gate: true)))
                 .Where(b => Areas.AreaLayouts.BankDirection(bank, b.Block, uphill, Direction.North) is not null)
-                .Select(b => (b.Block.Id, b.Gate, Weight: type?.Weight(b.Block.Id) ?? 0)).Where(b => b.Weight > 0).ToList();
-            var total = fitting.Sum(b => b.Weight);
-            if (total == 0)
+                .Select(b => (b.Block.Id, b.Gate, Weight: WeightOf(b.Block.Id))).Where(b => b.Weight > 0).ToList();
+            if (!TryPickAgainst(fitting, b => b.Weight, WeightOf(top.Id), out var picked))
                 return (null, null);
-            var pick = random.Next(Math.Max(total, type!.Weight(top.Id)));
-            foreach (var (id, isGate, weight) in fitting)
-            {
-                if (pick < weight)
-                    return isGate ? (null, id) : (id, null);
-                pick -= weight;
-            }
-            return (null, null);
+            return picked.Gate ? (null, picked.Id) : (picked.Id, null);
         }
 
         /// <summary>
@@ -326,11 +284,7 @@ public static partial class RandomGenerator
             var straights = rows - 1;
             var (one, all) = BankTurboShapes[Math.Min(straights, BankTurboShapes.Length - 1)];
             var allRows = random.Next(one + all) >= one;
-            var weights = allRows ? AllRowsBankAlong : OneRowBankAlong;
-            var pick = random.Next(weights.Sum());
-            var along = 1;
-            for (; pick >= weights[along - 1]; along++)
-                pick -= weights[along - 1];
+            var along = PickCount(allRows ? AllRowsBankAlong : OneRowBankAlong);
             return (allRows && straights > 1 ? straights : null, along > 1 ? along : null);
         }
 
@@ -362,6 +316,21 @@ public static partial class RandomGenerator
         {
             if (cells > 0)
                 steps.Add(new AreaStep(AreaTurn.Straight, cells));
+        }
+
+        /// <summary><paramref name="step"/> anywhere among the <paramref name="steps"/> (a straight area), else after the turns, with up to a cell of straight after it.</summary>
+        private void AddStep(List<AreaStep> steps, AreaStep step, bool anywhere)
+        {
+            if (anywhere)
+                steps.Insert(random.Next(steps.Count + 1), step);
+            else
+                AddAfterTurns(steps, step);
+        }
+
+        private void AddAfterTurns(List<AreaStep> steps, AreaStep step)
+        {
+            steps.Add(step);
+            AddStraight(steps, random.Next(2));
         }
 
         /// <summary>The smallest quarter turn (cells) the car can take at <paramref name="kmh"/> without braking; null = none up to <see cref="MaxTurnCells"/>.</summary>
@@ -412,16 +381,55 @@ public static partial class RandomGenerator
         }
 
         /// <summary>A width drawn by the area's weights.</summary>
-        private int PickWidth(CatalogArea area)
+        private int PickWidth(CatalogArea area) => PickWeighted(area.WidthWeights, w => w.Value).Key;
+
+        /// <summary>The track type's weight of a block, prefab or area (0: the type doesn't list it, or there is no type).</summary>
+        private int WeightOf(string id) => type?.Weight(id) ?? 0;
+
+        /// <summary>
+        /// Whether a part of <paramref name="weight"/> is drawn against <paramref name="area"/>'s own weight (times
+        /// <paramref name="rarity"/>), e.g. a turbo 3 to an area 30 → one in 10.
+        /// </summary>
+        private bool Roll(CatalogArea area, int weight, int rarity = 1) => random.Next(rarity * Math.Max(weight, WeightOf(area.Id))) < weight;
+
+        /// <summary>One of <paramref name="items"/>, each drawn in proportion to its weight (integers only, so the same everywhere); one random number.</summary>
+        private T PickWeighted<T>(IEnumerable<T> items, Func<T, int> weight)
         {
-            var pick = random.Next(area.WidthWeights.Values.Sum());
-            foreach (var (width, weight) in area.WidthWeights)
+            var pick = random.Next(items.Sum(weight));
+            foreach (var item in items)
             {
-                if (pick < weight)
-                    return width;
-                pick -= weight;
+                if (pick < weight(item))
+                    return item;
+                pick -= weight(item);
             }
             throw new InvalidOperationException("Unreachable: the weights add up.");
+        }
+
+        /// <summary>A count from 1, drawn by <paramref name="weights"/> (the first for 1, …); only the first <paramref name="most"/> count.</summary>
+        private int PickCount(int[] weights, int most = int.MaxValue) =>
+            PickWeighted(Enumerable.Range(1, Math.Min(most, weights.Length)), n => weights[n - 1]);
+
+        /// <summary>
+        /// One of <paramref name="items"/> by their weights against <paramref name="against"/> (the weight of what they stand
+        /// for, as the area's own): a draw beyond them picks none. No random number is drawn without items.
+        /// </summary>
+        private bool TryPickAgainst<T>(List<T> items, Func<T, int> weight, int against, out T picked)
+        {
+            picked = default!;
+            var total = items.Sum(weight);
+            if (total == 0)
+                return false;
+            var pick = random.Next(Math.Max(total, against));
+            foreach (var item in items)
+            {
+                if (pick < weight(item))
+                {
+                    picked = item;
+                    return true;
+                }
+                pick -= weight(item);
+            }
+            return false;
         }
     }
 }
