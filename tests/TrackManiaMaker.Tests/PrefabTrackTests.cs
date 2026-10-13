@@ -4,6 +4,9 @@ using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
+using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
 
@@ -22,8 +25,6 @@ public class PrefabTrackTests
             Params = length is { } l ? new Dictionary<string, ParamValue> { ["length"] = l } : null,
         };
 
-    private static TrackSpec Spec(params SpecPiece[] pieces) => new() { Environment = "Stadium", Pieces = pieces };
-
     /// <summary>Start, straight, bend (straight + GT curve 2, turning towards −X), finish.</summary>
     private static TrackSpec Forwards => Spec(
         Block("road-start", 10, 4, Direction.North),
@@ -40,18 +41,18 @@ public class PrefabTrackTests
     [Fact]
     public void PrefabPiece_ConnectsLikeABlock()
     {
-        var result = TrackValidator.Validate(Forwards, PrefabJsonTests.Stadium, Bend);
+        var result = TrackValidator.Validate(Forwards, Stadium, Bend);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
         Assert.Empty(result.Warnings);
     }
 
     [Fact]
     public void PrefabWithBothWayEnds_CanBeDrivenBackwards()
     {
-        var result = TrackValidator.Validate(Backwards, PrefabJsonTests.Stadium, Bend);
+        var result = TrackValidator.Validate(Backwards, Stadium, Bend);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
     }
 
     [Fact]
@@ -59,7 +60,7 @@ public class PrefabTrackTests
     {
         var spec = Backwards.With(1, Prefab("bend", 9, 5, Direction.North, length: 2));
 
-        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Bend);
+        var result = TrackValidator.Validate(spec, Stadium, Bend);
 
         Assert.Contains(result.Errors, e => e.CheckId == "geometry.connector" && e.PieceIndex == 1);
     }
@@ -67,8 +68,8 @@ public class PrefabTrackTests
     [Fact]
     public void Build_ExpandsThePrefabInDrivingOrder()
     {
-        var forwards = TrackBuilder.ToBlocks(Forwards, PrefabJsonTests.Stadium, Bend);
-        var backwards = TrackBuilder.ToBlocks(Backwards, PrefabJsonTests.Stadium, Bend);
+        var forwards = TrackBuilder.ToBlocks(Forwards, Stadium, Bend);
+        var backwards = TrackBuilder.ToBlocks(Backwards, Stadium, Bend);
 
         Assert.Equal(["StadiumRoadMainStartLine", "StadiumRoadMain", "StadiumRoadMain", "StadiumRoadMainGTCurve2", "StadiumRoadMainFinishLine"],
             forwards.Select(b => b.Name));
@@ -83,7 +84,7 @@ public class PrefabTrackTests
     {
         var spec = Forwards.With(2, Prefab("bend", 9, 6, Direction.North, length: 7));
 
-        var error = Assert.Single(TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Bend).Errors, e => e.CheckId == "spec.invalid-param");
+        var error = Assert.Single(TrackValidator.Validate(spec, Stadium, Bend).Errors, e => e.CheckId == "spec.invalid-param");
 
         Assert.Equal("/pieces/2/params/length", error.Path);
     }
@@ -116,10 +117,10 @@ public class PrefabTrackTests
               ]
             }
             """;
-        var library = PrefabJson.Read(json, PrefabJsonTests.Stadium);
+        var library = PrefabJson.Read(json, Stadium);
         var spec = Spec(Block("road-start", 5, 5, Direction.North), Prefab("crest-then-straight", 5, 6, Direction.North));
 
-        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, library);
+        var result = TrackValidator.Validate(spec, Stadium, library);
 
         var error = Assert.Single(result.Errors, e => e.CheckId == "geometry.placement");
         Assert.Equal(1, error.PieceIndex);
@@ -132,22 +133,19 @@ public class PrefabTrackTests
     {
         // Among the whole catalog's weighted blocks (decision 85) the test prefab needs a high weight to come up often.
         var bend = Bend with { Prefabs = [.. Bend.Prefabs.Select(p => p with { Weight = 500 })] };
-        var specs = Enumerable.Range(0, 10).Select(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, PhysicsTestData.Table, seed, 20, bend)).ToList();
+        var specs = Enumerable.Range(0, 10).Select(seed => RandomGenerator.Generate(Stadium, PhysicsTestData.Table, seed, 20, bend)).ToList();
 
         var prefabPieces = specs.SelectMany(s => s.Pieces).Where(p => p.Prefab is not null).ToList();
         Assert.Contains(prefabPieces, p => p.Params is null || p.Params["length"] == 1);
         Assert.Contains(prefabPieces, p => p.Params is not null && p.Params["length"] == 2);
         // With the physics the generator used: without it the validator doesn't follow jumps (task 9.5).
-        Assert.All(specs, s => Assert.True(TrackValidator.Validate(s, PrefabJsonTests.Stadium, bend, PhysicsTestData.Table).Valid));
+        Assert.All(specs, s => Assert.True(ValidateWithPhysics(s, prefabs: bend).Valid));
     }
 }
 
 /// <summary>Task 6.5: the loop prefab matches the user's hand-built loops.</summary>
 public class LoopPrefabTests
 {
-    private static PrefabLibrary Prefabs =>
-        PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), PrefabJsonTests.Stadium);
-
     [Theory]
     [InlineData("left", 19, 15, "StadiumLoopLeft")]
     [InlineData("right", 19, 20, "StadiumLoopRight")]
@@ -163,7 +161,7 @@ public class LoopPrefabTests
         var expanded = PrefabExpansion.Expand(0, piece, variant)
             .Select(b => (b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString()));
 
-        var reference = TrackManiaMaker.Core.Maps.MapReader.Read(Path.Combine(AppContext.BaseDirectory, "testdata", "reference-stadium-loops.Challenge.Gbx"))
+        var reference = TrackManiaMaker.Core.Maps.MapReader.Read(TestData.PathTo("testdata", "reference-stadium-loops.Challenge.Gbx"))
             .Blocks.Where(b => b.Name == gameName).Select(b => (b.Name, b.X, b.Y, b.Z, b.Direction));
         Assert.Equal(reference.ToHashSet(), expanded.ToHashSet());
     }
@@ -196,11 +194,11 @@ public class LoopPrefabTests
     [Fact]
     public void LoopDemo_IsValid_AndRidesItsLoopsAsTheReplays()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-loop-demo.spec.json")));
+        var spec = ReadSpec("road-loop-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
         var pieces = result.Profile!.Pieces;
         foreach (var i in new[] { 9, 15 })
         {
@@ -212,7 +210,7 @@ public class LoopPrefabTests
         // 1.07 × the even speed loss's time (decision 166): the user drove them in 2.70 and 2.52 s, entering a little slower.
         Assert.InRange(pieces[9].Seconds, 2.55, 2.65);
         Assert.InRange(pieces[15].Seconds, 2.37, 2.47);
-        var blocks = TrackBuilder.ToBlocks(spec, PrefabJsonTests.Stadium, Prefabs);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumLoopLeft"));
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumLoopRight"));
     }
@@ -221,10 +219,10 @@ public class LoopPrefabTests
     [Fact]
     public void LoopDemo_TooSlow_IsOnePhysicsErrorPerLoop()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-loop-demo.spec.json")));
+        var spec = ReadSpec("road-loop-demo.spec.json");
         spec = spec with { Pieces = [.. spec.Pieces.Select(p => p.Block == "road-turbo" ? p with { Block = "road-straight" } : p)] };
 
-        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
 
         var errors = result.Errors.Where(e => e.CheckId == "physics.min-speed").ToList();
         Assert.Equal([9, 15], errors.Select(e => e.PieceIndex));
@@ -242,8 +240,8 @@ public class LoopPrefabTests
         var prefabs = GeneratedTracks.Boost("loop");
         var spec = GeneratedTracks.Find(t => t.Pieces.Count(p => p.Prefab == "loop") >= 2, prefabs: prefabs, seconds: 60);
 
-        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: prefabs);
+        AssertValid(result);
     }
 
     /// <summary>
@@ -254,9 +252,9 @@ public class LoopPrefabTests
     [Fact]
     public void JumpLandingRightBeforeALoop_IsRefused()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "turnaround-generated-demo.spec.json")));
+        var spec = ReadSpec("turnaround-generated-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
 
         var error = Assert.Single(result.Errors);
         Assert.Equal((6, "physics.landing"), (error.PieceIndex, error.CheckId));
@@ -270,11 +268,11 @@ public class LoopPrefabTests
     [Fact]
     public void LoopsTestSpec_IsValid()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "loops-test.spec.json")));
+        var spec = ReadSpec("loops-test.spec.json");
 
-        var result = TrackValidator.Validate(spec, PrefabJsonTests.Stadium, Prefabs);
+        var result = TrackValidator.Validate(spec, Stadium, Prefabs);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
         Assert.Empty(result.Warnings);
     }
 
@@ -291,7 +289,7 @@ public class LoopPrefabTests
         };
         // The loop weighed 500, so most tracks get one (with its plain weight, few 25 s tracks do).
         var prefabs = GeneratedTracks.Boost("loop");
-        var pieces = Enumerable.Range(0, 5).SelectMany(seed => RandomGenerator.Generate(PrefabJsonTests.Stadium, physics, seed, 25, prefabs).Pieces).ToList();
+        var pieces = Enumerable.Range(0, 5).SelectMany(seed => RandomGenerator.Generate(Stadium, physics, seed, 25, prefabs).Pieces).ToList();
 
         Assert.DoesNotContain(pieces, p => p.Block is "road-loop-left-half" or "road-loop-right-half");
         Assert.Contains(pieces, p => p.Prefab == "loop");

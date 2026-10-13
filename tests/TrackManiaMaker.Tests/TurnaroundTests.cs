@@ -5,6 +5,9 @@ using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.AreaTestData;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -12,21 +15,8 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Turnarounds on an area (task 10.10, decisions 169–172).</summary>
 public class TurnaroundTests
 {
-    private static CatalogArea Platform => Stadium.FindArea("platform-area")!;
-
-    private static PrefabLibrary Prefabs => PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
-
-    private static AreaLayout Lay(params AreaStep[] path)
-    {
-        var (layout, error) = AreaLayouts.Lay(Platform, 1, path);
-        Assert.True(layout is not null, error);
-        return layout;
-    }
-
-    private static string? Error(params AreaStep[] path) => AreaLayouts.Lay(Platform, 1, path).Error;
-
-    private static List<(int X, int Y, int Z, Direction Direction)> Blocks(AreaLayout layout, string id) =>
-        [.. layout.Variant.Blocks.Where(b => b.Block.Id == id).Select(b => (b.X, b.Y, b.Z, b.Direction)).Order()];
+    /// <summary>The layout of <paramref name="path"/> on a 1-wide band.</summary>
+    private static AreaLayout Lay(params AreaStep[] path) => AreaTestData.Lay(1, path);
 
     private static AreaStep Around(AreaTurn turn, int row, int? catchWidth = null, string? gate = "platform-checkpoint") =>
         new(turn, AreaLayouts.TurnaroundSize, Checkpoint: gate, Turnaround: row, Catch: catchWidth);
@@ -44,11 +34,11 @@ public class TurnaroundTests
         var layout = Lay(new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8), new(AreaTurn.Straight, 5));
 
         Assert.Equal([.. Enumerable.Range(2, 8).Select(z => (-1, 0, z, Direction.West)), (0, 0, 10, Direction.South), (1, 0, 10, Direction.South)],
-            Blocks(layout, "circuit-quarter-pipe"));
+            Placed(layout, "circuit-quarter-pipe"));
         Assert.Equal([.. Enumerable.Range(3, 7).Select(z => (-1, 5, z, Direction.West)), (-1, 5, 10, Direction.South), (0, 5, 10, Direction.South), (1, 5, 10, Direction.South)],
-            Blocks(layout, "platform-loop-end"));
-        Assert.Equal([(1, 0, 7, Direction.South)], Blocks(layout, "platform-checkpoint"));
-        Assert.Equal([(0, 1, 7, Direction.South), (0, 1, 8, Direction.North)], Blocks(layout, "platform-wall-pub-h2"));
+            Placed(layout, "platform-loop-end"));
+        Assert.Equal([(1, 0, 7, Direction.South)], Placed(layout, "platform-checkpoint"));
+        Assert.Equal([(0, 1, 7, Direction.South), (0, 1, 8, Direction.North)], Placed(layout, "platform-wall-pub-h2"));
         Assert.All(layout.Variant.Blocks.Where(b => b.Skin is not null), b => Assert.Equal(@"Skins\Any\Advertisement\SignRight.bik", b.Skin));
         Assert.Equal(2, layout.Variant.Blocks.Count(b => b.Skin is not null));
         // The lanes touch (no border between); past the lane back's end the cells beside the lane in stay open.
@@ -76,10 +66,10 @@ public class TurnaroundTests
     {
         var layout = Lay(new(AreaTurn.Straight, 13), Around(AreaTurn.Right, 7, 1), new(AreaTurn.Straight, 8));
 
-        Assert.Equal([.. Enumerable.Range(6, 7).Select(z => (-2, 0, z, Direction.West)), (-1, 0, 13, Direction.South)], Blocks(layout, "circuit-quarter-pipe"));
-        Assert.Contains((-2, 5, 13, Direction.South), Blocks(layout, "platform-loop-end"));
-        Assert.Equal([(-1, 0, 12, Direction.South)], Blocks(layout, "platform-checkpoint"));
-        Assert.Empty(Blocks(layout, "platform-wall-pub-h2"));
+        Assert.Equal([.. Enumerable.Range(6, 7).Select(z => (-2, 0, z, Direction.West)), (-1, 0, 13, Direction.South)], Placed(layout, "circuit-quarter-pipe"));
+        Assert.Contains((-2, 5, 13, Direction.South), Placed(layout, "platform-loop-end"));
+        Assert.Equal([(-1, 0, 12, Direction.South)], Placed(layout, "platform-checkpoint"));
+        Assert.Empty(Placed(layout, "platform-wall-pub-h2"));
         Assert.DoesNotContain(layout.Floor, c => (c.X, c.Z) == (0, 13));
     }
 
@@ -89,20 +79,20 @@ public class TurnaroundTests
     {
         var layout = Lay(new(AreaTurn.Straight, 10), Around(AreaTurn.Right, 8), new(AreaTurn.Straight, 5));
         Assert.Equal([(-1, 0, 10, Direction.South), (0, 0, 10, Direction.South), .. Enumerable.Range(2, 8).Select(z => (1, 0, z, Direction.East))],
-            Blocks(layout, "circuit-quarter-pipe"));
+            Placed(layout, "circuit-quarter-pipe"));
         Assert.All(layout.Variant.Blocks.Where(b => b.Skin is not null), b => Assert.Equal(@"Skins\Any\Advertisement\SignLeft.bik", b.Skin));
     }
 
     [Fact]
     public void BadTurnarounds_AreRefused()
     {
-        Assert.Contains("1 or 2 lanes", Error(new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8, 3), new(AreaTurn.Straight, 5)));
-        Assert.Contains("at least 5", Error(new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 4), new(AreaTurn.Straight, 5)));
-        Assert.Contains("before it", Error(new(AreaTurn.Straight, 7), Around(AreaTurn.Left, 8), new(AreaTurn.Straight, 5)));
-        Assert.Contains("after it", Error(new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8), new(AreaTurn.Straight, 2)));
-        Assert.Contains("after it", Error(new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8, 1), new(AreaTurn.Straight, 7)));
-        Assert.Contains("size", Error(new(AreaTurn.Straight, 10), new(AreaTurn.Left, 2, Turnaround: 8), new(AreaTurn.Straight, 5)));
-        Assert.Contains("1 cell wide", AreaLayouts.Lay(Platform, 2, [new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8), new(AreaTurn.Straight, 5)]).Error);
+        Assert.Contains("1 or 2 lanes", Error(1, new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8, 3), new(AreaTurn.Straight, 5)));
+        Assert.Contains("at least 5", Error(1, new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 4), new(AreaTurn.Straight, 5)));
+        Assert.Contains("before it", Error(1, new(AreaTurn.Straight, 7), Around(AreaTurn.Left, 8), new(AreaTurn.Straight, 5)));
+        Assert.Contains("after it", Error(1, new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8), new(AreaTurn.Straight, 2)));
+        Assert.Contains("after it", Error(1, new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8, 1), new(AreaTurn.Straight, 7)));
+        Assert.Contains("size", Error(1, new(AreaTurn.Straight, 10), new(AreaTurn.Left, 2, Turnaround: 8), new(AreaTurn.Straight, 5)));
+        Assert.Contains("1 cell wide", Error(2, new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8), new(AreaTurn.Straight, 5)));
     }
 
     /// <summary>The spec fields: read and written, refused where they don't belong.</summary>
@@ -142,8 +132,8 @@ public class TurnaroundTests
     public void Demos_AreValid(string name, int turnarounds)
     {
         var spec = ReadSpec(name);
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
         Assert.Equal(turnarounds, spec.Pieces.SelectMany(p => p.Path ?? []).Count(s => s.Turnaround is not null));
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.True(blocks.Count(b => b.Name == "StadiumPlatformCheckpoint") >= turnarounds);
@@ -155,7 +145,7 @@ public class TurnaroundTests
     {
         var spec = ReadSpec("turnaround-demo.spec.json");
         var slow = spec with { Pieces = [.. spec.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s with { Floor = null })] })] };
-        var result = TrackValidator.Validate(slow, Stadium, Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(slow, prefabs: Prefabs);
         Assert.Contains(result.Errors, e => e.CheckId == "physics.min-speed" && e.Message.Contains("440"));
     }
 }

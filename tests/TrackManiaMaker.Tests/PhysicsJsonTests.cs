@@ -6,7 +6,7 @@ namespace TrackManiaMaker.Tests;
 
 public class PhysicsJsonTests
 {
-    private static string StadiumJson => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "physics", "Stadium.json"));
+    private static string StadiumJson => File.ReadAllText(TestData.PathTo("data", "physics", "Stadium.json"));
 
     /// <summary>The Stadium table with one change made to its JSON.</summary>
     private static PhysicsFormatException Broken(Action<JsonObject> change)

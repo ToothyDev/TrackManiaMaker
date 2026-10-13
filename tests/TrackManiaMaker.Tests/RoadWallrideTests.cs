@@ -4,6 +4,8 @@ using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -11,8 +13,6 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Road wallrides (task 10.5c, decision 151): the road-level quarter pipes beside a road, built by a prefab layout.</summary>
 public class RoadWallrideTests
 {
-    private static PrefabLibrary Prefabs => PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
-
     private static PrefabVariant Variant(string turn, int wall = 4, int runIn = 7, int runOut = 7, string id = "road-wallride") =>
         Prefabs.Find(id)!.Resolve(new Dictionary<string, ParamValue> { ["turn"] = turn, ["wall"] = wall, ["run-in"] = runIn, ["run-out"] = runOut }).Variant!;
 
@@ -139,10 +139,10 @@ public class RoadWallrideTests
     [Fact]
     public void UTurnDemo_IsValid()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-wallride-uturn-demo.spec.json")));
+        var spec = ReadSpec("road-wallride-uturn-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformGTCurve3Wall4"));
         Assert.Equal(2, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve2Wall", StringComparison.Ordinal)));
@@ -152,10 +152,10 @@ public class RoadWallrideTests
     [Fact]
     public void Demo_IsValid_AndBuildsItsWallrides()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-wallride-demo.spec.json")));
+        var spec = ReadSpec("road-wallride-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.Equal(3, blocks.Count(b => b.Name.StartsWith("StadiumPlatformGTCurve3Wall", StringComparison.Ordinal)));
         Assert.Equal(25, blocks.Count(b => b.Name == "StadiumPlatformLoopStart"));
@@ -165,10 +165,10 @@ public class RoadWallrideTests
     [Fact]
     public void TooSlow_IsAPhysicsError()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "road-wallride-demo.spec.json")));
+        var spec = ReadSpec("road-wallride-demo.spec.json");
         spec = spec with { Pieces = [.. spec.Pieces.Select(p => p.Block == "road-turbo" ? p with { Block = "road-straight" } : p)] };
 
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
         Assert.Contains(result.Errors, e => e.CheckId == "physics.min-speed" && e.PieceIndex == 11 && e.Message.Contains("411", StringComparison.Ordinal));
     }
 
@@ -185,8 +185,8 @@ public class RoadWallrideTests
         var prefabs = GeneratedTracks.Boost(prefab);
         var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), prefabs: prefabs, seconds: 60, budget: 20);
 
-        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(spec, prefabs: prefabs);
+        AssertValid(result);
     }
 
     /// <summary>A layout builds the variants: a prefab may not list its own as well, nor name an unknown layout.</summary>
@@ -196,7 +196,7 @@ public class RoadWallrideTests
     [InlineData("\"name\": \"run-out\"", "\"name\": \"runout\"", "takes the parameters")]
     public void BadLayout_IsAnError(string find, string replace, string message)
     {
-        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "prefabs", "Stadium.json"));
+        var json = File.ReadAllText(TestData.PathTo("data", "prefabs", "Stadium.json"));
         var at = json.IndexOf(find, StringComparison.Ordinal);
         Assert.True(at >= 0, find);
         json = json[..at] + replace + json[(at + find.Length)..];

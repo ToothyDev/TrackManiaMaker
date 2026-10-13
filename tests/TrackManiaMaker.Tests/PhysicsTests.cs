@@ -4,6 +4,8 @@ using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -12,7 +14,7 @@ namespace TrackManiaMaker.Tests;
 public static class PhysicsTestData
 {
     public static PhysicsTable Table { get; } =
-        PhysicsJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "physics"), Stadium);
+        PhysicsJson.LoadForEnvironment(TestData.PathTo("data", "physics"), Stadium);
 
     /// <summary>
     /// A track from the start at (16, 1, 2) facing North, then each block joined to the
@@ -43,7 +45,7 @@ public static class PhysicsTestData
             }
             Assert.True(found, $"{id} can't be entered through connector {entryIndex}");
         }
-        return new TrackSpec { Environment = "Stadium", Pieces = pieces };
+        return Spec(pieces);
     }
 
     public static (string, int) S => ("road-straight", 0);
@@ -53,8 +55,27 @@ public static class PhysicsTestData
     public static SpeedProfile Simulate(TrackSpec spec, PhysicsTable? table = null) =>
         TrackPhysics.Simulate(spec, Stadium, table ?? Table) ?? throw new InvalidOperationException("not drivable");
 
-    public static ValidationResult ValidateWithPhysics(TrackSpec spec, PhysicsTable? table = null) =>
-        TrackValidator.Validate(spec, Stadium, physics: table ?? Table);
+    public static ValidationResult ValidateWithPhysics(TrackSpec spec, PhysicsTable? table = null, PrefabLibrary? prefabs = null) =>
+        TrackValidator.Validate(spec, Stadium, prefabs, table ?? Table);
+
+    /// <summary>The spec with every area step's floor (its turbos) taken off: the car stays slower.</summary>
+    public static TrackSpec WithoutTurbos(this TrackSpec spec) => spec with
+    {
+        Pieces = [.. spec.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s with { Floor = null })] })],
+    };
+
+    /// <summary>
+    /// The seconds that the car's real path over <paramref name="blockId"/> (its wall path: longer than the line) adds to the
+    /// track's time: the time with the physics table as is, less the time without that block's wall path.
+    /// </summary>
+    public static double WallPathSeconds(TrackSpec spec, PrefabLibrary prefabs, string blockId)
+    {
+        var shortPath = Table with
+        {
+            Blocks = Table.Blocks.ToDictionary(b => b.Key, b => b.Key == blockId ? b.Value with { WallPath = null } : b.Value),
+        };
+        return ValidateWithPhysics(spec, prefabs: prefabs).Profile!.Seconds - ValidateWithPhysics(spec, shortPath, prefabs).Profile!.Seconds;
+    }
 }
 
 public class PhysicsTests
@@ -201,9 +222,8 @@ public class PhysicsTests
     public void CrestFlight_TheDriverBrakesBeforeIt()
     {
         var spec = ReadSpec("min-speed-test.spec.json");
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
 
-        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
         Assert.Equal([21, 32, 62, 72], result.Errors.Where(e => e.CheckId != "physics.curve-speed").Select(e => Assert.IsType<int>(e.PieceIndex))
             .Order().ToList());
@@ -222,9 +242,8 @@ public class PhysicsTests
     public void TurboRightBeforeATightTurn_IsACurveSpeedError()
     {
         var spec = ReadSpec("min-speed-test.spec.json");
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
 
-        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
         var error = Assert.Single(result.Errors, e => e.PieceIndex == 5);
         Assert.Equal("physics.curve-speed", error.CheckId);
@@ -243,11 +262,10 @@ public class PhysicsTests
         var spec = ReadSpec("min-speed-test.spec.json");
         Assert.Equal("road-turbo-right", spec.Pieces[18].Block);
         var roulette = spec with { Pieces = [.. spec.Pieces.Select((p, i) => i == 18 ? p with { Block = "road-turbo-roulette-right" } : p)] };
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
         var physics = PhysicsTestData.Table;
 
-        var turbo = TrackValidator.Validate(spec, Stadium, prefabs, physics);
-        var result = TrackValidator.Validate(roulette, Stadium, prefabs, physics);
+        var turbo = TrackValidator.Validate(spec, Stadium, FixedWallridePrefabs, physics);
+        var result = TrackValidator.Validate(roulette, Stadium, FixedWallridePrefabs, physics);
 
         Assert.Equal(turbo.Errors.Where(e => !e.CheckId.StartsWith("physics.")).Select(e => (e.CheckId, e.PieceIndex)),
             result.Errors.Where(e => !e.CheckId.StartsWith("physics.")).Select(e => (e.CheckId, e.PieceIndex)));
@@ -267,9 +285,8 @@ public class PhysicsTests
     public void RoadBeforeABankedCorner_GetsTheCornersTopSpeed()
     {
         var spec = ReadSpec("min-speed-test.spec.json");
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
 
-        var pieces = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table).Profile!.Pieces;
+        var pieces = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs).Profile!.Pieces;
 
         Assert.Equal(pieces[13].LimitKmh, pieces[12].LimitKmh, 1);
         Assert.Equal(pieces[25].LimitKmh, pieces[24].LimitKmh, 1);
@@ -356,7 +373,7 @@ public class PhysicsTests
     {
         var result = PhysicsTestData.ValidateWithPhysics(ReadSpec(Path.Combine("real", "trackmaster-014.spec.json")));
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
         Assert.InRange(result.Profile!.Seconds, 22.92, 22.92 * 1.25);
     }
 
@@ -369,7 +386,7 @@ public class PhysicsTests
     {
         var result = PhysicsTestData.ValidateWithPhysics(ReadSpec(name));
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
         Assert.Empty(result.Warnings);
     }
 

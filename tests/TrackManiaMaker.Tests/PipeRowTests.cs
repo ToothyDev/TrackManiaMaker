@@ -4,6 +4,9 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.AreaTestData;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -11,17 +14,6 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Rows of quarter pipes beside an area's straight steps (task 10.6, decision 155).</summary>
 public class PipeRowTests
 {
-    private static CatalogArea Platform => Stadium.FindArea("platform-area")!;
-
-    private static AreaLayout Lay(int width, params AreaStep[] path)
-    {
-        var (layout, error) = AreaLayouts.Lay(Platform, width, path);
-        Assert.True(layout is not null, error);
-        return layout;
-    }
-
-    private static List<PrefabBlock> Blocks(AreaLayout layout, string id) => [.. layout.Variant.Blocks.Where(b => b.Block.Id == id)];
-
     /// <summary>
     /// A left row on a 3-wide band: one circuit quarter pipe beside each cell of the step, in the column past the band's
     /// left edge (West = +X), at the floor's level and facing it (East); no border there, the border on either side of the row.
@@ -73,8 +65,6 @@ public class PipeRowTests
     [Fact]
     public void PipeRow_IsChecked()
     {
-        string? Error(int width, params AreaStep[] path) => AreaLayouts.Lay(Platform, width, path).Error;
-
         Assert.Contains("only a flat straight step has a row of quarter pipes", Error(2, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Left, 4, Pipe: AreaSide.Right)));
         Assert.Contains("only a flat straight step has a row of quarter pipes", Error(2, new AreaStep(AreaTurn.Straight, 3, Slope: AreaSlopeWay.Up, Pipe: AreaSide.Left)));
         Assert.Contains("can't stack a wall 0 high", Error(2, new AreaStep(AreaTurn.Straight, 3, Pipe: AreaSide.Left, Wall: 0)));
@@ -117,12 +107,11 @@ public class PipeRowTests
     [Fact]
     public void PipeRowDemo_IsValid_AndBuildsItsPipes()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "pipe-row-demo.spec.json")));
-        var prefabs = PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var spec = ReadSpec("pipe-row-demo.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
-        var blocks = TrackBuilder.ToBlocks(spec, Stadium, prefabs);
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+        AssertValid(result);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         Assert.Equal(14, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
         Assert.Equal(6, blocks.Count(b => b.Name == "StadiumPlatformWall4"));
     }

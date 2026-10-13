@@ -3,6 +3,9 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.AreaTestData;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -10,15 +13,6 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Banked turbos and checkpoints on a bank (task 8.15, decision 111).</summary>
 public class BankGateTests
 {
-    private static CatalogArea Platform => Stadium.FindArea("platform-area")!;
-
-    private static AreaLayout Lay(int width, params AreaStep[] path)
-    {
-        var (layout, error) = AreaLayouts.Lay(Platform, width, path);
-        Assert.True(layout is not null, error);
-        return layout;
-    }
-
     /// <summary>The banked hairpin of the bank tests (two left turns of size 9, 3 rows), its first turn carrying <paramref name="turbo"/> or <paramref name="gate"/>.</summary>
     private static AreaStep[] Hairpin(string? turbo = null, string? gate = null, int rows = 3, AreaTurn turn = AreaTurn.Left) =>
         [new AreaStep(AreaTurn.Straight, 1), new AreaStep(turn, 9, Floor: turbo, Checkpoint: gate, Bank: rows), new AreaStep(turn, 9), new AreaStep(AreaTurn.Straight, 1)];
@@ -192,9 +186,9 @@ public class BankGateTests
         var path = hairpin.Path!.Select(s => s.Bank is null ? s : s with { Checkpoint = "platform-checkpoint-left" }).ToList();
         spec = spec with { Pieces = [.. spec.Pieces.Select(p => p == hairpin ? p with { Path = path } : p)] };
 
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        AssertValid(result, noWarnings: true);
     }
 }
 
@@ -206,17 +200,17 @@ public class BankGateDemoTests
     {
         var spec = ReadSpec("bank-gate-test.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
-        var blocks = Core.Building.TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
+        var blocks = Core.Building.TrackBuilder.ToBlocks(spec, Stadium, FixedWallridePrefabs);
 
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        AssertValid(result, noWarnings: true);
         Assert.Single(blocks, b => b.Name == "StadiumPlatformCheckpointLeft");
         Assert.Single(blocks, b => b.Name == "StadiumCircuitTurboRight");
         BuiltBlocks.AssertNoOverlap(blocks, Stadium);
         // The turbo's boost shows in the run: without it the same track is slower.
         var area = spec.Pieces[2];
         var bare = spec with { Pieces = [.. spec.Pieces.Select(p => p == area ? p with { Path = [.. area.Path!.Select(s => s with { Floor = null })] } : p)] };
-        Assert.True(TrackValidator.Validate(bare, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table).Profile!.Seconds > result.Profile!.Seconds + 0.1);
+        Assert.True(ValidateWithPhysics(bare, prefabs: FixedWallridePrefabs).Profile!.Seconds > result.Profile!.Seconds + 0.1);
     }
 }
 
@@ -228,10 +222,10 @@ public class BankTurboShapesDemoTests
     {
         var spec = ReadSpec("bank-turbo-shapes-test.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, TrackTypeTestsData.Prefabs, PhysicsTestData.Table);
-        var blocks = Core.Building.TrackBuilder.ToBlocks(spec, Stadium, TrackTypeTestsData.Prefabs);
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
+        var blocks = Core.Building.TrackBuilder.ToBlocks(spec, Stadium, FixedWallridePrefabs);
 
-        Assert.True(result.Valid && result.Warnings.Count == 0, ValidationJson.WriteString(result));
+        AssertValid(result, noWarnings: true);
         var along = blocks.Where(b => b.Name == "StadiumCircuitTurboLeft").ToList();
         Assert.Equal(3, along.Count);
         Assert.Single(along.Select(b => (b.Y, b.Z)).Distinct());

@@ -2,14 +2,13 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
+using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
 
 public class PrefabJsonTests
 {
-    private static string DataDir(string name) => Path.Combine(AppContext.BaseDirectory, "data", name);
-
-    internal static BlockCatalog Stadium => CatalogJson.LoadForEnvironment(DataDir("catalog"), "Stadium");
+    private static string DataDir(string name) => TestData.PathTo("data", name);
 
     /// <summary>
     /// A test-only arrangement of real catalog blocks (not a real prefab, decision 63):
