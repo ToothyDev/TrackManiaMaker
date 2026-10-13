@@ -15,9 +15,9 @@ passes without `UPDATE_SNAPSHOTS`. Work that is not merged yet is backed up on
 | Core/Physics | `-wip-physics` | WIP d38db2d: shared sim helpers, `Rule` record in PhysicsJson, `FirstDifference<T>`. Targeted tests and snapshot pass; full suite not run yet |
 | Core/Areas | `-wip-areas` | snapshot backed up while the agent was still running (may not build) |
 | Core/Generation | `-wip-generation` | snapshot backed up while the agent was still running (may not build) |
-| Core/Catalog, Specs, Validation | `-wip-catalog-specs` | snapshot backed up while the agent was still running (may not build) |
+| Core/Catalog, Specs, Validation | `-wip-catalog-specs` | WIP: 5995212 is the last building commit (adds Specs/JsonFormat.cs, not wired in). Later commits half-migrate CatalogJson (do not build). Left: CatalogJson helpers (FindBlock/BlockList/ReadSources/Reader), SpecJson ReadAreaPath split + JsonFormat, ValidationResult/TrackValidator use JsonFormat, ApproachCheck Before/After, ConnectorCheck duplicate warning, CatalogGrid doc comment in BlockCatalog.cs |
 | Core/Prefabs, Geometry | `-wip-prefabs` | snapshot backed up while the agent was still running (may not build) |
-| Core/Maps, Building, GameData, Replays, Cli | `-wip-maps-cli` | snapshot backed up while the agent was still running (may not build) |
+| Core/Maps, Building, GameData, Replays, Cli | `-wip-maps-cli` | WIP 1e04e90 builds, targeted tests pass: CliApp shared option/path/load helpers, new Core/StableJson.cs (JSON writer setup, 4 copies replaced), TrackBuilder.PlaceAll, Vec3.Cell, ReplayAnalysis constants. Left: TrackThumbnail shadow/outline constants, Placement.Neighbour in Blocks.Joined |
 | tests/ | `-wip-tests` | snapshot backed up while the agent was still running (may not build) |
 
 ## How to resume in a new session
@@ -40,7 +40,7 @@ Do these after all area branches are merged (a scout found them; line numbers ar
    "Not valid JSON (line, byte)") in CatalogJson, PrefabJson, SpecJson, PhysicsJson and TrackTypes.
    Five `*FormatException` classes share one shape. Home: one shared reader plus a common exception base.
    That also shrinks the `Describe` switch in CliApp.
-2. Seven copies of the indented `Utf8JsonWriter` setup, plus `Number`/`WriteOptional`/`WriteString`.
+2. **Two agents each made a JSON helper: `Core/StableJson.cs` (maps-cli, writer) and `Specs/JsonFormat.cs` (catalog-specs, parse + write). Merge them into one first.** Seven copies of the indented `Utf8JsonWriter` setup, plus `Number`/`WriteOptional`/`WriteString`.
    Home: one `JsonOut` helper.
 3. Direction↔(dx,dz) tables in DrivingLine.Segments, AreaLayout, RoadWallrides and BlockSurvey.
    Turn-right duplicated in AreaBorders. Home: Geometry/Placement.
