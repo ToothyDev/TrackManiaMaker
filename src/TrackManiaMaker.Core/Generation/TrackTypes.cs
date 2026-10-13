@@ -175,7 +175,7 @@ public static class TrackTypeJson
             types[id] = new TrackType(id, Text(Required(tf, "description", path), path + "/description"), weights, maxSpeed, minSpeed,
                 tf.TryGetValue("minShare", out var share) ? Share(share, path + "/minShare") : null,
                 tf.TryGetValue("maxTransitions", out var transitions) ? Transitions(transitions, path + "/maxTransitions") : null,
-                StartHeight(tf, path), Gaps(tf, path), Rings(tf, path));
+                StartHeight(tf, path), Bounded(tf, "gaps", path, 1000, "per 1000 cells"), Bounded(tf, "rings", path, 100, "percent of jumps"));
         }
         if (types.Count == 0)
             throw new TrackTypeFormatException("track-type.invalid-value", "/types", "There are no track types.");
@@ -236,20 +236,13 @@ public static class TrackTypeJson
         return types;
     }
 
-    private static double Gaps(Dictionary<string, JsonElement> f, string path)
+    /// <summary>An optional number between 0 and <paramref name="max"/> (<paramref name="unit"/>, for the error message); 0 when missing.</summary>
+    private static double Bounded(Dictionary<string, JsonElement> f, string name, string path, int max, string unit)
     {
-        if (!f.TryGetValue("gaps", out var element))
+        if (!f.TryGetValue(name, out var element))
             return 0;
-        var gaps = Number(element, path + "/gaps");
-        return gaps is >= 0 and <= 1000 ? gaps : throw new TrackTypeFormatException("track-type.invalid-value", path + "/gaps", $"gaps must be between 0 and 1000 (per 1000 cells), not {gaps}.");
-    }
-
-    private static double Rings(Dictionary<string, JsonElement> f, string path)
-    {
-        if (!f.TryGetValue("rings", out var element))
-            return 0;
-        var rings = Number(element, path + "/rings");
-        return rings is >= 0 and <= 100 ? rings : throw new TrackTypeFormatException("track-type.invalid-value", path + "/rings", $"rings must be between 0 and 100 (percent of jumps), not {rings}.");
+        var value = Number(element, path + "/" + name);
+        return value >= 0 && value <= max ? value : throw new TrackTypeFormatException("track-type.invalid-value", path + "/" + name, $"{name} must be between 0 and {max} ({unit}), not {value}.");
     }
 
     private static double? Speed(Dictionary<string, JsonElement> f, string name, string path)
