@@ -29,6 +29,9 @@ public enum BorderPiece
 /// </summary>
 public static class AreaBorders
 {
+    /// <summary>A cell that may get a border piece: its area piece, level and cell, and whether it is the area's own ring (else an end-row cell).</summary>
+    private readonly record struct Candidate(int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own);
+
     /// <summary>
     /// The piece for a cell beside the floor, turned to face it, or null when it touches no
     /// floor or only in a way no piece fits (then <see cref="IsNotch"/> or several diagonals).
@@ -45,7 +48,7 @@ public static class AreaBorders
         if (floor.Count > 0)
             return null;
         // Only diagonal floor: the outer corner has it beyond its North-East corner.
-        var corners = Enum.GetValues<Direction>().Where(d => isFloor(Beside(Beside(cell, d), Placement.Turn(d, 1)))).ToList();
+        var corners = Enum.GetValues<Direction>().Where(d => isFloor(Diagonal(cell, d))).ToList();
         return corners.Count == 1 ? (BorderPiece.OuterCorner, corners[0]) : null;
     }
 
@@ -67,7 +70,7 @@ public static class AreaBorders
     {
         // Floor per level (world y), of all areas: a seam is judged from both sides.
         var floor = new Dictionary<int, HashSet<(int, int)>>();
-        var candidates = new List<(int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own)>();
+        var candidates = new List<Candidate>();
         var seen = new HashSet<(int, int, int)>();
         // Every area's own ring before any end: an end cell may be a neighbour's ring cell.
         foreach (var own in new[] { true, false })
@@ -85,17 +88,17 @@ public static class AreaBorders
                     continue;
                 foreach (var c in (own ? layout.Ring : ClosableEnds(layout, index, path)).Select(toWorld))
                     if (seen.Add((c.X, c.Y, c.Z)))
-                        candidates.Add((index, layout.Area, c.Y, (c.X, c.Z), own));
+                        candidates.Add(new Candidate(index, layout.Area, c.Y, (c.X, c.Z), own));
             }
         foreach (var c in candidates)
             floor.TryAdd(c.Y, []);
 
-        bool Free((int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own) c) =>
+        bool Free(Candidate c) =>
             c.Own || EndFree(new GridCell(c.Cell.X, c.Y, c.Cell.Z), c.Area, occupied.Contains, grid);
         var usable = candidates.Where(Free).ToList();
 
         // Notches first (they change which pieces fit around them), until none are left.
-        var filled = new List<(int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own)>();
+        var filled = new List<Candidate>();
         while (usable.Where(c => !floor[c.Y].Contains(c.Cell) && IsNotch(c.Cell, floor[c.Y].Contains)).ToList() is { Count: > 0 } notches)
             foreach (var n in notches)
             {
@@ -111,10 +114,7 @@ public static class AreaBorders
         // has their shape; their cells are the ring's (or free cells behind it) and get nothing else.
         var byCell = usable.ToDictionary(c => (c.Y, c.Cell.X, c.Cell.Z));
         var claimed = new HashSet<(int Y, int X, int Z)>();
-        bool FreeCell(CatalogArea area, int y, (int X, int Z) c) =>
-            c.X >= 0 && c.X < grid.SizeX && c.Z >= 0 && c.Z < grid.SizeZ && y + area.Clearance < grid.SizeY
-            && Enumerable.Range(0, area.Clearance + 1).All(dy => !occupied.Contains(new GridCell(c.X, y + dy, c.Z)));
-        bool TryCurve((int Index, CatalogArea Area, int Y, (int X, int Z) Cell, bool Own) c, BorderCurve curve)
+        bool TryCurve(Candidate c, BorderCurve curve)
         {
             var own = curve.Block.Cells.Select(u => (u.X, u.Z)).Distinct().ToList();
             foreach (var d in Enum.GetValues<Direction>())
@@ -130,7 +130,7 @@ public static class AreaBorders
                     var cells = own.Select(World).ToList();
                     if (!curve.Floor.All(l => floor[c.Y].Contains(World(l))) || curve.Open.Any(l => floor[c.Y].Contains(World(l)))
                         || cells.Any(w => floor[c.Y].Contains(w) || claimed.Contains((c.Y, w.X, w.Z))
-                            || !byCell.ContainsKey((c.Y, w.X, w.Z)) && !FreeCell(c.Area, c.Y, w)))
+                            || !byCell.ContainsKey((c.Y, w.X, w.Z)) && !EndFree(new GridCell(w.X, c.Y, w.Z), c.Area, occupied.Contains, grid)))
                         continue;
                     foreach (var w in cells)
                         claimed.Add((c.Y, w.X, w.Z));
@@ -154,8 +154,7 @@ public static class AreaBorders
             if (claimed.Contains((c.Y, c.Cell.X, c.Cell.Z)) || floor[c.Y].Contains(c.Cell) || Choose(c.Cell, floor[c.Y].Contains) is not { } choice)
                 continue;
             var diagonal = choice.Piece == BorderPiece.InnerCorner && c.Area.Border!.DiagIn is not null
-                && (!floor[c.Y].Contains(Beside(Beside(c.Cell, choice.Direction), Placement.Turn(choice.Direction, 1)))
-                    || !floor[c.Y].Contains(Beside(Beside(c.Cell, Placement.Opposite(choice.Direction)), Placement.Turn(choice.Direction, 3))));
+                && (!floor[c.Y].Contains(Diagonal(c.Cell, choice.Direction)) || !floor[c.Y].Contains(Diagonal(c.Cell, Placement.Opposite(choice.Direction))));
             chosen[(c.Y, c.Cell.X, c.Cell.Z)] = (choice.Piece, choice.Direction, diagonal);
         }
         foreach (var c in usable)
@@ -163,7 +162,7 @@ public static class AreaBorders
             if (!chosen.TryGetValue((c.Y, c.Cell.X, c.Cell.Z), out var choice))
                 continue;
             var border = c.Area.Border!;
-            bool DiagonalBeside(Direction side) => chosen.TryGetValue((c.Y, Beside(c.Cell, side).X, Beside(c.Cell, side).Z), out var n) && n.Diagonal;
+            bool DiagonalBeside(Direction side) => Beside(c.Cell, side) is var (bx, bz) && chosen.TryGetValue((c.Y, bx, bz), out var n) && n.Diagonal;
             var block = choice.Piece switch
             {
                 BorderPiece.Straight => border.Straight,
@@ -277,6 +276,9 @@ public static class AreaBorders
 
     private static List<Direction> FloorSides((int X, int Z) cell, Func<(int X, int Z), bool> isFloor) =>
         [.. Enum.GetValues<Direction>().Where(d => isFloor(Beside(cell, d)))];
+
+    /// <summary>The cell diagonally beyond <paramref name="cell"/>'s side <paramref name="d"/>: past it, then one cell clockwise.</summary>
+    private static (int X, int Z) Diagonal((int X, int Z) cell, Direction d) => Beside(Beside(cell, d), Placement.Turn(d, 1));
 
     internal static (int X, int Z) Beside((int X, int Z) c, Direction d)
     {

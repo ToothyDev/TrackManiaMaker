@@ -81,14 +81,6 @@ public static partial class AreaLayouts
     public const int MinWallHeight = 2;
 
     /// <summary>
-    /// A smooth 180° wallride (task 10.5d): the size of its two corner walls (radius 3, side by side at
-    /// its far end; 70 of the 104 real U pairs touch); a radius-2 one (task 10.5g) is size 2. The floor's line reaches
-    /// size − ½ cells beyond the lanes' end round it (it only carries the layout over the turn, the car's line rides the
-    /// walls, decision 149).
-    /// </summary>
-    public const int UTurnSize = 3;
-
-    /// <summary>
     /// A walled turn's curved corner wall: radius 3 unless its step says 2 (task 10.5f, decision 153; the user's maps stand
     /// both on the circuit quarter pipes, 357 and 139 corners). Its wall physics are the pipe's for radius 3 (decision 142)
     /// and its lowest corner part's for any other (radius 2 is taken slower, decision 152).
@@ -107,11 +99,14 @@ public static partial class AreaLayouts
     /// </summary>
     internal const double WallHug = 0.04, WallOn = 1.5, WallOff = 1.8, WallBlend = 7;
 
+    /// <summary>How far (cells) the car's move to the wall reaches before the curved wall (<see cref="WallOn"/> + <see cref="WallBlend"/>) and after it (<see cref="WallOff"/> + <see cref="WallBlend"/>).</summary>
+    private const double WallLeadIn = WallOn + WallBlend, WallLeadOut = WallOff + WallBlend;
+
     /// <summary>
     /// The straight cells after a walled turn that always give the car room to drift back into its lane (task 10.5d
     /// step 4): the straight line needed after the curved wall, WallOff + WallBlend, which ends at or before the turn's end.
     /// </summary>
-    public static readonly int WalledRoom = (int)Math.Ceiling(WallOff + WallBlend);
+    public static readonly int WalledRoom = (int)Math.Ceiling(WallLeadOut);
 
     /// <summary>
     /// A lane-swap pipe loop (task 10.7a, decision 156): its two rows, the entry pipe one cell past the exit pipe (the user's
@@ -267,7 +262,7 @@ public static partial class AreaLayouts
                     if ((c.X + dx, c.Z + dz) is var n && !IsFloor(n) && !open.Contains(n) && !slopeRing.ContainsKey(n) && !empty.Contains(n))
                         around.Add(n);
             var ring = around.ToList();
-            ring.Sort((a, b) => a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.X.CompareTo(b.X));
+            ring.Sort(ByRow);
             var notches = ring.FindAll(c => AreaBorders.IsNotch(c, IsFloor));
             if (notches.Count == 0)
             {
@@ -426,10 +421,9 @@ public static partial class AreaLayouts
         /// </summary>
         public (int Lo, int Hi)[] Need { get; } = [.. Enumerable.Repeat((1, 0), rows + 2)];
 
-        public (int A, int W) Frame((int X, int Z) c) => ((int)Math.Floor((c.X + 0.5 - Ox) * Ax + (c.Z + 0.5 - Oz) * Az),
-            (int)Math.Round((c.X + 0.5 - Ox) * Nx + (c.Z + 0.5 - Oz) * Nz));
+        public (int A, int W) Frame((int X, int Z) c) => FrameOf(Ox, Oz, Ax, Az, Nx, Nz, c);
 
-        public (int X, int Z) Cell(int a, int w) => ((int)Math.Floor(Ox + (a + 0.5) * Ax + w * Nx), (int)Math.Floor(Oz + (a + 0.5) * Az + w * Nz));
+        public (int X, int Z) Cell(int a, int w) => FrameCell(Ox, Oz, Ax, Az, Nx, Nz, a, w);
     }
 
     /// <summary>
@@ -439,7 +433,11 @@ public static partial class AreaLayouts
     /// and after it, its line points, its floor's level, and whether its row of pipes before or after
     /// it is shared with another walled turn (a U-turn's middle wall, which doesn't taper).
     /// </summary>
-    private sealed record WalledTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Size, int Out, int In, int Wall, int RunIn, int RunOut, int From, int To, int Level, bool JoinedIn, bool JoinedOut, int Radius, bool UTurn = false);
+    private sealed record WalledTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Size, int Out, int In, int Wall, int RunIn, int RunOut, int From, int To, int Level, bool JoinedIn, bool JoinedOut, int Radius, bool UTurn = false)
+    {
+        /// <summary>The cell a along the heading (row 0 = the first row) and c across (towards <c>Ox</c>, <c>Oz</c>; the line's column is 0).</summary>
+        public (int X, int Z) Cell(int a, int c) => FrameCell(X, Z, Hx, Hz, Ox, Oz, a, c);
+    }
 
     /// <summary>
     /// A turnaround being laid out (task 10.10): where it starts (<c>X</c>, <c>Z</c>, the middle of the entry lane's end), the
@@ -450,7 +448,31 @@ public static partial class AreaLayouts
     {
         /// <summary>The row's column (c, towards the lane back): beside the lane in for a 2-wide catch, beside the lane back for a 1-wide one.</summary>
         public int RowColumn => Catch == 2 ? -1 : 2;
+
+        /// <summary>The cell a along the heading (row 0 = the catch's) and c across (towards the lane back).</summary>
+        public (int X, int Z) Cell(int a, int c) => FrameCell(X, Z, Hx, Hz, Ox, Oz, a, c);
     }
+
+    /// <summary>
+    /// A banked turn being laid out (decision 110): where the turn ends (<c>X</c>, <c>Z</c>) and the heading it ends with, the way its
+    /// outside points (<c>Ox</c>, <c>Oz</c>), how far out the bank reaches (<c>Outside</c>), its rows, the banked turbo or checkpoint on it
+    /// (its block ids) and the cells it covers across and along.
+    /// </summary>
+    private sealed record BankedTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows, string? Turbo, string? Gate, int Across, int Along)
+    {
+        /// <summary>A cell in the turn end's frame: along its heading (a) and outwards (u; the line's own row is 0).</summary>
+        public (int A, int U) Frame((int X, int Z) c) => FrameOf(X, Z, Hx, Hz, Ox, Oz, c);
+
+        public (int X, int Z) Cell(int a, int u) => FrameCell(X, Z, Hx, Hz, Ox, Oz, a, u);
+    }
+
+    /// <summary>The cell at <paramref name="a"/> along the heading (<paramref name="hx"/>, <paramref name="hz"/>) and <paramref name="c"/> across (<paramref name="ox"/>, <paramref name="oz"/>) of the frame starting at (<paramref name="x"/>, <paramref name="z"/>).</summary>
+    private static (int X, int Z) FrameCell(double x, double z, int hx, int hz, int ox, int oz, int a, int c) =>
+        ((int)Math.Floor(x + (a + 0.5) * hx + c * ox), (int)Math.Floor(z + (a + 0.5) * hz + c * oz));
+
+    /// <summary>The frame coordinates (along the heading, across) of a cell: <see cref="FrameCell"/> the other way.</summary>
+    private static (int A, int C) FrameOf(double x, double z, int hx, int hz, int ox, int oz, (int X, int Z) cell) =>
+        ((int)Math.Floor((cell.X + 0.5 - x) * hx + (cell.Z + 0.5 - z) * hz), (int)Math.Round((cell.X + 0.5 - x) * ox + (cell.Z + 0.5 - z) * oz));
 
     /// <summary>
     /// A gap loop being laid out (task 10.7b, driven down 10.7c): the lower floor (under the pipe on its road), the front pipe's
@@ -471,7 +493,21 @@ public static partial class AreaLayouts
     private static (int Lo, int Hi) Cover((int Lo, int Hi) a, (int Lo, int Hi) b) =>
         a.Lo > a.Hi ? b : b.Lo > b.Hi ? a : (Math.Min(a.Lo, b.Lo), Math.Max(a.Hi, b.Hi));
 
-    private static (int, int) Neighbour((int X, int Z) c, int hx, int hz) => (c.X + hx, c.Z + hz);
+    /// <summary>Row by row, then by column: the order cells are listed in.</summary>
+    private static int ByRow((int X, int Z) a, (int X, int Z) b) => a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.X.CompareTo(b.X);
+
+    /// <summary>Whether <paramref name="block"/>, standing at (x, z) facing <paramref name="d"/>, covers exactly these columns (x, z).</summary>
+    private static bool Fills(CatalogBlock block, int x, int z, Direction d, IEnumerable<(int X, int Z)> columns)
+    {
+        var toWorld = Placement.Transform(block.Cells, x, 0, z, d);
+        return block.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(columns);
+    }
+
+    /// <summary>How many levels a block rises above its lowest cell.</summary>
+    private static int Rise(CatalogBlock block) => block.Cells.Max(c => c.Y);
+
+    /// <summary>A smooth step from 0 (<paramref name="t"/> ≤ 0) to 1 (≥ 1), with no slope or curvature at its ends.</summary>
+    private static double Smooth(double t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (6 * t - 15) + 10);
 
     private static (int X, int Z) Heading(Direction d) => d switch
     {
