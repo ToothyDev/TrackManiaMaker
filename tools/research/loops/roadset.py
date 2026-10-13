@@ -1,6 +1,6 @@
 # Which pipe-loop rides are built from roads at both ends (task 10.7d); writes road/rides2.json (the rides2 rows kept,
 # with the build) and prints the builds and climbs.
-import sys,os; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
+import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 from loops import *
 R=json.load(open('rides2.json'))
 by=collections.defaultdict(list)

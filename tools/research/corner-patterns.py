@@ -1,4 +1,4 @@
-exec(open('/home/user/TrackManiaMaker/tools/research/corner-floor.py').read().split("print('corners with both rows'")[0])
+exec(open(__import__('os').path.join(__import__('os').path.dirname(__file__),'corner-floor.py')).read().split("print('corners with both rows'")[0])
 def s(o):
     if not o: return '.'
     n=o['n'].replace('Stadium','')

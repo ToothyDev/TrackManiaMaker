@@ -1,5 +1,5 @@
 # All blocks in the gap column's lane (a -3..3, l -1..1) for named maps; y from the front pipe base.
-import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__file__))
 from loops import *
 typ=sys.argv[1]; names=sys.argv[2].split('|')
 R=json.load(open('surf.json'))

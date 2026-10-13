@@ -15,16 +15,13 @@ crossing them at the platform surface height. Nothing is guessed: a value withou
 "unconfirmed". Run from the repository root:  python3 scripts/stadium-catalog.py
 """
 import json
-import re
 import sys
-from collections import Counter, defaultdict
 
 DUMP = 'data/raw/tmnf-blocks.json'
 SURVEY = 'data/raw/stadium-survey.json'
 CATALOG = 'data/catalog/Stadium.json'
 
 SIDES = ['North', 'East', 'South', 'West']
-OPPOSITE = {'North': 'South', 'South': 'North', 'East': 'West', 'West': 'East'}
 
 # Our own connector type for road ends without a clip: the flat top of the platform blocks.
 PLATFORM = 'platform-surface'
@@ -82,13 +79,13 @@ MIN_LIP_CROSSINGS = 12           # a lip needs this many measured cars leaving t
 # onto a ring: a jump flies through it (BlockCatalog.IntoAir). The opening's size is the physics table's.
 HOOP = 'ring-hoop'
 
-# Clip types that join each other instead of themselves (survey: 1413 Left-Right joints, no Left-Left).
 # The editor's cap on a road end that joins nothing (task L3, decision 189): this block in the empty cell beyond it.
 # Types: the ones the user's grass-only maps show capped with it; plain and hill dirt road only ever on dirt ground.
 OPEN_END_CLIP = {'block': 'StadiumGrassClip',
                  'connectorTypes': ['StadiumRoadMainClip', 'StadiumRoadTiltClipLeft', 'StadiumRoadTiltClipRight',
                                     'StadiumRoadDirtHighClip']}
 
+# Clip types that join each other instead of themselves (survey: 1413 Left-Right joints, no Left-Left).
 PAIRS = [['StadiumRoadTiltClipLeft', 'StadiumRoadTiltClipRight'],
          ['StadiumRoadDirtHillTiltClipLeft', 'StadiumRoadDirtHillTiltClipRight'],
          [BANK_LEFT, BANK_RIGHT]]
@@ -118,7 +115,9 @@ KEEP = ['road-start', 'road-straight', 'road-checkpoint', 'road-finish', 'road-c
 #          entry's end sides only (a block used in several ways); user = the user vouches for the
 #          geometry (it is a regular block's, slanted, decision 99): ends need no minimum number of
 #          crossings, a surface end may name its incline ("x,y,z Side up") for when the survey has no
-#          grade, and entry = the checkpoint's intended entry when no car drove through.
+#          grade, and entry = the checkpoint's intended entry when no car drove through;
+#          skins = the block's named pictures (catalog `skins`, decision 164); sources = more catalog
+#          sources, appended after the standard ones.
 USER = 'the user: turbos and checkpoints up/down/left/right are the regular platform blocks, slanted (decision 99)'
 SLOPE_BORDER = ('placement: in the user\'s maps it stands beside the matching platform slope piece, on its side looking uphill, '
                 'at the same y and facing the same way (decision 101); decoration, no road ends')
@@ -469,8 +468,19 @@ BLOCKS = [
     ('StadiumPlatformLoopEnd', 0, 'platform-loop-end', 'Platform stunt piece (the game\'s PlatformLoopEnd), 4 high, no road ends; cars ride across its East and West sides '
      'on every level. Stands on a quarter pipe like a wall: its riding face is at the South edge low down and curls forward over the top (the replays, decision 141). For stunts (dynamic prefabs) only (task 10.2).', {'weight': 0, 'note': STUNT}),
     ('StadiumPlatformWall1', 0, 'platform-wall-h1', 'Straight platform wall, 1 high, no road ends. For prefabs only (task 10.1).', {'weight': 0, 'note': WALL}),
-    ('StadiumPlatformWallPub2', 0, 'platform-wall-pub-h2', "Straight platform wall, 2 high (the game's WallPub2 version), no road ends. The platform area's stunt sign: in real maps an arrow showing which way to go (mostly in double-thick quarter-pipe loops), never a plain wall of a walled turn (the user, decision 143). Not generated yet: for stunts only (task 10.7).",
-     {'weight': 0, 'note': WALL}),
+    ('StadiumPlatformWallPub2', 0, 'platform-wall-pub-h2', "Straight platform wall, 2 high (the game's WallPub2 version), no road ends. The platform area's stunt sign: in real maps an arrow showing which way to go (mostly in double-thick quarter-pipe loops), never a plain wall of a walled turn (the user, decision 143). "
+     "Its arrow is the block's skin, one of the game's own animated signs (decision 164): laid at the foot of a lane-swap loop's entry column, "
+     "the arrow showing the side the car swaps to (task 10.7f); the up arrow at the foot of a gap loop's front column (task L2, decision 190). "
+     "Not generated on its own (weight 0): laid by stunts and prefabs only.",
+     {'weight': 0, 'note': WALL,
+      'skins': {'left': 'Skins\\Any\\Advertisement\\SignLeft.bik', 'right': 'Skins\\Any\\Advertisement\\SignRight.bik',
+                'up': 'Skins\\Any\\Advertisement\\SignUp.bik'},
+      'sources': [
+          {'type': 'survey', 'ref': 'docs/decisions/', 'note': "skins (decision 164): of 11,429 WallPub2 blocks in the user's maps every one is skinned; "
+           "SignRight.bik (523) and SignLeft.bik (335) are the game's own arrows, on the entry column of lane-swap loops swapping right (27 rides) "
+           "and left (15), never the other way"},
+          {'type': 'survey', 'ref': 'docs/decisions/190.md', 'note': "SignUp.bik (or a downloaded up arrow) on the front column of 25 of 50 gap loops driven up "
+           "in the user's replays, at the foot of its wall under the gap; the down arrow (SignDown.bik) rarer and hard to see (the user)"}]}),
     ('StadiumPlatformGTCurve3Wall1', 0, 'platform-wall-curve3-h1', 'Curved platform wall (3 x 3 cells, 5 of them), 1 high, no road ends. For prefabs only (task 10.1).',
      {'weight': 0, 'note': WALL}),
     ('StadiumPlatformGTCurve3Wall2', 0, 'platform-wall-curve3-h2', 'Curved platform wall (3 x 3 cells, 5 of them), 2 high, no road ends. For prefabs only (task 10.1).',
@@ -523,10 +533,8 @@ def main():
                 measured.setdefault(b['name'], {})[key] = e
 
     types = ['StadiumRoadMainClip']
-    blocks = []
+    blocks = [kept[bid] for bid in KEEP]
     report = []
-    for bid in KEEP:
-        blocks.append(kept[bid])
 
     for game, variant, bid, description, opts in BLOCKS:
         info = dump.get(game)
@@ -643,6 +651,8 @@ def main():
             entry['weight'] = weight_of_passes(usage.get(game), {k[3] for k, *_ in ends})
         else:
             entry['weight'] = weight_of(usage.get(game), variant, info['class'] == 'CGameCtnBlockInfoRoad')
+        if 'skins' in opts:
+            entry['skins'] = opts['skins']
         why = 'junction' if bid in JUNCTIONS else 'thin' if game in THIN else 'terrain' if bid in DIRT_TERRAIN else None
         entry['description'] = description + (' ' + NOT_GENERATED[why] if why else '')
         sources = [{'type': 'blockinfo', 'ref': DUMP}]
@@ -652,6 +662,7 @@ def main():
         sources.append({'type': 'survey', 'ref': opts.get('noteRef', SURVEY), 'note': survey_note + ('; ' + '; '.join(notes) if notes else '')})
         if user:
             sources.append({'type': 'user', 'ref': 'docs/decisions/', 'note': opts['user']})
+        sources += opts.get('sources', [])
         entry['sources'] = sources
         if unconfirmed:
             entry['unconfirmed'] = sorted(unconfirmed)
@@ -885,6 +896,22 @@ AREAS = [
 
 def dump_catalog(catalog):
     """Readable, stable JSON: one line per cell, connector and source."""
+    def entries(items):
+        out = []
+        for i, item in enumerate(items):
+            out.append('    {')
+            fields = list(item.items())
+            for j, (k, v) in enumerate(fields):
+                end = ',' if j < len(fields) - 1 else ''
+                if isinstance(v, list) and v and isinstance(v[0], dict):
+                    out.append(f'      "{k}": [')
+                    out += [f'        {compact(x)}{"," if n < len(v) - 1 else ""}' for n, x in enumerate(v)]
+                    out.append(f'      ]{end}')
+                else:
+                    out.append(f'      "{k}": {compact(v)}{end}')
+            out.append('    }' + (',' if i < len(items) - 1 else ''))
+        return out
+
     lines = ['{']
     lines.append(f'  "formatVersion": {catalog["formatVersion"]},')
     lines.append(f'  "environment": {json.dumps(catalog["environment"])},')
@@ -893,34 +920,10 @@ def dump_catalog(catalog):
     lines.append(f'  "connectorPairs": [{", ".join(compact(p) for p in catalog["connectorPairs"])}],')
     lines.append(f'  "openEndClip": {compact(catalog["openEndClip"])},')
     lines.append('  "blocks": [')
-    for i, b in enumerate(catalog['blocks']):
-        lines.append('    {')
-        fields = list(b.items())
-        for j, (k, v) in enumerate(fields):
-            end = ',' if j < len(fields) - 1 else ''
-            if isinstance(v, list) and v and isinstance(v[0], dict):
-                lines.append(f'      "{k}": [')
-                for n, item in enumerate(v):
-                    lines.append(f'        {compact(item)}{"," if n < len(v) - 1 else ""}')
-                lines.append(f'      ]{end}')
-            else:
-                lines.append(f'      "{k}": {compact(v)}{end}')
-        lines.append('    }' + (',' if i < len(catalog['blocks']) - 1 else ''))
+    lines += entries(catalog['blocks'])
     lines.append('  ],')
     lines.append('  "areas": [')
-    for i, a in enumerate(catalog['areas']):
-        lines.append('    {')
-        fields = list(a.items())
-        for j, (k, v) in enumerate(fields):
-            end = ',' if j < len(fields) - 1 else ''
-            if k == 'sources':
-                lines.append(f'      "{k}": [')
-                for n, item in enumerate(v):
-                    lines.append(f'        {compact(item)}{"," if n < len(v) - 1 else ""}')
-                lines.append(f'      ]{end}')
-            else:
-                lines.append(f'      "{k}": {compact(v)}{end}')
-        lines.append('    }' + (',' if i < len(catalog['areas']) - 1 else ''))
+    lines += entries(catalog['areas'])
     lines.append('  ]')
     lines.append('}')
     return '\n'.join(lines) + '\n'
