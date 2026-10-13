@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Prefabs;
@@ -186,6 +187,7 @@ public sealed partial class DrivingLine
 
         // Each piece's road first, so the centre line's list is made at about its final size
         // (the generator simulates thousands of tracks; growing it cost more than filling it, task 11.3).
+        bool IsArea(int i) => lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
         var segments = new SegmentShape[blocks.Count];
         var estimate = 1;
         var memo = Memo is { } kept && ReferenceEquals(kept.Physics, physics) ? kept : Memo = new PieceMemo(physics);
@@ -195,7 +197,7 @@ public sealed partial class DrivingLine
             var key = new SegmentKey(ends[i].Entry, ends[i].Exit, lines?[i], knots?[i], rows?[i], blocks[i].Id);
             if (!memo.Segments.TryGetValue(key, out var segment))
             {
-                var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
+                var area = IsArea(i);
                 segment = area
                     ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], rows?[i], physics)
                     : Segment(ends[i].Entry, ends[i].Exit, physics);
@@ -221,7 +223,7 @@ public sealed partial class DrivingLine
         for (var i = 0; i < blocks.Count; i++)
         {
             var ring = physics.Blocks.TryGetValue(blocks[i].Id, out var ringPhysics) && ringPhysics is { RingBelow: not null, RingAbove: not null };
-            var area = lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
+            var area = IsArea(i);
             var segment = segments[i];
             areas.Add(area);
             shifts.Add(segment.Shifts);
@@ -233,14 +235,15 @@ public sealed partial class DrivingLine
 
             var n = Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
             var last = i + 1 == blocks.Count;
-            if (gates?[i] is { } pieceGates && segment.Poly is { } gatePoly)
+            var lastStep = n - (last ? 0 : 1); // (the last piece's end point is its own, the others end where the next piece begins)
+            if (gates?[i] is { } pieceGates && segment.Poly is not null)
                 foreach (var (from, to, _) in pieceGates)
-                    gatePoints.Add((i, centre.Count + Math.Clamp((int)Math.Ceiling(gatePoly.Along(from) / segment.Length * n - 1e-9), 0, n - 1),
-                        centre.Count + Math.Clamp((int)Math.Floor(gatePoly.Along(to) / segment.Length * n + 1e-9), 0, n - (last ? 0 : 1))));
+                    gatePoints.Add((i, centre.Count + Math.Clamp(segment.StepFrom(from, n), 0, n - 1),
+                        centre.Count + Math.Clamp(segment.StepUpTo(to, n), 0, lastStep)));
             else if (ring)
-                rings.Add((i, centre.Count, centre.Count + n - (last ? 0 : 1), ringPhysics!.RingBelow!.Value, ringPhysics.RingAbove!.Value));
+                rings.Add((i, centre.Count, centre.Count + lastStep, ringPhysics!.RingBelow!.Value, ringPhysics.RingAbove!.Value));
             else if (kinds[i] == PieceKind.Gate)
-                gatePoints.Add((i, centre.Count, centre.Count + n - (last ? 0 : 1)));
+                gatePoints.Add((i, centre.Count, centre.Count + lastStep));
             var pointsKey = new PointsKey(segment, i, last, ring, effects?[i], walls?[i], rides?[i]);
             if (!memo.Points.TryGetValue(pointsKey, out var piecePoints))
                 memo.Points[pointsKey] = piecePoints = PiecePoints(segment, i, n, last, ring, effects?[i], walls?[i], rides?[i]);
@@ -251,7 +254,7 @@ public sealed partial class DrivingLine
                 var (ax, az) = Point(exit, physics.CellWidth);
                 var (bx, bz) = Point(entry, physics.CellWidth);
                 var (h0, h1) = (Height(exit, physics), Height(entry, physics));
-                var length = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+                var length = Hypot(bx - ax, bz - az);
                 // (right after a ring the car is in the air already: no gap point where there is no gap)
                 var m = ring && length <= 1e-9 ? 0 : Math.Max(1, (int)Math.Ceiling(length / Step - 1e-9));
                 var slope = length > 1e-9 ? (h1 - h0) / length : 0;
@@ -274,19 +277,17 @@ public sealed partial class DrivingLine
         IReadOnlyList<(int From, int To, string Block)>? walls, IReadOnlyList<(int From, int To)>? rides)
     {
         var effectAt = new Dictionary<int, string>();
-        if (effects is not null && segment.Poly is { } poly)
+        if (effects is not null && segment.Poly is not null)
             foreach (var (point, block) in effects)
-                effectAt.TryAdd(Math.Clamp((int)Math.Ceiling(poly.Along(point) / segment.Length * n - 1e-9), 0, n - 1), block);
+                effectAt.TryAdd(Math.Clamp(segment.StepFrom(point, n), 0, n - 1), block);
         var wallFrom = new List<(int From, int To, string Block)>();
-        if (walls is not null && segment.Poly is { } wallPoly)
+        if (walls is not null && segment.Poly is not null)
             foreach (var (from, to, block) in walls)
-                wallFrom.Add((Math.Clamp((int)Math.Ceiling(wallPoly.Along(from) / segment.Length * n - 1e-9), 0, n),
-                    Math.Clamp((int)Math.Floor(wallPoly.Along(to) / segment.Length * n + 1e-9), 0, n), block));
+                wallFrom.Add((Math.Clamp(segment.StepFrom(from, n), 0, n), Math.Clamp(segment.StepUpTo(to, n), 0, n), block));
         var rideFrom = new List<(int From, int To)>();
-        if (rides is not null && segment.Poly is { } ridePoly)
+        if (rides is not null && segment.Poly is not null)
             foreach (var (from, to) in rides)
-                rideFrom.Add((Math.Clamp((int)Math.Floor(ridePoly.Along(from) / segment.Length * n + 1e-9), 0, n),
-                    Math.Clamp((int)Math.Ceiling(ridePoly.Along(to) / segment.Length * n - 1e-9), 0, n)));
+                rideFrom.Add((Math.Clamp(segment.StepUpTo(from, n), 0, n), Math.Clamp(segment.StepFrom(to, n), 0, n)));
         var points = new CentrePoint[n + (last ? 1 : 0)];
         for (var k = 0; k < points.Length; k++)
         {
@@ -341,8 +342,7 @@ public sealed partial class DrivingLine
             public bool Equals(PointsKey a, PointsKey b) => ReferenceEquals(a.Segment, b.Segment) && a.Piece == b.Piece && a.Last == b.Last && a.Ring == b.Ring
                 && ReferenceEquals(a.Effects, b.Effects) && ReferenceEquals(a.Walls, b.Walls) && ReferenceEquals(a.Rides, b.Rides);
 
-            public int GetHashCode(PointsKey k) => HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(k.Segment), k.Piece, k.Last,
-                System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(k.Effects));
+            public int GetHashCode(PointsKey k) => HashCode.Combine(RuntimeHelpers.GetHashCode(k.Segment), k.Piece, k.Last, RuntimeHelpers.GetHashCode(k.Effects));
         }
     }
 
@@ -413,7 +413,7 @@ public sealed partial class DrivingLine
                 (x[i], z[i]) = (centre[i - pad].X, centre[i - pad].Z);
         }
         for (var i = Math.Max(1, valid); i < m; i++)
-            cs[i] = cs[i - 1] + Math.Sqrt(Sq(x[i] - x[i - 1]) + Sq(z[i] - z[i - 1]));
+            cs[i] = cs[i - 1] + Hypot(x[i] - x[i - 1], z[i] - z[i - 1]);
 
         var passes = window > 0 ? SmoothingPasses : 0;
         for (var pass = 0; pass < passes; pass++)
@@ -453,7 +453,7 @@ public sealed partial class DrivingLine
         {
             var (px, pz) = (fx[pad + i], fz[pad + i]);
             var (dx, dz) = (px - centre[i].X, pz - centre[i].Z);
-            var d = Math.Sqrt(dx * dx + dz * dz);
+            var d = Hypot(dx, dz);
             (lx[i], lz[i]) = d > offset ? (centre[i].X + dx * offset / d, centre[i].Z + dz * offset / d) : (px, pz);
         }
 
@@ -463,7 +463,7 @@ public sealed partial class DrivingLine
         for (var i = keep; i < n; i++)
         {
             if (i > 0)
-                s += Math.Sqrt(Sq(lx[i] - lx[i - 1]) + Sq(lz[i] - lz[i - 1]));
+                s += Hypot(lx[i] - lx[i - 1], lz[i] - lz[i - 1]);
             var (a, b) = (Math.Max(0, i - RadiusSpan), Math.Min(n - 1, i + RadiusSpan));
             var radius = Circumradius(lx[a], lz[a], lx[i], lz[i], lx[b], lz[b]);
             var c = centre[i];
@@ -533,18 +533,18 @@ public sealed partial class DrivingLine
     /// <summary>Radius of the circle through three points (infinite when they lie on a line).</summary>
     private static double Circumradius(double ax, double az, double bx, double bz, double cx, double cz)
     {
-        var ab = Math.Sqrt(Sq(bx - ax) + Sq(bz - az));
-        var bc = Math.Sqrt(Sq(cx - bx) + Sq(cz - bz));
-        var ca = Math.Sqrt(Sq(ax - cx) + Sq(az - cz));
+        var ab = Hypot(bx - ax, bz - az);
+        var bc = Hypot(cx - bx, cz - bz);
+        var ca = Hypot(ax - cx, az - cz);
         var cross = Math.Abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax));
         return cross < 1e-9 ? double.PositiveInfinity : ab * bc * ca / (2 * cross);
     }
 
-    private static double Sq(double v) => v * v;
+    private static double Hypot(double dx, double dz) => Math.Sqrt(dx * dx + dz * dz);
 
     private static (double X, double Z) Unit(double x, double z)
     {
-        var d = Math.Sqrt(x * x + z * z);
+        var d = Hypot(x, z);
         return d > 0 ? (x / d, z / d) : (0, 1);
     }
 

@@ -38,11 +38,10 @@ public static class TrackPhysics
     {
         if (blocks.Count < 2 || placed.Any(p => p is null) || path.Links.Any(l => l is null))
             return null;
-        var links = path.Links.Select(l => (l!.Exit, l.Entry)).ToList();
         var entries = new WorldConnector?[blocks.Count];
         for (var i = 1; i < blocks.Count; i++)
-            entries[i] = links[i - 1].Entry;
-        return SpeedSimulation.Run(DrivingLine.Build(blocks, links, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants), Walls(variants), Rides(variants)), blocks, physics,
+            entries[i] = path.Links[i - 1]!.Entry;
+        return SpeedSimulation.Run(Line(blocks, path, physics, variants), blocks, physics,
             entryBlocks: EntryBlocks(blocks, variants, entries), solid: Solid(placed!),
             walls: walls, prefabs: Prefabs(variants));
     }
