@@ -164,32 +164,26 @@ public class GenerateCommandTests
     public void Generate_ThenBuild_SameSeedSameMapBytes()
     {
         using var dir = new TempDir();
+        string[] maps = [dir.File("a.Challenge.Gbx"), dir.File("b.Challenge.Gbx")];
+        foreach (var (map, i) in maps.Select((m, i) => (m, i)))
         {
-            string[] maps = [dir.File("a.Challenge.Gbx"), dir.File("b.Challenge.Gbx")];
-            foreach (var (map, i) in maps.Select((m, i) => (m, i)))
-            {
-                var spec = dir.File($"{i}.spec.json");
-                Assert.Equal(0, RunCli("generate", "--environment", "Stadium", "--seed", "42", "--time", "15", "--output", spec).ExitCode);
-                Assert.Equal(0, RunCli("build", spec, "--output", map).ExitCode);
-            }
+            var spec = dir.File($"{i}.spec.json");
+            Assert.Equal(0, RunCli("generate", "--environment", "Stadium", "--seed", "42", "--time", "15", "--output", spec).ExitCode);
+            Assert.Equal(0, RunCli("build", spec, "--output", map).ExitCode);
+        }
 
-            Assert.Equal(File.ReadAllBytes(maps[0]), File.ReadAllBytes(maps[1]));
-            var built = TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]);
-            Assert.True(built.Blocks.Count > 5); // a prefab piece (e.g. a loop) is several blocks
-            Assert.NotNull(built.AuthorTime); // the simulated time (decision 193)
-            var thumbnail = GBX.NET.Gbx.ParseNode<GBX.NET.Engines.Game.CGameCtnChallenge>(maps[0]).Thumbnail;
-            Assert.NotEqual(GBX.NET.Gbx.ParseNode<GBX.NET.Engines.Game.CGameCtnChallenge>(MapIoTests.Template).Thumbnail, thumbnail); // the track's own (task 14.1)
-        }
-        finally
-        {
-            Directory.Delete(dir, true);
-        }
+        Assert.Equal(File.ReadAllBytes(maps[0]), File.ReadAllBytes(maps[1]));
+        var built = TrackManiaMaker.Core.Maps.MapReader.Read(maps[0]);
+        Assert.True(built.Blocks.Count > 5); // a prefab piece (e.g. a loop) is several blocks
+        Assert.NotNull(built.AuthorTime); // the simulated time (decision 193)
+        var thumbnail = GBX.NET.Gbx.ParseNode<GBX.NET.Engines.Game.CGameCtnChallenge>(maps[0]).Thumbnail;
+        Assert.NotEqual(GBX.NET.Gbx.ParseNode<GBX.NET.Engines.Game.CGameCtnChallenge>(MapIoTests.Template).Thumbnail, thumbnail); // the track's own (task 14.1)
     }
 
     [Fact]
     public void UnknownTrackType_IsAUsageError()
     {
-        var (exitCode, error) = Run("generate", "--environment", "Stadium", "--seed", "1", "--type", "rally", "--output", Path.Combine(Path.GetTempPath(), "unused.json"));
+        var (exitCode, _, error) = RunCli("generate", "--environment", "Stadium", "--seed", "1", "--type", "rally", "--output", Path.Combine(Path.GetTempPath(), "unused.json"));
 
         Assert.Equal(TrackManiaMaker.Cli.CliApp.UsageErrorExitCode, exitCode);
         Assert.Contains("dirt, fullspeed, tech", error);
@@ -200,5 +194,5 @@ public class GenerateCommandTests
     [InlineData("Stadium", "-1")]
     public void BadInput_IsAUsageError(string environment, string seed) =>
         Assert.Equal(TrackManiaMaker.Cli.CliApp.UsageErrorExitCode,
-            Run("generate", "--environment", environment, "--seed", seed, "--output", Path.Combine(Path.GetTempPath(), "unused.json")).ExitCode);
+            RunCli("generate", "--environment", environment, "--seed", seed, "--output", Path.Combine(Path.GetTempPath(), "unused.json")).ExitCode);
 }
