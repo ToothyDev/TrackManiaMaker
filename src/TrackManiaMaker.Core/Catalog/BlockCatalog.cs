@@ -288,13 +288,13 @@ public sealed record SlopeCurves(IReadOnlyDictionary<(bool Inner, bool Left, boo
     public CatalogBlock Piece(bool inner, bool left, bool top) => Pieces[(inner, left, top)];
 }
 
-/// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
 /// <summary>
 /// The block the editor puts in the empty cell beyond an open road end (<see cref="Block"/>, a game name) and the
 /// connector types whose open ends get one (decision 189).
 /// </summary>
 public sealed record OpenEndClip(string Block, IReadOnlyList<string> ConnectorTypes);
 
+/// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
 public sealed record CatalogGrid(int SizeX, int SizeY, int SizeZ, int GroundY);
 
 public sealed record CatalogBlock

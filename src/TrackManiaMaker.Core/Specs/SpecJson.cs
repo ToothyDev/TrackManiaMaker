@@ -276,159 +276,164 @@ public static class SpecJson
             throw WrongType(path, "an array", element);
         if (element.GetArrayLength() == 0)
             throw new SpecFormatException("spec.invalid-value", path, "An area's path needs at least one step.");
-        var names = Enum.GetNames<AreaTurn>().Select(n => n.ToLowerInvariant()).ToArray();
         var steps = new List<AreaStep>();
         var i = 0;
         foreach (var item in element.EnumerateArray())
-        {
-            var stepPath = $"{path}/{i++}";
-            string[] extras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb", "turnaround", "catch", "arrow"];
-            var f = Fields(item, stepPath, [.. names, .. extras]);
-            var turns = f.Where(p => !extras.Contains(p.Key)).ToList();
-            if (turns.Count != 1)
-                throw new SpecFormatException("spec.invalid-value", stepPath, $"A path step has exactly one of: {string.Join(", ", names)}.");
-            var (name, value) = turns[0];
-            var turn = Enum.Parse<AreaTurn>(name, ignoreCase: true);
-            int? bank = f.TryGetValue("bank", out var bankElement) ? Int(bankElement, stepPath + "/bank") : null;
-            string? floor = null;
-            if (f.TryGetValue("floor", out var floorElement))
-            {
-                if (turn != AreaTurn.Straight && bank is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/floor", "Only a straight step or a banked turn can have its own floor.");
-                floor = floorElement.ValueKind == JsonValueKind.String && floorElement.GetString() is { Length: > 0 } text
-                    ? text
-                    : throw WrongType(stepPath + "/floor", "a block id (text)", floorElement);
-            }
-            int? across = null;
-            if (f.TryGetValue("across", out var acrossElement))
-            {
-                if (floor is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/across", "across goes with a straight step's floor or a banked turbo: how many cells (rows on a bank) across it is.");
-                across = Int(acrossElement, stepPath + "/across");
-            }
-            int? along = null;
-            if (f.TryGetValue("along", out var alongElement))
-            {
-                if (floor is null || bank is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/along", "along goes with a banked turbo (a banked turn's floor): how many cells along its row it is.");
-                along = Int(alongElement, stepPath + "/along");
-            }
-            AreaSlopeWay? slope = null;
-            if (f.TryGetValue("slope", out var slopeElement))
-            {
-                if (turn != AreaTurn.Straight && !f.ContainsKey("rows"))
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/slope", "A turn slopes with rows (a sloped turn); otherwise only a straight step can slope.");
-                if (floor is not null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/slope", "A step has its own floor or a slope, not both.");
-                slope = slopeElement.ValueKind == JsonValueKind.String && slopeElement.GetString() is "up" or "down"
-                    ? Enum.Parse<AreaSlopeWay>(slopeElement.GetString()!, ignoreCase: true)
-                    : throw new SpecFormatException("spec.invalid-value", stepPath + "/slope", "slope is \"up\" or \"down\".");
-            }
-            string? checkpoint = null;
-            if (f.TryGetValue("checkpoint", out var checkpointElement))
-            {
-                if (turn != AreaTurn.Straight && bank is null && !f.ContainsKey("turnaround"))
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/checkpoint", "Only a straight step, a banked turn or a turnaround can have a checkpoint.");
-                if (floor is not null || slope is not null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/checkpoint", "A step has its own floor, a slope or a checkpoint, only one of them.");
-                checkpoint = checkpointElement.ValueKind == JsonValueKind.String && checkpointElement.GetString() is { Length: > 0 } text
-                    ? text
-                    : throw WrongType(stepPath + "/checkpoint", "a block id (text)", checkpointElement);
-            }
-            AreaSide? side = f.TryGetValue("side", out var sideElement)
-                ? sideElement.ValueKind == JsonValueKind.String && sideElement.GetString() is "left" or "right"
-                    ? Enum.Parse<AreaSide>(sideElement.GetString()!, ignoreCase: true)
-                    : throw new SpecFormatException("spec.invalid-value", stepPath + "/side", "side is \"left\" or \"right\".")
-                : null;
-            int? rows = f.TryGetValue("rows", out var rowsElement) ? Int(rowsElement, stepPath + "/rows") : null;
-            if (bank is not null && turn == AreaTurn.Straight)
-                throw new SpecFormatException("spec.invalid-value", stepPath + "/bank", "Only a turn can be banked.");
-            if (side is not null && slope is null)
-                throw new SpecFormatException("spec.invalid-value", stepPath + "/side", "side goes with a slope (\"up\" or \"down\"): the slope laid sideways.");
-            if ((side is not null || (turn != AreaTurn.Straight && slope is not null)) != rows.HasValue)
-                throw new SpecFormatException("spec.invalid-value", stepPath + "/rows", "rows goes with a slope laid sideways (side) or a sloped turn, and they need them.");
-            AreaSide? pipe = null;
-            if (f.TryGetValue("pipe", out var pipeElement))
-            {
-                if (turn != AreaTurn.Straight || slope is not null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/pipe", "Only a flat straight step has a row of quarter pipes beside it (pipe).");
-                pipe = pipeElement.ValueKind == JsonValueKind.String && pipeElement.GetString() is "left" or "right"
-                    ? Enum.Parse<AreaSide>(pipeElement.GetString()!, ignoreCase: true)
-                    : throw new SpecFormatException("spec.invalid-value", stepPath + "/pipe", "pipe is \"left\" or \"right\".");
-            }
-            int? wall = null;
-            if (f.TryGetValue("wall", out var wallElement))
-            {
-                if (turn == AreaTurn.Straight && pipe is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/wall", "Only a turn can be walled (a wallride), or the quarter pipes beside a straight step (pipe).");
-                if (turn != AreaTurn.Straight && (floor is not null || slope is not null || checkpoint is not null || bank is not null))
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/wall", "A walled turn has no floor, slope, checkpoint or bank of its own.");
-                wall = Int(wallElement, stepPath + "/wall");
-            }
-            int? Run(string field)
-            {
-                if (!f.TryGetValue(field, out var runElement))
-                    return null;
-                if (wall is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/" + field, $"{field} goes with a walled turn (wall): how many cells its quarter pipes run on beside the straight.");
-                return Int(runElement, stepPath + "/" + field);
-            }
-            var (runIn, runOut) = (Run("runIn"), Run("runOut"));
-            bool? uturn = null;
-            if (f.TryGetValue("uturn", out var uturnElement))
-            {
-                if (wall is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/uturn", "uturn goes with a walled turn (wall): a smooth 180° wallride.");
-                uturn = uturnElement.ValueKind is JsonValueKind.True ? true : uturnElement.ValueKind is JsonValueKind.False ? false : throw WrongType(stepPath + "/uturn", "true or false", uturnElement);
-            }
-            int? radius = null;
-            if (f.TryGetValue("radius", out var radiusElement))
-            {
-                if (wall is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/radius", "radius goes with a walled turn (wall): the radius of its curved corner wall.");
-                radius = Int(radiusElement, stepPath + "/radius");
-            }
-            AreaLoop? loop = null;
-            if (f.TryGetValue("loop", out var loopElement))
-            {
-                if (turn != AreaTurn.Straight || floor is not null || slope is not null || checkpoint is not null || pipe is not null || wall is not null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/loop", "A pipe loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.");
-                loop = loopElement.ValueKind == JsonValueKind.String && loopElement.GetString() is "left" or "right" or "gap"
-                    ? Enum.Parse<AreaLoop>(loopElement.GetString()!, ignoreCase: true)
-                    : throw new SpecFormatException("spec.invalid-value", stepPath + "/loop",
-                        "loop is \"left\" or \"right\" (a lane-swap loop: the lane the car comes out on) or \"gap\" (a gap loop, the same lane).");
-            }
-            int? climb = null;
-            if (f.TryGetValue("climb", out var climbElement))
-            {
-                if (loop is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/climb", "climb goes with a pipe loop (loop): how many levels higher (or lower, negative) the car comes out.");
-                climb = Int(climbElement, stepPath + "/climb");
-            }
-            int? turnaround = null;
-            if (f.TryGetValue("turnaround", out var turnaroundElement))
-            {
-                if (turn == AreaTurn.Straight || f.Keys.Any(k => extras.Contains(k) && k is not ("turnaround" or "catch" or "checkpoint")))
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/turnaround", "A turnaround is a plain turn (the side the car comes back on): no floor, slope, bank, wall or loop of its own (a catch width and a checkpoint at most).");
-                turnaround = Int(turnaroundElement, stepPath + "/turnaround");
-            }
-            int? catchWidth = null;
-            if (f.TryGetValue("catch", out var catchElement))
-            {
-                if (turnaround is null)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/catch", "catch goes with a turnaround: how many lanes wide its catch is.");
-                catchWidth = Int(catchElement, stepPath + "/catch");
-            }
-            bool? arrow = null;
-            if (f.TryGetValue("arrow", out var arrowElement))
-            {
-                if (loop != AreaLoop.Gap)
-                    throw new SpecFormatException("spec.invalid-value", stepPath + "/arrow", "arrow goes with a gap loop (loop \"gap\"): the up arrow on its front column.");
-                arrow = arrowElement.ValueKind is JsonValueKind.True ? true : arrowElement.ValueKind is JsonValueKind.False ? false : throw WrongType(stepPath + "/arrow", "true or false", arrowElement);
-            }
-            steps.Add(new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb, turnaround, catchWidth, arrow));
-        }
+            steps.Add(ReadAreaStep(item, $"{path}/{i++}"));
         return steps;
+    }
+
+    private static readonly string[] AreaTurnNames = Enum.GetNames<AreaTurn>().Select(n => n.ToLowerInvariant()).ToArray();
+    private static readonly string[] AreaStepExtras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb", "turnaround", "catch", "arrow"];
+
+    /// <summary>One step of an area's path (see <see cref="ReadAreaPath"/>).</summary>
+    private static AreaStep ReadAreaStep(JsonElement item, string stepPath)
+    {
+        SpecFormatException Invalid(string field, string message) => new("spec.invalid-value", stepPath + "/" + field, message);
+        bool Flag(JsonElement value, string field) =>
+            value.ValueKind is JsonValueKind.True ? true : value.ValueKind is JsonValueKind.False ? false : throw WrongType(stepPath + "/" + field, "true or false", value);
+        string BlockId(JsonElement value, string field) =>
+            value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text ? text : throw WrongType(stepPath + "/" + field, "a block id (text)", value);
+        var f = Fields(item, stepPath, [.. AreaTurnNames, .. AreaStepExtras]);
+        var turns = f.Where(p => !AreaStepExtras.Contains(p.Key)).ToList();
+        if (turns.Count != 1)
+            throw new SpecFormatException("spec.invalid-value", stepPath, $"A path step has exactly one of: {string.Join(", ", AreaTurnNames)}.");
+        var (name, value) = turns[0];
+        var turn = Enum.Parse<AreaTurn>(name, ignoreCase: true);
+        int? bank = f.TryGetValue("bank", out var bankElement) ? Int(bankElement, stepPath + "/bank") : null;
+        string? floor = null;
+        if (f.TryGetValue("floor", out var floorElement))
+        {
+            if (turn != AreaTurn.Straight && bank is null)
+                throw Invalid("floor", "Only a straight step or a banked turn can have its own floor.");
+            floor = BlockId(floorElement, "floor");
+        }
+        int? across = null;
+        if (f.TryGetValue("across", out var acrossElement))
+        {
+            if (floor is null)
+                throw Invalid("across", "across goes with a straight step's floor or a banked turbo: how many cells (rows on a bank) across it is.");
+            across = Int(acrossElement, stepPath + "/across");
+        }
+        int? along = null;
+        if (f.TryGetValue("along", out var alongElement))
+        {
+            if (floor is null || bank is null)
+                throw Invalid("along", "along goes with a banked turbo (a banked turn's floor): how many cells along its row it is.");
+            along = Int(alongElement, stepPath + "/along");
+        }
+        AreaSlopeWay? slope = null;
+        if (f.TryGetValue("slope", out var slopeElement))
+        {
+            if (turn != AreaTurn.Straight && !f.ContainsKey("rows"))
+                throw Invalid("slope", "A turn slopes with rows (a sloped turn); otherwise only a straight step can slope.");
+            if (floor is not null)
+                throw Invalid("slope", "A step has its own floor or a slope, not both.");
+            slope = slopeElement.ValueKind == JsonValueKind.String && slopeElement.GetString() is "up" or "down"
+                ? Enum.Parse<AreaSlopeWay>(slopeElement.GetString()!, ignoreCase: true)
+                : throw Invalid("slope", "slope is \"up\" or \"down\".");
+        }
+        string? checkpoint = null;
+        if (f.TryGetValue("checkpoint", out var checkpointElement))
+        {
+            if (turn != AreaTurn.Straight && bank is null && !f.ContainsKey("turnaround"))
+                throw Invalid("checkpoint", "Only a straight step, a banked turn or a turnaround can have a checkpoint.");
+            if (floor is not null || slope is not null)
+                throw Invalid("checkpoint", "A step has its own floor, a slope or a checkpoint, only one of them.");
+            checkpoint = BlockId(checkpointElement, "checkpoint");
+        }
+        AreaSide? side = f.TryGetValue("side", out var sideElement)
+            ? sideElement.ValueKind == JsonValueKind.String && sideElement.GetString() is "left" or "right"
+                ? Enum.Parse<AreaSide>(sideElement.GetString()!, ignoreCase: true)
+                : throw Invalid("side", "side is \"left\" or \"right\".")
+            : null;
+        int? rows = f.TryGetValue("rows", out var rowsElement) ? Int(rowsElement, stepPath + "/rows") : null;
+        if (bank is not null && turn == AreaTurn.Straight)
+            throw Invalid("bank", "Only a turn can be banked.");
+        if (side is not null && slope is null)
+            throw Invalid("side", "side goes with a slope (\"up\" or \"down\"): the slope laid sideways.");
+        if ((side is not null || (turn != AreaTurn.Straight && slope is not null)) != rows.HasValue)
+            throw Invalid("rows", "rows goes with a slope laid sideways (side) or a sloped turn, and they need them.");
+        AreaSide? pipe = null;
+        if (f.TryGetValue("pipe", out var pipeElement))
+        {
+            if (turn != AreaTurn.Straight || slope is not null)
+                throw Invalid("pipe", "Only a flat straight step has a row of quarter pipes beside it (pipe).");
+            pipe = pipeElement.ValueKind == JsonValueKind.String && pipeElement.GetString() is "left" or "right"
+                ? Enum.Parse<AreaSide>(pipeElement.GetString()!, ignoreCase: true)
+                : throw Invalid("pipe", "pipe is \"left\" or \"right\".");
+        }
+        int? wall = null;
+        if (f.TryGetValue("wall", out var wallElement))
+        {
+            if (turn == AreaTurn.Straight && pipe is null)
+                throw Invalid("wall", "Only a turn can be walled (a wallride), or the quarter pipes beside a straight step (pipe).");
+            if (turn != AreaTurn.Straight && (floor is not null || slope is not null || checkpoint is not null || bank is not null))
+                throw Invalid("wall", "A walled turn has no floor, slope, checkpoint or bank of its own.");
+            wall = Int(wallElement, stepPath + "/wall");
+        }
+        int? Run(string field)
+        {
+            if (!f.TryGetValue(field, out var runElement))
+                return null;
+            if (wall is null)
+                throw Invalid(field, $"{field} goes with a walled turn (wall): how many cells its quarter pipes run on beside the straight.");
+            return Int(runElement, stepPath + "/" + field);
+        }
+        var (runIn, runOut) = (Run("runIn"), Run("runOut"));
+        bool? uturn = null;
+        if (f.TryGetValue("uturn", out var uturnElement))
+        {
+            if (wall is null)
+                throw Invalid("uturn", "uturn goes with a walled turn (wall): a smooth 180° wallride.");
+            uturn = Flag(uturnElement, "uturn");
+        }
+        int? radius = null;
+        if (f.TryGetValue("radius", out var radiusElement))
+        {
+            if (wall is null)
+                throw Invalid("radius", "radius goes with a walled turn (wall): the radius of its curved corner wall.");
+            radius = Int(radiusElement, stepPath + "/radius");
+        }
+        AreaLoop? loop = null;
+        if (f.TryGetValue("loop", out var loopElement))
+        {
+            if (turn != AreaTurn.Straight || floor is not null || slope is not null || checkpoint is not null || pipe is not null || wall is not null)
+                throw Invalid("loop", "A pipe loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.");
+            loop = loopElement.ValueKind == JsonValueKind.String && loopElement.GetString() is "left" or "right" or "gap"
+                ? Enum.Parse<AreaLoop>(loopElement.GetString()!, ignoreCase: true)
+                : throw new SpecFormatException("spec.invalid-value", stepPath + "/loop",
+                    "loop is \"left\" or \"right\" (a lane-swap loop: the lane the car comes out on) or \"gap\" (a gap loop, the same lane).");
+        }
+        int? climb = null;
+        if (f.TryGetValue("climb", out var climbElement))
+        {
+            if (loop is null)
+                throw Invalid("climb", "climb goes with a pipe loop (loop): how many levels higher (or lower, negative) the car comes out.");
+            climb = Int(climbElement, stepPath + "/climb");
+        }
+        int? turnaround = null;
+        if (f.TryGetValue("turnaround", out var turnaroundElement))
+        {
+            if (turn == AreaTurn.Straight || f.Keys.Any(k => AreaStepExtras.Contains(k) && k is not ("turnaround" or "catch" or "checkpoint")))
+                throw Invalid("turnaround", "A turnaround is a plain turn (the side the car comes back on): no floor, slope, bank, wall or loop of its own (a catch width and a checkpoint at most).");
+            turnaround = Int(turnaroundElement, stepPath + "/turnaround");
+        }
+        int? catchWidth = null;
+        if (f.TryGetValue("catch", out var catchElement))
+        {
+            if (turnaround is null)
+                throw Invalid("catch", "catch goes with a turnaround: how many lanes wide its catch is.");
+            catchWidth = Int(catchElement, stepPath + "/catch");
+        }
+        bool? arrow = null;
+        if (f.TryGetValue("arrow", out var arrowElement))
+        {
+            if (loop != AreaLoop.Gap)
+                throw Invalid("arrow", "arrow goes with a gap loop (loop \"gap\"): the up arrow on its front column.");
+            arrow = Flag(arrowElement, "arrow");
+        }
+        return new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb, turnaround, catchWidth, arrow);
     }
 
     private static SortedDictionary<string, ParamValue> ReadValues(JsonElement element, string path)

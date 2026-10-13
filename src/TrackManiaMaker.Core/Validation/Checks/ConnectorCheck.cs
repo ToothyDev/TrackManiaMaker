@@ -30,21 +30,18 @@ public static class ConnectorCheck
                 continue;
             }
 
+            if (context.Blocks[next] is { IntendedEntry: { } intended } block && link.Entry.Index != intended)
+                context.Warnings.Add(Backwards(next, block, intended, link.Entry.Index, path));
+
+            // A jump (task 9.5): the physics judges whether the car gets there and lands well.
             if (link.Jump)
-            {
-                // A jump (task 9.5): the physics judges whether the car gets there and lands well.
-                if (context.Blocks[next] is { IntendedEntry: { } jumpIntended } jumpBlock && link.Entry.Index != jumpIntended)
-                    context.Warnings.Add(Backwards(next, jumpBlock, jumpIntended, link.Entry.Index, path));
                 continue;
-            }
 
             if (!context.Catalog.Fits(link.Exit.Type, link.Entry.Type))
                 context.Errors.Add(new ValidationIssue("geometry.connector-type",
                     $"Piece {next} meets piece {i}, but their road ends don't fit: '{link.Exit.Type}' vs '{link.Entry.Type}'.",
                     next, path, Expected: new() { ["type"] = link.Exit.Type }, Actual: new() { ["type"] = link.Entry.Type }));
 
-            if (context.Blocks[next] is { IntendedEntry: { } intended } block && link.Entry.Index != intended)
-                context.Warnings.Add(Backwards(next, block, intended, link.Entry.Index, path));
 
             // Both seen in driving direction: the exit's incline as is, the entry's reversed.
             var drivingIn = Placement.Reverse(link.Entry.Incline);
