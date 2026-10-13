@@ -16,9 +16,9 @@ passes without `UPDATE_SNAPSHOTS`. Work that is not merged yet is backed up on
 | Core/Areas | `-wip-areas` | WIP 5b59986 builds, AreaTests+snapshot pass: Candidate record, FrameCell/FrameOf shared by the frame layouters, BankedTurn record, Smooth/ByRow/Rise, PutCurve, dead UTurnSize removed. Left: half-ellipse dedupe (U-turn/turnaround, Lay.cs ~397-425), PutWall stack helper (pipe/gap ~1194-1370), validation helpers (~30-105), then LAY_LOG digest compare and full suite |
 | Core/Generation | `-wip-generation` | WIP cf2aa2a builds, targeted + snapshot pass: shared InMap/ExitTo/Enterable/PieceOf/Shaped/weighted-pick helpers, draw order kept. Left: TrackTypes.cs Gaps()/Rings() merge (~239-253), old-vs-new CLI hash check over 70+ tracks, full suite |
 | Core/Catalog, Specs, Validation | `-wip-catalog-specs` | WIP: 5995212 is the last building commit (adds Specs/JsonFormat.cs, not wired in). Later commits half-migrate CatalogJson (do not build). Left: CatalogJson helpers (FindBlock/BlockList/ReadSources/Reader), SpecJson ReadAreaPath split + JsonFormat, ValidationResult/TrackValidator use JsonFormat, ApproachCheck Before/After, ConnectorCheck duplicate warning, CatalogGrid doc comment in BlockCatalog.cs |
-| Core/Prefabs, Geometry | `-wip-prefabs` | snapshot backed up while the agent was still running (may not build) |
+| Core/Prefabs, Geometry | `-wip-prefabs` | WIP 9f9d4b5 builds, targeted + snapshot pass: new Prefabs/RoadLayout.cs (Step/Smooth/RoadEnd/Shape shared by the 3 road layouters), PrefabJson Open()/Reader.At()/one build loop. Left: re-run equivalence dumper after PrefabJson changes, full suite |
 | Core/Maps, Building, GameData, Replays, Cli | `-wip-maps-cli` | WIP 1e04e90 builds, targeted tests pass: CliApp shared option/path/load helpers, new Core/StableJson.cs (JSON writer setup, 4 copies replaced), TrackBuilder.PlaceAll, Vec3.Cell, ReplayAnalysis constants. Left: TrackThumbnail shadow/outline constants, Placement.Neighbour in Blocks.Joined |
-| tests/ | `-wip-tests` | snapshot backed up while the agent was still running (may not build) |
+| tests/ | `-wip-tests` | WIP 155bb37 builds, full suite 717/717 (= baseline): TestData.cs (PathTo, shared prefab/type loads, RunCli, TempDir), AreaTestData.cs, ValidatorTestData/PhysicsTestData helpers. Left: RunCli in CliTests/BlockInfoExtract/RandomGenerator/TrackBuilder/Validator tests, TempDir for try/finally dirs, WithoutTurbos/WallPathSeconds in GapLoop/PipeLoop/Turnaround, ErrorsOf in Overlap/Checkpoint/Bounds |
 
 ## How to resume in a new session
 
@@ -45,7 +45,7 @@ Do these after all area branches are merged (a scout found them; line numbers ar
 3. Direction↔(dx,dz) tables in DrivingLine.Segments, AreaLayout, RoadWallrides and BlockSurvey.
    Turn-right duplicated in AreaBorders. Home: Geometry/Placement.
 4. World position → GridCell computed in 3 places, with 32/8 hardcoded in ReplayRoute and BlockSurvey.
-5. The wall-hug lane offset and `Smooth` are duplicated between AreaLayout.Lay and RoadWallrides.
+5. The wall-hug lane offset and `Smooth` are duplicated between AreaLayout.Lay and RoadWallrides. After the merge, Lay's copies of `Smooth` should use `RoadLayout.Smooth` (new in the prefabs branch).
 6. Manhattan distance written 4 times. Home: GridCell.
 7. The `<dir>/<environment>.json` path rule is written 4 times in Core and 6 times in CliApp.
 8. TrackTypes.cs:124 should use `PrefabLibrary.Find`. `AreaLayouts.UTurnSize` is unused.
