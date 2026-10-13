@@ -7,8 +7,6 @@ namespace TrackManiaMaker.Tests;
 
 public class MapImporterTests
 {
-    private static string TestData(string name) => Path.Combine(AppContext.BaseDirectory, "testdata", name);
-
     /// <summary>
     /// One game block ("AMB") the catalog knows two ways: a straight-through interpretation
     /// (South in, North out) and a corner interpretation (South in, East out). Only the corner
@@ -62,7 +60,7 @@ public class MapImporterTests
     [Fact]
     public void ReferenceMap_ImportsAsTheReferenceSpec()
     {
-        var spec = MapImporter.Import(MapReader.Read(TestData("reference-stadium.Challenge.Gbx")), Stadium);
+        var spec = MapImporter.Import(MapReader.Read(MapIoTests.Reference), Stadium);
 
         Assert.Equal(ReadSpec("reference-stadium.spec.json"), spec with { Pieces = spec.Pieces }, SpecComparer.Instance);
     }
@@ -70,7 +68,7 @@ public class MapImporterTests
     [Fact]
     public void ReferenceMap_KeepsItsAuthorTime()
     {
-        var map = MapReader.Read(TestData("reference-stadium.Challenge.Gbx"));
+        var map = MapReader.Read(MapIoTests.Reference);
 
         Assert.NotNull(map.AuthorTime);
         Assert.True(map.AuthorTime > TimeSpan.Zero);
@@ -81,7 +79,7 @@ public class MapImporterTests
     {
         var catalog = Stadium with { Blocks = [.. Stadium.Blocks.Where(b => b.Id != "road-curve-gt2")] };
 
-        var e = Assert.Throws<ImportException>(() => MapImporter.Import(MapReader.Read(TestData("reference-stadium.Challenge.Gbx")), catalog));
+        var e = Assert.Throws<ImportException>(() => MapImporter.Import(MapReader.Read(MapIoTests.Reference), catalog));
 
         Assert.Contains("after piece 2", e.Message);
         Assert.Contains("StadiumRoadMainGTCurve2", e.Message);
@@ -90,7 +88,7 @@ public class MapImporterTests
     [Fact]
     public void MapWithoutStart_IsRejected()
     {
-        var map = MapReader.Read(TestData("reference-stadium.Challenge.Gbx"));
+        var map = MapReader.Read(MapIoTests.Reference);
         map = map with { Blocks = [.. map.Blocks.Where(b => b.Name != "StadiumRoadMainStartLine")] };
 
         var e = Assert.Throws<ImportException>(() => MapImporter.Import(map, Stadium));
@@ -132,7 +130,7 @@ public class RealMapImportTests
     [Fact]
     public void TrackMaster014_ImportsAsTheCommittedSpec()
     {
-        var map = MapReader.Read(Path.Combine(AppContext.BaseDirectory, "testdata", "maps", "trackmaster-014.Challenge.Gbx"));
+        var map = MapReader.Read(TestData.PathTo("testdata", "maps", "trackmaster-014.Challenge.Gbx"));
 
         var spec = MapImporter.Import(map, ValidatorTestData.Stadium);
 

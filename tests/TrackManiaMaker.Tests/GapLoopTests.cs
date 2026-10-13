@@ -5,6 +5,9 @@ using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.AreaTestData;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -12,17 +15,8 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Gap loops on an area's straight: up (task 10.7b, decision 157) and driven down (task 10.7c, decision 158).</summary>
 public class GapLoopTests
 {
-    private static CatalogArea Platform => Stadium.FindArea("platform-area")!;
-
-    private static AreaLayout Lay(params AreaStep[] path)
-    {
-        var (layout, error) = AreaLayouts.Lay(Platform, 1, path);
-        Assert.True(layout is not null, error);
-        return layout;
-    }
-
-    private static List<(int X, int Y, int Z, Direction Direction)> Blocks(AreaLayout layout, string id) =>
-        [.. layout.Variant.Blocks.Where(b => b.Block.Id == id).Select(b => (b.X, b.Y, b.Z, b.Direction)).Order()];
+    /// <summary>The layout of <paramref name="path"/> on the 1-wide band of the loops' lane.</summary>
+    private static AreaLayout Lay(params AreaStep[] path) => AreaTestData.Lay(1, path);
 
     private static AreaStep Gap(int? climb) => new(AreaTurn.Straight, AreaLayouts.LoopCells, Loop: AreaLoop.Gap, Climb: climb);
 
@@ -37,11 +31,11 @@ public class GapLoopTests
     {
         var layout = Lay(new(AreaTurn.Straight, 2), Gap(6), new(AreaTurn.Straight, 3));
 
-        Assert.Equal([(0, 0, 3, Direction.South)], Blocks(layout, "circuit-quarter-pipe"));
-        Assert.Equal([(0, 5, 3, Direction.South), (0, 9, 3, Direction.South)], Blocks(layout, "platform-wall-h2"));
-        Assert.Equal([(0, 7, 2, Direction.North), (0, 7, 3, Direction.South)], Blocks(layout, "road-dead-end"));
-        Assert.Equal([(0, 7, 2, Direction.North)], Blocks(layout, "platform-quarter-pipe"));
-        Assert.Equal([(0, 11, 2, Direction.North), (0, 11, 3, Direction.South)], Blocks(layout, "platform-loop-end"));
+        Assert.Equal([(0, 0, 3, Direction.South)], Placed(layout, "circuit-quarter-pipe"));
+        Assert.Equal([(0, 5, 3, Direction.South), (0, 9, 3, Direction.South)], Placed(layout, "platform-wall-h2"));
+        Assert.Equal([(0, 7, 2, Direction.North), (0, 7, 3, Direction.South)], Placed(layout, "road-dead-end"));
+        Assert.Equal([(0, 7, 2, Direction.North)], Placed(layout, "platform-quarter-pipe"));
+        Assert.Equal([(0, 11, 2, Direction.North), (0, 11, 3, Direction.South)], Placed(layout, "platform-loop-end"));
         Assert.Equal(8, layout.Variant.Blocks.Count(b => b.Block != Platform.Floor));
         // The floor: the entry lane at level 0 up to row 2, nothing in the front column, level 6 from row 4.
         var floor = layout.Floor.Select(c => (c.X, c.Y, c.Z)).ToHashSet();
@@ -65,15 +59,15 @@ public class GapLoopTests
     public void Gap_ClimbsByTheWallUnderTheGap()
     {
         var five = Lay(new(AreaTurn.Straight, 1), Gap(5), new(AreaTurn.Straight, 2));
-        Assert.Equal([(0, 5, 2, Direction.South)], Blocks(five, "platform-wall-h1"));
-        Assert.Equal([(0, 6, 1, Direction.North), (0, 6, 2, Direction.South)], Blocks(five, "road-dead-end"));
-        Assert.Equal([(0, 8, 2, Direction.South)], Blocks(five, "platform-wall-h2"));
-        Assert.All(Blocks(five, "platform-loop-end"), b => Assert.Equal(10, b.Y));
+        Assert.Equal([(0, 5, 2, Direction.South)], Placed(five, "platform-wall-h1"));
+        Assert.Equal([(0, 6, 1, Direction.North), (0, 6, 2, Direction.South)], Placed(five, "road-dead-end"));
+        Assert.Equal([(0, 8, 2, Direction.South)], Placed(five, "platform-wall-h2"));
+        Assert.All(Placed(five, "platform-loop-end"), b => Assert.Equal(10, b.Y));
         Assert.Contains(five.Floor, c => (c.X, c.Y, c.Z) == (0, 5, 3));
 
         var eight = Lay(new(AreaTurn.Straight, 1), Gap(8), new(AreaTurn.Straight, 2));
-        Assert.Equal([(0, 5, 2, Direction.South)], Blocks(eight, "platform-wall-h4"));
-        Assert.Equal([(0, 9, 1, Direction.North)], Blocks(eight, "platform-quarter-pipe"));
+        Assert.Equal([(0, 5, 2, Direction.South)], Placed(eight, "platform-wall-h4"));
+        Assert.Equal([(0, 9, 1, Direction.North)], Placed(eight, "platform-quarter-pipe"));
         Assert.Contains(eight.Floor, c => (c.X, c.Y, c.Z) == (0, 8, 3));
     }
 
@@ -90,17 +84,17 @@ public class GapLoopTests
         var six = Lay(new(AreaTurn.Straight, 2), Arrowed(6), new(AreaTurn.Straight, 3));
         var sign = Assert.Single(six.Variant.Blocks, b => b.Skin is not null);
         Assert.Equal(("platform-wall-pub-h2", 0, 5, 3, Direction.South, up), (sign.Block.Id, sign.X, sign.Y, sign.Z, sign.Direction, sign.Skin));
-        Assert.Equal([(0, 9, 3, Direction.South)], Blocks(six, "platform-wall-h2"));
+        Assert.Equal([(0, 9, 3, Direction.South)], Placed(six, "platform-wall-h2"));
         Assert.Equal(Lay(new(AreaTurn.Straight, 2), Gap(6), new(AreaTurn.Straight, 3)).Variant.Blocks.Count, six.Variant.Blocks.Count);
 
         var seven = Lay(new(AreaTurn.Straight, 1), Arrowed(7), new(AreaTurn.Straight, 2));
-        Assert.Equal([(0, 5, 2, Direction.South)], Blocks(seven, "platform-wall-pub-h2"));
-        Assert.Equal([(0, 7, 2, Direction.South)], Blocks(seven, "platform-wall-h1"));
+        Assert.Equal([(0, 5, 2, Direction.South)], Placed(seven, "platform-wall-pub-h2"));
+        Assert.Equal([(0, 7, 2, Direction.South)], Placed(seven, "platform-wall-h1"));
 
         var eight = Lay(new(AreaTurn.Straight, 1), Arrowed(8), new(AreaTurn.Straight, 2));
-        Assert.Equal([(0, 5, 2, Direction.South)], Blocks(eight, "platform-wall-pub-h2"));
-        Assert.Equal([(0, 7, 2, Direction.South), (0, 11, 2, Direction.South)], Blocks(eight, "platform-wall-h2"));
-        Assert.Empty(Blocks(eight, "platform-wall-h4"));
+        Assert.Equal([(0, 5, 2, Direction.South)], Placed(eight, "platform-wall-pub-h2"));
+        Assert.Equal([(0, 7, 2, Direction.South), (0, 11, 2, Direction.South)], Placed(eight, "platform-wall-h2"));
+        Assert.Empty(Placed(eight, "platform-wall-h4"));
 
         // Without one, no sign.
         Assert.DoesNotContain(Lay(new(AreaTurn.Straight, 2), Gap(6) with { Arrow = false }, new(AreaTurn.Straight, 3)).Variant.Blocks, b => b.Skin is not null);
@@ -110,10 +104,8 @@ public class GapLoopTests
     [Fact]
     public void Gap_Arrow_IsChecked()
     {
-        string? Error(params AreaStep[] path) => AreaLayouts.Lay(Platform, 1, path).Error;
-
-        Assert.Contains("gap loop's arrow needs", Error(new AreaStep(AreaTurn.Straight, 1), Gap(5) with { Arrow = true }, new AreaStep(AreaTurn.Straight, 2)));
-        Assert.Contains("gap loop's arrow needs", Error(new AreaStep(AreaTurn.Straight, 1), Gap(-6) with { Arrow = true }, new AreaStep(AreaTurn.Straight, 2)));
+        Assert.Contains("gap loop's arrow needs", Error(1, new AreaStep(AreaTurn.Straight, 1), Gap(5) with { Arrow = true }, new AreaStep(AreaTurn.Straight, 2)));
+        Assert.Contains("gap loop's arrow needs", Error(1, new AreaStep(AreaTurn.Straight, 1), Gap(-6) with { Arrow = true }, new AreaStep(AreaTurn.Straight, 2)));
         Assert.True(AreaLayouts.GapArrowFits(Platform.Stunt!, 6));
         Assert.False(AreaLayouts.GapArrowFits(Platform.Stunt!, 5));
         Assert.False(AreaLayouts.GapArrowFits(Platform.Stunt!, -6));
@@ -137,8 +129,6 @@ public class GapLoopTests
     [Fact]
     public void Gap_IsChecked()
     {
-        string? Error(int width, params AreaStep[] path) => AreaLayouts.Lay(Platform, width, path).Error;
-
         Assert.Contains("lane is 1 cell wide", Error(2, new AreaStep(AreaTurn.Straight, 2), Gap(6), new AreaStep(AreaTurn.Straight, 2)));
         Assert.Contains("is 2 cells long", Error(1, new AreaStep(AreaTurn.Straight, 3, Loop: AreaLoop.Gap, Climb: 6)));
         Assert.Contains("plain straight step", Error(1, new AreaStep(AreaTurn.Left, 2, Loop: AreaLoop.Gap, Climb: 6)));
@@ -169,12 +159,12 @@ public class GapLoopTests
     {
         var layout = Lay(new(AreaTurn.Straight, 2), Gap(-6), new(AreaTurn.Straight, 3));
 
-        Assert.Equal([(0, 0, 1, Direction.South)], Blocks(layout, "circuit-ramp-small-1x1"));
-        Assert.Equal([(0, -6, 2, Direction.North), (0, 0, 3, Direction.South)], Blocks(layout, "circuit-quarter-pipe"));
-        Assert.Equal([(0, -1, 2, Direction.North), (0, 3, 2, Direction.North)], Blocks(layout, "platform-wall-h2"));
-        Assert.Equal([(0, 5, 2, Direction.North), (0, 5, 3, Direction.South)], Blocks(layout, "platform-loop-end"));
-        Assert.Empty(Blocks(layout, "road-dead-end"));
-        Assert.Empty(Blocks(layout, "platform-quarter-pipe"));
+        Assert.Equal([(0, 0, 1, Direction.South)], Placed(layout, "circuit-ramp-small-1x1"));
+        Assert.Equal([(0, -6, 2, Direction.North), (0, 0, 3, Direction.South)], Placed(layout, "circuit-quarter-pipe"));
+        Assert.Equal([(0, -1, 2, Direction.North), (0, 3, 2, Direction.North)], Placed(layout, "platform-wall-h2"));
+        Assert.Equal([(0, 5, 2, Direction.North), (0, 5, 3, Direction.South)], Placed(layout, "platform-loop-end"));
+        Assert.Empty(Placed(layout, "road-dead-end"));
+        Assert.Empty(Placed(layout, "platform-quarter-pipe"));
         Assert.Equal(7, layout.Variant.Blocks.Count(b => b.Block != Platform.Floor));
         // The floor: level 0 up to row 1 (the ramp there), nothing in the front column, level −6 from row 3 (under the pipe).
         var floor = layout.Floor.Select(c => (c.X, c.Y, c.Z)).ToHashSet();
@@ -204,16 +194,16 @@ public class GapLoopTests
     public void GapDown_DropsByTheWallUnderTheGap()
     {
         var five = Lay(new(AreaTurn.Straight, 1), Gap(-5), new(AreaTurn.Straight, 2));
-        Assert.Equal([(0, -5, 1, Direction.North), (0, 0, 2, Direction.South)], Blocks(five, "circuit-quarter-pipe"));
-        Assert.Equal([(0, 0, 1, Direction.North)], Blocks(five, "platform-wall-h1"));
-        Assert.Equal([(0, 3, 1, Direction.North)], Blocks(five, "platform-wall-h2"));
-        Assert.All(Blocks(five, "platform-loop-end"), b => Assert.Equal(5, b.Y));
+        Assert.Equal([(0, -5, 1, Direction.North), (0, 0, 2, Direction.South)], Placed(five, "circuit-quarter-pipe"));
+        Assert.Equal([(0, 0, 1, Direction.North)], Placed(five, "platform-wall-h1"));
+        Assert.Equal([(0, 3, 1, Direction.North)], Placed(five, "platform-wall-h2"));
+        Assert.All(Placed(five, "platform-loop-end"), b => Assert.Equal(5, b.Y));
         Assert.Contains(five.Floor, c => (c.X, c.Y, c.Z) == (0, -5, 2));
 
         var four = Lay(new(AreaTurn.Straight, 1), Gap(-4), new(AreaTurn.Straight, 2));
-        Assert.Equal([(0, -4, 1, Direction.North), (0, 0, 2, Direction.South)], Blocks(four, "circuit-quarter-pipe"));
-        Assert.Empty(Blocks(four, "platform-wall-h1"));
-        Assert.Equal([(0, 3, 1, Direction.North)], Blocks(four, "platform-wall-h2"));
+        Assert.Equal([(0, -4, 1, Direction.North), (0, 0, 2, Direction.South)], Placed(four, "circuit-quarter-pipe"));
+        Assert.Empty(Placed(four, "platform-wall-h1"));
+        Assert.Equal([(0, 3, 1, Direction.North)], Placed(four, "platform-wall-h2"));
     }
 
     /// <summary>The spec reads and writes a gap loop.</summary>
@@ -240,9 +230,7 @@ public class GapLoopTests
         Assert.Equal("spec.invalid-value", Assert.Throws<SpecFormatException>(() => SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(lane))).CheckId);
     }
 
-    private static TrackSpec Demo => SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "gap-loop-demo.spec.json")));
-
-    private static PrefabLibrary Prefabs => PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+    private static TrackSpec Demo => ReadSpec("gap-loop-demo.spec.json");
 
     /// <summary>
     /// The demo (task 10.7b): three turbos, a gap loop climbing 6, a turbo, a gap loop climbing 5; valid, and built so: each loop
@@ -251,8 +239,8 @@ public class GapLoopTests
     [Fact]
     public void GapLoopDemo_IsValid_AndBuildsItsLoops()
     {
-        var result = TrackValidator.Validate(Demo, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(Demo, prefabs: Prefabs);
+        AssertValid(result);
         var blocks = TrackBuilder.ToBlocks(Demo, Stadium, Prefabs);
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
         Assert.Equal(2, blocks.Count(b => b.Name == "StadiumPlatformLoopStart"));
@@ -267,39 +255,28 @@ public class GapLoopTests
     [Fact]
     public void Gap_PhysicsAreTheExitPipes()
     {
-        var slow = Demo with
-        {
-            Pieces = [.. Demo.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s with { Floor = null })] })],
-        };
-        var result = TrackValidator.Validate(slow, Stadium, Prefabs, PhysicsTestData.Table);
-        var errors = result.Errors.Where(e => e.CheckId == "physics.min-speed").ToList();
+        var slow = Demo.WithoutTurbos();
+        var result = ValidateWithPhysics(slow, prefabs: Prefabs);
+        var errors = result.ErrorsOf("physics.min-speed");
         Assert.NotEmpty(errors);
         Assert.All(errors, e => Assert.Equal(2, e.PieceIndex));
         Assert.Contains("387.2", errors[0].Message);
 
-        var table = PhysicsTestData.Table;
-        var shortPath = table with
-        {
-            Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Key == "platform-quarter-pipe" ? b.Value with { WallPath = null } : b.Value),
-        };
-        double Seconds(PhysicsTable t) => TrackValidator.Validate(Demo, Stadium, Prefabs, t).Profile!.Seconds;
-        Assert.InRange(Seconds(table) - Seconds(shortPath), 2, 4);
+        Assert.InRange(WallPathSeconds(Demo, Prefabs, "platform-quarter-pipe"), 2, 4);
     }
 }
 
 /// <summary>Gap loops driven down (task 10.7c, decision 158): the demo and the physics.</summary>
 public class GapLoopDownTests
 {
-    private static TrackSpec Demo => SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "gap-loop-down-demo.spec.json")));
-
-    private static PrefabLibrary Prefabs => PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+    private static TrackSpec Demo => ReadSpec("gap-loop-down-demo.spec.json");
 
     /// <summary>The demo: turbos, a gap loop dropping 6, two turbos, one dropping 5; valid, each loop two circuit pipes, two loop ends and a ramp.</summary>
     [Fact]
     public void GapLoopDownDemo_IsValid_AndBuildsItsLoops()
     {
-        var result = TrackValidator.Validate(Demo, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(Demo, prefabs: Prefabs);
+        AssertValid(result);
         var blocks = TrackBuilder.ToBlocks(Demo, Stadium, Prefabs);
         Assert.Equal(4, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
         Assert.Equal(0, blocks.Count(b => b.Name == "StadiumPlatformLoopStart"));
@@ -315,22 +292,13 @@ public class GapLoopDownTests
     [Fact]
     public void GapDown_PhysicsAreTheirOwn()
     {
-        var slow = Demo with
-        {
-            Pieces = [.. Demo.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s with { Floor = null })] })],
-        };
-        var result = TrackValidator.Validate(slow, Stadium, Prefabs, PhysicsTestData.Table);
-        var errors = result.Errors.Where(e => e.CheckId == "physics.min-speed").ToList();
+        var slow = Demo.WithoutTurbos();
+        var result = ValidateWithPhysics(slow, prefabs: Prefabs);
+        var errors = result.ErrorsOf("physics.min-speed");
         Assert.NotEmpty(errors);
         Assert.All(errors, e => Assert.Equal(2, e.PieceIndex));
         Assert.Contains("477.4", errors[0].Message);
 
-        var table = PhysicsTestData.Table;
-        var shortPath = table with
-        {
-            Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Key == "platform-quarter-pipe/down" ? b.Value with { WallPath = null } : b.Value),
-        };
-        double Seconds(PhysicsTable t) => TrackValidator.Validate(Demo, Stadium, Prefabs, t).Profile!.Seconds;
-        Assert.InRange(Seconds(table) - Seconds(shortPath), 2, 4);
+        Assert.InRange(WallPathSeconds(Demo, Prefabs, "platform-quarter-pipe/down"), 2, 4);
     }
 }

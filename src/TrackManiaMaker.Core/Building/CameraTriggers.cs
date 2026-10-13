@@ -55,7 +55,7 @@ public static class CameraTriggers
                     stuntCells.TryAdd(c, b.PieceIndex);
 
         var points = line.Points;
-        var cells = points.Select(p => new GridCell((int)Math.Floor(p.X / width), (int)Math.Floor(p.Height / height), (int)Math.Floor(p.Z / width))).ToArray();
+        var cells = points.Select(p => GridCell.At(p.X, p.Height, p.Z, width, height)).ToArray();
         // A pipe row beside a straight is no stunt (the user: the car only touches it at a curve's apex), so only what the line
         // marks counts: a prefab, a wall or loop, the ride over to it.
         var stunt = points.Select(p => isPrefab[p.Piece] || p.Wall is not null || p.Ride).ToArray();

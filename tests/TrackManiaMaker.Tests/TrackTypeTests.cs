@@ -3,6 +3,8 @@ using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -10,10 +12,6 @@ namespace TrackManiaMaker.Tests;
 public class TrackTypeTests
 {
     private static PhysicsTable Physics => PhysicsTestData.Table;
-
-    private static PrefabLibrary Prefabs => GeneratedTracks.Prefabs;
-
-    private static TrackTypeLibrary Types => GeneratedTracks.Types;
 
     private static TrackType Fullspeed => GeneratedTracks.Fullspeed;
 
@@ -34,14 +32,10 @@ public class TrackTypeTests
 
     private static IEnumerable<AreaStep> Steps(TrackSpec spec) => spec.Pieces.SelectMany(p => p.Path ?? []);
 
-    private static void AssertValid(TrackSpec spec)
-    {
-        var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
-    }
+    private static void AssertValid(TrackSpec spec) => ValidatorTestData.AssertValid(ValidateWithPhysics(spec, prefabs: Prefabs));
 
     /// <summary>The simulated run as the validator sees it (prefab pieces included).</summary>
-    private static SpeedProfile Profile(TrackSpec spec) => TrackValidator.Validate(spec, Stadium, Prefabs, Physics).Profile!;
+    private static SpeedProfile Profile(TrackSpec spec) => ValidateWithPhysics(spec, prefabs: Prefabs).Profile!;
 
     [Fact]
     public void StadiumTypes_Load()
@@ -66,8 +60,8 @@ public class TrackTypeTests
         {
             var spec = Generate(id, seed);
 
-            var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
-            Assert.True(result.Valid && result.Warnings.Count == 0, $"seed {seed}: {ValidationJson.WriteString(result)}");
+            var result = ValidateWithPhysics(spec, prefabs: Prefabs);
+            ValidatorTestData.AssertValid(result, noWarnings: true, context: $"seed {seed}: ");
             Assert.All(spec.Pieces.Skip(1).SkipLast(1), p => Assert.True(type.Weight(p.Block ?? p.Prefab ?? p.Area!) > 0, p.Block ?? p.Prefab ?? p.Area));
             Assert.Equal(id, spec.Generator!.Options!["type"].Text);
         }
@@ -153,7 +147,7 @@ public class TrackTypeTests
         foreach (var seed in FullspeedSeeds)
         {
             var spec = Generate("fullspeed", seed);
-            var result = TrackValidator.Validate(spec, Stadium, Prefabs, Physics);
+            var result = ValidateWithPhysics(spec, prefabs: Prefabs);
             bool Counts(SpecPiece p) => p.Area is not null || (p.Block is { } b && share.Counts(Stadium.Find(b)!)) || share.Parts?.Contains(p.Prefab!) == true;
             var counted = result.Profile!.Pieces.Where(p => Counts(spec.Pieces[p.PieceIndex])).Sum(p => p.Metres);
             Assert.True(counted >= 0.65 * result.Profile.Metres, $"seed {seed}: {counted:0} of {result.Profile.Metres:0} m");
@@ -425,19 +419,11 @@ public class TrackTypeTests
     [InlineData("no-such-block")]
     public void UnusablePart_IsRejected(string id)
     {
-        var dir = Path.Combine(Path.GetTempPath(), $"tmm-types-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
-        {
-            File.WriteAllText(Path.Combine(dir, "Stadium.json"),
-                """{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{""" + $"\"{id}\"" + """:1}}}}""");
-            var e = Assert.Throws<TrackTypeFormatException>(() => TrackTypeJson.LoadForEnvironment(dir, Stadium, Prefabs));
-            Assert.Equal("track-type.unknown-part", e.CheckId);
-        }
-        finally
-        {
-            Directory.Delete(dir, true);
-        }
+        using var dir = new TempDir();
+        File.WriteAllText(dir.File("Stadium.json"),
+            """{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{""" + $"\"{id}\"" + """:1}}}}""");
+        var e = Assert.Throws<TrackTypeFormatException>(() => TrackTypeJson.LoadForEnvironment(dir.Path, Stadium, Prefabs));
+        Assert.Equal("track-type.unknown-part", e.CheckId);
     }
 
 }

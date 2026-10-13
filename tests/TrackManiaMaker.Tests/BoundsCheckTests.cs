@@ -8,7 +8,7 @@ namespace TrackManiaMaker.Tests;
 public class BoundsCheckTests
 {
     private static List<ValidationIssue> Errors(TrackSpec spec, string checkId) =>
-        [.. Validate(spec).Errors.Where(e => e.CheckId == checkId)];
+        Validate(spec).ErrorsOf(checkId);
 
     /// <summary>The straight test track moved so the start sits at (x, y, z).</summary>
     private static TrackSpec StraightAt(int x, int y, int z) => Straight() with

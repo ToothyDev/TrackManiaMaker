@@ -7,7 +7,7 @@ namespace TrackManiaMaker.Tests;
 public class OverlapCheckTests
 {
     private static List<ValidationIssue> Overlaps(TrackSpec spec) =>
-        [.. Validate(spec).Errors.Where(e => e.CheckId == "geometry.overlap")];
+        Validate(spec).ErrorsOf("geometry.overlap");
 
     [Theory]
     [InlineData("curves-test.spec.json")]

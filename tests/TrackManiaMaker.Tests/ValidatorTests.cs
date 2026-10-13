@@ -1,4 +1,3 @@
-using System.CommandLine;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using TrackManiaMaker.Cli;
@@ -12,10 +11,12 @@ namespace TrackManiaMaker.Tests;
 public static class ValidatorTestData
 {
     public static BlockCatalog Stadium { get; } =
-        CatalogJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "catalog"), "Stadium");
+        CatalogJson.LoadForEnvironment(TestData.PathTo("data", "catalog"), "Stadium");
 
     public static TrackSpec ReadSpec(string name) =>
-        SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", name)));
+        SpecJson.Read(File.ReadAllBytes(TestData.PathTo("testdata", "specs", name)));
+
+    public static TrackSpec Spec(params IEnumerable<SpecPiece> pieces) => new() { Environment = "Stadium", Pieces = [.. pieces] };
 
     public static SpecPiece Piece(string block, int x, int y, int z, Direction direction = Direction.North) =>
         new() { Block = block, X = x, Y = y, Z = z, Direction = direction };
@@ -27,10 +28,17 @@ public static class ValidatorTestData
         for (var i = 1; i <= straights; i++)
             pieces.Add(Piece("road-straight", 16, 1, 10 + i));
         pieces.Add(Piece("road-finish", 16, 1, 11 + straights));
-        return new TrackSpec { Environment = "Stadium", Pieces = pieces };
+        return Spec(pieces);
     }
 
     public static ValidationResult Validate(TrackSpec spec) => TrackValidator.Validate(spec, Stadium);
+
+    /// <summary>The errors with <paramref name="checkId"/>.</summary>
+    public static List<ValidationIssue> ErrorsOf(this ValidationResult result, string checkId) => [.. result.Errors.Where(e => e.CheckId == checkId)];
+
+    /// <summary>Fails with the validator's JSON unless the track is valid (and, with <paramref name="noWarnings"/>, has no warnings).</summary>
+    public static void AssertValid(ValidationResult result, bool noWarnings = false, string? context = null) =>
+        Assert.True(result.Valid && (!noWarnings || result.Warnings.Count == 0), context + ValidationJson.WriteString(result));
 
     public static TrackSpec With(this TrackSpec spec, int index, SpecPiece piece)
     {
@@ -51,7 +59,7 @@ public class ValidatorTests
     {
         var result = ValidatorTestData.Validate(ValidatorTestData.ReadSpec(name));
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        ValidatorTestData.AssertValid(result);
         Assert.Empty(result.Warnings);
     }
 
@@ -103,18 +111,10 @@ public class ValidatorTests
         Assert.Equal("track.orientation", root.GetProperty("warnings")[0].GetProperty("checkId").GetString());
     }
 
-    private static (int ExitCode, string Output) RunValidate(string specPath)
-    {
-        var output = new StringWriter();
-        var exitCode = CliApp.BuildRootCommand().Parse(["validate", specPath])
-            .Invoke(new InvocationConfiguration { Output = output, Error = new StringWriter() });
-        return (exitCode, output.ToString());
-    }
-
     [Fact]
     public void ValidateCommand_ValidSpec_PrintsValidJson()
     {
-        var (exitCode, output) = RunValidate(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "curves-test.spec.json"));
+        var (exitCode, output, _) = TestData.RunCli("validate", TestData.PathTo("testdata", "specs", "curves-test.spec.json"));
 
         Assert.Equal(0, exitCode);
         Assert.True(JsonDocument.Parse(output).RootElement.GetProperty("valid").GetBoolean());
@@ -125,20 +125,14 @@ public class ValidatorTests
     [InlineData("""{ "formatVersion": 1, "environment": "Desert", "pieces": [] }""", "spec.unknown-environment")]
     public void ValidateCommand_BadSpec_PrintsErrorsAsJson(string spec, string checkId)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"tmm-{Guid.NewGuid():N}.spec.json");
-        try
-        {
-            File.WriteAllText(path, spec);
+        using var dir = new TempDir();
+        var path = dir.File("bad.spec.json");
+        File.WriteAllText(path, spec);
 
-            var (exitCode, output) = RunValidate(path);
+        var (exitCode, output, _) = TestData.RunCli("validate", path);
 
-            Assert.Equal(CliApp.InvalidTrackExitCode, exitCode);
-            var errors = JsonDocument.Parse(output).RootElement.GetProperty("errors");
-            Assert.Equal(checkId, errors[0].GetProperty("checkId").GetString());
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        Assert.Equal(CliApp.InvalidTrackExitCode, exitCode);
+        var errors = JsonDocument.Parse(output).RootElement.GetProperty("errors");
+        Assert.Equal(checkId, errors[0].GetProperty("checkId").GetString());
     }
 }

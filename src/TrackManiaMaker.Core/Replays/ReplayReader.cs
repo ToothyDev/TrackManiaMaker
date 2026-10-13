@@ -1,6 +1,7 @@
 using GBX.NET;
 using GBX.NET.Engines.Game;
 using GBX.NET.Engines.Scene;
+using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Maps;
 
 namespace TrackManiaMaker.Core.Replays;
@@ -12,6 +13,9 @@ public readonly record struct Vec3(double X, double Y, double Z)
 
     /// <summary>Length of the horizontal part (x, z).</summary>
     public double Horizontal => Math.Sqrt(X * X + Z * Z);
+
+    /// <summary>The grid cell this position lies in, for cells <paramref name="width"/> (x, z) and <paramref name="height"/> (y) metres big.</summary>
+    public GridCell Cell(double width, double height) => GridCell.At(X, Y, Z, width, height);
 }
 
 /// <summary>The car's rotation as a unit quaternion (the game's axes: y up).</summary>
@@ -53,7 +57,15 @@ public sealed record ReplayInfo(
     TimeSpan? RaceTime,
     IReadOnlyList<TimeSpan> Checkpoints,
     double SamplePeriod,
-    IReadOnlyList<CarSample> Samples);
+    IReadOnlyList<CarSample> Samples)
+{
+    /// <summary>The samples up to the finish (the car is no longer driven after it), with a hair of slack for the last one.</summary>
+    public IReadOnlyList<CarSample> SamplesToFinish()
+    {
+        var end = RaceTime?.TotalSeconds ?? double.MaxValue;
+        return [.. Samples.Where(s => s.Time <= end + 0.05)];
+    }
+}
 
 /// <summary>
 /// Reads TMNF replays (.Replay.Gbx): the first ghost's recorded samples, which the game

@@ -288,13 +288,13 @@ public sealed record SlopeCurves(IReadOnlyDictionary<(bool Inner, bool Left, boo
     public CatalogBlock Piece(bool inner, bool left, bool top) => Pieces[(inner, left, top)];
 }
 
-/// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
 /// <summary>
 /// The block the editor puts in the empty cell beyond an open road end (<see cref="Block"/>, a game name) and the
 /// connector types whose open ends get one (decision 189).
 /// </summary>
 public sealed record OpenEndClip(string Block, IReadOnlyList<string> ConnectorTypes);
 
+/// <summary>Map size in cells and the <c>y</c> of blocks standing on the ground.</summary>
 public sealed record CatalogGrid(int SizeX, int SizeY, int SizeZ, int GroundY);
 
 public sealed record CatalogBlock
@@ -330,7 +330,18 @@ public sealed record CatalogBlock
 }
 
 /// <summary>A grid position in cells.</summary>
-public readonly record struct GridCell(int X, int Y, int Z);
+public readonly record struct GridCell(int X, int Y, int Z)
+{
+    /// <summary>The cell holding the world position (x, y, z) in metres, for cells <paramref name="width"/> wide and <paramref name="height"/> high.</summary>
+    public static GridCell At(double x, double y, double z, double width, double height) =>
+        new((int)Math.Floor(x / width), (int)Math.Floor(y / height), (int)Math.Floor(z / width));
+
+    /// <summary>Cells between a and b along the grid (Manhattan distance).</summary>
+    public static int Distance(GridCell a, GridCell b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z);
+
+    /// <summary>Cells between a and b along the grid on the ground plan (heights ignored).</summary>
+    public static int FlatDistance(GridCell a, GridCell b) => Math.Abs(a.X - b.X) + Math.Abs(a.Z - b.Z);
+}
 
 /// <summary>
 /// Where a car can drive in or out: a cell, the side of it the road passes, the connector

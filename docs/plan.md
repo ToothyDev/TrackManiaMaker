@@ -83,9 +83,6 @@ when they become a task (say "from L7").
   crests and launches included, now needs road to settle after a rough landing (slip and hit) before a curve or stunt,
   and a crest landing without that room is braked for. Left: ask the user whether the 10° angle should also apply to
   crests and launches, or whether the settling rule is enough and this item can go.
-- **L20** `scripts/stadium-catalog.py` is behind `data/catalog/Stadium.json` (found 2026-10-08): rerunning it
-  drops `StadiumPlatformWallPub2`'s skins and description from decision 164 (task 10.7f edited the JSON, not the
-  script). Port that entry into the script before the catalog is next regenerated.
 - **L21** Split `AreaLayouts.Lay` (was 12.6; optional, user to decide): its ~40 local functions share its
   locals, so splitting by topic means a layouter class with fields (a refactor, not a move; decision 181).
 - **L22** Tube-road ring checkpoint (`StadiumCheckpointRingHRoad`, drivable; decision 168 kept it when the tubes went):
@@ -117,10 +114,8 @@ Numbers are stable; closed ones are in the archive.
    hand-built maps with known prices, or a source that explains the formula.
 15. **Dirt surface physics:** acceleration/grip on dirt road barely measured (few clean
     samples); dirt uses road numbers for now (decision 88). More dirt replays would help.
-16. **Blocks left out (decision 87):** `StadiumPlatformRoad`, platform slopes starting a
-    level below their block, ring checkpoints, platform ramps/bumps, terrain driving.
 17. **Fullspeed at 60 s** (seen in session 57): no fullspeed seed of 0–19 finds a 60 s track (all give up; at the
-    default 30 s 16 of 20 do). Decision 91's check found some at 60 s back then. Not looked into: is 60 s fullspeed
-    wanted, and should the search get more room for it?
+    default 30 s 16 of 20 did then, all of seeds 0–47 do since 0.64.0, decision 188). Decision 91's check found
+    some at 60 s back then. Not looked into: is 60 s fullspeed wanted, and should the search get more room for it?
 18. **`handoff-cleared` as a required check** (from Phase 12): make it a required status check for `main`
     (GitHub Settings → Rules → Rulesets, or Branches), so a PR with a handoff left in can't be merged (decision 180).

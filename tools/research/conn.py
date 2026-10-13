@@ -1,4 +1,4 @@
-exec(open('corner-floor.py').read().split("print('corners with both rows'")[0])
+exec(open(__import__('os').path.join(__import__('os').path.dirname(__file__),'corner-floor.py')).read().split("print('corners with both rows'")[0])
 import collections
 print('corners',len(corners))
 WIN=[(lx,lz) for lx in range(-12,7) for lz in range(-5,13)]

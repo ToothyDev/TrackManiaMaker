@@ -5,6 +5,7 @@ using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Maps;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -12,11 +13,6 @@ namespace TrackManiaMaker.Tests;
 /// <summary>First person through the stunts (task 10.11, decision 173).</summary>
 public class CameraTriggerTests
 {
-    private static TrackSpec Spec(string name) =>
-        SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", name + ".spec.json")));
-
-    private static PrefabLibrary Prefabs => PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
-
     private static IReadOnlyList<CameraClip> Clips(TrackSpec spec) => TrackBuilder.CameraClips(spec, Stadium, Prefabs, PhysicsTestData.Table);
 
     /// <summary>
@@ -26,7 +22,7 @@ public class CameraTriggerTests
     [Fact]
     public void RoadWallride_FirstPersonOnTheEntryRow_ResetAfterIt()
     {
-        var spec = Spec("road-wallride-demo");
+        var spec = ReadSpec("road-wallride-demo.spec.json");
         var clips = Clips(spec);
 
         Assert.Equal([CameraTriggers.FirstPersonClip, CameraTriggers.ResetClip], clips.Select(c => c.Name));
@@ -52,7 +48,7 @@ public class CameraTriggerTests
     [Fact]
     public void AreaStunts_CoverTheirEntryRows()
     {
-        var spec = Spec("turnaround-generated-demo");
+        var spec = ReadSpec("turnaround-generated-demo.spec.json");
         var on = Clips(spec)[0].Cells.ToHashSet();
         var pipes = TrackBuilder.ToBlocks(spec, Stadium, Prefabs).Where(b => b.Name == "StadiumCircuitLoopStart")
             .Select(b => new GridCell(b.X, b.Y + 1, b.Z)).ToList();
@@ -71,7 +67,7 @@ public class CameraTriggerTests
     [Fact]
     public void PipeLoops_ResetsStayOutOfTheLoops()
     {
-        var spec = Spec("pipe-loop-variants-demo");
+        var spec = ReadSpec("pipe-loop-variants-demo.spec.json");
         var clips = Clips(spec);
         var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
         var loopColumns = blocks.Where(b => b.Name is "StadiumPlatformLoopEnd" or "StadiumPlatformLoopStart").Select(b => (b.X, b.Z)).ToHashSet();
@@ -86,11 +82,11 @@ public class CameraTriggerTests
     /// a curve's apex), so the track gets no clips.
     /// </summary>
     [Fact]
-    public void PipeRows_BesideAStraight_AreNoStunt() => Assert.Empty(Clips(Spec("pipe-row-demo")));
+    public void PipeRows_BesideAStraight_AreNoStunt() => Assert.Empty(Clips(ReadSpec("pipe-row-demo.spec.json")));
 
     /// <summary>A track without stunts gets no clips.</summary>
     [Fact]
-    public void PlainTrack_HasNoClips() => Assert.Empty(Clips(Spec("curves-test")));
+    public void PlainTrack_HasNoClips() => Assert.Empty(Clips(ReadSpec("curves-test.spec.json")));
 
     /// <summary>The map stores them as the user's maps do: an in-car game camera on a track that keeps playing, an empty reset.</summary>
     [Fact]

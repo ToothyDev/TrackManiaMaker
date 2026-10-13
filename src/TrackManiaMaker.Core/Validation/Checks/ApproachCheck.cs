@@ -75,27 +75,19 @@ public static class ApproachCheck
 
     private static IEnumerable<(WorldConnector, WorldConnector)?> Before(ValidationContext context, int index)
     {
-        var links = context.Path.Links;
         for (var k = index - 1; k >= 1; k--)
-        {
-            if (context.Variants[k] is not null || links[k - 1] is not { } before || links[k] is not { } after)
-                yield return null;
-            else
-                yield return (before.Entry, after.Exit);
-        }
+            yield return Road(context, k);
         yield return null; // the start
     }
 
     /// <summary>The pieces after piece <paramref name="index"/>, nearest first, up to (not including) the finish.</summary>
     private static IEnumerable<(WorldConnector, WorldConnector)?> After(ValidationContext context, int index)
     {
-        var links = context.Path.Links;
-        for (var k = index + 1; k < links.Count; k++) // the last piece is the finish
-        {
-            if (context.Variants[k] is not null || links[k - 1] is not { } before || links[k] is not { } after)
-                yield return null;
-            else
-                yield return (before.Entry, after.Exit);
-        }
+        for (var k = index + 1; k < context.Path.Links.Count; k++) // the last piece is the finish
+            yield return Road(context, k);
     }
+
+    /// <summary>Piece k's road ends (entry, exit), or null for a prefab or a piece not linked on both sides.</summary>
+    private static (WorldConnector, WorldConnector)? Road(ValidationContext context, int k) =>
+        context.Variants[k] is null && context.Path.Links[k - 1] is { } before && context.Path.Links[k] is { } after ? (before.Entry, after.Exit) : null;
 }

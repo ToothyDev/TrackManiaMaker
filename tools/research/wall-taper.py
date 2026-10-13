@@ -1,4 +1,4 @@
-exec(open('/home/user/TrackManiaMaker/tools/research/corner-floor.py').read().split("print('corners with both rows'")[0])
+exec(open(__import__('os').path.join(__import__('os').path.dirname(__file__),'corner-floor.py')).read().split("print('corners with both rows'")[0])
 H={'PlatformWall1':1,'PlatformWall2':2,'PlatformWall4':4,'PlatformWallPub2':2,'PlatformLoopEnd':4}
 def stack(cell,wx,wz,py):
     t=0; names=[]

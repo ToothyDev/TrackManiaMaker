@@ -1,6 +1,8 @@
 using SkiaSharp;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.GameData;
+using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Specs;
 
 namespace TrackManiaMaker.Core.Maps;
 
@@ -48,7 +50,9 @@ internal static class Blocks
         var cellPx = at(0, 0).X - at(cell, 0).X;
         var drawn = blocks.Select(b => (b.Name, b.Units, Family: Of(b.Name, environment))).Where(b => b.Family is not null)
             .OrderBy(b => b.Units.Min(u => u.World.Y)).ThenBy(b => b.Family == Family.Road ? 1 : 0).ToList();
-        float Lift(int y) => (float)Math.Clamp((y * cellHeight - ground) * 0.12, 0, 9);
+        float Lift(int y) => (float)Math.Clamp((y * cellHeight - ground) * TrackThumbnail.ShadowPerMetre, 0, TrackThumbnail.MaxShadow);
+        var roadPx = cellPx * 0.62f;
+        var shadowColor = SKColors.Black.WithAlpha(70);
 
         // Which cell sides have a clip, to tell which ends of a smart road (clips on all sides) really join a neighbour.
         var clips = new HashSet<(GridCell, int)>();
@@ -57,11 +61,7 @@ internal static class Blocks
                 for (var s = 0; s < 4; s++)
                     if (u.WorldClips[s] is not null)
                         clips.Add((u.World, s));
-        bool Joined(GridCell c, int side)
-        {
-            var n = side switch { 0 => c with { Z = c.Z + 1 }, 1 => c with { X = c.X - 1 }, 2 => c with { Z = c.Z - 1 }, _ => c with { X = c.X + 1 } };
-            return clips.Contains((n, (side + 2) % 4));
-        }
+        bool Joined(GridCell c, int side) => clips.Contains((Placement.Neighbour(c, (Direction)side), (side + 2) % 4));
 
         // Road blocks: the road's path between the ends that join (a smart road has clips on all sides).
         var roads = new Dictionary<int, SKPath>();
@@ -76,8 +76,8 @@ internal static class Blocks
         }
 
         // Shadows first, under everything.
-        using (var shadow = TrackThumbnail.Fill(SKColors.Black.WithAlpha(70)))
-        using (var roadShadow = TrackThumbnail.Stroke(SKColors.Black.WithAlpha(70), cellPx * 0.62f + 2))
+        using (var shadow = TrackThumbnail.Fill(shadowColor))
+        using (var roadShadow = TrackThumbnail.Stroke(shadowColor, roadPx + 2))
             for (var k = 0; k < drawn.Count; k++)
             {
                 var d = Lift(drawn[k].Units.Min(u => u.World.Y));
@@ -98,8 +98,8 @@ internal static class Blocks
         using var fill = TrackThumbnail.Fill(SKColors.Gray);
         using var edge = TrackThumbnail.Stroke(SKColors.Black.WithAlpha(28), 0.5f);
         edge.StrokeCap = SKStrokeCap.Butt;
-        using var outline = TrackThumbnail.Stroke(SKColor.Parse("15181B"), cellPx * 0.62f + 2);
-        using var asphalt = TrackThumbnail.Stroke(SKColors.Gray, cellPx * 0.62f);
+        using var outline = TrackThumbnail.Stroke(TrackThumbnail.Outline, roadPx + 2);
+        using var asphalt = TrackThumbnail.Stroke(SKColors.Gray, roadPx);
         (outline.StrokeCap, asphalt.StrokeCap) = (SKStrokeCap.Butt, SKStrokeCap.Butt);
         for (var k = 0; k < drawn.Count; k++)
         {
@@ -125,7 +125,7 @@ internal static class Blocks
     /// <summary>The road of a road block: from one road end to the other (a cubic curve leaving each end straight in).</summary>
     private static SKPath RoadPath(IReadOnlyList<PlacedUnit> units, List<(GridCell World, int Side)> ends, Func<double, double, SKPoint> at, double cell)
     {
-        (double X, double Z) Dir(int side) => side switch { 0 => (0, 1), 1 => (-1, 0), 2 => (0, -1), _ => (1, 0) };
+        (double X, double Z) Dir(int side) => Placement.Step((Direction)side);
         (double X, double Z) Mid(GridCell c, int side)
         {
             var (dx, dz) = Dir(side);

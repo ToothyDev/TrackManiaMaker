@@ -6,13 +6,13 @@ namespace TrackManiaMaker.Tests;
 
 public class CatalogJsonTests
 {
-    private static string CatalogDir => Path.Combine(AppContext.BaseDirectory, "data", "catalog");
+    private static string CatalogDir => TestData.PathTo("data", "catalog");
 
-    private static string RawBlocksPath => Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json");
-    private static string SurveyPath => Path.Combine(AppContext.BaseDirectory, "data", "raw", "stadium-survey.json");
+    private static string RawBlocksPath => TestData.PathTo("data", "raw", "tmnf-blocks.json");
+    private static string SurveyPath => TestData.PathTo("data", "raw", "stadium-survey.json");
 
     private static string ReferenceSpecPath =>
-        Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "reference-stadium.spec.json");
+        TestData.PathTo("testdata", "specs", "reference-stadium.spec.json");
 
     private const string Minimal = """
         {
@@ -466,19 +466,12 @@ public class CatalogJsonTests
     [Fact]
     public void EnvironmentNotMatchingFileName_IsAnError()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"tmm-{Guid.NewGuid():N}", "Stadium.json");
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        try
-        {
-            File.WriteAllText(path, Minimal); // says "Test"
+        using var dir = new TempDir();
+        var path = dir.File("Stadium.json");
+        File.WriteAllText(path, Minimal); // says "Test"
 
-            var e = Assert.Throws<CatalogFormatException>(() => CatalogJson.Load(path));
+        var e = Assert.Throws<CatalogFormatException>(() => CatalogJson.Load(path));
 
-            Assert.Equal("/environment", e.Path);
-        }
-        finally
-        {
-            Directory.Delete(Path.GetDirectoryName(path)!, true);
-        }
+        Assert.Equal("/environment", e.Path);
     }
 }

@@ -50,6 +50,9 @@ public static partial class RandomGenerator
     /// <summary>How many block placements one start spot may try before the next spot is tried.</summary>
     private const int PlacementBudget = 20_000;
 
+    /// <summary>The draw that decides whether a plain road end is jumped off (the type's gaps per cell driven) is made in millionths.</summary>
+    private const int GapChances = 1_000_000;
+
     /// <summary>Share of the wanted time during which a type's minimum share steers the search order (decision 107).</summary>
     private const double ShareLeadFraction = 0.5;
 
@@ -209,6 +212,13 @@ public static partial class RandomGenerator
     /// </summary>
     private sealed record Candidate(CatalogBlock Block, PrefabVariant? Variant, SpecPiece Piece, PlacedBlock Placed, WorldConnector? Entry, bool Jump = false, AreaLayout? Layout = null);
 
+    /// <summary>Whether a block can be entered by <paramref name="entry"/>: it takes cars in, and is the entry the block intends (if it has one).</summary>
+    private static bool Enterable(CatalogBlock block, WorldConnector entry) =>
+        entry.CanEnter && (block.IntendedEntry is not { } intended || entry.Index == intended);
+
+    /// <summary>The largest of <paramref name="values"/>; no limit (<see cref="int.MaxValue"/>) where there are none.</summary>
+    private static int MaxOrUnbounded(IEnumerable<int> values) => values.DefaultIfEmpty(int.MaxValue).Max();
+
     /// <summary>A block and a direction, the block compared by reference (hashing a whole shape would cost more than placing it).</summary>
     private sealed class ShapeComparer : IEqualityComparer<(CatalogBlock Block, Direction Direction)>
     {
@@ -271,7 +281,7 @@ public static partial class RandomGenerator
             var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
             var lip = exits.Count > 0 && exits.All(e => catalog.IntoAir(e.Type));
             var gap = !lip && !flying[^1] && type?.Gaps > 0 && path.Count > 1
-                && random.Next(1_000_000) < type.Gaps / 1000 * metres[^1] / physics.CellWidth * 1_000_000;
+                && random.Next(GapChances) < type.Gaps / 1000 * metres[^1] / physics.CellWidth * GapChances;
             bool Viable(Candidate c) =>
                 Fits(c) && LeadsOn(c) && (!flying[^1] || Straight(c)) && Approached(c) && Departed(c) && TransitionsLeft(c);
             // Now and then a jump flies through a ring checkpoint first, as often as the type's real maps
@@ -360,12 +370,7 @@ public static partial class RandomGenerator
                     yield return null;
                     yield break;
                 }
-                var exit = k + 1 < path.Count
-                    ? TrackPath.Exits(piece.Placed, piece.Entry).First(e => Leads(e, path[k + 1]))
-                    : k + 1 == path.Count
-                        ? TrackPath.Exits(piece.Placed, piece.Entry).First(e => Leads(e, c))
-                        : TrackPath.Exits(piece.Placed, piece.Entry).First();
-                yield return (piece.Entry!, exit);
+                yield return (piece.Entry!, ExitTo(piece, k + 1 < path.Count ? path[k + 1] : k + 1 == path.Count ? c : null));
             }
         }
 
@@ -378,8 +383,7 @@ public static partial class RandomGenerator
                 var piece = path[k];
                 if (piece.Entry is null || piece.Variant is not null)
                     break;
-                var exit = TrackPath.Exits(piece.Placed, piece.Entry).First(e => Leads(e, next));
-                yield return (piece.Entry, exit);
+                yield return (piece.Entry, ExitTo(piece, next));
                 next = piece;
             }
             yield return null;
@@ -390,6 +394,13 @@ public static partial class RandomGenerator
             next.Jump
                 ? TrackPath.JumpsTo(exit, next.Entry!, catalog.IntoAir(exit.Type))
                 : exit.Target == next.Entry!.Cell && exit.Side == Placement.Opposite(next.Entry.Side);
+
+        /// <summary>The road end the car leaves <paramref name="piece"/> through into <paramref name="next"/>; the first one for the last piece (null).</summary>
+        private WorldConnector ExitTo(Candidate piece, Candidate? next)
+        {
+            var exits = TrackPath.Exits(piece.Placed, piece.Entry);
+            return next is null ? exits.First() : exits.First(e => Leads(e, next));
+        }
 
         /// <summary>
         /// Simulates the track so far (it ends at the last piece's exit, or at the finish line).
@@ -403,12 +414,7 @@ public static partial class RandomGenerator
             for (var k = 0; k < path.Count; k++)
             {
                 var c = path[k];
-                WorldConnector? exit = null;
-                if (c.Block.Role != BlockRole.Finish)
-                    exit = k + 1 < path.Count
-                        ? TrackPath.Exits(c.Placed, c.Entry).First(e => Leads(e, path[k + 1]))
-                        : TrackPath.Exits(c.Placed, c.Entry).First();
-                ends.Add((c.Entry, exit));
+                ends.Add((c.Entry, c.Block.Role == BlockRole.Finish ? null : ExitTo(c, k + 1 < path.Count ? path[k + 1] : null)));
             }
             var jumps = path.Any(c => c.Jump);
             var profile = TrackPhysics.Simulate([.. path.Select(c => c.Block)], ends, physics, variants: [.. path.Select(c => c.Variant)],
@@ -476,8 +482,7 @@ public static partial class RandomGenerator
         private IEnumerable<Candidate?> AreaOptions(Candidate last, Part part, CatalogArea area, List<WorldConnector> exits)
         {
             var eligible = exits.Where(e => catalog.Fits(e.Type, area.ConnectorType) && Placement.Reverse(Incline.Flat) == e.Incline).ToList();
-            var drawn = DrawLayouts(area, exitKmh[^1], eligible.Count > 0, entryY: exits.Select(e => e.Cell.Y).DefaultIfEmpty(int.MaxValue).Max(),
-                ahead: eligible.Select(ToEdge).DefaultIfEmpty(int.MaxValue).Max());
+            var drawn = DrawLayouts(area, exitKmh[^1], eligible.Count > 0, entryY: MaxOrUnbounded(exits.Select(e => e.Cell.Y)), ahead: MaxOrUnbounded(eligible.Select(ToEdge)));
             var tries = new List<(int Drawn, WorldConnector Exit)>(drawn.Count * eligible.Count);
             for (var j = 0; j < drawn.Count; j++)
                 foreach (var exit in eligible)
@@ -520,7 +525,6 @@ public static partial class RandomGenerator
         /// <summary>Whether an area's <paramref name="footprint"/> entered through <paramref name="exit"/> stays inside the map and off the track so far (floor and clearance).</summary>
         private bool FootprintFits(CatalogArea area, List<(int X, int Z)> footprint, WorldConnector exit)
         {
-            var grid = catalog.Grid;
             // The area is entered from the South of its own grid at (0, 0, 0): turned so that its entry faces the road end.
             var direction = Directions.First(d => Placement.Turn(Direction.South, (int)d) == Placement.Opposite(exit.Side));
             var target = exit.Target;
@@ -530,8 +534,7 @@ public static partial class RandomGenerator
                 for (var y = 0; y <= area.Clearance; y++)
                 {
                     var cell = new GridCell(target.X + turned.X, target.Y + y, target.Z + turned.Z);
-                    if (cell.X < 0 || cell.X >= grid.SizeX || cell.Z < 0 || cell.Z >= grid.SizeZ
-                        || cell.Y < grid.GroundY || cell.Y >= grid.SizeY || solid.ContainsKey(cell))
+                    if (!InMap(cell) || solid.ContainsKey(cell))
                         return false;
                 }
             }
@@ -546,24 +549,10 @@ public static partial class RandomGenerator
                 var atOrigin = Place(block, 0, 0, 0, direction);
                 foreach (var entry in atOrigin.Connectors)
                 {
-                    if (!entry.CanEnter || entry.Side != Placement.Opposite(exit.Side)
-                        || (block.IntendedEntry is { } intended && entry.Index != intended))
+                    if (!Enterable(block, entry) || entry.Side != Placement.Opposite(exit.Side))
                         continue;
                     var target = exit.Target;
-                    var piece = new SpecPiece
-                    {
-                        Block = variant is null ? block.Id : null,
-                        Prefab = variant is null || layout is not null ? null : part.Prefab!.Id,
-                        Area = layout?.Area.Id,
-                        Width = layout?.Width,
-                        Shift = layout is null || layout.Shift == 0 ? null : layout.Shift,
-                        Path = layout?.Path,
-                        Params = variant is null || variant.When.Count == 0 ? null : new SortedDictionary<string, ParamValue>(variant.When.ToDictionary(), StringComparer.Ordinal),
-                        X = target.X - entry.Cell.X,
-                        Y = target.Y - entry.Cell.Y,
-                        Z = target.Z - entry.Cell.Z,
-                        Direction = direction,
-                    };
+                    var piece = PieceOf(part, block, variant, layout, target.X - entry.Cell.X, target.Y - entry.Cell.Y, target.Z - entry.Cell.Z, direction);
                     var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
                     var placedEntry = placed.Connectors[entry.Index];
                     // Only the joint the validator follows: pieces touching through several road ends
@@ -572,12 +561,32 @@ public static partial class RandomGenerator
                         && TrackPath.Joint(last.Placed, last.Entry, placed, catalog.IntoAir) is { Jump: false } joint
                         && joint.Exit.Index == exit.Index && joint.Entry.Index == placedEntry.Index)
                     {
-                        options.Add(new Candidate(block, layout is null ? variant?.Placed(piece) : Areas.AreaLayouts.Place(layout, piece), piece, placed, placedEntry, Layout: layout));
+                        options.Add(Shaped(block, variant, layout, piece, placed, placedEntry));
                         weights.Add(part.Prefab is { WeighsOptions: true } weighed && variant is not null ? weighed.VariantWeight(variant) : 1);
                     }
                 }
             }
         }
+
+        /// <summary>The spec piece for a shape at (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>): a block, a prefab's variant or an area's layout.</summary>
+        private static SpecPiece PieceOf(Part part, CatalogBlock block, PrefabVariant? variant, AreaLayout? layout, int x, int y, int z, Direction direction) => new()
+        {
+            Block = variant is null ? block.Id : null,
+            Prefab = variant is null || layout is not null ? null : part.Prefab!.Id,
+            Area = layout?.Area.Id,
+            Width = layout?.Width,
+            Shift = layout is null || layout.Shift == 0 ? null : layout.Shift,
+            Path = layout?.Path,
+            Params = variant is null || variant.When.Count == 0 ? null : new SortedDictionary<string, ParamValue>(variant.When.ToDictionary(), StringComparer.Ordinal),
+            X = x,
+            Y = y,
+            Z = z,
+            Direction = direction,
+        };
+
+        /// <summary>The candidate for a shape's <paramref name="piece"/>, placed and entered by <paramref name="entry"/>.</summary>
+        private static Candidate Shaped(CatalogBlock block, PrefabVariant? variant, AreaLayout? layout, SpecPiece piece, PlacedBlock placed, WorldConnector entry, bool jump = false) =>
+            new(block, layout is null ? variant?.Placed(piece) : Areas.AreaLayouts.Place(layout, piece), piece, placed, entry, jump, layout);
 
         /// <summary>
         /// Which parts to try first (decision 107) for a type with a minimum share on a surface it
@@ -610,18 +619,20 @@ public static partial class RandomGenerator
         {
             if (type?.MaxTransitions is not { } limit || !limit.IsTransition(c.Block))
                 return true;
-            var used = path.Count(p => limit.IsTransition(p.Block));
+            var used = TransitionsMade(limit);
             return used < limit.Count && (!limit.LastIntoFinish || used + 1 < limit.Count || times[^1] >= seconds - FinishLeadSeconds);
         }
 
         /// <summary>The last transition the track's type allows is still to come, and it leads into the finish (task 8.14).</summary>
         private bool LastTransitionAhead() =>
-            type?.MaxTransitions is { LastIntoFinish: true } limit && path.Count(p => limit.IsTransition(p.Block)) == limit.Count - 1;
+            type?.MaxTransitions is { LastIntoFinish: true } limit && TransitionsMade(limit) == limit.Count - 1;
 
         /// <summary>The track just made the last transition its type allows, and that one leads into the finish (task 8.14).</summary>
         private bool LastTransitionDone() =>
-            type?.MaxTransitions is { LastIntoFinish: true } limit && limit.IsTransition(path[^1].Block)
-            && path.Count(p => limit.IsTransition(p.Block)) == limit.Count;
+            type?.MaxTransitions is { LastIntoFinish: true } limit && limit.IsTransition(path[^1].Block) && TransitionsMade(limit) == limit.Count;
+
+        /// <summary>How many pieces so far go onto or off the surface <paramref name="limit"/> counts.</summary>
+        private int TransitionsMade(SurfaceTransitions limit) => path.Count(p => limit.IsTransition(p.Block));
 
         /// <summary>
         /// The track type's minimum share of a surface (dirt tracks, decision 93), by driven
@@ -685,14 +696,19 @@ public static partial class RandomGenerator
             }
         }
 
+        /// <summary>Whether a cell lies inside the map: within its footprint, from the ground up to the ceiling.</summary>
+        private bool InMap(GridCell cell)
+        {
+            var grid = catalog.Grid;
+            return cell.X >= 0 && cell.X < grid.SizeX && cell.Z >= 0 && cell.Z < grid.SizeZ && cell.Y >= grid.GroundY && cell.Y < grid.SizeY;
+        }
+
         /// <summary>The same rules the validator checks per piece: inside the map, ground/air (each block of a prefab), no overlap.</summary>
         private bool Fits(Candidate c)
         {
-            var grid = catalog.Grid;
             foreach (var cell in c.Placed.Cells)
             {
-                if (cell.X < 0 || cell.X >= grid.SizeX || cell.Z < 0 || cell.Z >= grid.SizeZ
-                    || cell.Y < grid.GroundY || cell.Y >= grid.SizeY || solid.ContainsKey(cell))
+                if (!InMap(cell) || solid.ContainsKey(cell))
                     return false;
             }
             return (c.Variant is null
@@ -710,11 +726,10 @@ public static partial class RandomGenerator
         {
             if (c.Block.Role == BlockRole.Finish)
                 return true;
-            var grid = catalog.Grid;
             foreach (var exit in TrackPath.Exits(c.Placed, c.Entry))
             {
                 var next = exit.Target;
-                if (next.X < 0 || next.X >= grid.SizeX || next.Z < 0 || next.Z >= grid.SizeZ || next.Y < grid.GroundY || next.Y >= grid.SizeY)
+                if (!InMap(next))
                     continue;
                 if (catalog.IntoAir(exit.Type))
                     return true;

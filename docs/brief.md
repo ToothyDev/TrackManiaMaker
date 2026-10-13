@@ -42,7 +42,7 @@ heights and distances, landing zones. A track that fails validation is never bui
   catalog blocks, with configurable parameters (e.g. wallride length, curve radius).
   In block mode radii/shapes are discrete block variants, so parameters select from
   valid options; they are not continuous.
-- **CLI commands:** `generate`, `validate`, `build`.
+- **CLI commands:** `generate`, `validate`, `build` (more in the README).
 
 ## Terminology
 

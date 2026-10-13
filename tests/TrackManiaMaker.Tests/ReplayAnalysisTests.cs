@@ -73,7 +73,7 @@ public class ReplayAnalysisTests
 /// <summary>The user's real replays (testdata/replays, decision 78).</summary>
 public class RealReplayTests
 {
-    private static string Replay(string name) => Path.Combine(AppContext.BaseDirectory, "testdata", "replays", name);
+    private static string Replay(string name) => TestData.PathTo("testdata", "replays", name);
 
     [Fact]
     public void PhysicsTestReplay_GivesTheMeasuredNumbers()

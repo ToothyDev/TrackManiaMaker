@@ -5,28 +5,31 @@ namespace TrackManiaMaker.Core.Physics;
 
 public static partial class SpeedSimulation
 {
+    /// <summary>Whether the car leaves this piece through its upper road end and the block has a launch.</summary>
+    private static bool Launches(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int piece) =>
+        line.LeavesHigher[piece] && physics.Blocks.TryGetValue(blocks[piece].Id, out var bp) && bp.Launch is not null;
+
+    /// <summary>The grade (rise per metre) a piece's launch adds to the one the car takes off at (the piece must launch, <see cref="Launches"/>).</summary>
+    private static double LaunchGrade(IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int piece) => physics.Blocks[blocks[piece].Id].Launch!.Value;
+
+    /// <summary>
+    /// The launch at point <paramref name="i"/>, if it is the joint where the car leaves a block
+    /// with a launch through its upper road end: the grade it takes off at and that block.
+    /// </summary>
+    private static (double Grade, int Piece)? LaunchAt(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int i)
+    {
+        var piece = line.PointArray[i].Piece - 1;
+        if (piece < 0 || line.FirstPoint[piece + 1] != i || !Launches(line, blocks, physics, piece))
+            return null;
+        return (line.PointArray[i].Grade + LaunchGrade(blocks, physics, piece), piece);
+    }
+
     /// <summary>
     /// A flight (gravity and air drag, <see cref="AirPath"/>) from point <paramref name="from"/> at <paramref name="speed"/> (m/s),
     /// following the line's horizontal direction. Marks the points in the air, sets their
     /// speeds and returns where the car lands; null when it never gets more than the bump
     /// height above the road (a bump, not a flight).
     /// </summary>
-    /// <summary>
-    /// The launch at point <paramref name="i"/>, if it is the joint where the car leaves a block
-    /// with a launch through its upper road end: the grade it takes off at and that block.
-    /// </summary>
-    /// <summary>Whether the car leaves this piece through its upper road end and the block has a launch.</summary>
-    private static bool Launches(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int piece) =>
-        line.LeavesHigher[piece] && physics.Blocks.TryGetValue(blocks[piece].Id, out var bp) && bp.Launch is not null;
-
-    private static (double Grade, int Piece)? LaunchAt(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int i)
-    {
-        var piece = line.PointArray[i].Piece - 1;
-        if (piece < 0 || line.FirstPoint[piece + 1] != i || !Launches(line, blocks, physics, piece))
-            return null;
-        return (line.PointArray[i].Grade + physics.Blocks[blocks[piece].Id].Launch!.Value, piece);
-    }
-
     private static (Flight Flight, int LandingPoint)? Fly(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int from, double speed, bool[] airborne, double[] v,
         double[] limit, double[] back, out int read, out FlightLookups? lookups, (double Grade, int Piece)? launch = null, bool jump = false, IReadOnlyDictionary<GridCell, int>? solid = null,
         IReadOnlyDictionary<GridCell, int>? walls = null)
@@ -51,8 +54,14 @@ public static partial class SpeedSimulation
         var blockedPiece = -1;
         var blockedByWall = false;
         double cellWidth = physics.CellWidth, cellHeight = physics.CellHeight;
-        GridCell CellAt(int j, double z) =>
-            new((int)Math.Floor(pts[j].X / cellWidth), (int)Math.Floor(z / cellHeight), (int)Math.Floor(pts[j].Z / cellWidth));
+        GridCell CellAt(int j, double z) => GridCell.At(pts[j].X, z, pts[j].Z, cellWidth, cellHeight);
+        // Looks the cell up in the grid (walls or pieces), notes what it found for a later run, and returns whose it is (-1 = nobody's).
+        int Look(bool wall, IReadOnlyDictionary<GridCell, int> grid, GridCell cell)
+        {
+            var owner = grid.TryGetValue(cell, out var found) ? found : -1;
+            (cells ??= []).Add((wall, cell, owner));
+            return owner;
+        }
         for (var j = from + 1; j < n; j++)
         {
             var z = start.Height + path.Height(pts[j].S - start.S);
@@ -60,10 +69,10 @@ public static partial class SpeedSimulation
             read = j;
             if (jump && walls is not null && blocked is null)
             {
-                var found = walls.TryGetValue(CellAt(j, z), out var area);
-                (cells ??= []).Add((true, CellAt(j, z), found ? area : -1));
-                if (found)
-                    (blocked, blockedPiece, blockedByWall) = (CellAt(j, z), area, true);
+                var cell = CellAt(j, z);
+                var area = Look(true, walls, cell);
+                if (area >= 0)
+                    (blocked, blockedPiece, blockedByWall) = (cell, area, true);
             }
             if (pts[j].Gap)
             {
@@ -73,9 +82,8 @@ public static partial class SpeedSimulation
                 if (solid is not null && blocked is null && pts[j - 1].Gap)
                 {
                     var cell = CellAt(j, z);
-                    var found = solid.TryGetValue(cell, out var other);
-                    (cells ??= []).Add((false, cell, found ? other : -1));
-                    if (found && other != pts[j].Piece)
+                    var other = Look(false, solid, cell);
+                    if (other >= 0 && other != pts[j].Piece)
                         (blocked, blockedPiece) = (cell, other);
                 }
                 continue;

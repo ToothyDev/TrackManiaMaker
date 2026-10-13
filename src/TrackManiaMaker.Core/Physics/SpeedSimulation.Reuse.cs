@@ -103,29 +103,23 @@ public static partial class SpeedSimulation
                     same = i;
                     break;
                 }
-            for (var p = 0; p < Math.Max(Pieces.Count, last.Pieces.Count); p++)
-            {
-                if (p < Pieces.Count && p < last.Pieces.Count && Pieces[p].Same(last.Pieces[p]))
-                    continue;
-                same = Math.Min(same, Math.Min(p < Pieces.Count ? Pieces[p].First : int.MaxValue, p < last.Pieces.Count ? last.Pieces[p].First : int.MaxValue));
-                break;
-            }
-            for (var g = 0; g < Math.Max(Gates.Count, last.Gates.Count); g++)
-            {
-                if (g < Gates.Count && g < last.Gates.Count && Gates[g] == last.Gates[g])
-                    continue;
-                same = Math.Min(same, Math.Min(g < Gates.Count ? Gates[g].First : int.MaxValue, g < last.Gates.Count ? last.Gates[g].First : int.MaxValue));
-                break;
-            }
-            for (var r = 0; r < Math.Max(Rings.Count, last.Rings.Count); r++)
-            {
-                if (r < Rings.Count && r < last.Rings.Count && Rings[r].Piece == last.Rings[r].Piece && Rings[r].First == last.Rings[r].First
-                    && Rings[r].Last == last.Rings[r].Last && Bits(Rings[r].Below) == Bits(last.Rings[r].Below) && Bits(Rings[r].Above) == Bits(last.Rings[r].Above))
-                    continue;
-                same = Math.Min(same, Math.Min(r < Rings.Count ? Rings[r].First : int.MaxValue, r < last.Rings.Count ? last.Rings[r].First : int.MaxValue));
-                break;
-            }
+            same = Math.Min(same, FirstDifference(Pieces, last.Pieces, static (a, b) => a.Same(b), static p => p.First));
+            same = Math.Min(same, FirstDifference(Gates, last.Gates, static (a, b) => a == b, static g => g.First));
+            same = Math.Min(same, FirstDifference(Rings, last.Rings, static (a, b) => a.Piece == b.Piece && a.First == b.First && a.Last == b.Last
+                && Bits(a.Below) == Bits(b.Below) && Bits(a.Above) == Bits(b.Above), static r => r.First));
             return same;
+        }
+
+        /// <summary>
+        /// Where two lists first differ: the point (<paramref name="first"/>) at which the first entry that isn't <paramref name="equal"/> starts
+        /// (the earlier of the two entries, where one list has run out); <see cref="int.MaxValue"/> if they are the same.
+        /// </summary>
+        private static int FirstDifference<T>(List<T> now, List<T> before, Func<T, T, bool> equal, Func<T, int> first)
+        {
+            for (var i = 0; i < Math.Max(now.Count, before.Count); i++)
+                if (!(i < now.Count && i < before.Count && equal(now[i], before[i])))
+                    return Math.Min(i < now.Count ? first(now[i]) : int.MaxValue, i < before.Count ? first(before[i]) : int.MaxValue);
+            return int.MaxValue;
         }
 
         /// <summary>

@@ -61,7 +61,7 @@ public static class BlockSurvey
     public const double CarHeight = 1.36;
 
     /// <summary>Vertical acceleration (m/s², downward) from which the car counts as airborne at a crossing.</summary>
-    public const double AirborneFall = 15;
+    public const double AirborneFall = ReplayAnalysis.AirborneMinFall;
 
     /// <summary>Ends without a clip are listed only when cars drove through them at least this often.</summary>
     public const int MinSurfaceCrossings = 3;
@@ -168,7 +168,7 @@ public static class BlockSurvey
             var b = map.Blocks[i];
             var s = of(b.Name);
             s.Placed++;
-            s.Variants[b.Variant] = s.Variants.GetValueOrDefault(b.Variant) + 1;
+            Increment(s.Variants, b.Variant);
             if (placed[i] is not { } units)
                 continue;
             var turns = (int)Enum.Parse<Direction>(b.Direction);
@@ -183,13 +183,11 @@ public static class BlockSurvey
         {
             if (!clips.TryGetValue((Placement.Neighbour(cell, side), Placement.Opposite(side)), out var o) || o.Block == a.Block)
                 continue;
-            var ends = of(map.Blocks[a.Block].Name).EndAt(a.Local, a.LocalSide).Joins;
-            var key = (map.Blocks[o.Block].Name, o.Local, o.LocalSide);
-            ends[key] = ends.GetValueOrDefault(key) + 1;
+            Increment(of(map.Blocks[a.Block].Name).EndAt(a.Local, a.LocalSide).Joins, (map.Blocks[o.Block].Name, o.Local, o.LocalSide));
             if (a.Block < o.Block)
             {
                 var pair = string.CompareOrdinal(a.Clip, o.Clip) <= 0 ? (a.Clip, o.Clip) : (o.Clip, a.Clip);
-                clipPairs[pair] = clipPairs.GetValueOrDefault(pair) + 1;
+                Increment(clipPairs, pair);
             }
             (joined.TryGetValue(a.Block, out var set) ? set : joined[a.Block] = []).Add(a.LocalSide);
         }
@@ -202,7 +200,7 @@ public static class BlockSurvey
             var sides = string.Concat(Enum.GetValues<Direction>().Where(d => joined.GetValueOrDefault(i)?.Contains(d) == true).Select(d => d.ToString()[0]));
             var variants = of(b.Name).RoadVariants;
             var counts = variants.TryGetValue(b.Variant, out var c) ? c : variants[b.Variant] = new Dictionary<string, int>(StringComparer.Ordinal);
-            counts[sides] = counts.GetValueOrDefault(sides) + 1;
+            Increment(counts, sides);
         }
     }
 
@@ -215,13 +213,11 @@ public static class BlockSurvey
             foreach (var u in placed[i] ?? [])
                 owner.TryAdd(u.World, i);
 
-        var end = replay.RaceTime?.TotalSeconds ?? double.MaxValue;
-        var samples = replay.Samples.Where(s => s.Time <= end + 0.05).ToList();
+        var samples = replay.SamplesToFinish();
         var at = new (GridCell Cell, int Block)?[samples.Count];
         for (var i = 0; i < samples.Count; i++)
         {
-            var p = samples[i].Position;
-            var cell = new GridCell((int)Math.Floor(p.X / cellWidth), (int)Math.Floor(p.Y / cellHeight), (int)Math.Floor(p.Z / cellWidth));
+            var cell = samples[i].Position.Cell(cellWidth, cellHeight);
             var below = cell with { Y = cell.Y - 1 };
             at[i] = owner.TryGetValue(cell, out var b) ? (cell, b) : owner.TryGetValue(below, out b) ? (below, b) : null;
             if (at[i] is { } hit)
@@ -240,7 +236,7 @@ public static class BlockSurvey
             var (dx, dz) = (b.Cell.X - a.Cell.X, b.Cell.Z - a.Cell.Z);
             if (Math.Abs(dx) + Math.Abs(dz) != 1)
                 continue;
-            var side = (dx, dz) switch { (0, 1) => Direction.North, (-1, 0) => Direction.East, (0, -1) => Direction.South, _ => Direction.West };
+            var side = Placement.Facing(dx, dz);
             if (Local(map.Blocks[a.Block], placed[a.Block]!, a.Cell, side) is not { } exit
                 || Local(map.Blocks[b.Block], placed[b.Block]!, b.Cell, Placement.Opposite(side)) is not { } entry)
                 continue;
@@ -264,16 +260,12 @@ public static class BlockSurvey
             endB.In++;
             Record(endA, airborne, y - CarHeight - a.Cell.Y * cellHeight, grade);
             Record(endB, airborne, y - CarHeight - b.Cell.Y * cellHeight, -grade);
-            var keyB = (nameB, entry.Cell, entry.Side);
-            endA.Driven[keyB] = endA.Driven.GetValueOrDefault(keyB) + 1;
-            var keyA = (nameA, exit.Cell, exit.Side);
-            endB.Driven[keyA] = endB.Driven.GetValueOrDefault(keyA) + 1;
+            Increment(endA.Driven, (nameB, entry.Cell, entry.Side));
+            Increment(endB.Driven, (nameA, exit.Cell, exit.Side));
 
             if (entered is { } e && e.Block == a.Block)
             {
-                var pass = ((e.Cell, e.Side), (exit.Cell, exit.Side));
-                var passes = of(nameA).Passes;
-                passes[pass] = passes.GetValueOrDefault(pass) + 1;
+                Increment(of(nameA).Passes, ((e.Cell, e.Side), (exit.Cell, exit.Side)));
             }
             entered = (b.Block, entry.Cell, entry.Side);
         }
@@ -292,6 +284,9 @@ public static class BlockSurvey
     }
 
     private static double Lerp(double a, double b, double f) => a + f * (b - a);
+
+    private static void Increment<TKey>(Dictionary<TKey, int> counts, TKey key) where TKey : notnull =>
+        counts[key] = counts.GetValueOrDefault(key) + 1;
 
     /// <summary>A world cell and side of a placed block → the unit's local cell and side.</summary>
     private static (GridCell Cell, Direction Side)? Local(MapBlock block, IReadOnlyList<PlacedUnit> units, GridCell world, Direction worldSide)

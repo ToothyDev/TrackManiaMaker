@@ -1,4 +1,3 @@
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -38,14 +37,7 @@ public static class ValidationJson
 {
     public static byte[] Write(ValidationResult result)
     {
-        var buffer = new MemoryStream();
-        using (var w = new Utf8JsonWriter(buffer, new JsonWriterOptions
-        {
-            Indented = true,
-            IndentSize = 2,
-            NewLine = "\n",
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        }))
+        return JsonFormat.Write(w =>
         {
             w.WriteStartObject();
             w.WriteBoolean("valid", result.Valid);
@@ -54,9 +46,7 @@ public static class ValidationJson
             WriteIssues(w, "errors", result.Errors);
             WriteIssues(w, "warnings", result.Warnings);
             w.WriteEndObject();
-        }
-        buffer.WriteByte((byte)'\n');
-        return buffer.ToArray();
+        });
     }
 
     public static string WriteString(ValidationResult result) => System.Text.Encoding.UTF8.GetString(Write(result));

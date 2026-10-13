@@ -44,7 +44,7 @@ public static class CliApp
     private static Command BuildExtractBlocksCommand()
     {
         var packs = new Option<DirectoryInfo>("--packs") { Description = "The game's Packs folder (holds packlist.dat and the .pak files).", Required = true };
-        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the block data (JSON).", Required = true };
+        var output = OutputOption("Where to write the block data (JSON).");
 
         var command = new Command("extract-blocks", "Read block data (cells, clips, prices) from the game's .pak files into JSON.") { packs, output };
         command.SetAction(parseResult =>
@@ -64,7 +64,7 @@ public static class CliApp
             }
             catch (Exception e)
             {
-                parseResult.InvocationConfiguration.Error.WriteLine($"Could not read the packs: {e.GetType().Name}: {e.Message}");
+                parseResult.InvocationConfiguration.Error.WriteLine($"Could not read the packs: {TypeAndMessage(e)}");
                 return ErrorExitCode;
             }
 
@@ -81,7 +81,7 @@ public static class CliApp
     {
         var map = new Argument<FileInfo?>("map") { Description = "Map file (.Challenge.Gbx) to import (not needed with --replay).", Arity = ArgumentArity.ZeroOrOne };
         var replay = new Option<FileInfo?>("--replay") { Description = "A replay of the map: the import follows the car's route (the replay brings its map)." };
-        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the track spec (JSON).", Required = true };
+        var output = OutputOption("Where to write the track spec (JSON).");
 
         var command = new Command("import", "Turn a map's road (start to finish, catalog blocks only) into a track spec.") { map, replay, output };
         command.SetAction(parseResult =>
@@ -95,7 +95,7 @@ public static class CliApp
                 {
                     var run = ReplayReader.Read(replayFile.FullName);
                     info = run.Map ?? throw new ImportException("The replay has no map.");
-                    route = ReplayRoute.Cells(run, BlockShapes.Load(Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json")));
+                    route = ReplayRoute.Cells(run, BlockShapes.Load(RawBlocksPath));
                 }
                 else if (parseResult.GetValue(map) is { } mapFile)
                     info = MapReader.Read(mapFile.FullName);
@@ -104,13 +104,12 @@ public static class CliApp
                     error.WriteLine("Give a map file to import, or --replay.");
                     return UsageErrorExitCode;
                 }
-                var catalogPath = Path.Combine(CatalogDirectory, info.Environment + ".json");
-                if (!File.Exists(catalogPath))
+                if (LoadCatalog(info.Environment) is not { } catalog)
                 {
                     error.WriteLine($"There is no catalog for environment '{info.Environment}'.");
                     return ErrorExitCode;
                 }
-                var trackSpec = MapImporter.Import(info, CatalogJson.Load(catalogPath), route);
+                var trackSpec = MapImporter.Import(info, catalog, route);
                 var outputFile = parseResult.GetRequiredValue(output);
                 File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
                 var authorTime = info.AuthorTime is { } at ? $", author time {at.TotalSeconds:0.00} s" : "";
@@ -135,7 +134,7 @@ public static class CliApp
     private static Command BuildAnalyzeReplayCommand()
     {
         var replay = new Argument<string>("replay") { Description = "Replay file (.Replay.Gbx), or a folder: then all Stadium replays in it are measured together." };
-        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the measured numbers (JSON; for one replay also all its samples).", Required = true };
+        var output = OutputOption("Where to write the measured numbers (JSON; for one replay also all its samples).");
 
         var command = new Command("analyze-replay", "Measure physics numbers (gravity, acceleration, braking, cornering grip) from replays.") { replay, output };
         command.SetAction(parseResult =>
@@ -167,7 +166,7 @@ public static class CliApp
                     }
                     catch (Exception e)
                     {
-                        skipped.Add((name, $"{e.GetType().Name}: {e.Message}"));
+                        skipped.Add((name, TypeAndMessage(e)));
                     }
                 }
                 summary = ReplayAnalysis.Summarize(measured);
@@ -183,7 +182,7 @@ public static class CliApp
                 }
                 catch (Exception e)
                 {
-                    parseResult.InvocationConfiguration.Error.WriteLine($"Could not read the replay: {e.GetType().Name}: {e.Message}");
+                    parseResult.InvocationConfiguration.Error.WriteLine($"Could not read the replay: {TypeAndMessage(e)}");
                     return ErrorExitCode;
                 }
                 summary = ReplayAnalysis.Summarize(info.Samples, info.RaceTime?.TotalSeconds);
@@ -208,7 +207,7 @@ public static class CliApp
         var replays = new Option<DirectoryInfo[]>("--replays") { Description = "Folder(s) with replays (.Replay.Gbx); each replay also brings its map.", AllowMultipleArgumentsPerToken = true };
         var environment = new Option<string>("--environment") { Description = "Environment to survey (default Stadium).", DefaultValueFactory = _ => "Stadium" };
         var blocks = new Option<FileInfo>("--blocks") { Description = "Block data from extract-blocks (default data/raw/tmnf-blocks.json)." };
-        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the survey (JSON).", Required = true };
+        var output = OutputOption("Where to write the survey (JSON).");
 
         var command = new Command("survey", "Measure how blocks are used in real maps and driven in replays (block usage, road ends, heights, slopes).")
             { maps, replays, environment, blocks, output };
@@ -216,7 +215,7 @@ public static class CliApp
         {
             var log = parseResult.InvocationConfiguration.Output;
             var error = parseResult.InvocationConfiguration.Error;
-            var blocksFile = parseResult.GetValue(blocks)?.FullName ?? Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json");
+            var blocksFile = parseResult.GetValue(blocks)?.FullName ?? RawBlocksPath;
             if (!File.Exists(blocksFile))
             {
                 error.WriteLine($"Block data not found: {blocksFile}");
@@ -263,7 +262,7 @@ public static class CliApp
         var seed = new Option<int>("--seed") { Description = "Random seed (0 or more); same seed + inputs = same track.", Required = true };
         var time = new Option<int>("--time") { Description = $"Wanted driving time in seconds (default {DefaultSeconds}).", DefaultValueFactory = _ => DefaultSeconds };
         var trackType = new Option<string>("--type") { Description = "Track type (from data/track-types/, e.g. tech, fullspeed); default: blocks and prefabs weighted by how often real maps use them." };
-        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the track spec (JSON).", Required = true };
+        var output = OutputOption("Where to write the track spec (JSON).");
 
         var command = new Command("generate", "Generate a random track spec.") { environment, seed, time, trackType, output };
         command.SetAction(parseResult =>
@@ -276,26 +275,24 @@ public static class CliApp
                 error.WriteLine("--seed must be 0 or more.");
                 return UsageErrorExitCode;
             }
-            var catalogPath = Path.Combine(CatalogDirectory, env + ".json");
-            if (!File.Exists(catalogPath))
-            {
-                error.WriteLine($"There is no catalog for environment '{env}'.");
-                return UsageErrorExitCode;
-            }
 
             try
             {
-                var catalog = CatalogJson.Load(catalogPath);
+                if (LoadCatalog(env) is not { } catalog)
+                {
+                    error.WriteLine($"There is no catalog for environment '{env}'.");
+                    return UsageErrorExitCode;
+                }
                 if (LoadPhysics(catalog) is not { } physics)
                 {
                     error.WriteLine($"There is no physics table for environment '{env}'.");
                     return UsageErrorExitCode;
                 }
+                var prefabs = LoadPrefabs(catalog);
                 TrackType? type = null;
                 if (parseResult.GetValue(trackType) is { } typeId)
                 {
-                    var typesPath = Path.Combine(TrackTypeDirectory, env + ".json");
-                    var types = File.Exists(typesPath) ? TrackTypeJson.LoadForEnvironment(TrackTypeDirectory, catalog, LoadPrefabs(catalog)) : null;
+                    var types = HasEnvironmentFile(TrackTypeDirectory, env) ? TrackTypeJson.LoadForEnvironment(TrackTypeDirectory, catalog, prefabs) : null;
                     type = types?.Find(typeId);
                     if (type is null)
                     {
@@ -305,17 +302,17 @@ public static class CliApp
                         return UsageErrorExitCode;
                     }
                 }
-                var trackSpec = RandomGenerator.Generate(catalog, physics, seedValue, parseResult.GetValue(time), LoadPrefabs(catalog), type);
+                var trackSpec = RandomGenerator.Generate(catalog, physics, seedValue, parseResult.GetValue(time), prefabs, type);
                 var outputFile = parseResult.GetRequiredValue(output);
                 File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
-                var seconds = TrackValidator.Validate(trackSpec, catalog, LoadPrefabs(catalog), physics).Profile?.Seconds ?? 0;
+                var seconds = TrackValidator.Validate(trackSpec, catalog, prefabs, physics).Profile?.Seconds ?? 0;
                 parseResult.InvocationConfiguration.Output.WriteLine(
                     $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces, about {seconds:0.0} s) to {outputFile.FullName}");
                 return 0;
             }
-            catch (Exception e) when (e is GenerationException or CatalogFormatException or PrefabFormatException or PhysicsFormatException or TrackTypeFormatException or IOException)
+            catch (Exception e) when (IsDataError(e) || e is GenerationException or TrackTypeFormatException)
             {
-                error.WriteLine(e is GenerationException ? e.Message : Describe(e));
+                error.WriteLine(Describe(e));
                 return ErrorExitCode;
             }
         });
@@ -331,11 +328,11 @@ public static class CliApp
         {
             try
             {
-                var (_, _, _, result) = LoadAndValidate(parseResult.GetRequiredValue(spec));
+                var result = LoadAndValidate(parseResult.GetRequiredValue(spec)).Result;
                 parseResult.InvocationConfiguration.Output.Write(ValidationJson.WriteString(result));
                 return result.Valid ? 0 : InvalidTrackExitCode;
             }
-            catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or PhysicsFormatException or IOException)
+            catch (Exception e) when (IsDataError(e))
             {
                 parseResult.InvocationConfiguration.Error.WriteLine(Describe(e));
                 return ErrorExitCode;
@@ -354,7 +351,7 @@ public static class CliApp
             var output = parseResult.InvocationConfiguration.Output;
             try
             {
-                var (trackSpec, _, _, result) = LoadAndValidate(parseResult.GetRequiredValue(spec));
+                var (trackSpec, _, _, _, result) = LoadAndValidate(parseResult.GetRequiredValue(spec));
                 if (result.Profile is not { } profile)
                 {
                     output.Write(ValidationJson.WriteString(result));
@@ -367,7 +364,7 @@ public static class CliApp
                     SpeedProfileJson.Write(profile, [.. trackSpec!.Pieces.Select(p => p.Block ?? p.Prefab ?? p.Area ?? "")])));
                 return result.Valid ? 0 : InvalidTrackExitCode;
             }
-            catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or PhysicsFormatException or IOException)
+            catch (Exception e) when (IsDataError(e))
             {
                 parseResult.InvocationConfiguration.Error.WriteLine(Describe(e));
                 return ErrorExitCode;
@@ -379,27 +376,26 @@ public static class CliApp
     private static Command BuildBuildCommand()
     {
         var spec = new Argument<FileInfo?>("spec") { Description = "Track spec (JSON) to build.", Arity = ArgumentArity.ZeroOrOne };
-        var output = new Option<FileInfo>("--output", "-o") { Description = "Where to write the map (.Gbx).", Required = true };
+        var output = OutputOption("Where to write the map (.Gbx).");
         var demo = new Option<bool>("--demo") { Description = $"Ignore the spec and build a fixed demo track (start, {DemoStraights} straights, finish)." };
 
         var command = new Command("build", "Build a .Gbx map from a track spec.") { spec, output, demo };
         command.SetAction(parseResult =>
         {
-            if (!parseResult.GetValue(demo))
-            {
-                if (parseResult.GetValue(spec) is not { } specFile)
-                {
-                    parseResult.InvocationConfiguration.Error.WriteLine("Give a spec file to build, or use --demo.");
-                    return UsageErrorExitCode;
-                }
-                return BuildSpec(parseResult, specFile, parseResult.GetRequiredValue(output));
-            }
-
             var outputFile = parseResult.GetRequiredValue(output);
-            MapWriter.Write(TemplatePath(DemoEnvironment), outputFile.FullName, "TrackManiaMaker demo",
-                DemoTrack.Create(DemoStraights), uidSeed: 0);
-            parseResult.InvocationConfiguration.Output.WriteLine($"Wrote demo map to {outputFile.FullName}");
-            return 0;
+            if (parseResult.GetValue(demo))
+            {
+                MapWriter.Write(TemplatePath(DemoEnvironment), outputFile.FullName, "TrackManiaMaker demo",
+                    DemoTrack.Create(DemoStraights), uidSeed: 0);
+                parseResult.InvocationConfiguration.Output.WriteLine($"Wrote demo map to {outputFile.FullName}");
+                return 0;
+            }
+            if (parseResult.GetValue(spec) is not { } specFile)
+            {
+                parseResult.InvocationConfiguration.Error.WriteLine("Give a spec file to build, or use --demo.");
+                return UsageErrorExitCode;
+            }
+            return BuildSpec(parseResult, specFile, outputFile);
         });
         return command;
     }
@@ -410,7 +406,7 @@ public static class CliApp
     /// gets JSON back. A broken catalog or prefab file or an unreadable file throws (it's not
     /// the spec's fault).
     /// </summary>
-    private static (TrackSpec? Spec, BlockCatalog? Catalog, PrefabLibrary? Prefabs, ValidationResult Result) LoadAndValidate(FileInfo specFile)
+    private static (TrackSpec? Spec, BlockCatalog? Catalog, PrefabLibrary? Prefabs, PhysicsTable? Physics, ValidationResult Result) LoadAndValidate(FileInfo specFile)
     {
         TrackSpec trackSpec;
         try
@@ -419,28 +415,35 @@ public static class CliApp
         }
         catch (SpecFormatException e)
         {
-            return (null, null, null, ValidationResult.FromError(new ValidationIssue(e.CheckId, e.Message, e.PieceIndex, e.Path)));
+            return (null, null, null, null, ValidationResult.FromError(new ValidationIssue(e.CheckId, e.Message, e.PieceIndex, e.Path)));
         }
 
-        var catalogPath = Path.Combine(CatalogDirectory, trackSpec.Environment + ".json");
-        if (!File.Exists(catalogPath))
-            return (trackSpec, null, null, ValidationResult.FromError(new ValidationIssue("spec.unknown-environment",
+        if (LoadCatalog(trackSpec.Environment) is not { } catalog)
+            return (trackSpec, null, null, null, ValidationResult.FromError(new ValidationIssue("spec.unknown-environment",
                 $"There is no catalog for environment '{trackSpec.Environment}'.", Path: "/environment")));
 
-        var catalog = CatalogJson.Load(catalogPath);
         var prefabs = LoadPrefabs(catalog);
-        return (trackSpec, catalog, prefabs, TrackValidator.Validate(trackSpec, catalog, prefabs, LoadPhysics(catalog)));
+        var physics = LoadPhysics(catalog);
+        return (trackSpec, catalog, prefabs, physics, TrackValidator.Validate(trackSpec, catalog, prefabs, physics));
     }
+
+    /// <summary>Whether <paramref name="directory"/> holds the environment's data file (<c>&lt;environment&gt;.json</c>).</summary>
+    private static bool HasEnvironmentFile(string directory, string environment) =>
+        File.Exists(CatalogJson.EnvironmentFile(directory, environment));
+
+    /// <summary>The environment's catalog from <c>data/catalog/</c>; null if there is none.</summary>
+    private static BlockCatalog? LoadCatalog(string environment) =>
+        HasEnvironmentFile(CatalogDirectory, environment) ? CatalogJson.LoadForEnvironment(CatalogDirectory, environment) : null;
 
     /// <summary>The environment's prefabs from <c>data/prefabs/</c>; none if it has no prefab file.</summary>
     private static PrefabLibrary LoadPrefabs(BlockCatalog catalog) =>
-        File.Exists(Path.Combine(PrefabDirectory, catalog.Environment + ".json"))
+        HasEnvironmentFile(PrefabDirectory, catalog.Environment)
             ? PrefabJson.LoadForEnvironment(PrefabDirectory, catalog)
             : PrefabLibrary.Empty(catalog.Environment);
 
     /// <summary>The environment's physics table, or null when there is none (then only geometry is checked).</summary>
     public static PhysicsTable? LoadPhysics(BlockCatalog catalog) =>
-        File.Exists(Path.Combine(PhysicsDirectory, catalog.Environment + ".json"))
+        HasEnvironmentFile(PhysicsDirectory, catalog.Environment)
             ? PhysicsJson.LoadForEnvironment(PhysicsDirectory, catalog)
             : null;
 
@@ -449,7 +452,7 @@ public static class CliApp
         IReadOnlyList<MapBlock> mapBlocks)
     {
         // Every block from above (decision 195); a block the game data doesn't know is left out.
-        var shapes = TrackManiaMaker.Core.GameData.BlockShapes.Load(RawBlocksPath);
+        var shapes = BlockShapes.Load(RawBlocksPath);
         var blocks = mapBlocks.Select(b => shapes.Place(b) is { } units ? new ThumbnailBlock(b.Name, units) : null).OfType<ThumbnailBlock>().ToList();
         var line = TrackBuilder.Line(spec, catalog, prefabs, physics);
         var type = spec.TrackType ?? (spec.Generator?.Options?.TryGetValue("type", out var option) == true ? option.Text : null);
@@ -466,7 +469,7 @@ public static class CliApp
         var error = parseResult.InvocationConfiguration.Error;
         try
         {
-            var (trackSpec, catalog, prefabs, result) = LoadAndValidate(specFile);
+            var (trackSpec, catalog, prefabs, physics, result) = LoadAndValidate(specFile);
             if (!result.Valid)
             {
                 output.Write(ValidationJson.WriteString(result));
@@ -477,7 +480,6 @@ public static class CliApp
             var blocks = TrackBuilder.ToBlocks(trackSpec!, catalog!, prefabs);
             var name = trackSpec!.Name ?? MapNameFromFile(specFile.Name);
             // First person through the stunts (task 10.11); without a physics table there is no driving line to place them by.
-            var physics = LoadPhysics(catalog!);
             var clips = physics is not null ? TrackBuilder.CameraClips(trackSpec, catalog!, prefabs, physics) : null;
             // The simulated driving time is the author time (decision 193); no physics table, no medals.
             var medals = result.Profile?.Seconds is { } seconds && double.IsFinite(seconds) && seconds > 0 ? MedalTimes.FromAuthorTime(seconds) : null;
@@ -490,7 +492,7 @@ public static class CliApp
             output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks{times}) to {outputFile.FullName}");
             return 0;
         }
-        catch (Exception e) when (e is CatalogFormatException or PrefabFormatException or PhysicsFormatException or BuildException or IOException)
+        catch (Exception e) when (IsDataError(e) || e is BuildException)
         {
             error.WriteLine(Describe(e));
             return ErrorExitCode;
@@ -499,12 +501,16 @@ public static class CliApp
 
     private static string Format(int ms) => TimeSpan.FromMilliseconds(ms).ToString(ms >= 60_000 ? @"m\:ss\.ff" : @"s\.ff") + (ms >= 60_000 ? "" : " s");
 
+    /// <summary>A broken or unreadable data file: the catalog, the prefabs, the physics table, or the file itself.</summary>
+    private static bool IsDataError(Exception e) => e is CatalogFormatException or PrefabFormatException or PhysicsFormatException or IOException;
+
+    private static string TypeAndMessage(Exception e) => $"{e.GetType().Name}: {e.Message}";
+
+    private static Option<FileInfo> OutputOption(string description) => new("--output", "-o") { Description = description, Required = true };
+
     private static string Describe(Exception e) => e switch
     {
-        CatalogFormatException c => $"Catalog error {c.CheckId} at '{c.Path}': {c.Message}",
-        PrefabFormatException p => $"Prefab error {p.CheckId} at '{p.Path}': {p.Message}",
-        PhysicsFormatException p => $"Physics table error {p.CheckId} at '{p.Path}': {p.Message}",
-        TrackTypeFormatException t => $"Track type error {t.CheckId} at '{t.Path}': {t.Message}",
+        DataFormatException d => $"{d.FileKind} error {d.CheckId} at '{d.Path}': {d.Message}",
         BuildException b => $"Build error {b.CheckId}: {b.Message}",
         _ => e.Message,
     };
@@ -517,24 +523,26 @@ public static class CliApp
     }
 
     /// <summary>Block catalogs, shipped in <c>data/catalog/</c> next to the executable.</summary>
-    public static string CatalogDirectory => Path.Combine(AppContext.BaseDirectory, "data", "catalog");
+    public static string CatalogDirectory => DataPath("catalog");
 
     /// <summary>Prefabs, shipped in <c>data/prefabs/</c> next to the executable.</summary>
-    public static string PrefabDirectory => Path.Combine(AppContext.BaseDirectory, "data", "prefabs");
+    public static string PrefabDirectory => DataPath("prefabs");
 
     /// <summary>Physics tables, shipped in <c>data/physics/</c> next to the executable.</summary>
-    public static string PhysicsDirectory => Path.Combine(AppContext.BaseDirectory, "data", "physics");
+    public static string PhysicsDirectory => DataPath("physics");
 
     /// <summary>Track types, shipped in <c>data/track-types/</c> next to the executable.</summary>
-    public static string TrackTypeDirectory => Path.Combine(AppContext.BaseDirectory, "data", "track-types");
+    public static string TrackTypeDirectory => DataPath("track-types");
 
     /// <summary>The game's block shapes (cells, clips), shipped in <c>data/raw/</c> next to the executable: the thumbnail draws every block.</summary>
-    public static string RawBlocksPath => Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json");
+    public static string RawBlocksPath => DataPath("raw", "tmnf-blocks.json");
 
     /// <summary>The thumbnail label's font, shipped in <c>data/fonts/</c> next to the executable.</summary>
-    public static string FontPath => Path.Combine(AppContext.BaseDirectory, "data", "fonts", TrackThumbnail.FontFile);
+    public static string FontPath => DataPath("fonts", TrackThumbnail.FontFile);
 
     /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
-    public static string TemplatePath(string environment) =>
-        Path.Combine(AppContext.BaseDirectory, "data", "templates", $"{environment}.Challenge.Gbx");
+    public static string TemplatePath(string environment) => DataPath("templates", $"{environment}.Challenge.Gbx");
+
+    /// <summary>A path in the <c>data/</c> folder shipped next to the executable.</summary>
+    private static string DataPath(params string[] parts) => Path.Combine([AppContext.BaseDirectory, "data", .. parts]);
 }

@@ -4,6 +4,7 @@ using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
 using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -41,7 +42,7 @@ public class JumpTests
 
         var result = ValidateWithPhysics(spec);
 
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        AssertValid(result);
         var jump = Assert.Single(result.Profile!.Flights, f => f.Jump);
         Assert.Equal(15, jump.TakeoffPiece);
         Assert.True(jump.Gap);
@@ -148,10 +149,9 @@ public class JumpTests
     [Fact]
     public void JumpTestSpec_JumpsOffBothRamps_AtTheirLips()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "jump-test.spec.json")));
-        var prefabs = Core.Prefabs.PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var spec = ReadSpec("jump-test.spec.json");
 
-        var result = TrackValidator.Validate(spec, Stadium, prefabs, Table);
+        var result = ValidateWithPhysics(spec, prefabs: Prefabs);
 
         Assert.Equal([(5, "physics.landing")], result.Errors.Select(e => (e.PieceIndex ?? -1, e.CheckId)));
         var jumps = result.Profile!.Flights.Where(f => f.Jump).ToList();
@@ -168,10 +168,9 @@ public class JumpTests
     [Fact]
     public void JumpTestSpec_LandingAreaEntry_StaysOpen()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "jump-test.spec.json")));
-        var prefabs = Core.Prefabs.PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+        var spec = ReadSpec("jump-test.spec.json");
 
-        var blocks = Core.Building.TrackBuilder.ToBlocks(spec, Stadium, prefabs);
+        var blocks = Core.Building.TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
 
         Assert.DoesNotContain(blocks, b => b.X >= 21 && b.X <= 23 && b.Y == 6 && b.Z == 14);
         Assert.Equal([19, 20, 24], blocks.Where(b => b.Z == 14 && b.Y == 6 && b.X >= 19 && b.X <= 24 && b.Name.Contains("Border")).Select(b => b.X).Order());
@@ -186,7 +185,7 @@ public class JumpTests
     [Fact]
     public void JumpTestSpec_WalledLandingEntry_IsBlocked()
     {
-        var spec = SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "jump-test.spec.json")));
+        var spec = ReadSpec("jump-test.spec.json");
         var layouts = spec.Pieces.Select(p => p.Area is null ? null : Core.Areas.AreaLayouts.Resolve(p, Stadium).Layout).ToList();
         var blocks = layouts.Select((l, i) => l?.Shape ?? Stadium.Find(spec.Pieces[i].Block!)!).ToList();
         var placed = blocks.Select((b, i) => (PlacedBlock?)Placement.Place(b, spec.Pieces[i])).ToList();

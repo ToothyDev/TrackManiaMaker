@@ -22,12 +22,11 @@ public static class ReplayRoute
             foreach (var unit in shapes.Place(block) ?? [])
                 occupied.Add(unit.World);
 
-        var end = replay.RaceTime?.TotalSeconds ?? double.MaxValue;
-        var samples = replay.Samples.Where(s => s.Time <= end + 0.05).ToList();
+        var samples = replay.SamplesToFinish();
         var route = new List<GridCell>();
         void Add(Vec3 p)
         {
-            var cell = new GridCell((int)Math.Floor(p.X / cellWidth), (int)Math.Floor(p.Y / cellHeight), (int)Math.Floor(p.Z / cellWidth));
+            var cell = p.Cell(cellWidth, cellHeight);
             var below = cell with { Y = cell.Y - 1 };
             if (route.Count >= 2 && route[^2] == cell && route[^1] == below)
                 return; // still in the same place

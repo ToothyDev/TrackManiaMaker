@@ -36,8 +36,9 @@ public static class TrackBuilder
     public static IReadOnlyList<MapBlock> ToBlocks(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs = null)
     {
         var (shapes, variants, areas) = Resolve(spec, catalog, prefabs);
-        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))], catalog.IntoAir, jumps: true);
-        var occupied = shapes.SelectMany((s, i) => Placement.Place(s, spec.Pieces[i]).Cells).ToHashSet();
+        var placed = PlaceAll(spec, shapes);
+        var path = TrackPath.Follow(placed, catalog.IntoAir, jumps: true);
+        var occupied = placed.SelectMany(p => p.Cells).ToHashSet();
         var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path).Concat(AreaBorders.Place(areas, occupied, catalog.Grid, path)).ToList();
         var blocks = expanded.Select(b => b.Block).ToArray();
         return [.. expanded.Select((b, i) => new MapBlock(
@@ -96,7 +97,7 @@ public static class TrackBuilder
             stunts[i] = layout.Area.Stunt;
         var pipes = catalog.Areas.Select(a => a.Stunt).OfType<AreaStunt>()
             .SelectMany(s => s.Gap is { } gap ? new[] { s.Pipe.Id, gap.Pipe.Id } : [s.Pipe.Id]).ToHashSet();
-        var spaces = shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]).Cells).ToList();
+        var spaces = PlaceAll(spec, shapes).Select(p => p.Cells).ToList();
         return CameraTriggers.Place(spec, line, expanded, stunts, spaces, pipes, physics, catalog.Grid);
     }
 
@@ -109,10 +110,14 @@ public static class TrackBuilder
 
     private static (TrackPath Path, DrivingLine Line) Line(TrackSpec spec, BlockCatalog catalog, PhysicsTable physics, CatalogBlock[] shapes, PrefabVariant?[] variants)
     {
-        var path = TrackPath.Follow([.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))], catalog.IntoAir, jumps: true);
+        var path = TrackPath.Follow(PlaceAll(spec, shapes), catalog.IntoAir, jumps: true);
         var placedVariants = variants.Select((v, i) => spec.Pieces[i].Prefab is not null ? v?.Placed(spec.Pieces[i]) : v).ToList();
         return (path, TrackPhysics.Line(shapes, path, physics, placedVariants));
     }
+
+    /// <summary>Each piece's shape, placed where the spec puts it.</summary>
+    private static List<PlacedBlock> PlaceAll(TrackSpec spec, CatalogBlock[] shapes) =>
+        [.. shapes.Select((s, i) => Placement.Place(s, spec.Pieces[i]))];
 
     /// <summary>Each piece's shape and prefab variant (areas placed, prefabs not), and the areas with their layouts.</summary>
     private static (CatalogBlock[] Shapes, PrefabVariant?[] Variants, List<(int, AreaLayout, SpecPiece)> Areas) Resolve(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs)

@@ -5,7 +5,6 @@ using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
-using TrackManiaMaker.Core.Validation.Checks;
 
 namespace TrackManiaMaker.Core.Generation;
 
@@ -60,7 +59,7 @@ public static partial class RandomGenerator
                 var options = new List<Candidate>();
                 var weights = new List<int>();
                 var shapes = part.Area is { } area
-                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.IntoAir(e.Type) || catalog.Fits(e.Type, area.ConnectorType)), straightOnly: true, entryY: exits.Select(e => e.Cell.Y).DefaultIfEmpty(int.MaxValue).Max())
+                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.IntoAir(e.Type) || catalog.Fits(e.Type, area.ConnectorType)), straightOnly: true, entryY: MaxOrUnbounded(exits.Select(e => e.Cell.Y)))
                         .Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
                     : [.. part.Shapes.Select(s => (s.Shape, s.Variant, (AreaLayout?)null))];
                 foreach (var (block, variant, layout) in shapes)
@@ -77,9 +76,7 @@ public static partial class RandomGenerator
                         var atOrigin = Place(block, 0, 0, 0, direction);
                         foreach (var entry in atOrigin.Connectors)
                         {
-                            if (!entry.CanEnter || entry.Side != Placement.Opposite(exit.Side)
-                                || (block.IntendedEntry is { } intended && entry.Index != intended)
-                                || (!air && !catalog.Fits(takeoff.Type, entry.Type)))
+                            if (!Enterable(block, entry) || entry.Side != Placement.Opposite(exit.Side) || (!air && !catalog.Fits(takeoff.Type, entry.Type)))
                                 continue;
                             // Straight on (or the finish) wherever it lies: checked once, before placing it anywhere.
                             var shape = new Candidate(block, variant, new SpecPiece { Area = layout?.Area.Id, Path = layout?.Path, X = 0, Y = 0, Z = 0, Direction = direction }, atOrigin, entry);
@@ -91,22 +88,9 @@ public static partial class RandomGenerator
                             {
                                 if ((k == 0 && dy == 0 && !catalog.IntoAir(exit.Type)) || !Reaches(k, entry with { Cell = target with { Y = target.Y + dy } }))
                                     continue;
-                                var piece = new SpecPiece
-                                {
-                                    Block = variant is null ? block.Id : null,
-                                    Prefab = variant is null || layout is not null ? null : part.Prefab!.Id,
-                                    Area = layout?.Area.Id,
-                                    Width = layout?.Width,
-                                    Shift = layout is null || layout.Shift == 0 ? null : layout.Shift,
-                                    Path = layout?.Path,
-                                    Params = variant is null || variant.When.Count == 0 ? null : new SortedDictionary<string, ParamValue>(variant.When.ToDictionary(), StringComparer.Ordinal),
-                                    X = target.X - entry.Cell.X,
-                                    Y = target.Y + dy - entry.Cell.Y,
-                                    Z = target.Z - entry.Cell.Z,
-                                    Direction = direction,
-                                };
+                                var piece = PieceOf(part, block, variant, layout, target.X - entry.Cell.X, target.Y + dy - entry.Cell.Y, target.Z - entry.Cell.Z, direction);
                                 var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
-                                options.Add(new Candidate(block, layout is null ? variant?.Placed(piece) : Areas.AreaLayouts.Place(layout, piece), piece, placed, placed.Connectors[entry.Index], Jump: true, Layout: layout));
+                                options.Add(Shaped(block, variant, layout, piece, placed, placed.Connectors[entry.Index], jump: true));
                             }
                         }
                     }
@@ -144,7 +128,7 @@ public static partial class RandomGenerator
             if (!catalog.IsRing(last.Block) || path.Count < 2)
                 return (null, exitKmh[^1], 0, 0);
             var origin = path[^2];
-            var exit = TrackPath.Exits(origin.Placed, origin.Entry).First(e => Leads(e, last));
+            var exit = ExitTo(origin, last);
             var (h0, g0) = TakeoffEnd(origin, exit);
             return (exit, exitKmh[^2], h0, g0);
         }
@@ -159,7 +143,7 @@ public static partial class RandomGenerator
 
         /// <summary>Cells straight on from the cell after road end <paramref name="a"/> to the cell after <paramref name="b"/>.</summary>
         private static int Cells(WorldConnector a, WorldConnector b) =>
-            Math.Abs(a.Target.X - b.Target.X) + Math.Abs(a.Target.Z - b.Target.Z);
+            GridCell.FlatDistance(a.Target, b.Target);
 
         /// <summary>
         /// Ring checkpoints (task 9.17, decision 132) straight ahead of a road end of <paramref name="last"/>

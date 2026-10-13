@@ -47,6 +47,12 @@ public sealed partial class DrivingLine
             return new CentrePoint(piece, x, z, h, dh, ddh);
         }
 
+        /// <summary>The first of the piece's <paramref name="n"/> steps at or after the point <paramref name="index"/> of its <see cref="Poly"/>.</summary>
+        public int StepFrom(int index, int n) => (int)Math.Ceiling(Poly!.Along(index) / Length * n - 1e-9);
+
+        /// <summary>The last of the piece's <paramref name="n"/> steps at or before the point <paramref name="index"/> of its <see cref="Poly"/>.</summary>
+        public int StepUpTo(int index, int n) => (int)Math.Floor(Poly!.Along(index) / Length * n + 1e-9);
+
         private static (double H, double Dh, double Ddh) Profile(IReadOnlyList<(double S, double H, double G)> knots, double s)
         {
             var k = 1;
@@ -105,7 +111,7 @@ public sealed partial class DrivingLine
             this.points = [.. points];
             along = new double[this.points.Length];
             for (var i = 1; i < this.points.Length; i++)
-                along[i] = along[i - 1] + Math.Sqrt(Sq(this.points[i].X - this.points[i - 1].X) + Sq(this.points[i].Z - this.points[i - 1].Z));
+                along[i] = along[i - 1] + Hypot(this.points[i].X - this.points[i - 1].X, this.points[i].Z - this.points[i - 1].Z);
         }
 
         public double Length => along[^1];
@@ -204,7 +210,7 @@ public sealed partial class DrivingLine
 
         var (ex, ez) = Point(entry, width);
         var (xx, xz) = Point(exit, width);
-        var chord = Math.Sqrt((xx - ex) * (xx - ex) + (xz - ez) * (xz - ez));
+        var chord = Hypot(xx - ex, xz - ez);
         var headingIn = Placement.Opposite(entry.Side);
         var headingOut = exit.Side;
         double length, radius;
@@ -237,13 +243,7 @@ public sealed partial class DrivingLine
     }
 
     /// <summary>Unit vector of a direction in (x, z): North = +Z, East = −X.</summary>
-    private static (double X, double Z) Heading(Direction d) => d switch
-    {
-        Direction.North => (0, 1),
-        Direction.East => (-1, 0),
-        Direction.South => (0, -1),
-        _ => (1, 0),
-    };
+    private static (double X, double Z) Heading(Direction d) => Placement.Step(d);
 
     /// <summary>The middle of the connector's cell side, in metres.</summary>
     private static (double X, double Z) Point(WorldConnector c, double width)

@@ -1,7 +1,7 @@
 # Task 10.7e: every 2-wide (lane-swap) loop ride, whatever rides2.py called it (flat / up / down): the climb (car level on the
 # exit lane's floor cell past the exit pipe minus on the entry lane's floor cell before the entry pipe), drive.py's entry speed
 # and kept share (ride start / end), steppath.py's path (entry floor cell to exit floor cell).
-import sys; sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__file__))
 from loops import *
 R=json.load(open('rides2.json'))
 want=collections.defaultdict(list)

@@ -5,6 +5,9 @@ using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
+using static TrackManiaMaker.Tests.AreaTestData;
+using static TrackManiaMaker.Tests.PhysicsTestData;
+using static TrackManiaMaker.Tests.TestData;
 using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
@@ -12,18 +15,6 @@ namespace TrackManiaMaker.Tests;
 /// <summary>Lane-swap pipe loops on an area's straight (task 10.7a, decision 156).</summary>
 public class PipeLoopTests
 {
-    private static CatalogArea Platform => Stadium.FindArea("platform-area")!;
-
-    private static AreaLayout Lay(int width, params AreaStep[] path)
-    {
-        var (layout, error) = AreaLayouts.Lay(Platform, width, path);
-        Assert.True(layout is not null, error);
-        return layout;
-    }
-
-    private static List<(int X, int Y, int Z, Direction Direction)> Blocks(AreaLayout layout, string id) =>
-        [.. layout.Variant.Blocks.Where(b => b.Block.Id == id).Select(b => (b.X, b.Y, b.Z, b.Direction)).Order()];
-
     private static AreaStep Loop(AreaLoop side, int? climb = null) => new(AreaTurn.Straight, AreaLayouts.LoopCells, Loop: side, Climb: climb);
 
     /// <summary>
@@ -37,9 +28,9 @@ public class PipeLoopTests
     {
         var layout = Lay(1, new(AreaTurn.Straight, 2), Loop(AreaLoop.Right), new(AreaTurn.Straight, 2));
 
-        Assert.Equal([(-1, 0, 2, Direction.North), (0, 0, 3, Direction.South)], Blocks(layout, "circuit-quarter-pipe"));
+        Assert.Equal([(-1, 0, 2, Direction.North), (0, 0, 3, Direction.South)], Placed(layout, "circuit-quarter-pipe"));
         Assert.Equal([(-1, 5, 2, Direction.North), (-1, 5, 3, Direction.South), (0, 5, 2, Direction.North), (0, 5, 3, Direction.South)],
-            Blocks(layout, "platform-loop-end"));
+            Placed(layout, "platform-loop-end"));
         Assert.DoesNotContain(layout.Variant.Blocks, b => b.Block.Id.StartsWith("platform-wall", StringComparison.Ordinal));
         // The lanes: x = 0 up to the entry pipe, x = −1 from the exit pipe on, both at level 0.
         var floor = layout.Floor.Select(c => (c.X, c.Y, c.Z)).ToHashSet();
@@ -70,19 +61,19 @@ public class PipeLoopTests
     public void Loop_ClimbsWithAWallUnderOneLoopEnd()
     {
         var up = Lay(1, new(AreaTurn.Straight, 1), Loop(AreaLoop.Left, 2), new(AreaTurn.Straight, 2));
-        Assert.Equal([(0, 0, 2, Direction.South), (1, 2, 1, Direction.North)], Blocks(up, "circuit-quarter-pipe"));
-        Assert.Equal([(0, 5, 2, Direction.South)], Blocks(up, "platform-wall-pub-h2"));
-        Assert.Empty(Blocks(up, "platform-wall-h2"));
+        Assert.Equal([(0, 0, 2, Direction.South), (1, 2, 1, Direction.North)], Placed(up, "circuit-quarter-pipe"));
+        Assert.Equal([(0, 5, 2, Direction.South)], Placed(up, "platform-wall-pub-h2"));
+        Assert.Empty(Placed(up, "platform-wall-h2"));
         Assert.Equal(@"Skins\Any\Advertisement\SignLeft.bik", Assert.Single(up.Variant.Blocks, b => b.Skin is not null).Skin);
-        Assert.All(Blocks(up, "platform-loop-end"), b => Assert.Equal(7, b.Y));
+        Assert.All(Placed(up, "platform-loop-end"), b => Assert.Equal(7, b.Y));
         Assert.Contains(up.Floor, c => (c.X, c.Y, c.Z) == (1, 2, 4));
         Assert.Contains(up.Floor, c => (c.X, c.Y, c.Z) == (0, 0, 1));
 
         var down = Lay(1, new(AreaTurn.Straight, 1), Loop(AreaLoop.Left, -2), new(AreaTurn.Straight, 2));
-        Assert.Equal([(0, 0, 2, Direction.South), (1, -2, 1, Direction.North)], Blocks(down, "circuit-quarter-pipe"));
-        Assert.Equal([(1, 3, 1, Direction.North)], Blocks(down, "platform-wall-h2"));
+        Assert.Equal([(0, 0, 2, Direction.South), (1, -2, 1, Direction.North)], Placed(down, "circuit-quarter-pipe"));
+        Assert.Equal([(1, 3, 1, Direction.North)], Placed(down, "platform-wall-h2"));
         Assert.DoesNotContain(down.Variant.Blocks, b => b.Skin is not null);
-        Assert.All(Blocks(down, "platform-loop-end"), b => Assert.Equal(5, b.Y));
+        Assert.All(Placed(down, "platform-loop-end"), b => Assert.Equal(5, b.Y));
         Assert.Contains(down.Floor, c => (c.X, c.Y, c.Z) == (1, -2, 4));
     }
 
@@ -123,8 +114,6 @@ public class PipeLoopTests
     [Fact]
     public void Loop_IsChecked()
     {
-        string? Error(int width, params AreaStep[] path) => AreaLayouts.Lay(Platform, width, path).Error;
-
         Assert.Contains("lanes are 1 cell wide", Error(2, new AreaStep(AreaTurn.Straight, 2), Loop(AreaLoop.Left)));
         Assert.Contains("is 2 cells long", Error(1, new AreaStep(AreaTurn.Straight, 3, Loop: AreaLoop.Left)));
         Assert.Contains("plain straight step", Error(1, new AreaStep(AreaTurn.Left, 2, Loop: AreaLoop.Left)));
@@ -160,9 +149,7 @@ public class PipeLoopTests
         Assert.Equal("/pieces/0/path/0" + errorPath, e.Path);
     }
 
-    private static TrackSpec Demo => SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", "pipe-loop-demo.spec.json")));
-
-    private static PrefabLibrary Prefabs => PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "data", "prefabs"), Stadium);
+    private static TrackSpec Demo => ReadSpec("pipe-loop-demo.spec.json");
 
     /// <summary>
     /// The demo (task 10.7a): three turbos, a loop to the right at the same level, five straights, a loop to the left climbing 2;
@@ -171,8 +158,8 @@ public class PipeLoopTests
     [Fact]
     public void PipeLoopDemo_IsValid_AndBuildsItsLoops()
     {
-        var result = TrackValidator.Validate(Demo, Stadium, Prefabs, PhysicsTestData.Table);
-        Assert.True(result.Valid, ValidationJson.WriteString(result));
+        var result = ValidateWithPhysics(Demo, prefabs: Prefabs);
+        AssertValid(result);
         var blocks = TrackBuilder.ToBlocks(Demo, Stadium, Prefabs);
         Assert.Equal(4, blocks.Count(b => b.Name == "StadiumCircuitLoopStart"));
         Assert.Equal(8, blocks.Count(b => b.Name == "StadiumPlatformLoopEnd"));
@@ -187,23 +174,14 @@ public class PipeLoopTests
     [Fact]
     public void Loop_PhysicsAreTheLoopEnds()
     {
-        var slow = Demo with
-        {
-            Pieces = [.. Demo.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s with { Floor = null })] })],
-        };
-        var result = TrackValidator.Validate(slow, Stadium, Prefabs, PhysicsTestData.Table);
-        var errors = result.Errors.Where(e => e.CheckId == "physics.min-speed").ToList();
+        var slow = Demo.WithoutTurbos();
+        var result = ValidateWithPhysics(slow, prefabs: Prefabs);
+        var errors = result.ErrorsOf("physics.min-speed");
         Assert.Equal(2, errors.Count);
         Assert.All(errors, e => Assert.Equal(2, e.PieceIndex));
         Assert.Contains("334.4", errors[0].Message);
 
-        var table = PhysicsTestData.Table;
-        var shortPath = table with
-        {
-            Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Key == "platform-loop-end" ? b.Value with { WallPath = null } : b.Value),
-        };
-        double Seconds(PhysicsTable t) => TrackValidator.Validate(Demo, Stadium, Prefabs, t).Profile!.Seconds;
-        Assert.InRange(Seconds(table) - Seconds(shortPath), 2.5, 5);
+        Assert.InRange(WallPathSeconds(Demo, Prefabs, "platform-loop-end"), 2.5, 5);
     }
 
     /// <summary>
@@ -218,7 +196,7 @@ public class PipeLoopTests
         {
             Pieces = [.. Demo.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s.Climb == 2 ? s with { Climb = 9 } : s)] })],
         };
-        var result = TrackValidator.Validate(high, Stadium, Prefabs, PhysicsTestData.Table);
+        var result = ValidateWithPhysics(high, prefabs: Prefabs);
         Assert.Contains(result.Errors, e => e.CheckId == "physics.min-speed" && e.PieceIndex == 2 && e.Message.Contains("464.2", StringComparison.Ordinal));
     }
 }

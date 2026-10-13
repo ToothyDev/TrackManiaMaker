@@ -136,8 +136,8 @@ from North faces East = −X):
 - Each connector side turns the same way: North → East → South → West → North.
 - After turning, the footprint is shifted so its smallest `x` and `z` are `0` again:
   the game stores that corner as the block's coordinate (seen for the GT curve in the
-  reference map, decision 33). The game's block data agrees (decision 49); the
-  builder's read-back tests (task 3.6) will check it for more blocks.
+  reference map, decision 33). The game's block data agrees (decision 49), and the
+  builder's read-back tests (task 3.6) check it.
 
 So a world position = the spec piece's `x, y, z` + the turned, shifted local position.
 
@@ -153,11 +153,10 @@ Piece *i* connects to piece *i + 1* (task 4.3) when an **exit** of *i* and an
   types **fit**: either they are the same type, or the catalog's `connectorPairs`
   names them as a pair (decision 84) — a banked road's Left end only meets a Right
   one, never another Left;
-- the inclines *should* fit: driving out of the exit `up` means driving in through the
+- the inclines must fit: driving out of the exit `up` means driving in through the
   entry `up`, i.e. the entry's own `incline` (seen driving out through it) is `down`;
-  `flat` meets `flat`. A mismatch still connects and some real maps use it on purpose
-  (e.g. a valley right after a long slope start); it only makes the ride rougher. So it
-  is a warning about driving quality, not an error (decision 53).
+  `flat` meets `flat`. A mismatch is an error (`geometry.incline`, decision 100, which
+  replaced decision 53's warning): slope start/end pieces go between flat and sloped road.
 
 For a block with two `both` connectors (e.g. a curve), the connector that touches the
 previous piece is the entry and the other one the exit. That is how left and right
@@ -239,8 +238,8 @@ ramp's lip is added there with the block's `lip` option (task 9.5).
 ## Example
 
 The names, variant, cells and connectors are from the user's reference maps and the
-game's block data (decisions 33, 35, 49). The real file is task 3.4, and there the
-connector type will be the game's clip name (decision 49) instead of `"road"`.
+game's block data (decisions 33, 35, 49). The real file is `data/catalog/Stadium.json`, where
+the connector type is the game's clip name (decision 49) instead of `"road"`.
 
 ```json
 {
@@ -306,19 +305,14 @@ confirmed (decision 38).
 
 ## Not covered (on purpose)
 
-- **Prefabs** (several blocks with parameters) — their own format, task 6.1.
-- **Physics** (speed, grip per surface) — the physics table, task 7.1.
+- **Prefabs** (several blocks with parameters) — their own format ([prefab-format.md](prefab-format.md)).
+- **Physics** (speed, grip per surface) — the physics table ([physics-format.md](physics-format.md)).
 - **Sub-variant rules, pillars, scenery** — the builder's job, from reference maps or
-  game data (open questions 1, 2).
+  game data (open question 2).
 - **Clearance** (empty space a block needs above it, e.g. for a jump) — added when a
   check needs it (task 4.5 or Phase 7).
-- **Blocks without a game clip** — partly covered now: the flat top of the platform
-  blocks has its own connector type, `platform-surface`, wherever the survey actually
-  measured cars crossing there (decision 87). Still not in the catalog: `StadiumPlatformRoad`,
-  platform slopes that start a level below their block (`PlatformSlope2Straight`,
-  `PlatformBiSlope2End`), ring checkpoints and bumps (task 9.17), other stunt platform
-blocks (the three circuit ramps are in since task 9.5), and terrain
-  (grass, dirt, water) — see open question 16. Their matching walls and decorations,
-  the checkpoint without road, and scenery such as castles and trees also stay out for
-  now; a spec is a chain of connected pieces, so these need their own rules first (see
-  the backlog in the plan).
+- **Blocks that aren't in the catalog**: `data/catalog/Stadium.coverage.json` lists every game block missing
+  from it with the reason (decision 98): scenery, supports, terrain, blocks the user left out (the thin platform
+  set, platform bumps, tubes) and pending ones. The flat top of the platform blocks, which has no game clip, is in
+  with its own connector type, `platform-surface` (decision 87). Scenery and terrain need rules of their own first:
+  a spec is a chain of connected pieces (backlog L5, L14, L16).

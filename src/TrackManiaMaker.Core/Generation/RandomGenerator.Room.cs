@@ -34,7 +34,7 @@ public static partial class RandomGenerator
                 var placed = Placement.Place(block, 0, 0, 0, block.Directions[0]);
                 foreach (var entry in placed.Connectors)
                 {
-                    if (!entry.CanEnter || block.IntendedEntry is { } intended && entry.Index != intended)
+                    if (!Enterable(block, entry))
                         continue;
                     var forward = Placement.Opposite(entry.Side);
                     int Ahead(GridCell cell) => Forward(cell, forward) - Forward(entry.Cell, forward) + 1;

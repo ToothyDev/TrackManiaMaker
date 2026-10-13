@@ -12,11 +12,8 @@ public class ApproachCheckTests
 {
     // The old fixed wallride prefab (decision 66) was removed from the data (task 10.5, decision 142);
     // it stays in test data as the prefab these rules were made for, so the rules stay tested.
-    private static PrefabLibrary Prefabs { get; } =
-        PrefabJson.LoadForEnvironment(Path.Combine(AppContext.BaseDirectory, "testdata", "prefabs"), Stadium);
-
     private static ValidationResult Validate(string specFile) =>
-        TrackValidator.Validate(SpecJson.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "testdata", "specs", specFile))), Stadium, Prefabs, PhysicsTestData.Table);
+        PhysicsTestData.ValidateWithPhysics(ReadSpec(specFile), prefabs: TestData.FixedWallridePrefabs);
 
     /// <summary>The user's in-game test: right curves straight into a left-turning wallride were "barely" drivable.</summary>
     [Fact]
@@ -51,7 +48,7 @@ public class ApproachCheckTests
 
     [Fact]
     public void StadiumWallride_NeedsItsApproach() =>
-        Assert.All(Prefabs.Find("wallride")!.Variants, v =>
+        Assert.All(TestData.FixedWallridePrefabs.Find("wallride")!.Variants, v =>
         {
             Assert.Equal((2, v.When["turn"].Text), v.Approach);
             Assert.Equal((2, v.When["turn"].Text), v.Departure);

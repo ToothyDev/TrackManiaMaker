@@ -139,12 +139,28 @@ public static class Placement
 
     public static Direction Opposite(Direction d) => Turn(d, 2);
 
-    public static GridCell Neighbour(GridCell c, Direction side) => side switch
+    public static GridCell Neighbour(GridCell c, Direction side)
     {
-        Direction.North => c with { Z = c.Z + 1 },
-        Direction.East => c with { X = c.X - 1 },
-        Direction.South => c with { Z = c.Z - 1 },
-        _ => c with { X = c.X + 1 },
+        var (dx, dz) = Step(side);
+        return c with { X = c.X + dx, Z = c.Z + dz };
+    }
+
+    /// <summary>One cell towards <paramref name="d"/> in (x, z): North = +Z, East = −X.</summary>
+    public static (int X, int Z) Step(Direction d) => d switch
+    {
+        Direction.North => (0, 1),
+        Direction.East => (-1, 0),
+        Direction.South => (0, -1),
+        _ => (1, 0),
+    };
+
+    /// <summary>The direction of a one-cell step (dx, dz); anything else is West.</summary>
+    public static Direction Facing(int dx, int dz) => (dx, dz) switch
+    {
+        (0, 1) => Direction.North,
+        (-1, 0) => Direction.East,
+        (0, -1) => Direction.South,
+        _ => Direction.West,
     };
 
     /// <summary>The same slope seen from the other direction: up ↔ down.</summary>

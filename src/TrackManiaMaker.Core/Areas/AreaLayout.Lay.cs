@@ -7,6 +7,206 @@ namespace TrackManiaMaker.Core.Areas;
 
 public static partial class AreaLayouts
 {
+    /// <summary>Why path step <paramref name="i"/> can't be laid out in a band <paramref name="left"/> + 1 + <paramref name="right"/> cells wide; null when it can.</summary>
+    private static string? StepError(CatalogArea area, IReadOnlyList<AreaStep> path, int i, int left, int right)
+    {
+        var step = path[i];
+        if (step.Cells < 1)
+            return $"{step.Cells} cells; a step is at least 1 cell.";
+        var inside = step.Turn == AreaTurn.Left ? left : step.Turn == AreaTurn.Right ? right : 0;
+        if (step.Bank is null && step.Floor is { } stripId && !area.Strips.Any(b => b.Id == stripId))
+            return $"'{stripId}' is not a strip block of area '{area.Id}' " +
+                $"(strips: {(area.Strips.Count == 0 ? "none" : string.Join(", ", area.Strips.Select(b => b.Id)))}).";
+        if (step.Bank is null && step.Across is { } stripAcross && (step.Floor is null || stripAcross < 1 || stripAcross > left + right + 1))
+            return $"a straight step's floor is 1 to {left + right + 1} cells across (the band's width), not {stripAcross}.";
+        if (step.Bank is null && step.Checkpoint is { } checkpointId && !area.Checkpoints.Any(b => b.Id == checkpointId))
+            return $"'{checkpointId}' is not a checkpoint block of area '{area.Id}' " +
+                $"(checkpoints: {(area.Checkpoints.Count == 0 ? "none" : string.Join(", ", area.Checkpoints.Select(b => b.Id)))}).";
+        if (step.Bank is null && step.Turnaround is null && step.Checkpoint is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null))
+            return $"a checkpoint sits on a straight step without a floor or slope of its own.";
+        if (step.Slope is not null && area.Slope is null)
+            return $"area '{area.Id}' has no slope pieces.";
+        if (step.Slope is not null && step.Turn != AreaTurn.Straight)
+        {
+            // A sloped turn (task 8.16): its rows lie right beside the band's inside.
+            if (step.Side is not null || step.Bank is not null || step.Floor is not null || step.Checkpoint is not null)
+                return $"a sloped turn has rows and no side, bank, floor or checkpoint of its own.";
+            if (step.Rows is not { } turnRows || turnRows < 2 || turnRows > MaxSideRows)
+                return $"a sloped turn has 2 to {MaxSideRows} rows.";
+            if (inside + 1 + turnRows > step.Cells)
+                return $"a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for {turnRows} slope rows " +
+                    $"beside {inside} extra cell(s) on its inside; use size {inside + 1 + turnRows} or more.";
+        }
+        else if (step.Slope is not null && (step.Floor is not null || step.Cells < 2))
+            return $"a slope is a straight step of at least 2 cells (slope start and end) without a floor of its own.";
+        if (step.Side is not null)
+        {
+            if (area.Slope is null)
+                return $"area '{area.Id}' has no slope pieces.";
+            if (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Checkpoint is not null || step.Slope is null)
+                return $"a sideways slope is a straight step with a slope (up or down) and no floor or checkpoint of its own.";
+            if (step.Rows is not { } rows || rows < 2 || rows > MaxSideRows)
+                return $"a sideways slope has 2 to {MaxSideRows} rows.";
+        }
+        else if (step.Rows is not null && (step.Slope is null || step.Turn == AreaTurn.Straight))
+            return $"rows go with a sideways slope (side) or a sloped turn.";
+        if (step.Bank is { } bankRows)
+        {
+            if (area.Slope?.Border.Top is null)
+                return $"area '{area.Id}' has no slope pieces with a top wall for banks.";
+            if (step.Turn == AreaTurn.Straight)
+                return $"only a turn is banked.";
+            if (bankRows < 2 || bankRows > MaxSideRows)
+                return $"a bank has 2 to {MaxSideRows} rows.";
+            if (step.Floor is not null && step.Checkpoint is not null)
+                return $"a bank carries a turbo (floor) or a checkpoint, not both.";
+            var bankBlocks = area.Slope.Bank;
+            string Listed(IReadOnlyList<CatalogBlock>? blocks) => blocks is null || blocks.Count == 0 ? "none" : string.Join(", ", blocks.Select(b => b.Id));
+            if (step.Floor is { } turboId && bankBlocks?.Turbos.Any(b => b.Id == turboId) != true)
+                return $"'{turboId}' is not a bank turbo of area '{area.Id}' (bank turbos: {Listed(bankBlocks?.Turbos)}).";
+            if (step.Checkpoint is { } gateId && bankBlocks?.Checkpoints.Any(b => b.Id == gateId) != true)
+                return $"'{gateId}' is not a bank checkpoint of area '{area.Id}' (bank checkpoints: {Listed(bankBlocks?.Checkpoints)}).";
+            if ((step.Across is not null || step.Along is not null) && step.Floor is null)
+                return $"across and along go with a banked turbo (floor); a bank checkpoint is one cell.";
+            if (step.Across is { } rowsAcross && (rowsAcross < 1 || rowsAcross > bankRows - 1))
+                return $"a banked turbo is 1 to {bankRows - 1} rows across (the bank's slope straights), not {rowsAcross}.";
+            if (step.Along is { } cellsAlong && (cellsAlong < 1 || cellsAlong > MaxBankAlong))
+                return $"a banked turbo is 1 to {MaxBankAlong} cells along its row, not {cellsAlong}.";
+        }
+        if (step.Loop == AreaLoop.Gap)
+        {
+            // A gap loop (task 10.7b, decision 157).
+            if (area.Stunt is not { Top: not null, Gap: { } gapParts } gapStunt)
+                return $"area '{area.Id}' has no gap loop parts (stunt top and gap).";
+            if (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Checkpoint is not null || step.Side is not null
+                || step.Pipe is not null || step.Wall is not null || step.RunIn is not null || step.RunOut is not null || step.UTurn is not null || step.Radius is not null)
+                return $"a gap loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.";
+            if (step.Cells != LoopCells)
+                return $"a gap loop is {LoopCells} cells long (its front column and the pipe on a road over the lower floor), not {step.Cells}.";
+            if (left + right + 1 != 1)
+                return $"a gap loop's lane is 1 cell wide, not {left + right + 1}.";
+            if (step.Arrow == true && !GapArrowFits(gapStunt, step.Climb ?? 0))
+                return $"a gap loop's arrow needs it driven up with a wall on its front pipe tall enough for area '{area.Id}''s sign with an '{GapArrowSkin}' skin (stunt signs).";
+            if (step.Climb is not { } gapClimb || gapClimb == 0)
+                return $"a gap loop climbs or drops (climb, levels up or, driven down, negative).";
+            string Walls() => string.Join(", ", gapStunt.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"));
+            if (gapClimb < 0)
+            {
+                // Driven down (task 10.7c, decision 158).
+                if (gapParts.Ramp is null)
+                    return $"area '{area.Id}' has no ramp (stunt gap ramp) for a gap loop driven down.";
+                if (GapDownWallBelow(gapStunt, -gapClimb) is var downBelow && (downBelow < 0 || (downBelow > 0 && AreaStunt.Stack(gapStunt.Walls, downBelow) is null)))
+                    return $"area '{area.Id}' can't stack a wall {downBelow} high on its front pipe up to the upper floor for a drop of {-gapClimb} " +
+                        $"(at least {gapStunt.WallLevel - 1} levels; walls: {Walls()}).";
+                if (GapDownWallAbove(gapStunt) is var downAbove && downAbove > 0 && AreaStunt.Stack(gapStunt.Walls, downAbove) is null)
+                    return $"area '{area.Id}' can't stack a wall {downAbove} high over its gap (walls: {Walls()}).";
+            }
+            else
+            {
+                if (GapWallBelow(gapStunt, gapClimb) is var below && (below < 1 || AreaStunt.Stack(gapStunt.Walls, below) is null))
+                    return $"area '{area.Id}' can't stack a wall {below} high on its front pipe up to the gap for a climb of {gapClimb} " +
+                        $"(at least {gapStunt.WallLevel - GapRoadAbove + 1} levels; walls: {Walls()}).";
+                if (GapWallAbove(gapStunt) is var above && above > 0 && AreaStunt.Stack(gapStunt.Walls, above) is null)
+                    return $"area '{area.Id}' can't stack a wall {above} high over its gap (walls: {Walls()}).";
+            }
+        }
+        else if (step.Loop is not null)
+        {
+            // A lane-swap pipe loop (task 10.7a, decision 156).
+            if (area.Stunt is not { Top: not null } loopParts)
+                return $"area '{area.Id}' has no loop end (stunt top) for a pipe loop.";
+            if (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Checkpoint is not null || step.Side is not null
+                || step.Pipe is not null || step.Wall is not null || step.RunIn is not null || step.RunOut is not null || step.UTurn is not null || step.Radius is not null)
+                return $"a lane-swap loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.";
+            if (step.Cells != LoopCells)
+                return $"a lane-swap loop is {LoopCells} cells long (its entry pipe one cell past its exit pipe), not {step.Cells}.";
+            if (left + right + 1 != 1)
+                return $"a lane-swap loop's lanes are 1 cell wide (the user's maps), not {left + right + 1}.";
+            if (step.Climb is { } climb && climb != 0 && AreaStunt.Stack(loopParts.Walls, Math.Abs(climb)) is null)
+                return $"area '{area.Id}' can't stack a wall {Math.Abs(climb)} high under a loop end for a climb of {climb} " +
+                    $"(walls: {string.Join(", ", loopParts.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).";
+        }
+        else if (step.Climb is not null)
+            return $"climb goes with a pipe loop (loop).";
+        if (step.Pipe is not null)
+        {
+            // A row of quarter pipes beside a straight (task 10.6, decision 155).
+            if (area.Stunt is not { } pipeParts)
+                return $"area '{area.Id}' has no stunt parts for a row of quarter pipes.";
+            if (step.Turn != AreaTurn.Straight || step.Slope is not null || step.Side is not null)
+                return $"only a flat straight step has a row of quarter pipes beside it (pipe).";
+            if (step.RunIn is not null || step.RunOut is not null || step.UTurn is not null || step.Radius is not null)
+                return $"runIn, runOut, uturn and radius go with a walled turn, not a row of quarter pipes (pipe).";
+            if (step.Wall is { } pipeWall && (pipeWall < 1 || AreaStunt.Stack(pipeParts.Walls, pipeWall) is null))
+                return $"area '{area.Id}' can't stack a wall {pipeWall} high on its quarter pipes " +
+                    $"(walls: {string.Join(", ", pipeParts.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).";
+        }
+        else if (step.Wall is { } wallHeight)
+        {
+            if (area.Stunt is not { } stunt)
+                return $"area '{area.Id}' has no stunt parts for a walled turn.";
+            if (step.Turn == AreaTurn.Straight || step.Bank is not null || step.Slope is not null || step.Floor is not null || step.Checkpoint is not null || step.Side is not null)
+                return $"only a plain turn can be walled.";
+            // A radius-2 smooth 180° (task 10.5g): two 1-cell lanes side by side between its corner walls, as the user's maps.
+            var lanes = step.UTurn == true && (step.Radius ?? DefaultWallRadius) == 2 ? 1 : WalledWidth;
+            if (left + right + 1 != lanes)
+                return $"a {(lanes == 1 ? "radius-2 U-turn's" : "walled turn's")} lanes are {lanes} cell{(lanes == 1 ? "" : "s")} wide (the user's maps: 1–2), not {left + right + 1}.";
+            if (wallHeight < MinWallHeight)
+                return $"a walled turn's wall is at least {MinWallHeight} levels high (1 high is too thin to ride), not {wallHeight}.";
+            // The rows step down to a bare pipe (task 10.5d), so every height up to the wall's must stack.
+            if (Enumerable.Range(1, wallHeight).FirstOrDefault(h => AreaStunt.Stack(stunt.Walls, h) is null) is var missing and > 0)
+                return $"area '{area.Id}' can't stack a wall {missing} high, which a wall {wallHeight} high steps down through (walls: {string.Join(", ", stunt.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).";
+            var wallRadius = step.Radius ?? DefaultWallRadius;
+            if (stunt.CornersOf(wallRadius).Count == 0)
+                return $"area '{area.Id}' has no corner walls of radius {wallRadius} (radii: {string.Join(", ", stunt.Corners.Select(AreaStunt.Radius).Distinct().Order())}).";
+            if (AreaStunt.Stack(stunt.CornersOf(wallRadius), wallHeight) is null)
+                return $"area '{area.Id}' can't stack a radius-{wallRadius} corner {wallHeight} high (corners: {string.Join(", ", stunt.CornersOf(wallRadius).Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).";
+            foreach (var (run, name, j) in new[] { (step.RunIn ?? 0, "runIn", i - 1), (step.RunOut ?? 0, "runOut", i + 1) })
+            {
+                if (run < 0)
+                    return $"{name} is 0 or more cells, not {run}.";
+                if (run > 0 && (j < 0 || j >= path.Count || path[j] is not { Turn: AreaTurn.Straight, Slope: null, Side: null } plain || plain.Cells < run))
+                    return $"{name} {run} needs a flat straight step of at least {run} cells {(name == "runIn" ? "before" : "after")} the walled turn.";
+            }
+        }
+        else if (step.RunIn is not null || step.RunOut is not null)
+            return $"runIn and runOut go with a walled turn (wall).";
+        if (step.UTurn == true && step.Wall is null)
+            return $"a U-turn (uturn) is a walled turn (wall).";
+        if (step.UTurn == true && step.Cells != (step.Radius ?? DefaultWallRadius))
+            return $"a U-turn's size is its corner walls' size, {step.Radius ?? DefaultWallRadius}, not {step.Cells}.";
+        if (step.Turnaround is { } rowPipes)
+        {
+            // A turnaround (task 10.10, decision 169).
+            if (area.Stunt is not { Top: not null })
+                return $"area '{area.Id}' has no loop end (stunt top) for a turnaround.";
+            if (step.Turn == AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Bank is not null
+                || step.Side is not null || step.Pipe is not null || step.Wall is not null || step.Loop is not null || step.UTurn is not null || step.Radius is not null)
+                return $"a turnaround is a plain turn (the side the car comes back on): no floor, slope, bank, pipe, wall or loop of its own.";
+            var catchWidth = step.Catch ?? 2;
+            if (catchWidth is not (1 or 2))
+                return $"a turnaround's catch is 1 or 2 lanes wide, not {catchWidth}.";
+            if (step.Cells != TurnaroundSize)
+                return $"a turnaround's size is {TurnaroundSize} (its two lanes side by side), not {step.Cells}.";
+            if (left + right + 1 != 1)
+                return $"a turnaround's lanes are 1 cell wide, not {left + right + 1}.";
+            if (rowPipes < MinTurnaroundRow)
+                return $"a turnaround's row has at least {MinTurnaroundRow} quarter pipes (the car rides up it from ~6 cells before the catch), not {rowPipes}.";
+            // A 2-wide catch's row stands beside the lane in, a 1-wide's beside the lane back; a 2-wide catch's checkpoint lies
+            // TurnaroundGate cells back in the lane back.
+            var (needIn, needOut) = catchWidth == 2 ? (rowPipes, step.Checkpoint is null ? 1 : TurnaroundGate) : (1, rowPipes);
+            if (i == 0 || path[i - 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null } before || before.Cells < needIn)
+                return $"a turnaround needs a flat straight step of at least {needIn} cell(s) before it{(catchWidth == 2 ? " (its row of quarter pipes)" : "")}.";
+            if (i + 1 >= path.Count || path[i + 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null } after || after.Cells < needOut)
+                return $"a turnaround needs a flat straight step of at least {needOut} cell(s) after it (the lane the car comes back on" +
+                    $"{(catchWidth == 1 ? ", its row of quarter pipes beside it" : step.Checkpoint is null ? "" : ", its checkpoint")}).";
+        }
+        else if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
+            return $"a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
+                $"{inside} extra cell(s) on its inside; use size {inside + 2} or more.";
+        return null;
+    }
+
     /// <summary>
     /// The layout of an area of <paramref name="area"/>'s kind, or a message saying why the
     /// width or path can't be laid out.
@@ -22,202 +222,8 @@ public static partial class AreaLayouts
             return (null, $"A shift of {shift} moves the band off the line; for this width and path it is {min} to {max}.");
         var (left, right) = (-min + shift, max - shift);
         for (var i = 0; i < path.Count; i++)
-        {
-            var step = path[i];
-            if (step.Cells < 1)
-                return (null, $"Path step {i}: {step.Cells} cells; a step is at least 1 cell.");
-            var inside = step.Turn == AreaTurn.Left ? left : step.Turn == AreaTurn.Right ? right : 0;
-            if (step.Bank is null && step.Floor is { } stripId && !area.Strips.Any(b => b.Id == stripId))
-                return (null, $"Path step {i}: '{stripId}' is not a strip block of area '{area.Id}' " +
-                    $"(strips: {(area.Strips.Count == 0 ? "none" : string.Join(", ", area.Strips.Select(b => b.Id)))}).");
-            if (step.Bank is null && step.Across is { } stripAcross && (step.Floor is null || stripAcross < 1 || stripAcross > left + right + 1))
-                return (null, $"Path step {i}: a straight step's floor is 1 to {left + right + 1} cells across (the band's width), not {stripAcross}.");
-            if (step.Bank is null && step.Checkpoint is { } checkpointId && !area.Checkpoints.Any(b => b.Id == checkpointId))
-                return (null, $"Path step {i}: '{checkpointId}' is not a checkpoint block of area '{area.Id}' " +
-                    $"(checkpoints: {(area.Checkpoints.Count == 0 ? "none" : string.Join(", ", area.Checkpoints.Select(b => b.Id)))}).");
-            if (step.Bank is null && step.Turnaround is null && step.Checkpoint is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null))
-                return (null, $"Path step {i}: a checkpoint sits on a straight step without a floor or slope of its own.");
-            if (step.Slope is not null && area.Slope is null)
-                return (null, $"Path step {i}: area '{area.Id}' has no slope pieces.");
-            if (step.Slope is not null && step.Turn != AreaTurn.Straight)
-            {
-                // A sloped turn (task 8.16): its rows lie right beside the band's inside.
-                if (step.Side is not null || step.Bank is not null || step.Floor is not null || step.Checkpoint is not null)
-                    return (null, $"Path step {i}: a sloped turn has rows and no side, bank, floor or checkpoint of its own.");
-                if (step.Rows is not { } turnRows || turnRows < 2 || turnRows > MaxSideRows)
-                    return (null, $"Path step {i}: a sloped turn has 2 to {MaxSideRows} rows.");
-                if (inside + 1 + turnRows > step.Cells)
-                    return (null, $"Path step {i}: a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for {turnRows} slope rows " +
-                        $"beside {inside} extra cell(s) on its inside; use size {inside + 1 + turnRows} or more.");
-            }
-            else if (step.Slope is not null && (step.Floor is not null || step.Cells < 2))
-                return (null, $"Path step {i}: a slope is a straight step of at least 2 cells (slope start and end) without a floor of its own.");
-            if (step.Side is not null)
-            {
-                if (area.Slope is null)
-                    return (null, $"Path step {i}: area '{area.Id}' has no slope pieces.");
-                if (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Checkpoint is not null || step.Slope is null)
-                    return (null, $"Path step {i}: a sideways slope is a straight step with a slope (up or down) and no floor or checkpoint of its own.");
-                if (step.Rows is not { } rows || rows < 2 || rows > MaxSideRows)
-                    return (null, $"Path step {i}: a sideways slope has 2 to {MaxSideRows} rows.");
-            }
-            else if (step.Rows is not null && (step.Slope is null || step.Turn == AreaTurn.Straight))
-                return (null, $"Path step {i}: rows go with a sideways slope (side) or a sloped turn.");
-            if (step.Bank is { } bankRows)
-            {
-                if (area.Slope?.Border.Top is null)
-                    return (null, $"Path step {i}: area '{area.Id}' has no slope pieces with a top wall for banks.");
-                if (step.Turn == AreaTurn.Straight)
-                    return (null, $"Path step {i}: only a turn is banked.");
-                if (bankRows < 2 || bankRows > MaxSideRows)
-                    return (null, $"Path step {i}: a bank has 2 to {MaxSideRows} rows.");
-                if (step.Floor is not null && step.Checkpoint is not null)
-                    return (null, $"Path step {i}: a bank carries a turbo (floor) or a checkpoint, not both.");
-                var bankBlocks = area.Slope.Bank;
-                string Listed(IReadOnlyList<CatalogBlock>? blocks) => blocks is null || blocks.Count == 0 ? "none" : string.Join(", ", blocks.Select(b => b.Id));
-                if (step.Floor is { } turboId && bankBlocks?.Turbos.Any(b => b.Id == turboId) != true)
-                    return (null, $"Path step {i}: '{turboId}' is not a bank turbo of area '{area.Id}' (bank turbos: {Listed(bankBlocks?.Turbos)}).");
-                if (step.Checkpoint is { } gateId && bankBlocks?.Checkpoints.Any(b => b.Id == gateId) != true)
-                    return (null, $"Path step {i}: '{gateId}' is not a bank checkpoint of area '{area.Id}' (bank checkpoints: {Listed(bankBlocks?.Checkpoints)}).");
-                if ((step.Across is not null || step.Along is not null) && step.Floor is null)
-                    return (null, $"Path step {i}: across and along go with a banked turbo (floor); a bank checkpoint is one cell.");
-                if (step.Across is { } rowsAcross && (rowsAcross < 1 || rowsAcross > bankRows - 1))
-                    return (null, $"Path step {i}: a banked turbo is 1 to {bankRows - 1} rows across (the bank's slope straights), not {rowsAcross}.");
-                if (step.Along is { } cellsAlong && (cellsAlong < 1 || cellsAlong > MaxBankAlong))
-                    return (null, $"Path step {i}: a banked turbo is 1 to {MaxBankAlong} cells along its row, not {cellsAlong}.");
-            }
-            if (step.Loop == AreaLoop.Gap)
-            {
-                // A gap loop (task 10.7b, decision 157).
-                if (area.Stunt is not { Top: not null, Gap: { } gapParts } gapStunt)
-                    return (null, $"Path step {i}: area '{area.Id}' has no gap loop parts (stunt top and gap).");
-                if (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Checkpoint is not null || step.Side is not null
-                    || step.Pipe is not null || step.Wall is not null || step.RunIn is not null || step.RunOut is not null || step.UTurn is not null || step.Radius is not null)
-                    return (null, $"Path step {i}: a gap loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.");
-                if (step.Cells != LoopCells)
-                    return (null, $"Path step {i}: a gap loop is {LoopCells} cells long (its front column and the pipe on a road over the lower floor), not {step.Cells}.");
-                if (left + right + 1 != 1)
-                    return (null, $"Path step {i}: a gap loop's lane is 1 cell wide, not {left + right + 1}.");
-                if (step.Arrow == true && !GapArrowFits(gapStunt, step.Climb ?? 0))
-                    return (null, $"Path step {i}: a gap loop's arrow needs it driven up with a wall on its front pipe tall enough for area '{area.Id}''s sign with an '{GapArrowSkin}' skin (stunt signs).");
-                if (step.Climb is not { } gapClimb || gapClimb == 0)
-                    return (null, $"Path step {i}: a gap loop climbs or drops (climb, levels up or, driven down, negative).");
-                string Walls() => string.Join(", ", gapStunt.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"));
-                if (gapClimb < 0)
-                {
-                    // Driven down (task 10.7c, decision 158).
-                    if (gapParts.Ramp is null)
-                        return (null, $"Path step {i}: area '{area.Id}' has no ramp (stunt gap ramp) for a gap loop driven down.");
-                    if (GapDownWallBelow(gapStunt, -gapClimb) is var downBelow && (downBelow < 0 || (downBelow > 0 && AreaStunt.Stack(gapStunt.Walls, downBelow) is null)))
-                        return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {downBelow} high on its front pipe up to the upper floor for a drop of {-gapClimb} " +
-                            $"(at least {gapStunt.WallLevel - 1} levels; walls: {Walls()}).");
-                    if (GapDownWallAbove(gapStunt) is var downAbove && downAbove > 0 && AreaStunt.Stack(gapStunt.Walls, downAbove) is null)
-                        return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {downAbove} high over its gap (walls: {Walls()}).");
-                }
-                else
-                {
-                    if (GapWallBelow(gapStunt, gapClimb) is var below && (below < 1 || AreaStunt.Stack(gapStunt.Walls, below) is null))
-                        return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {below} high on its front pipe up to the gap for a climb of {gapClimb} " +
-                            $"(at least {gapStunt.WallLevel - GapRoadAbove + 1} levels; walls: {Walls()}).");
-                    if (GapWallAbove(gapStunt) is var above && above > 0 && AreaStunt.Stack(gapStunt.Walls, above) is null)
-                        return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {above} high over its gap (walls: {Walls()}).");
-                }
-            }
-            else if (step.Loop is not null)
-            {
-                // A lane-swap pipe loop (task 10.7a, decision 156).
-                if (area.Stunt is not { Top: not null } loopParts)
-                    return (null, $"Path step {i}: area '{area.Id}' has no loop end (stunt top) for a pipe loop.");
-                if (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Checkpoint is not null || step.Side is not null
-                    || step.Pipe is not null || step.Wall is not null || step.RunIn is not null || step.RunOut is not null || step.UTurn is not null || step.Radius is not null)
-                    return (null, $"Path step {i}: a lane-swap loop (loop) is a plain straight step: no floor, slope, checkpoint, pipe or wall of its own.");
-                if (step.Cells != LoopCells)
-                    return (null, $"Path step {i}: a lane-swap loop is {LoopCells} cells long (its entry pipe one cell past its exit pipe), not {step.Cells}.");
-                if (left + right + 1 != 1)
-                    return (null, $"Path step {i}: a lane-swap loop's lanes are 1 cell wide (the user's maps), not {left + right + 1}.");
-                if (step.Climb is { } climb && climb != 0 && AreaStunt.Stack(loopParts.Walls, Math.Abs(climb)) is null)
-                    return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {Math.Abs(climb)} high under a loop end for a climb of {climb} " +
-                        $"(walls: {string.Join(", ", loopParts.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
-            }
-            else if (step.Climb is not null)
-                return (null, $"Path step {i}: climb goes with a pipe loop (loop).");
-            if (step.Pipe is not null)
-            {
-                // A row of quarter pipes beside a straight (task 10.6, decision 155).
-                if (area.Stunt is not { } pipeParts)
-                    return (null, $"Path step {i}: area '{area.Id}' has no stunt parts for a row of quarter pipes.");
-                if (step.Turn != AreaTurn.Straight || step.Slope is not null || step.Side is not null)
-                    return (null, $"Path step {i}: only a flat straight step has a row of quarter pipes beside it (pipe).");
-                if (step.RunIn is not null || step.RunOut is not null || step.UTurn is not null || step.Radius is not null)
-                    return (null, $"Path step {i}: runIn, runOut, uturn and radius go with a walled turn, not a row of quarter pipes (pipe).");
-                if (step.Wall is { } pipeWall && (pipeWall < 1 || AreaStunt.Stack(pipeParts.Walls, pipeWall) is null))
-                    return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {pipeWall} high on its quarter pipes " +
-                        $"(walls: {string.Join(", ", pipeParts.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
-            }
-            else if (step.Wall is { } wallHeight)
-            {
-                if (area.Stunt is not { } stunt)
-                    return (null, $"Path step {i}: area '{area.Id}' has no stunt parts for a walled turn.");
-                if (step.Turn == AreaTurn.Straight || step.Bank is not null || step.Slope is not null || step.Floor is not null || step.Checkpoint is not null || step.Side is not null)
-                    return (null, $"Path step {i}: only a plain turn can be walled.");
-                // A radius-2 smooth 180° (task 10.5g): two 1-cell lanes side by side between its corner walls, as the user's maps.
-                var lanes = step.UTurn == true && (step.Radius ?? DefaultWallRadius) == 2 ? 1 : WalledWidth;
-                if (left + right + 1 != lanes)
-                    return (null, $"Path step {i}: a {(lanes == 1 ? "radius-2 U-turn's" : "walled turn's")} lanes are {lanes} cell{(lanes == 1 ? "" : "s")} wide (the user's maps: 1–2), not {left + right + 1}.");
-                if (wallHeight < MinWallHeight)
-                    return (null, $"Path step {i}: a walled turn's wall is at least {MinWallHeight} levels high (1 high is too thin to ride), not {wallHeight}.");
-                // The rows step down to a bare pipe (task 10.5d), so every height up to the wall's must stack.
-                if (Enumerable.Range(1, wallHeight).FirstOrDefault(h => AreaStunt.Stack(stunt.Walls, h) is null) is var missing and > 0)
-                    return (null, $"Path step {i}: area '{area.Id}' can't stack a wall {missing} high, which a wall {wallHeight} high steps down through (walls: {string.Join(", ", stunt.Walls.Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
-                var wallRadius = step.Radius ?? DefaultWallRadius;
-                if (stunt.CornersOf(wallRadius).Count == 0)
-                    return (null, $"Path step {i}: area '{area.Id}' has no corner walls of radius {wallRadius} (radii: {string.Join(", ", stunt.Corners.Select(AreaStunt.Radius).Distinct().Order())}).");
-                if (AreaStunt.Stack(stunt.CornersOf(wallRadius), wallHeight) is null)
-                    return (null, $"Path step {i}: area '{area.Id}' can't stack a radius-{wallRadius} corner {wallHeight} high (corners: {string.Join(", ", stunt.CornersOf(wallRadius).Select(b => $"{b.Id} {AreaStunt.Height(b)}"))}).");
-                foreach (var (run, name, j) in new[] { (step.RunIn ?? 0, "runIn", i - 1), (step.RunOut ?? 0, "runOut", i + 1) })
-                {
-                    if (run < 0)
-                        return (null, $"Path step {i}: {name} is 0 or more cells, not {run}.");
-                    if (run > 0 && (j < 0 || j >= path.Count || path[j] is not { Turn: AreaTurn.Straight, Slope: null, Side: null } plain || plain.Cells < run))
-                        return (null, $"Path step {i}: {name} {run} needs a flat straight step of at least {run} cells {(name == "runIn" ? "before" : "after")} the walled turn.");
-                }
-            }
-            else if (step.RunIn is not null || step.RunOut is not null)
-                return (null, $"Path step {i}: runIn and runOut go with a walled turn (wall).");
-            if (step.UTurn == true && step.Wall is null)
-                return (null, $"Path step {i}: a U-turn (uturn) is a walled turn (wall).");
-            if (step.UTurn == true && step.Cells != (step.Radius ?? DefaultWallRadius))
-                return (null, $"Path step {i}: a U-turn's size is its corner walls' size, {step.Radius ?? DefaultWallRadius}, not {step.Cells}.");
-            if (step.Turnaround is { } rowPipes)
-            {
-                // A turnaround (task 10.10, decision 169).
-                if (area.Stunt is not { Top: not null })
-                    return (null, $"Path step {i}: area '{area.Id}' has no loop end (stunt top) for a turnaround.");
-                if (step.Turn == AreaTurn.Straight || step.Floor is not null || step.Slope is not null || step.Bank is not null
-                    || step.Side is not null || step.Pipe is not null || step.Wall is not null || step.Loop is not null || step.UTurn is not null || step.Radius is not null)
-                    return (null, $"Path step {i}: a turnaround is a plain turn (the side the car comes back on): no floor, slope, bank, pipe, wall or loop of its own.");
-                var catchWidth = step.Catch ?? 2;
-                if (catchWidth is not (1 or 2))
-                    return (null, $"Path step {i}: a turnaround's catch is 1 or 2 lanes wide, not {catchWidth}.");
-                if (step.Cells != TurnaroundSize)
-                    return (null, $"Path step {i}: a turnaround's size is {TurnaroundSize} (its two lanes side by side), not {step.Cells}.");
-                if (left + right + 1 != 1)
-                    return (null, $"Path step {i}: a turnaround's lanes are 1 cell wide, not {left + right + 1}.");
-                if (rowPipes < MinTurnaroundRow)
-                    return (null, $"Path step {i}: a turnaround's row has at least {MinTurnaroundRow} quarter pipes (the car rides up it from ~6 cells before the catch), not {rowPipes}.");
-                // A 2-wide catch's row stands beside the lane in, a 1-wide's beside the lane back; a 2-wide catch's checkpoint lies
-                // TurnaroundGate cells back in the lane back.
-                var (needIn, needOut) = catchWidth == 2 ? (rowPipes, step.Checkpoint is null ? 1 : TurnaroundGate) : (1, rowPipes);
-                if (i == 0 || path[i - 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null } before || before.Cells < needIn)
-                    return (null, $"Path step {i}: a turnaround needs a flat straight step of at least {needIn} cell(s) before it{(catchWidth == 2 ? " (its row of quarter pipes)" : "")}.");
-                if (i + 1 >= path.Count || path[i + 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null } after || after.Cells < needOut)
-                    return (null, $"Path step {i}: a turnaround needs a flat straight step of at least {needOut} cell(s) after it (the lane the car comes back on" +
-                        $"{(catchWidth == 1 ? ", its row of quarter pipes beside it" : step.Checkpoint is null ? "" : ", its checkpoint")}).");
-            }
-            else if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
-                return (null, $"Path step {i}: a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
-                    $"{inside} extra cell(s) on its inside; use size {inside + 2} or more.");
-        }
+            if (StepError(area, path, i, left, right) is { } stepError)
+                return (null, $"Path step {i}: {stepError}");
 
         // The line: dense points with their heading and the level of the floor they mark, entry to exit.
         // (sized up front: a wide turn has thousands, and growing the list is most of the cost, task 11.3)
@@ -249,7 +255,7 @@ public static partial class AreaLayouts
         var sideways = false;
         (int X, int Z) Across(int k, int j) => ((int)Math.Floor(px + hx * (k + 0.5) + hz * j), (int)Math.Floor(pz + hz * (k + 0.5) - hx * j));
         // Banked turns (decision 110): where each banked turn ends, which way it heads and where its outside is.
-        var banked = new List<(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows, string? Turbo, string? Gate, int Across, int Along)>();
+        var banked = new List<BankedTurn>();
         // Sloped turns (task 8.16): their frames, rows and line points.
         var slopedTurns = new List<SlopedTurn>();
         // Walled turns (task 10.5): where each starts, its frame and wall; their stunt blocks and cells.
@@ -268,10 +274,34 @@ public static partial class AreaLayouts
         var airColumns = new List<((int X, int Z) Cell, int Lo, int Hi)>();
         // Gap loops (task 10.7b): their cells, levels and line points.
         var gapLoops = new List<GapLoop>();
+        // Cells a slope row or a slope's border piece stands on; also those a stunt column or an empty cell holds.
+        bool OnSlope((int X, int Z) c) => slopes.ContainsKey(c) || slopeRing.ContainsKey(c);
+        bool Reserved((int X, int Z) c) => OnSlope(c) || empty.Contains(c) || stuntColumns.ContainsKey(c);
+        // The cell line point i falls in.
+        (int X, int Z) CellOf(int i) => ((int)Math.Floor(points[i].X), (int)Math.Floor(points[i].Z));
         // Two walled turns the same way with a straight between that one's runOut fills share one row of
         // pipes (a walled U-turn): that row doesn't taper (task 10.5d).
         bool Joined(int i) => i >= 0 && i + 2 < path.Count && path[i] is { Wall: not null, Pipe: null } first && path[i + 1] is { Turn: AreaTurn.Straight } between
             && (first.RunOut ?? 0) == between.Cells && path[i + 2] is { Wall: not null, Pipe: null } second && second.Turn == first.Turn && (second.RunIn ?? 0) == 0;
+        // A 180° turn towards (sx, sz) onto the lane d cells over, round a half ellipse reaching ra beyond the lanes' end
+        // in n line points. Its ends are unbanded (they lie on the lanes' end).
+        void HalfEllipse(int sx, int sz, double ra, int d, int n)
+        {
+            var (mx, mz) = (px + sx * d / 2.0, pz + sz * d / 2.0);
+            var rb = d / 2.0;
+            unbanded.Add(points.Count - 1);
+            unbanded.Add(points.Count - 1 + n);
+            for (var k = 1; k < n; k++)
+            {
+                var t = Math.PI * k / n;
+                unbanded.Add(points.Count);
+                points.Add((mx + hx * ra * Math.Sin(t) - sx * rb * Math.Cos(t), mz + hz * ra * Math.Sin(t) - sz * rb * Math.Cos(t), hx, hz, level));
+                surfaces.Add(LineRow.Flat(level));
+            }
+            (px, pz, hx, hz) = (px + sx * d, pz + sz * d, -hx, -hz);
+            points.Add((px, pz, hx, hz, level));
+            surfaces.Add(LineRow.Flat(level));
+        }
         var stepIndex = -1;
         foreach (var step in path)
         {
@@ -319,23 +349,18 @@ public static partial class AreaLayouts
             if (step.Slope is { } way && step.Turn == AreaTurn.Straight)
             {
                 var up = way == AreaSlopeWay.Up;
-                var slope = area.Slope!;
-                var perCell = (int)Math.Round(1 / Step);
                 if (knots.Count == 0 || knots[^1].Point != points.Count - 1)
                     knots.Add((points.Count - 1, level, Incline.Flat));
                 for (var k = 0; k < step.Cells; k++)
                 {
                     // Uphill the rows are start, straights, end; downhill end, straights, start, turned round.
                     var row = up ? k : step.Cells - 1 - k;
-                    var (block, borderLeft, borderRight) = row == 0 ? (slope.Start, slope.Border.StartLeft, slope.Border.StartRight)
-                        : row == step.Cells - 1 ? (slope.End, slope.Border.EndLeft, slope.Border.EndRight)
-                        : (slope.Straight, slope.Border.StraightLeft, slope.Border.StraightRight);
+                    var (block, borderLeft, borderRight) = SlopeRow(row == 0, row == step.Cells - 1);
                     var south = block.Connectors.Single(c => c.Side == Direction.South);
                     var north = block.Connectors.Single(c => c.Side == Direction.North);
                     var (entry, exit) = up ? (south, north) : (north, south);
                     var y = levelAfter - entry.Cell.Y;
                     var direction = Side(up ? hx : -hx, up ? hz : -hz);
-                    var top = y + block.Cells.Max(c => c.Y) + area.Clearance;
                     for (var j = -right; j <= left; j++)
                     {
                         var cell = Across(k, j);
@@ -349,12 +374,12 @@ public static partial class AreaLayouts
                     var (onLeft, onRight) = up ? (borderLeft, borderRight) : (borderRight, borderLeft);
                     var leftCell = Across(k, left + 1);
                     var rightCell = Across(k, -right - 1);
-                    slopeRing[leftCell] = (new PrefabBlock(onLeft, leftCell.X, y, leftCell.Z, direction), Math.Max(top, y + onLeft.Cells.Max(c => c.Y)));
-                    slopeRing[rightCell] = (new PrefabBlock(onRight, rightCell.X, y, rightCell.Z, direction), Math.Max(top, y + onRight.Cells.Max(c => c.Y)));
+                    PutBorder(leftCell, onLeft, y, direction, BorderTop(block, y, onLeft, y));
+                    PutBorder(rightCell, onRight, y, direction, BorderTop(block, y, onRight, y));
                     int Sign(Incline incline) => incline == Incline.Flat ? 0 : up ? 1 : -1;
                     rowSurfaces.Add(new LineRow(levelAfter, Sign(entry.Incline), y + exit.Cell.Y, Sign(exit.Incline), 0, 1));
                     levelAfter = y + exit.Cell.Y;
-                    knots.Add((points.Count - 1 + (k + 1) * perCell, levelAfter, exit.Incline == Incline.Flat ? Incline.Flat : up ? Incline.Up : Incline.Down));
+                    knots.Add((points.Count - 1 + (k + 1) * perCellPoints, levelAfter, exit.Incline == Incline.Flat ? Incline.Flat : up ? Incline.Up : Incline.Down));
                 }
             }
             if (step.Turn == AreaTurn.Straight)
@@ -377,20 +402,7 @@ public static partial class AreaLayouts
                 // round a half circle into the catch's row (it only carries the layout over the turn: the car's line rides the
                 // row and the catch, RideLine). Its ends lie on the lanes' end: banded, they would mark the catch's row.
                 turnarounds.Add(new Turnaround(px, pz, hx, hz, sx, sz, rowPipes, step.Catch ?? 2, step.Checkpoint, level, points.Count - 1, 0));
-                var (mx, mz) = (px + sx * 0.5, pz + sz * 0.5);
-                var n = (int)Math.Ceiling(Math.PI * 0.5 / Step);
-                unbanded.Add(points.Count - 1);
-                unbanded.Add(points.Count - 1 + n);
-                for (var k = 1; k < n; k++)
-                {
-                    var t = Math.PI * k / n;
-                    unbanded.Add(points.Count);
-                    points.Add((mx + hx * 0.5 * Math.Sin(t) - sx * 0.5 * Math.Cos(t), mz + hz * 0.5 * Math.Sin(t) - sz * 0.5 * Math.Cos(t), hx, hz, level));
-                    surfaces.Add(LineRow.Flat(level));
-                }
-                (px, pz, hx, hz) = (px + sx, pz + sz, -hx, -hz);
-                points.Add((px, pz, hx, hz, level));
-                surfaces.Add(LineRow.Flat(level));
+                HalfEllipse(sx, sz, 0.5, 1, (int)Math.Ceiling(Math.PI * 0.5 / Step));
                 turnarounds[^1] = turnarounds[^1] with { To = points.Count - 1 };
                 continue;
             }
@@ -403,23 +415,10 @@ public static partial class AreaLayouts
                 var d = 2 * uIn + 1;
                 walled.Add(new WalledTurn(px, pz, hx, hz, sx, sz, step.Cells, uOut, uIn, step.Wall!.Value, step.RunIn ?? 0, step.RunOut ?? 0,
                     points.Count - 1, 0, level, false, false, step.Radius ?? DefaultWallRadius, true));
-                var (mx, mz) = (px + sx * d / 2.0, pz + sz * d / 2.0);
                 var (ra, rb) = (step.Cells - 0.5, d / 2.0);
                 var arc = Math.PI * (3 * (ra + rb) - Math.Sqrt((3 * ra + rb) * (ra + 3 * rb))) / 2;
-                var n = (int)Math.Ceiling(arc / Step);
                 // Its ends lie on the lanes' end: banded, they would mark the row past it.
-                unbanded.Add(points.Count - 1);
-                unbanded.Add(points.Count - 1 + n);
-                for (var k = 1; k < n; k++)
-                {
-                    var t = Math.PI * k / n;
-                    unbanded.Add(points.Count);
-                    points.Add((mx + hx * ra * Math.Sin(t) - sx * rb * Math.Cos(t), mz + hz * ra * Math.Sin(t) - sz * rb * Math.Cos(t), hx, hz, level));
-                    surfaces.Add(LineRow.Flat(level));
-                }
-                (px, pz, hx, hz) = (px + sx * d, pz + sz * d, -hx, -hz);
-                points.Add((px, pz, hx, hz, level));
-                surfaces.Add(LineRow.Flat(level));
+                HalfEllipse(sx, sz, ra, d, (int)Math.Ceiling(arc / Step));
                 walled[^1] = walled[^1] with { To = points.Count - 1 };
                 continue;
             }
@@ -451,9 +450,7 @@ public static partial class AreaLayouts
                 for (var i = 0; i < slopedTurn.Rows; i++)
                 {
                     // From the top edge down: slope end, straights, slope start, each falling away from the band before.
-                    var (block, bl, br) = i == slopedTurn.Rows - 1 ? (area.Slope!.Start, area.Slope.Border.StartLeft, area.Slope.Border.StartRight)
-                        : i == 0 ? (area.Slope!.End, area.Slope.Border.EndLeft, area.Slope.Border.EndRight)
-                        : (area.Slope!.Straight, area.Slope.Border.StraightLeft, area.Slope.Border.StraightRight);
+                    var (block, bl, br) = SlopeRow(i == slopedTurn.Rows - 1, i == 0);
                     var (y, surface) = RowAcross(block, edge, true);
                     slopedTurn.Row.Add((block, bl, br, y, surface));
                     edge = surface.Level1;
@@ -486,7 +483,7 @@ public static partial class AreaLayouts
             surfaces.Add(LineRow.Flat(level));
             // At the turn's end its outside points the way it started: away from its centre.
             if (step.Bank is { } bankRows)
-                banked.Add((px, pz, hx, hz, ox, oz, step.Turn == AreaTurn.Left ? right : left, bankRows, step.Floor, step.Checkpoint, step.Across ?? 1, step.Along ?? 1));
+                banked.Add(new BankedTurn(px, pz, hx, hz, ox, oz, step.Turn == AreaTurn.Left ? right : left, bankRows, step.Floor, step.Checkpoint, step.Across ?? 1, step.Along ?? 1));
         }
 
         // A sideways slope (decision 110): in the step's rows, the band (and a shoulder of one more
@@ -495,7 +492,6 @@ public static partial class AreaLayouts
         // rows' ends get the slope's side borders; the line changes lanes over them.
         void SidewaysStep(AreaStep step)
         {
-            var slope = area.Slope!;
             var sigma = step.Side == AreaSide.Left ? 1 : -1;
             var (rows, n) = (step.Rows!.Value, step.Cells);
             var down = step.Slope == AreaSlopeWay.Down;
@@ -510,9 +506,7 @@ public static partial class AreaLayouts
             var current = level;
             for (var i = 0; i < rows; i++)
             {
-                var (block, bl, br) = (down ? i == rows - 1 : i == 0) ? (slope.Start, slope.Border.StartLeft, slope.Border.StartRight)
-                    : (down ? i == 0 : i == rows - 1) ? (slope.End, slope.Border.EndLeft, slope.Border.EndRight)
-                    : (slope.Straight, slope.Border.StraightLeft, slope.Border.StraightRight);
+                var (block, bl, br) = SlopeRow(down ? i == rows - 1 : i == 0, down ? i == 0 : i == rows - 1);
                 var (y, surface) = RowAcross(block, current, down);
                 row.Add((block, bl, br, y, surface));
                 current = surface.Level1;
@@ -630,12 +624,46 @@ public static partial class AreaLayouts
                 flatLevel[cell] = surface.Grade0 == 0 ? surface.Level0 : surface.Level1;
         }
 
+        // A slope row's block and its left and right border pieces: the slope's start or end, else its straight.
+        (CatalogBlock Block, CatalogBlock Left, CatalogBlock Right) SlopeRow(bool start, bool end)
+        {
+            var (slope, border) = (area.Slope!, area.Slope!.Border);
+            return start ? (slope.Start, border.StartLeft, border.StartRight)
+                : end ? (slope.End, border.EndLeft, border.EndRight)
+                : (slope.Straight, border.StraightLeft, border.StraightRight);
+        }
+
+        // A border piece standing in a ring cell at y (up to level top, else its own height).
+        void PutBorder((int X, int Z) cell, CatalogBlock piece, int y, Direction facing, int? top = null) =>
+            slopeRing[cell] = (new PrefabBlock(piece, cell.X, y, cell.Z, facing), top ?? y + Rise(piece));
+
+        // How high a border piece at pieceY holds its column beside a slope row's block at rowY: the row's clearance or the piece's own top.
+        int BorderTop(CatalogBlock row, int rowY, CatalogBlock piece, int pieceY) => Math.Max(rowY + Rise(row) + area.Clearance, pieceY + Rise(piece));
+
         // A slope row's side border at its end towards (dx, dz): the Left piece where uphill's left points that way.
         void PutSideBorder((int X, int Z) cell, CatalogBlock block, CatalogBlock borderLeft, CatalogBlock borderRight, int y, Direction uphill, (int X, int Z) towards)
         {
             var (ux, uz) = Heading(uphill);
             var border = (uz, -ux) == towards ? borderLeft : borderRight;
-            slopeRing[cell] = (new PrefabBlock(border, cell.X, y, cell.Z, uphill), Math.Max(y + block.Cells.Max(k => k.Y) + area.Clearance, y + border.Cells.Max(k => k.Y)));
+            PutBorder(cell, border, y, uphill, BorderTop(block, y, border, y));
+        }
+
+        // The first floor cell beside one of the border cells, as an error: no floor may run into a border piece's side.
+        string? FloorAgainst(List<(int X, int Z)> borders, string what)
+        {
+            foreach (var border in borders)
+                foreach (var d in Enum.GetValues<Direction>())
+                    if (AreaBorders.Beside(border, d) is var f && levels.ContainsKey(f))
+                        return $"The floor at ({f.X}, {f.Z}) runs into {what}.";
+            return null;
+        }
+
+        // How fast the line moves along (nx, nz) at point i, per cell it advances.
+        double RateAlong(int i, int nx, int nz)
+        {
+            var (before, after) = (points[i - 1], points[Math.Min(points.Count - 1, i + 1)]);
+            var (dx, dz) = (after.X - before.X, after.Z - before.Z);
+            return (dx * nx + dz * nz) / Math.Max(1e-9, Math.Sqrt(dx * dx + dz * dz));
         }
 
         // The band: offsets across the line (left positive) from each point but the two ends,
@@ -683,7 +711,7 @@ public static partial class AreaLayouts
             if (unbanded.Contains(i))
                 continue;
             var (x, z, dx, dz, y) = points[i];
-            MarkOn(slopedOf[i], ((int)Math.Floor(x), (int)Math.Floor(z)), y);
+            MarkOn(slopedOf[i], CellOf(i), y);
             if (i % BandEvery != 0)
                 continue;
             var (nx, nz) = Normal(points[i - 1], points[i + 1], dx, dz);
@@ -757,7 +785,7 @@ public static partial class AreaLayouts
             // floor goes, so the floor ends where the row ends and the row's own side border closes
             // it (the user's walled maps: 162 top row ends so, 62 with the floor running on). If
             // something is in the way, it starts with the turn and a flat border closes it (decision 113).
-            bool Free((int X, int Z) c) => !slopes.ContainsKey(c) && !slopeRing.ContainsKey(c) && !levels.ContainsKey(c) && !empty.Contains(c);
+            bool Free((int X, int Z) c) => !OnSlope(c) && !levels.ContainsKey(c) && !empty.Contains(c);
             bool Below((int X, int Z) c) => Free(c) || levels.TryGetValue(c, out var y) && y == t.Lower;
             var back = lo[0];
             while (levels.TryGetValue(t.Cell(back - 1, t.W0 - 1), out var beside) && beside == t.Upper
@@ -809,7 +837,7 @@ public static partial class AreaLayouts
                 for (var a = lo[i]; a <= hi[i]; a++)
                 {
                     var cell = t.Cell(a, t.W0 + i);
-                    if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell))
+                    if (OnSlope(cell))
                         return $"A sloped turn runs into another slope at ({cell.X}, {cell.Z}).";
                     if (levels.ContainsKey(cell))
                         return $"The path passes cell ({cell.X}, {cell.Z}) beside a sloped turn's rows and on them.";
@@ -859,46 +887,24 @@ public static partial class AreaLayouts
                 var curved = far ? curvedEnd[u] : curvedStart[u];
                 if (far ? outEnd[u] : outStart[u])
                 {
-                    var piece = curves!.Piece(false, left, far);
                     var cells = new[] { inner, t.Cell(End(longer) + sign, t.W0 + shorter), t.Cell(End(shorter) + sign, t.W0 + (far ? u - 1 : u + 2)) };
-                    var (cx, cz) = (cells.Min(c => c.X), cells.Min(c => c.Z));
-                    var curve = new PrefabBlock(piece, cx, far ? sy : sy - 1, cz, uphill);
-                    if (Placement.Transform(piece.Cells, cx, 0, cz, uphill) is var toWorld && !piece.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cells))
-                        return $"The curved step piece '{piece.Id}' doesn't fit the step at ({inner.X}, {inner.Z}).";
-                    foreach (var cell in cells)
-                    {
-                        if (Taken(cell) is { } taken)
-                            return taken;
-                        slopeRing[cell] = (curve, Math.Max(sy + sb.Cells.Max(k => k.Y) + area.Clearance, curve.Y + piece.Cells.Max(k => k.Y)));
-                        borders.Add(cell);
-                    }
-                    return null;
+                    return PutCurve(curves!.Piece(false, left, far), cells, far ? sy : sy - 1, sy, sb);
                 }
                 if (curved)
                 {
                     // The shorter row's end cell, the next cell of the longer row's wall and the flush row's
                     // end cell, at the lower row's y (the user's maps: 53 of 53 Bottom, 9 of 9 Top).
-                    var piece = curves!.Piece(true, left, far);
                     var flush = far ? u - 1 : u + 2;
                     var cells = new[] { inner, t.Cell(End(shorter) + sign * 2, t.W0 + shorter), t.Cell(End(shorter) + sign, t.W0 + flush) };
-                    var (cx, cz) = (cells.Min(c => c.X), cells.Min(c => c.Z));
-                    var curve = new PrefabBlock(piece, cx, Math.Min(sy, t.Row[flush].Y), cz, uphill);
-                    if (Placement.Transform(piece.Cells, cx, 0, cz, uphill) is var toWorld && !piece.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cells))
-                        return $"The curved step piece '{piece.Id}' doesn't fit the step at ({inner.X}, {inner.Z}).";
-                    foreach (var cell in cells)
-                    {
-                        if (Taken(cell) is { } taken)
-                            return taken;
-                        slopeRing[cell] = (curve, Math.Max(Math.Max(sy, t.Row[flush].Y) + sb.Cells.Max(k => k.Y) + area.Clearance, curve.Y + piece.Cells.Max(k => k.Y)));
-                        borders.Add(cell);
-                    }
+                    if (PutCurve(curves!.Piece(true, left, far), cells, Math.Min(sy, t.Row[flush].Y), Math.Max(sy, t.Row[flush].Y), sb) is { } curveError)
+                        return curveError;
                 }
                 else if (innerKind is { } kind)
                 {
                     var piece = steps!.Piece(kind, left, far);
                     if (Taken(inner) is { } taken)
                         return taken;
-                    slopeRing[inner] = (new PrefabBlock(piece, inner.X, sy, inner.Z, uphill), Math.Max(sy + sb.Cells.Max(k => k.Y) + area.Clearance, sy + piece.Cells.Max(k => k.Y)));
+                    PutBorder(inner, piece, sy, uphill, BorderTop(sb, sy, piece, sy));
                     borders.Add(inner);
                 }
                 else
@@ -920,7 +926,7 @@ public static partial class AreaLayouts
                     if (walls)
                     {
                         var wall = far ? area.Slope.Border.Top! : steps!.Bottom;
-                        slopeRing[cell] = (new PrefabBlock(wall, cell.X, wallY, cell.Z, uphill), wallY + wall.Cells.Max(c => c.Y));
+                        PutBorder(cell, wall, wallY, uphill);
                         borders.Add(cell);
                     }
                     else
@@ -935,15 +941,31 @@ public static partial class AreaLayouts
                 if (walls || innerKind == SlopeStepKind.DiagIn)
                 {
                     var piece = steps!.Piece(innerKind == SlopeStepKind.DiagIn ? SlopeStepKind.DiagOut : SlopeStepKind.CornerOut, left, far);
-                    slopeRing[outer] = (new PrefabBlock(piece, outer.X, wallY, outer.Z, uphill), wallY + piece.Cells.Max(c => c.Y));
+                    PutBorder(outer, piece, wallY, uphill);
                     borders.Add(outer);
                 }
                 else
                     empty.Add(outer);
                 return null;
             }
-            string? Taken((int X, int Z) cell) => slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || levels.ContainsKey(cell) || empty.Contains(cell)
-                ? $"A sloped turn's border runs into the area at ({cell.X}, {cell.Z})." : null;
+            string? Taken((int X, int Z) cell) => Free(cell) ? null : $"A sloped turn's border runs into the area at ({cell.X}, {cell.Z}).";
+            // A curved step piece (decisions 117, 131), standing at y in its three cells: they must be exactly its columns and free;
+            // its column holds up to the row's clearance (the row's block under, at baseY) or its own top.
+            string? PutCurve(CatalogBlock piece, (int X, int Z)[] cells, int y, int baseY, CatalogBlock under)
+            {
+                var (cx, cz) = (cells.Min(c => c.X), cells.Min(c => c.Z));
+                if (!Fills(piece, cx, cz, uphill, cells))
+                    return $"The curved step piece '{piece.Id}' doesn't fit the step at ({cells[0].X}, {cells[0].Z}).";
+                var curve = new PrefabBlock(piece, cx, y, cz, uphill);
+                foreach (var cell in cells)
+                {
+                    if (Taken(cell) is { } taken)
+                        return taken;
+                    slopeRing[cell] = (curve, BorderTop(under, baseY, piece, y));
+                    borders.Add(cell);
+                }
+                return null;
+            }
             for (var u = 0; u + 1 < t.Rows; u++)
                 if ((Step(u, false) ?? Step(u, true)) is { } stepError)
                     return stepError;
@@ -964,10 +986,8 @@ public static partial class AreaLayouts
             else
                 // The band before runs on beside it: a flat border at the upper level (decision 113).
                 ringLevels[topEnd] = t.Upper;
-            foreach (var border in borders)
-                foreach (var d in Enum.GetValues<Direction>())
-                    if (AreaBorders.Beside(border, d) is var f && levels.ContainsKey(f))
-                        return $"The floor at ({f.X}, {f.Z}) runs into a sloped turn's side border.";
+            if (FloorAgainst(borders, "a sloped turn's side border") is { } floorError)
+                return floorError;
 
             for (var i = t.From; i <= t.To; i++)
             {
@@ -975,11 +995,8 @@ public static partial class AreaLayouts
                 // Across the rows from their top edge, for a car that starts the turn next to it (decision 121).
                 var e = (x - t.Ox) * t.Nx + (z - t.Oz) * t.Nz - SlopedTurnEdgeGap;
                 var row = (int)Math.Floor(e);
-                var (before, after) = (points[i - 1], points[Math.Min(points.Count - 1, i + 1)]);
-                var (dx, dz) = (after.X - before.X, after.Z - before.Z);
-                var rate = (dx * t.Nx + dz * t.Nz) / Math.Max(1e-9, Math.Sqrt(dx * dx + dz * dz));
                 surfaces[i] = row < 0 ? LineRow.Flat(t.Upper) : row >= t.Rows ? LineRow.Flat(t.Lower)
-                    : t.Row[row].Surface with { T = Math.Clamp(e - row, 0, 1), Rate = rate };
+                    : t.Row[row].Surface with { T = Math.Clamp(e - row, 0, 1), Rate = RateAlong(i, t.Nx, t.Nz) };
             }
             return null;
         }
@@ -991,18 +1008,14 @@ public static partial class AreaLayouts
         // it become a bank — a slope start and slope straights rising outwards, as wide as the flat
         // floor next to them reaches (so no floor runs into the rows' side borders), the top wall
         // beyond; the line crosses the rows as it turns, its heights from the rows it is on.
-        string? Bank((double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows, string? Turbo, string? Gate, int Across, int Along) b)
+        string? Bank(BankedTurn b)
         {
             sideways = true;
             var slope = area.Slope!;
-            // Cells in the turn end's frame: along its heading (a) and outwards (u; the line's own row is 0).
-            (int A, int U) Frame((int X, int Z) c) => ((int)Math.Floor((c.X + 0.5 - b.X) * b.Hx + (c.Z + 0.5 - b.Z) * b.Hz),
-                (int)Math.Round((c.X + 0.5 - b.X) * b.Ox + (c.Z + 0.5 - b.Z) * b.Oz));
-            (int X, int Z) Cell(int a, int u) => ((int)Math.Floor(b.X + (a + 0.5) * b.Hx + u * b.Ox), (int)Math.Floor(b.Z + (a + 0.5) * b.Hz + u * b.Oz));
             var (top, first) = (b.Outside, b.Outside - b.Rows + 1);
 
             // The flat floor around the turn's end in the rows and the row below them.
-            var start = Cell(-1, 0);
+            var start = b.Cell(-1, 0);
             if (!levels.ContainsKey(start))
                 return "A banked turn's end isn't on the area's floor.";
             var near = new HashSet<(int X, int Z)> { start };
@@ -1012,17 +1025,17 @@ public static partial class AreaLayouts
                 foreach (var d in Enum.GetValues<Direction>())
                 {
                     var n = AreaBorders.Beside(c, d);
-                    if (near.Contains(n) || !levels.ContainsKey(n) || Frame(n).U < Math.Min(0, first - 1) || Frame(n).U > top)
+                    if (near.Contains(n) || !levels.ContainsKey(n) || b.Frame(n).U < Math.Min(0, first - 1) || b.Frame(n).U > top)
                         continue;
                     near.Add(n);
                     todo.Push(n);
                 }
-            var under = near.Where(c => Frame(c).U >= first - 1).ToList();
+            var under = near.Where(c => b.Frame(c).U >= first - 1).ToList();
             if (under.Count == 0 || under.Select(c => levels[c]).Distinct().Count() != 1)
                 return "A bank's floor must lie at one level.";
             if (under.Any(c => strips.ContainsKey(c) || gates.ContainsKey(c)))
                 return "A bank covers a strip or checkpoint.";
-            var (aMin, aMax) = (under.Min(c => Frame(c).A), under.Max(c => Frame(c).A));
+            var (aMin, aMax) = (under.Min(c => b.Frame(c).A), under.Max(c => b.Frame(c).A));
             var uphill = Side(b.Ox, b.Oz);
 
             // The rows: a slope start, then slope straights, as wide as the floor reaches; their side borders; the top wall.
@@ -1032,19 +1045,19 @@ public static partial class AreaLayouts
             var borders = new List<(int X, int Z)>();
             for (var i = 0; i < b.Rows; i++)
             {
-                var (block, bl, br) = i == 0 ? (slope.Start, slope.Border.StartLeft, slope.Border.StartRight) : (slope.Straight, slope.Border.StraightLeft, slope.Border.StraightRight);
+                var (block, bl, br) = SlopeRow(i == 0, false);
                 (y, rowSurface[i]) = RowAcross(block, current, false);
                 for (var a = aMin; a <= aMax; a++)
                 {
-                    var cell = Cell(a, first + i);
-                    if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell))
+                    var cell = b.Cell(a, first + i);
+                    if (OnSlope(cell))
                         return $"A bank runs into another slope at ({cell.X}, {cell.Z}).";
                     levels.Remove(cell);
                     bankCells.Add(cell);
                     PutSlope(cell, block, y, uphill, rowSurface[i]);
                 }
-                borders.Add(Cell(aMin - 1, first + i));
-                borders.Add(Cell(aMax + 1, first + i));
+                borders.Add(b.Cell(aMin - 1, first + i));
+                borders.Add(b.Cell(aMax + 1, first + i));
                 PutSideBorder(borders[^2], block, bl, br, y, uphill, (-b.Hx, -b.Hz));
                 PutSideBorder(borders[^1], block, bl, br, y, uphill, (b.Hx, b.Hz));
                 current = rowSurface[i].Level1;
@@ -1053,37 +1066,33 @@ public static partial class AreaLayouts
             var wallY = y + slope.Straight.Connectors.Single(k => k.Side == Direction.North).Cell.Y;
             for (var a = aMin; a <= aMax; a++)
             {
-                var cell = Cell(a, top + 1);
-                if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell))
+                var cell = b.Cell(a, top + 1);
+                if (OnSlope(cell))
                     return $"A bank's top wall runs into another slope at ({cell.X}, {cell.Z}).";
-                slopeRing[cell] = (new PrefabBlock(wall, cell.X, wallY, cell.Z, uphill), wallY + wall.Cells.Max(k => k.Y));
+                PutBorder(cell, wall, wallY, uphill);
             }
             // The wall's two ends: closed by the corner pieces (task 8.17, decision 114), else left empty.
-            foreach (var (cell, towards) in new[] { (Cell(aMin - 1, top + 1), (-b.Hx, -b.Hz)), (Cell(aMax + 1, top + 1), (b.Hx, b.Hz)) })
+            foreach (var (cell, towards) in new[] { (b.Cell(aMin - 1, top + 1), (-b.Hx, -b.Hz)), (b.Cell(aMax + 1, top + 1), (b.Hx, b.Hz)) })
             {
                 var corner = (b.Oz, -b.Ox) == towards ? slope.Border.TopLeft : slope.Border.TopRight;
                 if (corner is null)
                     empty.Add(cell);
-                else if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell))
+                else if (OnSlope(cell))
                     return $"A bank's top wall corner runs into another slope at ({cell.X}, {cell.Z}).";
                 else
-                    slopeRing[cell] = (new PrefabBlock(corner, cell.X, wallY, cell.Z, uphill), wallY + corner.Cells.Max(k => k.Y));
+                    PutBorder(cell, corner, wallY, uphill);
             }
-            foreach (var border in borders)
-                foreach (var d in Enum.GetValues<Direction>())
-                    if (AreaBorders.Beside(border, d) is var f && levels.ContainsKey(f))
-                        return $"The floor at ({f.X}, {f.Z}) runs into a bank's side border.";
+            if (FloorAgainst(borders, "a bank's side border") is { } floorError)
+                return floorError;
 
             // The road under the line where it crosses the rows: across the row it is on, as fast as it moves outwards.
             for (var i = 1; i + 1 < points.Count; i++)
             {
-                var (a, u) = Frame(((int)Math.Floor(points[i].X), (int)Math.Floor(points[i].Z)));
+                var (a, u) = b.Frame(CellOf(i));
                 if (u < first || u > top || a < aMin || a > aMax)
                     continue;
                 var outwards = (points[i].X - b.X) * b.Ox + (points[i].Z - b.Z) * b.Oz;
-                var (dx, dz) = (points[i + 1].X - points[i - 1].X, points[i + 1].Z - points[i - 1].Z);
-                var rate = (dx * b.Ox + dz * b.Oz) / Math.Max(1e-9, Math.Sqrt(dx * dx + dz * dz));
-                surfaces[i] = rowSurface[u - first] with { T = Math.Clamp(outwards - (u - 0.5), 0, 1), Rate = rate };
+                surfaces[i] = rowSurface[u - first] with { T = Math.Clamp(outwards - (u - 0.5), 0, 1), Rate = RateAlong(i, b.Ox, b.Oz) };
             }
             if (b.Turbo is null && b.Gate is null)
                 return null;
@@ -1094,8 +1103,8 @@ public static partial class AreaLayouts
             var cells = new List<((int X, int Z) Cell, bool InRow)>();
             for (var u = -down; u <= up; u++)
                 for (var a = -(b.Along - 1) / 2; a <= b.Along / 2; a++)
-                    cells.Add((Cell(a, u), u == 0));
-            return OnBank(b.Turbo ?? b.Gate!, b.Gate is not null, Cell(0, 0), cells, -first, uphill, Side(b.Hx, b.Hz));
+                    cells.Add((b.Cell(a, u), u == 0));
+            return OnBank(b.Turbo ?? b.Gate!, b.Gate is not null, b.Cell(0, 0), cells, -first, uphill, Side(b.Hx, b.Hz));
         }
 
         // A banked turbo or checkpoint (task 8.15, decision 111): it replaces the slope straight
@@ -1115,7 +1124,7 @@ public static partial class AreaLayouts
                 var other = (isGate ? bank.Checkpoints : bank.Turbos).FirstOrDefault(k => BankDirection(bank, k, uphill, heading) is not null);
                 return $"'{id}' tilts the wrong way for this bank{(other is null ? "" : $"; use '{other.Id}'")}.";
             }
-            List<int> Through((int X, int Z) cell) => [.. Enumerable.Range(0, points.Count).Where(i => ((int)Math.Floor(points[i].X), (int)Math.Floor(points[i].Z)) == cell)];
+            List<int> Through((int X, int Z) cell) => [.. Enumerable.Range(0, points.Count).Where(i => CellOf(i) == cell)];
             var placed = new List<(int Point, (int X, int Z) Cell, PrefabBlock Block)>();
             foreach (var (cell, inRow) in cells)
             {
@@ -1174,7 +1183,7 @@ public static partial class AreaLayouts
             var parts = stunt.Gap!;
             var down = g.LevelAfter < g.Level;
             var (low, high) = down ? (g.LevelAfter, g.Level) : (g.Level, g.LevelAfter);
-            if (slopes.ContainsKey(g.LowFloor) || slopeRing.ContainsKey(g.LowFloor) || empty.Contains(g.LowFloor) || stuntColumns.ContainsKey(g.LowFloor))
+            if (Reserved(g.LowFloor))
                 return $"A gap loop's lower floor runs into the area at ({g.LowFloor.X}, {g.LowFloor.Z}).";
             if (levels.TryGetValue(g.LowFloor, out var at) && at != low)
                 return $"A gap loop's lower floor at ({g.LowFloor.X}, {g.LowFloor.Z}) lies at level {low}, but the path passes it at {at}.";
@@ -1191,20 +1200,12 @@ public static partial class AreaLayouts
                 return taken;
             var toLow = Side(g.LowFloor.X - g.FrontPipe.X, g.LowFloor.Z - g.FrontPipe.Z);
             var toFront = Side(g.FrontPipe.X - g.LowFloor.X, g.FrontPipe.Z - g.LowFloor.Z);
-            void Stack(IEnumerable<CatalogBlock> stack, (int X, int Z) cell, int y, Direction facing)
-            {
-                foreach (var part in stack)
-                {
-                    stuntBlocks.Add(new PrefabBlock(part, cell.X, y, cell.Z, facing));
-                    y += AreaStunt.Height(part);
-                }
-            }
-            IEnumerable<CatalogBlock> Walls(int height) => height > 0 ? AreaStunt.Stack(stunt.Walls, height)! : [];
+            IEnumerable<(CatalogBlock, string?)> Walls(int height) => height > 0 ? AreaStunt.Stack(stunt.Walls, height)!.Select(w => (w, (string?)null)) : [];
             stuntBlocks.Add(new PrefabBlock(stunt.Pipe, g.FrontPipe.X, low, g.FrontPipe.Z, toLow));
             if (down)
             {
-                Stack(Walls(high + 1 - low - stunt.WallLevel), g.FrontPipe, low + stunt.WallLevel, toLow);
-                Stack(Walls(GapDownWallAbove(stunt)), g.FrontPipe, high + 1 + GapDownHole, toLow);
+                PutStack(Walls(high + 1 - low - stunt.WallLevel), g.FrontPipe, low + stunt.WallLevel, toLow);
+                PutStack(Walls(GapDownWallAbove(stunt)), g.FrontPipe, high + 1 + GapDownHole, toLow);
                 stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.FrontPipe.X, top, g.FrontPipe.Z, toLow));
                 stuntBlocks.Add(new PrefabBlock(stunt.Pipe, g.LowFloor.X, high, g.LowFloor.Z, toFront));
                 stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.LowFloor.X, top, g.LowFloor.Z, toFront));
@@ -1215,14 +1216,9 @@ public static partial class AreaLayouts
             else
             {
                 // With an arrow (task L2, decision 190) the wall's foot is the area's sign pointing up, as in the user's maps.
-                var wallY = low + stunt.WallLevel;
-                foreach (var (wall, skin) in AreaStunt.SignedStack(stunt, road - low - stunt.WallLevel, g.Arrow ? GapArrowSkin : null))
-                {
-                    stuntBlocks.Add(new PrefabBlock(wall, g.FrontPipe.X, wallY, g.FrontPipe.Z, toLow, skin));
-                    wallY += AreaStunt.Height(wall);
-                }
+                PutStack(AreaStunt.SignedStack(stunt, road - low - stunt.WallLevel, g.Arrow ? GapArrowSkin : null), g.FrontPipe, low + stunt.WallLevel, toLow);
                 stuntBlocks.Add(new PrefabBlock(parts.Road, g.FrontPipe.X, road, g.FrontPipe.Z, toLow));
-                Stack(Walls(GapWallAbove(stunt)), g.FrontPipe, road + 1 + GapHole, toLow);
+                PutStack(Walls(GapWallAbove(stunt)), g.FrontPipe, road + 1 + GapHole, toLow);
                 stuntBlocks.Add(new PrefabBlock(stunt.Top!, g.FrontPipe.X, top, g.FrontPipe.Z, toLow));
                 stuntBlocks.Add(new PrefabBlock(parts.Road, g.LowFloor.X, road, g.LowFloor.Z, toFront));
                 stuntBlocks.Add(new PrefabBlock(parts.Pipe, g.LowFloor.X, road, g.LowFloor.Z, toFront));
@@ -1248,7 +1244,7 @@ public static partial class AreaLayouts
             var stunt = area.Stunt!;
             foreach (var (cell, y) in new[] { (l.EntryFloor, l.Level), (l.ExitFloor, l.LevelAfter) })
             {
-                if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || empty.Contains(cell) || stuntColumns.ContainsKey(cell))
+                if (Reserved(cell))
                     return $"A lane-swap loop's lane runs into the area at ({cell.X}, {cell.Z}).";
                 if (levels.TryGetValue(cell, out var at) && at != y)
                     return $"A lane-swap loop's lane at ({cell.X}, {cell.Z}) lies at level {y}, but the path passes it at {at}.";
@@ -1284,15 +1280,14 @@ public static partial class AreaLayouts
         string? Turn(Turnaround t)
         {
             var stunt = area.Stunt!;
-            (int X, int Z) Cell(int a, int c) => ((int)Math.Floor(t.X + (a + 0.5) * t.Hx + c * t.Ox), (int)Math.Floor(t.Z + (a + 0.5) * t.Hz + c * t.Oz));
             var rowLane = t.Catch == 2 ? 0 : 1;
             for (var a = -t.Row; a <= -1; a++)
-                if (Pipe(t.Level, Cell(a, t.RowColumn), Cell(a, rowLane), 0, owner: "A turnaround's", top: a > -t.Row) is { } rowError)
+                if (Pipe(t.Level, t.Cell(a, t.RowColumn), t.Cell(a, rowLane), 0, owner: "A turnaround's", top: a > -t.Row) is { } rowError)
                     return rowError;
             for (var c = 2 - t.Catch; c <= 1; c++)
-                if (Pipe(t.Level, Cell(0, c), Cell(-1, c), 0, owner: "A turnaround's", top: true) is { } catchError)
+                if (Pipe(t.Level, t.Cell(0, c), t.Cell(-1, c), 0, owner: "A turnaround's", top: true) is { } catchError)
                     return catchError;
-            var corner = Cell(0, t.RowColumn);
+            var corner = t.Cell(0, t.RowColumn);
             var roof = t.Level + stunt.WallLevel;
             if (Take(t.Level, corner, roof + AreaStunt.Height(stunt.Top!) - 1, owner: "A turnaround's") is { } taken)
                 return taken;
@@ -1301,19 +1296,19 @@ public static partial class AreaLayouts
             // Where the lane back ends before the lane in, the cells beside the lane in on its side stay open (no border; decision
             // 172): the track goes on from there beside the lane in, else it would have to turn on its first cell.
             var end = -1;
-            while (levels.ContainsKey(Cell(end - 1, 1)))
+            while (levels.ContainsKey(t.Cell(end - 1, 1)))
                 end--;
-            for (var a = end - 1; levels.ContainsKey(Cell(a, 0)); a--)
-                if (!levels.ContainsKey(Cell(a, 1)) && !stuntColumns.ContainsKey(Cell(a, 1)))
-                    empty.Add(Cell(a, 1));
+            for (var a = end - 1; levels.ContainsKey(t.Cell(a, 0)); a--)
+                if (!levels.ContainsKey(t.Cell(a, 1)) && !stuntColumns.ContainsKey(t.Cell(a, 1)))
+                    empty.Add(t.Cell(a, 1));
             if (t.Gate is not { } gateId)
                 return null;
             var gateA = t.Catch == 2 ? -TurnaroundGate : -1;
-            var gate = Cell(gateA, 1);
+            var gate = t.Cell(gateA, 1);
             if (!levels.TryGetValue(gate, out var gateLevel) || gateLevel != t.Level || strips.ContainsKey(gate) || gates.ContainsKey(gate))
                 return $"A turnaround's checkpoint at ({gate.X}, {gate.Z}) needs plain floor in the lane back.";
             gates[gate] = (area.Checkpoints.First(b => b.Id == gateId), back);
-            var through = Enumerable.Range(t.To, points.Count - t.To).Where(i => ((int)Math.Floor(points[i].X), (int)Math.Floor(points[i].Z)) == gate).ToList();
+            var through = Enumerable.Range(t.To, points.Count - t.To).Where(i => CellOf(i) == gate).ToList();
             gatePoints.Add((through[0], through[^1], gateId));
             if (t.Catch == 1)
                 return null;
@@ -1324,7 +1319,7 @@ public static partial class AreaLayouts
                 return $"Area '{area.Id}' has no sign (stunt signs) with a '{arrow}' skin to shut a turnaround's lane in beside its checkpoint.";
             foreach (var (a, facing) in new[] { (gateA, back), (gateA + 1, on) })
             {
-                var cell = Cell(a, 0);
+                var cell = t.Cell(a, 0);
                 if (!levels.TryGetValue(cell, out var y) || y != t.Level || strips.ContainsKey(cell) || gates.ContainsKey(cell))
                     return $"A turnaround's sign at ({cell.X}, {cell.Z}) needs plain floor in the lane in.";
                 stuntBlocks.Add(new PrefabBlock(sign, cell.X, y + 1, cell.Z, facing, sign.Skins[arrow]));
@@ -1335,9 +1330,19 @@ public static partial class AreaLayouts
         }
 
         // A walled turn's (or a straight's row of pipes') column: nothing else in it, held from its floor level to its top.
+        // Stunt blocks (with their skins) stacked from y up in one cell; returns the level above the stack.
+        int PutStack(IEnumerable<(CatalogBlock Block, string? Skin)> stack, (int X, int Z) cell, int y, Direction facing)
+        {
+            foreach (var (block, skin) in stack)
+            {
+                stuntBlocks.Add(new PrefabBlock(block, cell.X, y, cell.Z, facing, skin));
+                y += AreaStunt.Height(block);
+            }
+            return y;
+        }
         string? Take(int y, (int X, int Z) cell, int top, string owner = "A walled turn's")
         {
-            if (levels.ContainsKey(cell) || slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || empty.Contains(cell) || stuntColumns.ContainsKey(cell))
+            if (levels.ContainsKey(cell) || Reserved(cell))
                 return $"{owner} quarter pipes or wall run into the area at ({cell.X}, {cell.Z}).";
             stuntColumns[cell] = (y, top);
             return null;
@@ -1358,12 +1363,7 @@ public static partial class AreaLayouts
                 return taken;
             var facing = Side(floor.X - cell.X, floor.Z - cell.Z);
             stuntBlocks.Add(new PrefabBlock(stunt.Pipe, cell.X, y, cell.Z, facing));
-            var wallY = y + stunt.WallLevel;
-            foreach (var (wall, skin) in AreaStunt.SignedStack(stunt, height, sign))
-            {
-                stuntBlocks.Add(new PrefabBlock(wall, cell.X, wallY, cell.Z, facing, skin));
-                wallY += AreaStunt.Height(wall);
-            }
+            var wallY = PutStack(AreaStunt.SignedStack(stunt, height, sign), cell, y + stunt.WallLevel, facing);
             if (top)
                 stuntBlocks.Add(new PrefabBlock(stunt.Top!, cell.X, wallY, cell.Z, facing));
             return null;
@@ -1382,8 +1382,7 @@ public static partial class AreaLayouts
             var cornerY = w.Level + stunt.WallLevel;
             foreach (var corner in AreaStunt.Stack(stunt.CornersOf(w.Radius), w.Wall)!)
             {
-                var fits = Enum.GetValues<Direction>().Where(d => Placement.Transform(corner.Cells, cx, 0, cz, d) is var toWorld
-                    && corner.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cornerCells)).ToList();
+                var fits = Enum.GetValues<Direction>().Where(d => Fills(corner, cx, cz, d, cornerCells)).ToList();
                 if (fits.Count != 1)
                     return $"The corner wall '{corner.Id}' doesn't fit the walled turn's corner at ({cx}, {cz}).";
                 stuntBlocks.Add(new PrefabBlock(corner, cx, cornerY, cz, fits[0]));
@@ -1404,14 +1403,13 @@ public static partial class AreaLayouts
         // no floor, no border (as the lanes stop early at a corner, decision 145, provisional).
         string? UWall(WalledTurn w)
         {
-            (int X, int Z) Cell(int a, int c) => ((int)Math.Floor(w.X + (a + 0.5) * w.Hx + c * w.Ox), (int)Math.Floor(w.Z + (a + 0.5) * w.Hz + c * w.Oz));
             var width = w.Out + w.In + 1;
             var (inner, outer) = (-w.Out, -w.Out + 2 * width - 1);
             for (var a = 0; a < w.Radius - 1; a++)
                 for (var c = inner; c <= outer; c++)
                 {
-                    var cell = Cell(a, c);
-                    if (levels.ContainsKey(cell) || slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell))
+                    var cell = w.Cell(a, c);
+                    if (levels.ContainsKey(cell) || OnSlope(cell))
                         return $"A U-turn's inside must stay empty, but the area lies at ({cell.X}, {cell.Z}).";
                     empty.Add(cell);
                 }
@@ -1430,7 +1428,7 @@ public static partial class AreaLayouts
             // Where one lane ends, the other's inner cell one row on is a border too, so no border touches both floors.
             for (var a = -1; ; a--)
             {
-                var (entryInner, exitInner) = (Cell(a, w.In), Cell(a, w.In + 1));
+                var (entryInner, exitInner) = (w.Cell(a, w.In), w.Cell(a, w.In + 1));
                 var (both, longer) = (levels.ContainsKey(entryInner) && levels.ContainsKey(exitInner), levels.ContainsKey(entryInner) ? entryInner : exitInner);
                 foreach (var cell in both ? [entryInner, exitInner] : levels.ContainsKey(longer) ? new[] { longer } : [])
                 {
@@ -1446,17 +1444,16 @@ public static partial class AreaLayouts
         // A smooth 180°'s two rows of pipes beside its lanes and its two corner walls side by side past their end.
         string? UPipes(WalledTurn w, int inner, int outer)
         {
-            (int X, int Z) Cell(int a, int c) => ((int)Math.Floor(w.X + (a + 0.5) * w.Hx + c * w.Ox), (int)Math.Floor(w.Z + (a + 0.5) * w.Hz + c * w.Oz));
             for (var a = -w.RunIn; a <= -1; a++)
-                if (Pipe(w.Level, Cell(a, inner - 1), Cell(a, inner), Math.Min(w.Wall, a + w.RunIn)) is { } error)
+                if (Pipe(w.Level, w.Cell(a, inner - 1), w.Cell(a, inner), Math.Min(w.Wall, a + w.RunIn)) is { } error)
                     return error;
             for (var a = -w.RunOut; a <= -1; a++)
-                if (Pipe(w.Level, Cell(a, outer + 1), Cell(a, outer), Math.Min(w.Wall, a + w.RunOut)) is { } error)
+                if (Pipe(w.Level, w.Cell(a, outer + 1), w.Cell(a, outer), Math.Min(w.Wall, a + w.RunOut)) is { } error)
                     return error;
             var last = w.Radius - 1;
-            if (Corner(w, [.. Enumerable.Range(0, w.Radius).Select(a => Cell(a, inner - 1)), .. Enumerable.Range(1, w.Radius - 1).Select(c => Cell(last, inner - 1 + c))]) is { } first)
+            if (Corner(w, [.. Enumerable.Range(0, w.Radius).Select(a => w.Cell(a, inner - 1)), .. Enumerable.Range(1, w.Radius - 1).Select(c => w.Cell(last, inner - 1 + c))]) is { } first)
                 return first;
-            if (Corner(w, [.. Enumerable.Range(0, w.Radius).Select(a => Cell(a, outer + 1)), .. Enumerable.Range(1, w.Radius - 1).Select(c => Cell(last, outer + 1 - c))]) is { } second)
+            if (Corner(w, [.. Enumerable.Range(0, w.Radius).Select(a => w.Cell(a, outer + 1)), .. Enumerable.Range(1, w.Radius - 1).Select(c => w.Cell(last, outer + 1 - c))]) is { } second)
                 return second;
             return null;
         }
@@ -1479,7 +1476,6 @@ public static partial class AreaLayouts
         string? Wall(WalledTurn w)
         {
             var stunt = area.Stunt!;
-            (int X, int Z) Cell(int a, int b) => ((int)Math.Floor(w.X + (a + 0.5) * w.Hx + b * w.Ox), (int)Math.Floor(w.Z + (a + 0.5) * w.Hz + b * w.Oz));
             var side = w.Size + w.Out;
             var y = w.Level;
             // u, v: across the crossing square, from the turn's inside (u along a, v along b).
@@ -1496,8 +1492,8 @@ public static partial class AreaLayouts
                     // The turn's inside stays open, but for the cell between the lanes' ends (below).
                     if (u < 0 && v < 0 && (u, v) != (-1, -1))
                         continue;
-                    var cell = Cell(a, b);
-                    if (slopes.ContainsKey(cell) || slopeRing.ContainsKey(cell) || empty.Contains(cell))
+                    var cell = w.Cell(a, b);
+                    if (OnSlope(cell) || empty.Contains(cell))
                         return $"A walled turn's floor runs into a slope or border at ({cell.X}, {cell.Z}).";
                     // Each lane stops a cell short of the other's (task 10.5d; the user: "there shouldn't be any
                     // platform area connecting the exit and entry platforms"), and the cell between their ends stays
@@ -1527,24 +1523,24 @@ public static partial class AreaLayouts
             int Taper(int j, bool joined) => joined ? w.Wall : Math.Min(w.Wall, j);
             // The pipes next to the corner face the empty cells where their lane stopped short (one, two at radius 2).
             for (var a = firstA; a <= lastA; a++)
-                if (Pipe(w.Level, Cell(a, w.Out + 1), Cell(a, w.Out), Taper(a - firstA, w.JoinedIn), a > side - 4) is { } error)
+                if (Pipe(w.Level, w.Cell(a, w.Out + 1), w.Cell(a, w.Out), Taper(a - firstA, w.JoinedIn), a > side - 4) is { } error)
                     return error;
             for (var b = firstB; b >= lastB; b--)
-                if (Pipe(w.Level, Cell(side, b), Cell(side - 1, b), Taper(b - lastB, w.JoinedOut), b > w.Out - 3) is { } error)
+                if (Pipe(w.Level, w.Cell(side, b), w.Cell(side - 1, b), Taper(b - lastB, w.JoinedOut), b > w.Out - 3) is { } error)
                     return error;
-            var cornerCells = Enumerable.Range(lastA + 1, w.Radius).Select(a => Cell(a, w.Out + 1))
-                .Concat(Enumerable.Range(firstB + 1, w.Radius - 1).Select(b => Cell(side, b))).ToArray();
+            var cornerCells = Enumerable.Range(lastA + 1, w.Radius).Select(a => w.Cell(a, w.Out + 1))
+                .Concat(Enumerable.Range(firstB + 1, w.Radius - 1).Select(b => w.Cell(side, b))).ToArray();
             if (Corner(w, cornerCells) is { } cornerError)
                 return cornerError;
             return null;
         }
 
-        var exitCell = ((int)Math.Floor(px - 0.5 * hx), (int)Math.Floor(pz - 0.5 * hz));
+        (int X, int Z) exitCell = ((int)Math.Floor(px - 0.5 * hx), (int)Math.Floor(pz - 0.5 * hz));
         var exitSide = Side(hx, hz);
         if (bankCells.Contains((0, 0)) || bankCells.Contains(exitCell))
             return (null, "The area's entry and exit must not lie on a bank or a sloped turn's rows.");
         bool IsFloor((int X, int Z) c) => levels.ContainsKey(c) || slopes.ContainsKey(c);
-        if (IsFloor((0, -1)) || IsFloor(Neighbour(exitCell, hx, hz)))
+        if (IsFloor((0, -1)) || IsFloor((exitCell.X + hx, exitCell.Z + hz)))
             return (null, "The path runs back into the area's own entry or exit.");
         if (slopeRing.Keys.Where(IsFloor).ToList() is [var covered, ..])
             return (null, $"The path runs over the border beside its own slope at ({covered.X}, {covered.Z}).");
@@ -1584,7 +1580,7 @@ public static partial class AreaLayouts
             (int X, int Z)? FloorNear(int from, int by)
             {
                 for (var i = from; i >= 0 && i < points.Count; i += by)
-                    if (((int)Math.Floor(points[i].X), (int)Math.Floor(points[i].Z)) is var c && kinds.TryGetValue(c, out var kind) && kind == 0)
+                    if (CellOf(i) is var c && kinds.TryGetValue(c, out var kind) && kind == 0)
                         return c;
                 return null;
             }
@@ -1691,25 +1687,19 @@ public static partial class AreaLayouts
                 var sTo = end + Dot((P(w.To).X - endAt.X, P(w.To).Z - endAt.Z), endHeading);
                 // The car is back in its lane where the area ends: closer to its ends, it comes over and goes back sooner.
                 var (head, tail) = (-sFrom, sTo - end);
-                for (var i = w.From; i > 0 && head < WallOn + WallBlend; i--)
+                for (var i = w.From; i > 0 && head < WallLeadIn; i--)
                     head += Length(i - 1, i);
-                for (var i = w.To; i + 1 < points.Count && tail < WallOff + WallBlend; i++)
+                for (var i = w.To; i + 1 < points.Count && tail < WallLeadOut; i++)
                     tail += Length(i, i + 1);
                 var straight = sTo - end;
                 for (var i = w.To; i + 1 < points.Count && Dot((points[i + 1].X - points[i].X, points[i + 1].Z - points[i].Z), endHeading) > (1 - 1e-6) * Length(i, i + 1); i++)
                     straight += Length(i, i + 1);
-                if (!w.JoinedOut && straight < WallOff + WallBlend - 1e-6)
-                    return ([], $"A walled turn needs {WallOff + WallBlend:0.#} cells of straight line after its curved wall for the car to drift back into its lane " +
+                if (!w.JoinedOut && straight < WallLeadOut - 1e-6)
+                    return ([], $"A walled turn needs {WallLeadOut:0.#} cells of straight line after its curved wall for the car to drift back into its lane " +
                         $"(it leaves the wall heading into the turn's inside, the user's replays), not {straight:0.#} (a longer straight after it).");
-                var squeezeIn = Math.Clamp(head / (WallOn + WallBlend), 1e-3, 1);
-                var squeezeOut = Math.Clamp(tail / (WallOff + WallBlend), 1e-3, 1);
-                double Off(double s)
-                {
-                    static double Smooth(double t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (6 * t - 15) + 10);
-                    var g = s < -WallOn * squeezeIn ? Smooth((-WallOn * squeezeIn - s) / (WallBlend * squeezeIn))
-                        : s > end + WallOff * squeezeOut ? Smooth((s - end - WallOff * squeezeOut) / (WallBlend * squeezeOut)) : 0;
-                    return WallHug + (lane - WallHug) * g;
-                }
+                var squeezeIn = Math.Clamp(head / WallLeadIn, 1e-3, 1);
+                var squeezeOut = Math.Clamp(tail / WallLeadOut, 1e-3, 1);
+                double Off(double s) => WallOffset(s, end, squeezeIn, squeezeOut, lane);
                 var (first, last, rideFirst, rideLast) = (int.MaxValue, -1, int.MaxValue, -1);
                 void Ride(int i, double s, (double X, double Z) at)
                 {
@@ -1729,7 +1719,7 @@ public static partial class AreaLayouts
                     Ride(i, s, (at.X + o * inside.X, at.Z + o * inside.Z));
                 }
                 // Before and after it, the car moves out from its lane towards the face.
-                for (var (i, s) = (w.From - 1, sFrom); i >= 0 && s >= -WallOn - WallBlend; i--)
+                for (var (i, s) = (w.From - 1, sFrom); i >= 0 && s >= -WallLeadIn; i--)
                 {
                     s -= Length(i, i + 1);
                     var shift = lane - Off(s);
@@ -1755,7 +1745,6 @@ public static partial class AreaLayouts
             {
                 (double A, double C) Frame(int i) => ((points[i].X - t.X) * t.Hx + (points[i].Z - t.Z) * t.Hz, (points[i].X - t.X) * t.Ox + (points[i].Z - t.Z) * t.Oz);
                 (double X, double Z) At(double a, double c) => (t.X + a * t.Hx + c * t.Ox, t.Z + a * t.Hz + c * t.Oz);
-                static double Smooth(double v) => v <= 0 ? 0 : v >= 1 ? 1 : v * v * v * (v * (6 * v - 15) + 10);
                 // Over the row: past its middle, away from the lanes. A 1-wide catch's car comes in from the lane further out.
                 var onRow = t.RowColumn + Math.Sign(t.RowColumn) * TurnaroundOnRow;
                 var (leave, blend) = t.Catch == 2 ? (TurnaroundOff, TurnaroundBlend) : (TurnaroundOffFar, TurnaroundBlendFar);
@@ -1763,7 +1752,7 @@ public static partial class AreaLayouts
                 for (var i = t.From; i >= 0 && Frame(i).A >= -leave; i--)
                 {
                     var a = Frame(i).A;
-                    ridden[i] = At(a, onRow * Smooth((a + leave) / blend));
+                    ridden[i] = At(a, onRow * RoadLayout.Smooth((a + leave) / blend));
                     rideFirst = i;
                     if (a >= -TurnaroundSpan)
                         wallFirst = i;
@@ -1797,7 +1786,6 @@ public static partial class AreaLayouts
         if (gates.Keys.Where(slopes.ContainsKey).ToList() is [var sloped, ..])
             return (null, $"The path runs a slope over its own checkpoint at ({sloped.X}, {sloped.Z}).");
         // Plain loops into lists of the final size, not LINQ: this runs for every layout the generator draws (task 11.3).
-        static int ByRow((int X, int Z) a, (int X, int Z) b) => a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.X.CompareTo(b.X);
         var ordered = new List<(int X, int Z)>(levels.Count + slopes.Count);
         ordered.AddRange(levels.Keys);
         ordered.AddRange(slopes.Keys);
@@ -1808,8 +1796,8 @@ public static partial class AreaLayouts
         var columns = new List<((int X, int Z) Cell, int From, int To)>(ordered.Count + ring.Count + slopeBorders.Count + stuntColumns.Count + airColumns.Count);
         foreach (var c in ordered)
             columns.Add(slopes.TryGetValue(c, out var b)
-                ? (c, b.Y, b.Y + b.Block.Cells.Max(k => k.Y) + area.Clearance)
-                : (c, levels[c], levels[c] + Math.Max(area.Clearance, gates.TryGetValue(c, out var gate) ? gate.Block.Cells.Max(k => k.Y) : 0)));
+                ? (c, b.Y, b.Y + Rise(b.Block) + area.Clearance)
+                : (c, levels[c], levels[c] + Math.Max(area.Clearance, gates.TryGetValue(c, out var gate) ? Rise(gate.Block) : 0)));
         foreach (var c in ring)
             columns.Add(((c.X, c.Z), c.Y, c.Y + area.Clearance));
         foreach (var r in slopeBorders)
@@ -1834,7 +1822,7 @@ public static partial class AreaLayouts
             Connectors =
             [
                 new CatalogConnector(new GridCell(0, 0, 0), Direction.South, area.ConnectorType, ConnectorFlow.In),
-                new CatalogConnector(new GridCell(exitCell.Item1, level, exitCell.Item2), exitSide, area.ConnectorType, ConnectorFlow.Out),
+                new CatalogConnector(new GridCell(exitCell.X, level, exitCell.Z), exitSide, area.ConnectorType, ConnectorFlow.Out),
             ],
             Sources = area.Sources,
             Description = area.Description,
