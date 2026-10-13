@@ -80,7 +80,7 @@ public static partial class PrefabJson
 
     private static PrefabLibrary ReadLibrary(JsonElement root, BlockCatalog catalog)
     {
-        var f = new Reader(Fields(root, "", TopLevelFields, null), "", null);
+        var f = Open(root, "", TopLevelFields, null);
         var version = f.RequiredInt("formatVersion");
         if (version != PrefabLibrary.CurrentFormatVersion)
             throw new PrefabFormatException("prefab.unsupported-version", "/formatVersion",
@@ -110,7 +110,7 @@ public static partial class PrefabJson
         if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty("id", out var idElement) && idElement.ValueKind == JsonValueKind.String)
             id = idElement.GetString();
 
-        var f = new Reader(Fields(element, path, PrefabFields, id), path, id);
+        var f = Open(element, path, PrefabFields, id);
         id = f.RequiredText("id");
         if (!IdPattern().IsMatch(id))
             throw new PrefabFormatException("prefab.invalid-value", path + "/id",
@@ -136,14 +136,14 @@ public static partial class PrefabJson
         if (layout is { } layoutElement)
             variants.AddRange(LayoutVariants(layoutElement, path + "/layout", id, parameters, catalog));
         else
-        foreach (var (v, vPath) in Array(f.Required("variants"), path + "/variants", id, allowEmpty: false))
-        {
-            var variant = ReadVariant(v, vPath, id, parameters, catalog);
-            if (variants.Any(w => w.Matches(variant.When)))
-                throw new PrefabFormatException("prefab.duplicate-value", vPath + "/when",
-                    $"Two variants are for the same choice ({Describe(variant.When)}).", id);
-            variants.Add(variant);
-        }
+            foreach (var (v, vPath) in Array(f.Required("variants"), path + "/variants", id, allowEmpty: false))
+            {
+                var variant = ReadVariant(v, vPath, id, parameters, catalog);
+                if (variants.Any(w => w.Matches(variant.When)))
+                    throw new PrefabFormatException("prefab.duplicate-value", vPath + "/when",
+                        $"Two variants are for the same choice ({Describe(variant.When)}).", id);
+                variants.Add(variant);
+            }
 
         var combinations = parameters.Aggregate(1L, (n, p) => n * p.Options.Count);
         if (variants.Count != combinations)
@@ -153,7 +153,7 @@ public static partial class PrefabJson
         var sources = new List<CatalogSource>();
         foreach (var (s, sPath) in Array(f.Required("sources"), path + "/sources", id, allowEmpty: false))
         {
-            var sf = new Reader(Fields(s, sPath, SourceFields, id), sPath, id);
+            var sf = Open(s, sPath, SourceFields, id);
             var type = sf.RequiredText("type");
             if (!SourceTypes.Contains(type, StringComparer.Ordinal))
                 throw new PrefabFormatException("prefab.invalid-value", sPath + "/type",
@@ -203,14 +203,14 @@ public static partial class PrefabJson
     /// The variants a <c>layout</c> builds (task 10.5c, decision 151): one for every combination of the
     /// parameters' options, by the layout kind's rule in code from the parts it names.
     /// </summary>
-    private static IEnumerable<PrefabVariant> LayoutVariants(JsonElement element, string path, string id, List<PrefabParam> parameters, BlockCatalog catalog)
+    private static List<PrefabVariant> LayoutVariants(JsonElement element, string path, string id, List<PrefabParam> parameters, BlockCatalog catalog)
     {
-        var f = new Reader(Fields(element, path, LayoutFields, id), path, id);
+        var f = Open(element, path, LayoutFields, id);
         var kind = f.RequiredText("kind");
         string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind, RoadLoops.Kind];
         if (!kinds.Contains(kind))
             throw new PrefabFormatException("prefab.invalid-value", path + "/kind", $"Unknown layout kind '{kind}'. Known: {string.Join(", ", kinds)}.", id);
-        CatalogBlock Part(JsonElement value, string partPath)
+        CatalogBlock Lookup(JsonElement value, string partPath)
         {
             var name = Text(value, partPath, id);
             var block = catalog.Find(name)
@@ -219,7 +219,14 @@ public static partial class PrefabJson
                 throw new PrefabFormatException("prefab.invalid-value", partPath, $"'{name}' is a {block.Role.ToString().ToLowerInvariant()} block, not a stunt part.", id);
             return block;
         }
-        List<CatalogBlock> Parts(string field) => [.. Array(f.Required(field), path + "/" + field, id, allowEmpty: false).Select(p => Part(p.Element, p.Path))];
+        CatalogBlock Part(string field) => Lookup(f.Required(field), path + "/" + field);
+        CatalogBlock? OptionalPart(string field) => f.Optional(field) is { } value ? Lookup(value, path + "/" + field) : null;
+        List<CatalogBlock> Parts(string field) => [.. Array(f.Required(field), path + "/" + field, id, allowEmpty: false).Select(p => Lookup(p.Element, p.Path))];
+        void OneRoadEnd(CatalogBlock piece, string field)
+        {
+            if (piece.Connectors.Count != 1)
+                throw new PrefabFormatException("prefab.invalid-value", path + "/" + field, $"A road-to-platform piece has one road end; '{piece.Id}' has {piece.Connectors.Count}.", id);
+        }
         IEnumerable<SortedDictionary<string, ParamValue>> combinations = [new(StringComparer.Ordinal)];
         foreach (var p in parameters)
             combinations = combinations.SelectMany(c => p.Options.Select(o => new SortedDictionary<string, ParamValue>(c, StringComparer.Ordinal) { [p.Name] = o }));
@@ -229,60 +236,45 @@ public static partial class PrefabJson
                 throw new PrefabFormatException("prefab.invalid-value", path.Replace("/layout", "/params"),
                     $"A {kind} layout takes the parameters {string.Join(", ", names)}.", id);
         }
+        Func<IReadOnlyDictionary<string, ParamValue>, (PrefabVariant? Variant, string? Error)> build;
         if (kind == RoadLoops.Kind)
         {
             // A classic road loop (task 10.3, decision 165).
-            var (left, right) = (Part(f.Required("left"), path + "/left"), Part(f.Required("right"), path + "/right"));
+            var (left, right) = (Part("left"), Part("right"));
             Takes(RoadLoops.Params);
-            foreach (var when in combinations)
-            {
-                var (variant, error) = RoadLoops.Build(id, left, right, when);
-                if (variant is null)
-                    throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(when)}: {error}", id);
-                yield return variant;
-            }
-            yield break;
+            build = when => RoadLoops.Build(id, left, right, when);
         }
-        if (kind != RoadWallrides.Kind)
+        else if (kind != RoadWallrides.Kind)
         {
             // A road pipe loop (task 10.7d, decision 159).
-            var toRoadPiece = Part(f.Required("toRoad"), path + "/toRoad");
-            if (toRoadPiece.Connectors.Count != 1)
-                throw new PrefabFormatException("prefab.invalid-value", path + "/toRoad", $"A road-to-platform piece has one road end; '{toRoadPiece.Id}' has {toRoadPiece.Connectors.Count}.", id);
-            var loopParts = new RoadPipeLoopParts(Part(f.Required("pipe"), path + "/pipe"), Parts("walls"), Part(f.Required("top"), path + "/top"), toRoadPiece,
-                f.Optional("road") is { } road ? Part(road, path + "/road") : null,
-                f.Optional("landing") is { } landing ? Part(landing, path + "/landing") : null,
-                f.Optional("platformPipe") is { } platformPipe ? Part(platformPipe, path + "/platformPipe") : null,
-                f.OptionalText("platform"),
-                f.Optional("ramp") is { } ramp ? Part(ramp, path + "/ramp") : null,
-                f.Optional("signs") is not null ? Parts("signs") : []);
+            var toRoad = Part("toRoad");
+            OneRoadEnd(toRoad, "toRoad");
+            var loopParts = new RoadPipeLoopParts(Part("pipe"), Parts("walls"), Part("top"), toRoad, OptionalPart("road"), OptionalPart("landing"),
+                OptionalPart("platformPipe"), f.OptionalText("platform"), OptionalPart("ramp"), f.Optional("signs") is not null ? Parts("signs") : []);
             Takes(kind == RoadPipeLoops.SwapKind ? RoadPipeLoops.SwapParams : RoadPipeLoops.GapParams);
-            foreach (var when in combinations)
-            {
-                var (variant, error) = RoadPipeLoops.Build(id, kind, loopParts, when);
-                if (variant is null)
-                    throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(when)}: {error}", id);
-                yield return variant;
-            }
-            yield break;
+            build = when => RoadPipeLoops.Build(id, kind, loopParts, when);
         }
-        var toRoad = Part(f.Required("toRoad"), path + "/toRoad");
-        var toRoadMirror = Part(f.Required("toRoadMirror"), path + "/toRoadMirror");
-        foreach (var (r, rPath) in new[] { (toRoad, path + "/toRoad"), (toRoadMirror, path + "/toRoadMirror") })
-            if (r.Connectors.Count != 1)
-                throw new PrefabFormatException("prefab.invalid-value", rPath, $"A road-to-platform piece has one road end; '{r.Id}' has {r.Connectors.Count}.", id);
-        var uturn = f.Optional("uturn") is { } u
-            ? u.ValueKind is JsonValueKind.True or JsonValueKind.False ? u.GetBoolean() : throw WrongType(path + "/uturn", "true or false", u, id)
-            : false;
-        var parts = new RoadWallrideParts(Part(f.Required("pipe"), path + "/pipe"), Parts("walls"), Parts("corners"), toRoad, toRoadMirror, uturn);
-        Takes(RoadWallrides.Params);
+        else
+        {
+            var (toRoad, toRoadMirror) = (Part("toRoad"), Part("toRoadMirror"));
+            OneRoadEnd(toRoad, "toRoad");
+            OneRoadEnd(toRoadMirror, "toRoadMirror");
+            var uturn = f.Optional("uturn") is { } u
+                ? u.ValueKind is JsonValueKind.True or JsonValueKind.False ? u.GetBoolean() : throw WrongType(path + "/uturn", "true or false", u, id)
+                : false;
+            var parts = new RoadWallrideParts(Part("pipe"), Parts("walls"), Parts("corners"), toRoad, toRoadMirror, uturn);
+            Takes(RoadWallrides.Params);
+            build = when => RoadWallrides.Build(id, parts, when);
+        }
+        var variants = new List<PrefabVariant>();
         foreach (var when in combinations)
         {
-            var (variant, error) = RoadWallrides.Build(id, parts, when);
+            var (variant, error) = build(when);
             if (variant is null)
                 throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(when)}: {error}", id);
-            yield return variant;
+            variants.Add(variant);
         }
+        return variants;
     }
 
     /// <summary>An <c>approach</c> or <c>departure</c> rule (decisions 81, 82), or null when absent.</summary>
@@ -290,23 +282,21 @@ public static partial class PrefabJson
     {
         if (element is not { } approachElement)
             return null;
-        {
-            var af = new Reader(Fields(approachElement, aPath, ApproachFields, id), aPath, id);
-            var cells = Int(af.Required("straightCells"), aPath + "/straightCells", id);
-            if (cells < 1)
-                throw new PrefabFormatException("prefab.invalid-value", aPath + "/straightCells", $"straightCells must be 1 or more, not {cells}.", id);
-            var curveParam = af.OptionalText("curveParam");
-            if (curveParam is not null
-                && parameters.FirstOrDefault(p => p.Name == curveParam)?.Options.All(o => o.Text is "left" or "right") != true)
-                throw new PrefabFormatException("prefab.invalid-value", aPath + "/curveParam",
-                    $"curveParam must name a parameter whose options are \"left\" and/or \"right\".", id);
-            return new PrefabApproach(cells, curveParam);
-        }
+        var af = Open(approachElement, aPath, ApproachFields, id);
+        var cells = af.RequiredInt("straightCells");
+        if (cells < 1)
+            throw new PrefabFormatException("prefab.invalid-value", aPath + "/straightCells", $"straightCells must be 1 or more, not {cells}.", id);
+        var curveParam = af.OptionalText("curveParam");
+        if (curveParam is not null
+            && parameters.FirstOrDefault(p => p.Name == curveParam)?.Options.All(o => o.Text is "left" or "right") != true)
+            throw new PrefabFormatException("prefab.invalid-value", aPath + "/curveParam",
+                "curveParam must name a parameter whose options are \"left\" and/or \"right\".", id);
+        return new PrefabApproach(cells, curveParam);
     }
 
     private static PrefabParam ReadParam(JsonElement element, string path, string id)
     {
-        var f = new Reader(Fields(element, path, ParamFields, id), path, id);
+        var f = Open(element, path, ParamFields, id);
         var name = f.RequiredText("name");
         if (!IdPattern().IsMatch(name))
             throw new PrefabFormatException("prefab.invalid-value", path + "/name",
@@ -348,7 +338,7 @@ public static partial class PrefabJson
 
     private static PrefabVariant ReadVariant(JsonElement element, string path, string id, List<PrefabParam> parameters, BlockCatalog catalog)
     {
-        var f = new Reader(Fields(element, path, VariantFields, id), path, id);
+        var f = Open(element, path, VariantFields, id);
 
         var when = new SortedDictionary<string, ParamValue>(StringComparer.Ordinal);
         if (f.Optional("when") is { } whenElement)
@@ -371,7 +361,7 @@ public static partial class PrefabJson
         var cells = new List<GridCell>();
         foreach (var (b, bPath) in Array(f.Required("blocks"), path + "/blocks", id, allowEmpty: false))
         {
-            var bf = new Reader(Fields(b, bPath, BlockFields, id), bPath, id);
+            var bf = Open(b, bPath, BlockFields, id);
             var blockId = bf.RequiredText("block");
             var block = catalog.Find(blockId)
                 ?? throw new PrefabFormatException("prefab.unknown-block", bPath + "/block", $"Block '{blockId}' is not in the {catalog.Environment} catalog.", id);
@@ -407,7 +397,7 @@ public static partial class PrefabJson
         var connectorsElement = f.Required("connectors");
         foreach (var (c, cPath) in Array(connectorsElement, path + "/connectors", id, allowEmpty: false))
         {
-            var cf = new Reader(Fields(c, cPath, ConnectorFields, id), cPath, id);
+            var cf = Open(c, cPath, ConnectorFields, id);
             var index = cf.RequiredInt("block");
             var expected = connectors.Count == 0 ? 0 : blocks.Count - 1;
             if (index != expected)
@@ -479,28 +469,31 @@ public static partial class PrefabJson
     /// <summary>Typed access to one object's fields, with error paths and the prefab id for messages.</summary>
     private readonly record struct Reader(Dictionary<string, JsonElement> Fields, string Path, string? PrefabId)
     {
+        private string At(string name) => Path + "/" + name;
+
         public JsonElement? Optional(string name) => Fields.TryGetValue(name, out var value) ? value : null;
 
         public JsonElement Required(string name) =>
             Fields.TryGetValue(name, out var value)
                 ? value
-                : throw new PrefabFormatException("prefab.missing-field", Path + "/" + name, $"Missing required field '{name}'.", PrefabId);
+                : throw new PrefabFormatException("prefab.missing-field", At(name), $"Missing required field '{name}'.", PrefabId);
 
-        public int RequiredInt(string name) => Int(Required(name), Path + "/" + name, PrefabId);
+        public int RequiredInt(string name) => Int(Required(name), At(name), PrefabId);
 
-        public int? OptionalInt(string name) => Optional(name) is { } value ? Int(value, Path + "/" + name, PrefabId) : null;
+        public int? OptionalInt(string name) => Optional(name) is { } value ? Int(value, At(name), PrefabId) : null;
 
-        public string RequiredText(string name) => NonEmpty(Text(Required(name), Path + "/" + name, PrefabId), Path + "/" + name, PrefabId);
+        public string RequiredText(string name) => NonEmptyText(Required(name), name);
 
-        public string? OptionalText(string name) =>
-            Optional(name) is { } value ? NonEmpty(Text(value, Path + "/" + name, PrefabId), Path + "/" + name, PrefabId) : null;
+        public string? OptionalText(string name) => Optional(name) is { } value ? NonEmptyText(value, name) : null;
+
+        private string NonEmptyText(JsonElement value, string name) => NonEmpty(Text(value, At(name), PrefabId), At(name), PrefabId);
 
         public Direction Direction(string name)
         {
             var text = RequiredText(name);
             return System.Enum.GetNames<Direction>().Contains(text, StringComparer.Ordinal)
                 ? System.Enum.Parse<Direction>(text)
-                : throw new PrefabFormatException("prefab.invalid-value", Path + "/" + name,
+                : throw new PrefabFormatException("prefab.invalid-value", At(name),
                     $"Unknown direction '{text}'. Allowed: {string.Join(", ", System.Enum.GetNames<Direction>())}.", PrefabId);
         }
 
@@ -512,7 +505,7 @@ public static partial class PrefabJson
                 if (value.ToString().ToLowerInvariant() == text)
                     return value;
             var allowed = System.Enum.GetNames<T>().Select(n => n.ToLowerInvariant());
-            throw new PrefabFormatException("prefab.invalid-value", Path + "/" + name,
+            throw new PrefabFormatException("prefab.invalid-value", At(name),
                 $"Unknown value '{text}'. Allowed: {string.Join(", ", allowed)}.", PrefabId);
         }
     }
@@ -525,6 +518,10 @@ public static partial class PrefabJson
             throw new PrefabFormatException("prefab.invalid-value", path, "Must not be empty.", prefabId);
         return element.EnumerateArray().Select((e, i) => (e, $"{path}/{i}")).ToList();
     }
+
+    /// <summary>Typed access to the fields of an object, whose names must be among <paramref name="allowed"/>.</summary>
+    private static Reader Open(JsonElement element, string path, string[] allowed, string? prefabId) =>
+        new(Fields(element, path, allowed, prefabId), path, prefabId);
 
     /// <summary>The object's fields by name; unknown and duplicate fields are errors.</summary>
     private static Dictionary<string, JsonElement> Fields(JsonElement element, string path, string[] allowed, string? prefabId)

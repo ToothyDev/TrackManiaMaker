@@ -53,20 +53,7 @@ public static class RoadLoops
         List<PrefabBlock> blocks = [new(half, entryX, 0, 2, Direction.North), new(half, exitX, 0, 0, Direction.South)];
         var entry = Placement.Place(half, entryX, 0, 2, Direction.North).Connectors[0];
         var exit = Placement.Place(half, exitX, 0, 0, Direction.South).Connectors[0];
-        var shape = new CatalogBlock
-        {
-            Id = id,
-            GameName = id,
-            Role = BlockRole.Normal,
-            Directions = Enum.GetValues<Direction>(),
-            Cells = [.. blocks.SelectMany(b => b.Cells).Distinct().OrderBy(c => c.Y).ThenBy(c => c.Z).ThenBy(c => c.X)],
-            Connectors =
-            [
-                new CatalogConnector(entry.Cell, entry.Side, entry.Type, ConnectorFlow.In),
-                new CatalogConnector(exit.Cell, exit.Side, exit.Type, ConnectorFlow.Out),
-            ],
-            Sources = [],
-        };
+        var shape = RoadLayout.Shape(id, blocks.SelectMany(b => b.Cells).Distinct(), (entry.Cell, entry.Side, entry.Type), (exit.Cell, exit.Side, exit.Type));
         // From the middle of the entry's road end to the middle of the exit's: across at a smoothstep (the road before and
         // after runs straight on), ahead and back as the loop's circle seen from above.
         var (x0, x1) = (entry.Cell.X + 0.5, exit.Cell.X + 0.5);

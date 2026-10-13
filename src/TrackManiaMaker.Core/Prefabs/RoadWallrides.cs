@@ -35,9 +35,6 @@ public static class RoadWallrides
     /// <summary>The road-to-platform piece is two cells long, in front of a row's two far pipes.</summary>
     private const int ToRoadCells = 2;
 
-    /// <summary>The line's points along the wall's face (cells apart; 4 m on a 32 m grid, as an area's line).</summary>
-    private const double Step = 0.125;
-
     /// <summary>How far off the wall's face the car drives on the road-to-platform pieces and the road: the middle of the cell beside the pipes.</summary>
     private const double Lane = 1.5;
 
@@ -106,7 +103,7 @@ public static class RoadWallrides
             foreach (var corner in AreaStunt.Stack(parts.Corners, wall)!)
             {
                 var fits = Enum.GetValues<Direction>().Where(d => Placement.Transform(corner.Cells, cx, 0, cz, d) is var toWorld
-                    && corner.Cells.Select(c => toWorld(c)).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cornerCells)).ToList();
+                    && corner.Cells.Select(toWorld).Select(c => (c.X, c.Z)).ToHashSet().SetEquals(cornerCells)).ToList();
                 if (fits.Count != 1)
                     return (null, $"The corner wall '{corner.Id}' doesn't fit a road wallride's corner.");
                 blocks.Add(new PrefabBlock(corner, cx, cornerY, cz, fits[0]));
@@ -144,10 +141,9 @@ public static class RoadWallrides
         var quarter = size * span;
         var squeezeIn = Math.Min(1, a / (AreaLayouts.WallOn + AreaLayouts.WallBlend));
         var squeezeOut = Math.Min(1, b / (AreaLayouts.WallOff + AreaLayouts.WallBlend));
-        static double Smooth(double t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (6 * t - 15) + 10);
         double Off(double s) => AreaLayouts.WallHug + (Lane - AreaLayouts.WallHug) * (s < -AreaLayouts.WallOn * squeezeIn
-            ? Smooth((-AreaLayouts.WallOn * squeezeIn - s) / (AreaLayouts.WallBlend * squeezeIn))
-            : s > quarter + AreaLayouts.WallOff * squeezeOut ? Smooth((s - quarter - AreaLayouts.WallOff * squeezeOut) / (AreaLayouts.WallBlend * squeezeOut)) : 0);
+            ? RoadLayout.Smooth((-AreaLayouts.WallOn * squeezeIn - s) / (AreaLayouts.WallBlend * squeezeIn))
+            : s > quarter + AreaLayouts.WallOff * squeezeOut ? RoadLayout.Smooth((s - quarter - AreaLayouts.WallOff * squeezeOut) / (AreaLayouts.WallBlend * squeezeOut)) : 0);
         // The face: row A's outer side x = 2 (z from 0 to a), the curved wall about (2 − size, a), then row B's outer side
         // (a corner: z = a + size, heading −X; a smooth 180°: x = 2 − 2 size, heading −Z).
         (double X, double Z) Point(double s)
@@ -162,7 +158,7 @@ public static class RoadWallrides
             return (x - on * Math.Sin(span), z + on * Math.Cos(span));
         }
         var (from, to) = (-(double)a, quarter + b);
-        var count = (int)Math.Ceiling((to - from) / Step);
+        var count = (int)Math.Ceiling((to - from) / RoadLayout.Step);
         var line = new List<(double X, double Z)>(count + 1);
         var (wallFrom, wallTo, rideFrom, rideTo) = (int.MaxValue, -1, int.MaxValue, -1);
         for (var i = 0; i <= count; i++)
@@ -187,21 +183,9 @@ public static class RoadWallrides
         // Normalised: the smallest x and z 0.
         var (minX, minZ) = (cells.Min(c => c.X), cells.Min(c => c.Z));
         var shifted = blocks.Select(k => k with { X = k.X - minX, Z = k.Z - minZ }).ToList();
-        var shapeCells = cells.Select(c => c with { X = c.X - minX, Z = c.Z - minZ }).OrderBy(c => c.Y).ThenBy(c => c.Z).ThenBy(c => c.X).ToList();
-        var shape = new CatalogBlock
-        {
-            Id = id,
-            GameName = id,
-            Role = BlockRole.Normal,
-            Directions = Enum.GetValues<Direction>(),
-            Cells = shapeCells,
-            Connectors =
-            [
-                new CatalogConnector(new GridCell(-minX, 0, -minZ), Direction.South, RoadClip(parts.ToRoad), ConnectorFlow.In),
-                new CatalogConnector(exitRoad with { X = exitRoad.X - minX, Z = exitRoad.Z - minZ }, exitSide, RoadClip(parts.ToRoad), ConnectorFlow.Out),
-            ],
-            Sources = [],
-        };
+        var roadEnd = RoadLayout.RoadEnd(parts.ToRoad);
+        var shape = RoadLayout.Shape(id, cells.Select(c => c with { X = c.X - minX, Z = c.Z - minZ }),
+            (new GridCell(-minX, 0, -minZ), Direction.South, roadEnd), (exitRoad with { X = exitRoad.X - minX, Z = exitRoad.Z - minZ }, exitSide, roadEnd));
         // Room after the wall (decision 150): straight road after the exit piece makes up what the row lacks.
         var room = (int)Math.Ceiling(AreaLayouts.WallOff + AreaLayouts.WallBlend - b - 1e-9);
         return (new PrefabVariant
@@ -217,9 +201,6 @@ public static class RoadWallrides
             Departure = room > 0 ? (room, null) : null,
         }, null);
     }
-
-    /// <summary>The road end type of the road-to-platform piece (its one road end).</summary>
-    private static string RoadClip(CatalogBlock toRoad) => toRoad.Connectors.Single().Type;
 
     private static Direction Side(int dx, int dz) => (dx, dz) switch
     {
