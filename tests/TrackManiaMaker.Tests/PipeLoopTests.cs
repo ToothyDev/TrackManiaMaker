@@ -174,23 +174,14 @@ public class PipeLoopTests
     [Fact]
     public void Loop_PhysicsAreTheLoopEnds()
     {
-        var slow = Demo with
-        {
-            Pieces = [.. Demo.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s with { Floor = null })] })],
-        };
+        var slow = Demo.WithoutTurbos();
         var result = ValidateWithPhysics(slow, prefabs: Prefabs);
-        var errors = result.Errors.Where(e => e.CheckId == "physics.min-speed").ToList();
+        var errors = result.ErrorsOf("physics.min-speed");
         Assert.Equal(2, errors.Count);
         Assert.All(errors, e => Assert.Equal(2, e.PieceIndex));
         Assert.Contains("334.4", errors[0].Message);
 
-        var table = PhysicsTestData.Table;
-        var shortPath = table with
-        {
-            Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Key == "platform-loop-end" ? b.Value with { WallPath = null } : b.Value),
-        };
-        double Seconds(PhysicsTable t) => TrackValidator.Validate(Demo, Stadium, Prefabs, t).Profile!.Seconds;
-        Assert.InRange(Seconds(table) - Seconds(shortPath), 2.5, 5);
+        Assert.InRange(WallPathSeconds(Demo, Prefabs, "platform-loop-end"), 2.5, 5);
     }
 
     /// <summary>

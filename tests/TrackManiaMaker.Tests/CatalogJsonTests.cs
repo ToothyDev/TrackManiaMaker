@@ -466,19 +466,12 @@ public class CatalogJsonTests
     [Fact]
     public void EnvironmentNotMatchingFileName_IsAnError()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"tmm-{Guid.NewGuid():N}", "Stadium.json");
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        try
-        {
-            File.WriteAllText(path, Minimal); // says "Test"
+        using var dir = new TempDir();
+        var path = dir.File("Stadium.json");
+        File.WriteAllText(path, Minimal); // says "Test"
 
-            var e = Assert.Throws<CatalogFormatException>(() => CatalogJson.Load(path));
+        var e = Assert.Throws<CatalogFormatException>(() => CatalogJson.Load(path));
 
-            Assert.Equal("/environment", e.Path);
-        }
-        finally
-        {
-            Directory.Delete(Path.GetDirectoryName(path)!, true);
-        }
+        Assert.Equal("/environment", e.Path);
     }
 }

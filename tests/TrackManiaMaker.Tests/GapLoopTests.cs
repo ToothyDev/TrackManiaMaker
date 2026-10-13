@@ -255,23 +255,14 @@ public class GapLoopTests
     [Fact]
     public void Gap_PhysicsAreTheExitPipes()
     {
-        var slow = Demo with
-        {
-            Pieces = [.. Demo.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s with { Floor = null })] })],
-        };
+        var slow = Demo.WithoutTurbos();
         var result = ValidateWithPhysics(slow, prefabs: Prefabs);
-        var errors = result.Errors.Where(e => e.CheckId == "physics.min-speed").ToList();
+        var errors = result.ErrorsOf("physics.min-speed");
         Assert.NotEmpty(errors);
         Assert.All(errors, e => Assert.Equal(2, e.PieceIndex));
         Assert.Contains("387.2", errors[0].Message);
 
-        var table = PhysicsTestData.Table;
-        var shortPath = table with
-        {
-            Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Key == "platform-quarter-pipe" ? b.Value with { WallPath = null } : b.Value),
-        };
-        double Seconds(PhysicsTable t) => TrackValidator.Validate(Demo, Stadium, Prefabs, t).Profile!.Seconds;
-        Assert.InRange(Seconds(table) - Seconds(shortPath), 2, 4);
+        Assert.InRange(WallPathSeconds(Demo, Prefabs, "platform-quarter-pipe"), 2, 4);
     }
 }
 
@@ -301,22 +292,13 @@ public class GapLoopDownTests
     [Fact]
     public void GapDown_PhysicsAreTheirOwn()
     {
-        var slow = Demo with
-        {
-            Pieces = [.. Demo.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s with { Floor = null })] })],
-        };
+        var slow = Demo.WithoutTurbos();
         var result = ValidateWithPhysics(slow, prefabs: Prefabs);
-        var errors = result.Errors.Where(e => e.CheckId == "physics.min-speed").ToList();
+        var errors = result.ErrorsOf("physics.min-speed");
         Assert.NotEmpty(errors);
         Assert.All(errors, e => Assert.Equal(2, e.PieceIndex));
         Assert.Contains("477.4", errors[0].Message);
 
-        var table = PhysicsTestData.Table;
-        var shortPath = table with
-        {
-            Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Key == "platform-quarter-pipe/down" ? b.Value with { WallPath = null } : b.Value),
-        };
-        double Seconds(PhysicsTable t) => TrackValidator.Validate(Demo, Stadium, Prefabs, t).Profile!.Seconds;
-        Assert.InRange(Seconds(table) - Seconds(shortPath), 2, 4);
+        Assert.InRange(WallPathSeconds(Demo, Prefabs, "platform-quarter-pipe/down"), 2, 4);
     }
 }

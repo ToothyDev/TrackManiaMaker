@@ -419,19 +419,11 @@ public class TrackTypeTests
     [InlineData("no-such-block")]
     public void UnusablePart_IsRejected(string id)
     {
-        var dir = Path.Combine(Path.GetTempPath(), $"tmm-types-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
-        {
-            File.WriteAllText(Path.Combine(dir, "Stadium.json"),
-                """{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{""" + $"\"{id}\"" + """:1}}}}""");
-            var e = Assert.Throws<TrackTypeFormatException>(() => TrackTypeJson.LoadForEnvironment(dir, Stadium, Prefabs));
-            Assert.Equal("track-type.unknown-part", e.CheckId);
-        }
-        finally
-        {
-            Directory.Delete(dir, true);
-        }
+        using var dir = new TempDir();
+        File.WriteAllText(dir.File("Stadium.json"),
+            """{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{""" + $"\"{id}\"" + """:1}}}}""");
+        var e = Assert.Throws<TrackTypeFormatException>(() => TrackTypeJson.LoadForEnvironment(dir.Path, Stadium, Prefabs));
+        Assert.Equal("track-type.unknown-part", e.CheckId);
     }
 
 }

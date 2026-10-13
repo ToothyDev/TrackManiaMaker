@@ -89,8 +89,8 @@ public class CliTests
     [Fact]
     public void Survey_MissingBlocksFile_IsAUsageError()
     {
-        var output = Path.Combine(Path.GetTempPath(), $"tmm-survey-{Guid.NewGuid():N}.json");
-        var missingBlocks = Path.Combine(Path.GetTempPath(), $"tmm-missing-{Guid.NewGuid():N}.json");
+        using var dir = new TempDir();
+        var (output, missingBlocks) = (dir.File("survey.json"), dir.File("missing.json"));
 
         var (exitCode, _, error) = RunCli("survey", "--output", output, "--blocks", missingBlocks);
 

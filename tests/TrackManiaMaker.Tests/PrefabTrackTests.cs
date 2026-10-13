@@ -224,7 +224,7 @@ public class LoopPrefabTests
 
         var result = ValidateWithPhysics(spec, prefabs: Prefabs);
 
-        var errors = result.Errors.Where(e => e.CheckId == "physics.min-speed").ToList();
+        var errors = result.ErrorsOf("physics.min-speed");
         Assert.Equal([9, 15], errors.Select(e => e.PieceIndex));
         Assert.All(errors, e => Assert.Contains("305.8", e.Message, StringComparison.Ordinal));
     }

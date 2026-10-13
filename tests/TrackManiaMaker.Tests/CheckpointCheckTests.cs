@@ -10,7 +10,7 @@ public class CheckpointCheckTests
     private static TrackSpec WithCheckpoint() => Straight(3).With(2, Piece("road-checkpoint", 16, 1, 12));
 
     private static List<ValidationIssue> Unreachable(TrackSpec spec) =>
-        [.. Validate(spec).Errors.Where(e => e.CheckId == "track.checkpoint-unreachable")];
+        Validate(spec).ErrorsOf("track.checkpoint-unreachable");
 
     [Fact]
     public void CheckpointOnTheLine_Passes() => Assert.True(Validate(WithCheckpoint()).Valid);

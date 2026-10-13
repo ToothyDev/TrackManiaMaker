@@ -1,4 +1,3 @@
-using System.CommandLine;
 using TrackManiaMaker.Cli;
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Catalog;
@@ -168,51 +167,32 @@ public class TrackBuilderTests
     [Fact]
     public void BuildCommand_WritesTheSameMapTwice()
     {
-        var dir = Path.Combine(Path.GetTempPath(), $"tmm-build-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
-        {
-            var specPath = DataPath("testdata", "specs", "reference-stadium.spec.json");
-            var first = Path.Combine(dir, "a.Challenge.Gbx");
-            var second = Path.Combine(dir, "b.Challenge.Gbx");
+        using var dir = new TempDir();
+        var specPath = DataPath("testdata", "specs", "reference-stadium.spec.json");
+        var first = dir.File("a.Challenge.Gbx");
+        var second = dir.File("b.Challenge.Gbx");
 
-            Assert.Equal(0, Run("build", specPath, "--output", first));
-            Assert.Equal(0, Run("build", specPath, "--output", second));
+        Assert.Equal(0, TestData.RunCli("build", specPath, "--output", first).ExitCode);
+        Assert.Equal(0, TestData.RunCli("build", specPath, "--output", second).ExitCode);
 
-            Assert.Equal(File.ReadAllBytes(first), File.ReadAllBytes(second));
-            var map = MapReader.Read(first);
-            Assert.Equal("TMMakerTest", map.Name);
-            Assert.Equal(6, map.Blocks.Count);
-        }
-        finally
-        {
-            Directory.Delete(dir, true);
-        }
+        Assert.Equal(File.ReadAllBytes(first), File.ReadAllBytes(second));
+        var map = MapReader.Read(first);
+        Assert.Equal("TMMakerTest", map.Name);
+        Assert.Equal(6, map.Blocks.Count);
     }
 
     [Fact]
     public void BuildCommand_ReportsSpecErrors()
     {
-        var dir = Path.Combine(Path.GetTempPath(), $"tmm-build-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
-        {
-            var specPath = Path.Combine(dir, "bad.spec.json");
-            File.WriteAllText(specPath, """{ "formatVersion": 1, "environment": "Stadium", "pieces": [], "colour": 1 }""");
-            var output = new StringWriter();
-            var error = new StringWriter();
+        using var dir = new TempDir();
+        var specPath = dir.File("bad.spec.json");
+        File.WriteAllText(specPath, """{ "formatVersion": 1, "environment": "Stadium", "pieces": [], "colour": 1 }""");
 
-            var exitCode = CliApp.BuildRootCommand().Parse(["build", specPath, "--output", Path.Combine(dir, "x.Gbx")])
-                .Invoke(new InvocationConfiguration { Output = output, Error = error });
+        var (exitCode, output, error) = TestData.RunCli("build", specPath, "--output", dir.File("x.Gbx"));
 
-            Assert.Equal(CliApp.InvalidTrackExitCode, exitCode);
-            Assert.Contains("spec.unknown-field", output.ToString());
-            Assert.Contains("Not built", error.ToString());
-        }
-        finally
-        {
-            Directory.Delete(dir, true);
-        }
+        Assert.Equal(CliApp.InvalidTrackExitCode, exitCode);
+        Assert.Contains("spec.unknown-field", output);
+        Assert.Contains("Not built", error);
     }
 
     [Theory]
@@ -220,7 +200,4 @@ public class TrackBuilderTests
     [InlineData("my-track.json", "my-track")]
     [InlineData("v1.2 test.json", "v1.2 test")]
     public void MapName_FromFileName(string file, string name) => Assert.Equal(name, CliApp.MapNameFromFile(file));
-
-    private static int Run(params string[] args) =>
-        CliApp.BuildRootCommand().Parse(args).Invoke(new InvocationConfiguration { Output = new StringWriter(), Error = new StringWriter() });
 }

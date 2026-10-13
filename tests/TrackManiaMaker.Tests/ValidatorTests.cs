@@ -1,4 +1,3 @@
-using System.CommandLine;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using TrackManiaMaker.Cli;
@@ -112,18 +111,10 @@ public class ValidatorTests
         Assert.Equal("track.orientation", root.GetProperty("warnings")[0].GetProperty("checkId").GetString());
     }
 
-    private static (int ExitCode, string Output) RunValidate(string specPath)
-    {
-        var output = new StringWriter();
-        var exitCode = CliApp.BuildRootCommand().Parse(["validate", specPath])
-            .Invoke(new InvocationConfiguration { Output = output, Error = new StringWriter() });
-        return (exitCode, output.ToString());
-    }
-
     [Fact]
     public void ValidateCommand_ValidSpec_PrintsValidJson()
     {
-        var (exitCode, output) = RunValidate(TestData.PathTo("testdata", "specs", "curves-test.spec.json"));
+        var (exitCode, output, _) = TestData.RunCli("validate", TestData.PathTo("testdata", "specs", "curves-test.spec.json"));
 
         Assert.Equal(0, exitCode);
         Assert.True(JsonDocument.Parse(output).RootElement.GetProperty("valid").GetBoolean());
@@ -134,20 +125,14 @@ public class ValidatorTests
     [InlineData("""{ "formatVersion": 1, "environment": "Desert", "pieces": [] }""", "spec.unknown-environment")]
     public void ValidateCommand_BadSpec_PrintsErrorsAsJson(string spec, string checkId)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"tmm-{Guid.NewGuid():N}.spec.json");
-        try
-        {
-            File.WriteAllText(path, spec);
+        using var dir = new TempDir();
+        var path = dir.File("bad.spec.json");
+        File.WriteAllText(path, spec);
 
-            var (exitCode, output) = RunValidate(path);
+        var (exitCode, output, _) = TestData.RunCli("validate", path);
 
-            Assert.Equal(CliApp.InvalidTrackExitCode, exitCode);
-            var errors = JsonDocument.Parse(output).RootElement.GetProperty("errors");
-            Assert.Equal(checkId, errors[0].GetProperty("checkId").GetString());
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        Assert.Equal(CliApp.InvalidTrackExitCode, exitCode);
+        var errors = JsonDocument.Parse(output).RootElement.GetProperty("errors");
+        Assert.Equal(checkId, errors[0].GetProperty("checkId").GetString());
     }
 }

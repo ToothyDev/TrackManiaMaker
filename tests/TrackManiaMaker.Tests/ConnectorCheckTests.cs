@@ -82,7 +82,7 @@ public class ConnectorCheckTests
         var result = Validate(spec);
 
         Assert.False(result.Valid);
-        var rough = result.Errors.Where(e => e.CheckId == "geometry.incline").ToList();
+        var rough = result.ErrorsOf("geometry.incline");
         Assert.Equal([3, 4], rough.Select(e => e.PieceIndex!.Value));
         Assert.Equal("up", (string?)rough[0].Expected!["incline"]);
         Assert.Equal("down", (string?)rough[0].Actual!["incline"]);

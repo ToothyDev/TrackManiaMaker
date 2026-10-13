@@ -144,7 +144,7 @@ public class TurnaroundTests
     public void TooSlow_IsRefused()
     {
         var spec = ReadSpec("turnaround-demo.spec.json");
-        var slow = spec with { Pieces = [.. spec.Pieces.Select(p => p.Path is null ? p : p with { Path = [.. p.Path.Select(s => s with { Floor = null })] })] };
+        var slow = spec.WithoutTurbos();
         var result = ValidateWithPhysics(slow, prefabs: Prefabs);
         Assert.Contains(result.Errors, e => e.CheckId == "physics.min-speed" && e.Message.Contains("440"));
     }
