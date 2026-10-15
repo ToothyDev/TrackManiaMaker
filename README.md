@@ -6,8 +6,8 @@ the game.
 
 The goal: stitch preset track pieces into random tracks that are always drivable,
 checked by fixed geometry and physics rules before a map is built. See
-[`docs/brief.md`](docs/brief.md) for the full idea and [`docs/plan.md`](docs/plan.md)
-for the roadmap.
+[`docs/brief.md`](docs/brief.md) for the full idea and the [open issues](https://github.com/ToothyDev/TrackManiaMaker/issues)
+for what is planned.
 
 ## What it can do today
 
@@ -18,7 +18,7 @@ Each item names where its details live; the reasons behind the rules are in [`do
   is the author time, gold, silver and bronze are spaced behind it as the editor does, decision 193) and a **thumbnail**,
   the map seen from above with the racing line coloured by speed (decisions 194, 195; saving the map in the editor
   replaces it with the editor's own screenshot). `build` also adds first-person camera clips through stunts (decisions 173,
-  174) and the editor's grate on road ends that join nothing (decision 189; plain dirt road ends don't get one yet, L24).
+  174) and the editor's grate on road ends that join nothing (decision 189; plain dirt road ends don't get one yet, [#37](https://github.com/ToothyDev/TrackManiaMaker/issues/37)).
   `build --demo` makes a fixed demo: a straight Stadium road (start, 3 straights, finish), tested in TMNF 2.11.25.
 - ✅ **Block catalog** (`data/catalog/Stadium.json`, made by `scripts/stadium-catalog.py`; [docs/catalog-format.md](docs/catalog-format.md)):
   the game blocks the tool may use, with their shape, connectors and how often real maps use them. Junctions and
@@ -69,7 +69,7 @@ Each item names where its details live; the reasons behind the rules are in [`do
 - ✅ **Ramps, jumps, rings and bumps**: road and platform ramps throw the car into the air, and a track can jump over a gap
   onto road further on, as often as the user's replays of that style do; about one jump in ten flies through a ring
   checkpoint. Street bumps (flat, sloped, banked) dip the road about 1.8 m, so at speed the car hops out of them; tracks
-  without a type use them now and then, the track types not yet (L10). Platform bumps are never generated.
+  without a type use them now and then, the track types not yet ([#34](https://github.com/ToothyDev/TrackManiaMaker/issues/34)). Platform bumps are never generated.
 - ✅ **Tools around it**: read block data from the game files (`extract-blocks`; 308 blocks of TMNF's `Stadium.pak`), count how
   real maps and replays use blocks and measure road surfaces (`survey`, results in `data/raw/`), measure physics numbers
   (`analyze-replay`) and turn a real map into a track description (`import`, also following a replay's route; used to test the
@@ -77,12 +77,12 @@ Each item names where its details live; the reasons behind the rules are in [`do
 
 Demo maps for most of the above are in `demos/<name>/demo.Challenge.Gbx`.
 
-**Not yet** (planned, see the backlog in [docs/plan.md](docs/plan.md)):
+**Not yet** (planned, see the [open issues](https://github.com/ToothyDev/TrackManiaMaker/issues)):
 
-- ❌ Tracks that cross themselves (X crossings, L18)
-- ❌ Scenery (L5)
-- ❌ Dirt terrain (patches, hills) and the dirt blocks that need it (L14); multilap tracks (L15); the grass checkpoint (L16)
-- ❌ AI mode: an agent writing track descriptions (L4)
+- ❌ Tracks that cross themselves (X crossings, [#41](https://github.com/ToothyDev/TrackManiaMaker/issues/41))
+- ❌ Scenery ([#29](https://github.com/ToothyDev/TrackManiaMaker/issues/29))
+- ❌ Dirt terrain (patches, hills) and the dirt blocks that need it ([#37](https://github.com/ToothyDev/TrackManiaMaker/issues/37)); multilap tracks ([#39](https://github.com/ToothyDev/TrackManiaMaker/issues/39)); the grass checkpoint ([#40](https://github.com/ToothyDev/TrackManiaMaker/issues/40))
+- ❌ AI mode: an agent writing track descriptions ([#28](https://github.com/ToothyDev/TrackManiaMaker/issues/28))
 
 ## Requirements
 
@@ -269,7 +269,7 @@ and in the editor. A map built with a physics table carries medal times from the
 **Known quirk:** the copper price shown in the game (e.g. "329 C") is copied from the
 template map, not calculated from the blocks you get. The map works fine regardless. The game's
 block prices don't add up to the price it shows, so the formula is unknown
-(open question 5 in [docs/plan.md](docs/plan.md)).
+([#47](https://github.com/ToothyDev/TrackManiaMaker/issues/47)).
 
 ## Exit codes
 

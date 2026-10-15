@@ -3,6 +3,35 @@
 Finished phases, research notes and closed questions, moved out of `docs/plan.md` on 2026-10-08
 (decision 179). Read a task here only when a handoff or decision points to it; `grep -n` for its id.
 
+On 2026-10-15 the rest of the plan (backlog and open questions) became GitHub issues and `docs/plan.md`
+was removed (decision 197). Older decisions still name those items by their old ids:
+
+| Old id | Issue |
+|---|---|
+| L1 stunt combos (pipe into road loop / pipe U-turn onto ramp / road loop onto pipe) | #24 / #25 / #26 |
+| L4 AI mode | #28 |
+| L5 scenery | #29 |
+| L6 other environments | #30 |
+| L7 area widths | #31 |
+| L8 sloped turn's top row | #32 |
+| L9 banked turbos | #33 |
+| L10 street bumps, type weights | #34 |
+| L12 GT curve limits, L13 drift | #35 |
+| L14 dirt tracks, L24 dirt road ends | #37 |
+| L15 multilap | #39 |
+| L16 grass routes, L24 smart road free ends | #40 |
+| L17 roulette strength | #36 |
+| L18 X crossings | #41 |
+| L19 landing angle | #42 |
+| L21 split `AreaLayouts.Lay` | #43 |
+| L22 tube-road ring checkpoint | #27 |
+| L23 repetitive fullspeed openings | #44 |
+| Open question 2 (road sub-variants) | #46 |
+| Open questions 4, 5 (copper price) | #47 |
+| Open question 15 (dirt physics) | #38 |
+| Open question 17 (fullspeed at 60 s) | #45 |
+| Open question 18 (`handoff-cleared` required) | #48 |
+
 ## Phase 0 — Environment & scaffold
 
 - [x] **0.1 .NET SDK in the cloud container.** SessionStart hook

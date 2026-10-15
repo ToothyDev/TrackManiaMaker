@@ -1,0 +1,15 @@
+name: Feature idea
+description: A block, stunt, track kind or capability the generator should have.
+labels: [feature]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How do real maps build or drive it?
+      description: Example maps or replays, if any.

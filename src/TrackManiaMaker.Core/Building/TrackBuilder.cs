@@ -160,7 +160,7 @@ public static class TrackBuilder
     /// <summary>
     /// The editor stores a sub-variant for "smart" road blocks (those with a variant) that
     /// only changes their textures slightly. Observed (decision 35): 2 next to a different
-    /// block, 0 between two of the same. Other cases are unknown (open question 2); this rule
+    /// block, 0 between two of the same. Other cases are unknown (issue #46); this rule
     /// reproduces the user's hand-built straight exactly and the curve map but for one block.
     /// Blocks without a variant always get 0, as in both reference maps.
     /// </summary>

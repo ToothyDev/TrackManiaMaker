@@ -60,7 +60,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `id` | yes | string | Our id, used in specs: lowercase letters, digits and `-`, e.g. `road-straight`. |
 | `gameName` | yes | string | The block name as the game stores it, e.g. `StadiumRoadMain`. Copied from game data or a reference map, never made up. |
 | `role` | yes | `"start"`, `"finish"`, `"checkpoint"`, `"normal"` | What the block means for a race. The start/finish check (task 4.2) and checkpoint check (task 4.6) use it. |
-| `variant` | no | integer | The variant number the builder writes (straight road = 3, decision 33). Default `0`. Sub-variants are chosen by the builder from the neighbours (open question 2), so they are not here. |
+| `variant` | no | integer | The variant number the builder writes (straight road = 3, decision 33). Default `0`. Sub-variants are chosen by the builder from the neighbours (issue #46), so they are not here. |
 | `directions` | no | array | The rotations the block may be placed in. Default: all four. |
 | `placement` | no | `"any"`, `"ground"`, `"air"` | Where the block works: `ground` = only at `grid.groundY` (e.g. scenery), `air` = never at `groundY` (e.g. the airship). Default `"any"`. Checked by the validator. |
 | `intendedEntry` | no | integer | For blocks that can be driven both ways but have an intended orientation with small visual differences (checkpoints): index in `connectors` of the connector meant as the entry. The generator places the block that way; the validator doesn't complain about the other way. |
@@ -308,11 +308,11 @@ confirmed (decision 38).
 - **Prefabs** (several blocks with parameters) — their own format ([prefab-format.md](prefab-format.md)).
 - **Physics** (speed, grip per surface) — the physics table ([physics-format.md](physics-format.md)).
 - **Sub-variant rules, pillars, scenery** — the builder's job, from reference maps or
-  game data (open question 2).
+  game data (issue #46).
 - **Clearance** (empty space a block needs above it, e.g. for a jump) — added when a
   check needs it (task 4.5 or Phase 7).
 - **Blocks that aren't in the catalog**: `data/catalog/Stadium.coverage.json` lists every game block missing
   from it with the reason (decision 98): scenery, supports, terrain, blocks the user left out (the thin platform
   set, platform bumps, tubes) and pending ones. The flat top of the platform blocks, which has no game clip, is in
   with its own connector type, `platform-surface` (decision 87). Scenery and terrain need rules of their own first:
-  a spec is a chain of connected pieces (backlog L5, L14, L16).
+  a spec is a chain of connected pieces (issues #29, #37, #40).

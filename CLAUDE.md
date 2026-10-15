@@ -17,9 +17,10 @@ data, not code).
 
 | Need | Look in |
 |---|---|
-| What to do now | `docs/plan.md` (open work only; **Next up** line) and this branch's handoff in `docs/handoff/`, if any |
+| What to do now | the GitHub issue the user names (body + comments) and this branch's handoff in `docs/handoff/`, if any |
 | Why something is the way it is | `grep -i` the index `docs/decisions/README.md` (2–3 keywords), then `docs/decisions/NNN.md`; no hit → read the index whole |
-| Finished tasks | `docs/archive/plan-done.md` (`grep -n` the task id) |
+| Finished tasks (before issues) | `docs/archive/plan-done.md` (`grep -n` the task id); old backlog ids and open questions → issue numbers in its header |
+| Labels | `docs/decisions/197.md` |
 | Formats | `docs/spec-format.md`, `catalog-format.md`, `prefab-format.md`, `physics-format.md` |
 | Generator topics | `docs/track-types.md`, `platform-areas.md`, `dynamic-prefabs.md` |
 | Goals and non-goals | `docs/brief.md` |
@@ -45,23 +46,25 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
 
 1. Trust the start hook's `branch-status:` lines: none means history and branch are current, so
    don't re-pull. If it reports a diverged branch or one behind `main`, merge as it says first.
-2. Take the task **Next up** names (or the first unchecked one; skip 👤 tasks waiting on the user
-   and say so). If it has a handoff, read that and only what it lists.
-3. Do only that task, in small steps. Iterate with targeted tests; run the full suite once at the end.
-   "Done" = builds + all tests pass.
-4. Tick the task in `docs/plan.md`; add or split tasks if something was learned (ids are stable,
-   never renumber). If what the tool can do or how it is used changed, update `README.md` too.
+2. Take the issue the user names. Read only that issue (body + comments), never the whole list unless
+   asked to triage. Labelled `decision-needed`: don't build yet; lay out the options with a
+   recommendation, ask, and wait. If the branch has a handoff, read that and only what it lists.
+3. **One issue per session, one issue per PR.** Do only that issue, in small steps. Iterate with
+   targeted tests; run the full suite once at the end. "Done" = builds + all tests pass.
+4. Work found along the way that is out of scope → a new issue with labels (decision 197); split an
+   issue that turns out too big the same way. If what the tool can do or how it is used changed,
+   update `README.md` too.
 5. Record non-obvious design decisions: next free `docs/decisions/NNN.md` plus its index line (read the
    index whole first, so nothing is duplicated or contradicted).
 6. PR not finished? Write or update its handoff (`handoff` skill). Handoffs exist only on PR branches;
    before the merge the `finish-pr` skill moves their lasting facts out and deletes them.
 7. Commit and push. Before the first push, rename a session's random branch (e.g.
-   `claude/charming-brahmagupta-0olbf5`) to say what it holds: `claude/<task id>-<few-words>`, or
-   `claude/<few-words>` without a plan task (`claude/12.3-loop-prefabs`, `claude/gitignore-pycache`;
+   `claude/charming-brahmagupta-0olbf5`) to say what it holds: `claude/<issue>-<few-words>`, or
+   `claude/<few-words>` without an issue (`claude/31-area-widths`, `claude/gitignore-pycache`;
    lowercase, hyphens). Scope unclear or no good name → ask the user first. Once a branch is pushed or
-   has a PR, keep its name. Summarize for the user in plain language (they review plans and results, not C#
-   idioms), including anything to test in-game. Test maps sent to the user are always named
-   `demo.Challenge.Gbx` (decision 54).
+   has a PR, keep its name. The PR description says `Closes #N`. Summarize for the user in plain
+   language (they review plans and results, not C# idioms), including anything to test in-game. Test
+   maps sent to the user are always named `demo.Challenge.Gbx` (decision 54).
 
 ## Writing tests (decision 192)
 
@@ -91,7 +94,7 @@ Generator tests must survive generator changes: **never pin a seed** to a featur
 ## Hard rules
 
 - **Never invent TrackMania block names, sizes, or behavior.** Only use what is in the catalog. If
-  something is missing, add it to the open questions in `docs/plan.md` and ask.
+  something is missing, open an issue for it (`needs-data`) and ask.
 - **Don't change the spec format or the catalog schema** unless the task says so.
 - **If a task is ambiguous, stop and ask** instead of guessing.
 - Everything is deterministic: same seed + same inputs → identical spec and map. No `System.Random`

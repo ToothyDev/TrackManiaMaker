@@ -11,10 +11,10 @@ and carries the findings in text, so nobody re-runs the research or re-opens raw
 ## Rules
 
 - Handoffs live on a PR's branch only; `main` keeps `docs/handoff/` empty (README aside). One per PR or
-  task: `docs/handoff/<task id>-<short-name>.md`. Update it instead of writing a second one. The
+  task: `docs/handoff/<issue>-<short-name>.md`. Update it instead of writing a second one. The
   `finish-pr` skill moves its lasting facts elsewhere and deletes it before the merge.
-- **Read first** lists only what is needed: task ids, decision numbers, and code as
-  `file: class/function` or a line range. Never "read decisions" or "read the plan".
+- **Read first** lists only what is needed: the issue, decision numbers, and code as
+  `file: class/function` or a line range. Never "read decisions" or "read the issues".
 - Put numbers in text: key measurements, medians, counts, what a replay showed. Link a raw file only
   when the next session must run something on it.
 - Describe screenshots in one sentence each. Keep an image file only when the picture itself matters
@@ -26,15 +26,15 @@ and carries the findings in text, so nobody re-runs the research or re-opens raw
 ## Template
 
 ```markdown
-# Handoff: <task id> <short title>
+# Handoff: #<issue> <short title>
 
-**Status:** ready / waiting on <what> · **Task:** <id> in docs/plan.md · **Generator version:** <x>
+**Status:** ready / waiting on <what> · **Issue:** #<n> · **Generator version:** <x>
 
 ## Goal
 <2–4 sentences: what "done" looks like.>
 
 ## Read first (only these)
-- docs/plan.md task <id>
+- issue #<n> (body + comments)
 - decisions <n>, <m>
 - <file>: <class/function names, or line range>
 

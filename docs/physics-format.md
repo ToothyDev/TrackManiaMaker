@@ -264,7 +264,7 @@ starts) may come before that (`physics.landing`); a diagonal only within `landin
 ## Not covered (yet)
 
 - **Dirt's own acceleration and grip**: too few clean dirt replays to measure yet, so
-  dirt blocks use the road numbers for now (open question 15).
+  dirt blocks use the road numbers for now (issue #38).
 - **Platform bumps** (`CircuitBumpUp`, `CircuitBumpUp2`): not in the catalog, never
   generated (user, decision 133).
 - **Steering in the air** over a gap: the model assumes the car can't, so a jump only
