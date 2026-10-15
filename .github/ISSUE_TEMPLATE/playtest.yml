@@ -1,0 +1,18 @@
+name: Playtest finding
+description: Something that felt wrong while driving a generated map in game.
+labels: [from-playtest]
+body:
+  - type: input
+    id: map
+    attributes:
+      label: Which map
+      placeholder: e.g. demos/fullspeed-1, or the seed and track type
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: What felt wrong
+      description: Where on the track, at what speed, and what you expected instead.
+    validations:
+      required: true

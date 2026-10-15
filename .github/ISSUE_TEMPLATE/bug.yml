@@ -1,0 +1,25 @@
+name: Bug report
+description: A generated track, map file or command does something wrong.
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: The command with its seed, track type and options, or the map or spec it ran on.
+      placeholder: "dotnet run --project src/TrackManiaMaker.Cli -- generate --seed 12 --type fullspeed ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happened, in the tool or in game (which piece, what speed).
+    validations:
+      required: true

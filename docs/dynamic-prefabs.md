@@ -139,6 +139,6 @@ fixed prefab used are rare in the ones people drive (~5 %).
 | Along a quarter pipe | A `pipe` row on a straight step (10.6, decision 155). |
 | Pipe to pipe | Lane-swap and gap loops on areas (10.7a–c, e, h, j; decisions 156–163) and from roads (10.7d, decision 159). |
 | Road loop | The `loop` prefab, driven as the replays do (10.3, decisions 165, 166). |
-| Pipe to pipe through a ring or tube, pipe + ramp / tube / ring, road loop into a quarter pipe | Not built; the combos worth adding are the backlog's L1. |
+| Pipe to pipe through a ring or tube, pipe + ramp / tube / ring, road loop into a quarter pipe | Not built; the combos worth adding are issues #24, #25, #26. |
 | Tube | Removed (decision 168: the tube pieces aren't drivable). |
 | Ramp / jump, hole / bump, ring checkpoint | Plain blocks (decisions 124, 132). |

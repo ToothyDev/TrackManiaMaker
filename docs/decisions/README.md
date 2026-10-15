@@ -396,7 +396,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session of 2026-10-08 — knowledge-base restructure
 
 - [178](178.md) Session workflow for a smaller token budget
-- [179](179.md) One file per decision with an index; plan.md holds only open work
+- [179](179.md) One file per decision with an index; plan.md holds only open work (plan.md replaced by issues, 197)
 - [180](180.md) Skills for on-demand procedures, one handoff per open task, CLAUDE.md as a map
 - [181](181.md) Large code files split into partial classes by topic; `Lay` stays one method
 - [182](182.md) Startup cost re-measured after the restructure: ~74k → ~18k tokens for a wallride-style task
@@ -450,3 +450,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 70 — redundancy cleanup (2026-10-13)
 
 - [196](196.md) One `JsonFormat` helper for every JSON reader (strict and plain rules, messages kept) and writer, `DataFormatException` base; shared `Placement.Step`/`Facing`, `GridCell.At`/distances, `CatalogJson.EnvironmentFile`; refactors proven bit-identical over generated tracks, prefab builds, catalog/spec errors and area layouts
+
+## Session 71 — plan to issues (2026-10-15)
+
+- [197](197.md) Open work lives in GitHub issues, not `docs/plan.md` (removed); one issue per session and PR, `Closes #N`; labels: kind, state and area (list in the decision); old L-ids and open-question numbers map to issues in `docs/archive/plan-done.md`

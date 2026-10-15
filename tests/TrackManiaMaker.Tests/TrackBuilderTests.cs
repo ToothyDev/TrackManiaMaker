@@ -47,7 +47,7 @@ public class TrackBuilderTests
         foreach (var block in built)
         {
             var want = expected.Single(b => (b.X, b.Y, b.Z) == (block.X, block.Y, block.Z));
-            // Known difference (open question 2): the editor stored sub-variant 3 on the
+            // Known difference (issue #46): the editor stored sub-variant 3 on the
             // straight right after the start; the builder's rule gives 2.
             if ((block.X, block.Z) == (19, 17))
                 want = want with { SubVariant = TrackBuilder.SubVariantRunEnd };
