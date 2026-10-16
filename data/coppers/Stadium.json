@@ -1,4 +1,5 @@
 {
+ "note": "An ESTIMATE of the copper price, not the game formula (unknown): base + sum of block prices, fitted to real maps by tools/research/coppers/fit.py (decision 199).",
  "base": 308.4,
  "default": 5.15,
  "blocks": {

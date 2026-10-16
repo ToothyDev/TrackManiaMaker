@@ -266,9 +266,10 @@ Copy the `.Challenge.Gbx` file into your TMNF tracks folder, usually
 and in the editor. A map built with a physics table carries medal times from the simulated run
 (see `build`); without one it is unvalidated: drive it once in the editor to set them.
 
-The copper price shown in the game is an estimate: the game's formula is unknown, so the price is
-a base plus a price per block, fitted to the prices stored in real maps (`data/coppers/`, typically
-within ~4 % of what the game would show, decision 199).
+**Copper price is an estimate.** The price shown in the game (e.g. "570 C") is not what the game
+itself would calculate: its formula is unknown. We estimate it as a base plus a price per block,
+fitted to the prices stored in real maps (`data/coppers/`, decision 199): typically within ~4 %,
+sometimes 10 % or more off. It has no effect on driving.
 
 ## Exit codes
 

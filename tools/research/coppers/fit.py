@@ -45,4 +45,5 @@ default = round(float(np.median(c[:K])), 2)
 e = np.abs(X @ np.r_[[blocks[n] for n in names], round(float(c[K]), 1)] - y) / y
 print(f'chosen lam {best[1]:g}; base {c[K]:.1f}, default {default}; in-sample median {np.median(e):.3f} max {e.max():.2f}')
 if len(sys.argv) > 2:
-    json.dump({'base': round(float(c[K]), 1), 'default': default, 'blocks': blocks}, open(sys.argv[2], 'w'), indent=1)
+    json.dump({'note': 'An ESTIMATE of the copper price, not the game formula (unknown): base + sum of block prices, fitted to real maps by tools/research/coppers/fit.py (decision 199).',
+               'base': round(float(c[K]), 1), 'default': default, 'blocks': blocks}, open(sys.argv[2], 'w'), indent=1)

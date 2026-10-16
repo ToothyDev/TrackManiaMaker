@@ -18,11 +18,11 @@ public static class MapWriter
     /// Writes a map with exactly <paramref name="blocks"/> to <paramref name="output"/>.
     /// The map has no password and carries <paramref name="medals"/>; without them it is unvalidated (no medal times).
     /// <paramref name="uidSeed"/> makes the map UID deterministic. <paramref name="thumbnail"/> = the JPEG the map browser shows
-    /// (<see cref="TrackThumbnail.Encode"/>); null keeps the template's. <paramref name="coppers"/> prices the map
-    /// (decision 199); null keeps the template's price.
+    /// (<see cref="TrackThumbnail.Encode"/>); null keeps the template's. <paramref name="coppers"/> gives the map an
+    /// estimated copper price (decision 199; the game's formula is unknown); null keeps the template's price.
     /// </summary>
     public static void Write(string templatePath, Stream output, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
-        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null, CopperPrices? coppers = null)
+        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null, CopperPriceEstimate? coppers = null)
     {
         blocks = blocks.ToList();
         GbxSetup.Ensure();
@@ -54,7 +54,7 @@ public static class MapWriter
         if (thumbnail is not null)
             map.Thumbnail = thumbnail;
         if (coppers is not null)
-            map.Cost = coppers.Price(blocks);
+            map.Cost = coppers.Estimate(blocks); // an estimate, see CopperPriceEstimate
         map.RemovePassword();
         map.GenerateMapUid(uidSeed); // also recomputes the checksum (CRC32)
         map.Xml = UpdateHeaderXml(map.Xml, map, medals);
@@ -130,9 +130,9 @@ public static class MapWriter
         return group;
     }
 
-    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int, IReadOnlyList{CameraClip}?, MedalTimes?, byte[], CopperPrices?)"/>
+    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int, IReadOnlyList{CameraClip}?, MedalTimes?, byte[], CopperPriceEstimate?)"/>
     public static void Write(string templatePath, string outputPath, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
-        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null, CopperPrices? coppers = null)
+        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null, CopperPriceEstimate? coppers = null)
     {
         using var file = File.Create(outputPath);
         Write(templatePath, file, mapName, blocks, uidSeed, clips, medals, thumbnail, coppers);

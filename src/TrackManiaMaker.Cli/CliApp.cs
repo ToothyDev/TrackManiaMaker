@@ -541,12 +541,12 @@ public static class CliApp
     /// <summary>The thumbnail label's font, shipped in <c>data/fonts/</c> next to the executable.</summary>
     public static string FontPath => DataPath("fonts", TrackThumbnail.FontFile);
 
-    /// <summary>Copper price table for an environment, shipped in <c>data/coppers/</c> next to the executable (decision 199).</summary>
+    /// <summary>Copper price estimates for an environment, shipped in <c>data/coppers/</c> next to the executable (decision 199).</summary>
     public static string CoppersPath(string environment) => DataPath("coppers", $"{environment}.json");
 
-    /// <summary>The environment's copper prices; null (the template's price stays) if there is no table for it.</summary>
-    private static CopperPrices? Coppers(string environment) =>
-        File.Exists(CoppersPath(environment)) ? CopperPrices.Load(CoppersPath(environment)) : null;
+    /// <summary>The environment's copper price estimates; null (the template's price stays) if there is no table for it.</summary>
+    private static CopperPriceEstimate? Coppers(string environment) =>
+        File.Exists(CoppersPath(environment)) ? CopperPriceEstimate.Load(CoppersPath(environment)) : null;
 
     /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
     public static string TemplatePath(string environment) => DataPath("templates", $"{environment}.Challenge.Gbx");
