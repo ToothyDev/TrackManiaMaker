@@ -266,10 +266,10 @@ Copy the `.Challenge.Gbx` file into your TMNF tracks folder, usually
 and in the editor. A map built with a physics table carries medal times from the simulated run
 (see `build`); without one it is unvalidated: drive it once in the editor to set them.
 
-**Known quirk:** the copper price shown in the game (e.g. "329 C") is copied from the
-template map, not calculated from the blocks you get. The map works fine regardless. The game's
-block prices don't add up to the price it shows, so the formula is unknown
-([#47](https://github.com/ToothyDev/TrackManiaMaker/issues/47)).
+**Copper price is an estimate.** The price shown in the game (e.g. "570 C") is not what the game
+itself would calculate: its formula is unknown. We estimate it as a base plus a price per block,
+fitted to the prices stored in real maps (`data/coppers/`, decision 199): typically within ~4 %,
+sometimes 10 % or more off. It has no effect on driving.
 
 ## Exit codes
 

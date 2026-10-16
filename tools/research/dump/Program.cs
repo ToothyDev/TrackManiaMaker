@@ -13,10 +13,10 @@ foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories
         object o;
         if (f.EndsWith(".Challenge.Gbx", StringComparison.OrdinalIgnoreCase)) {
             var m = MapReader.Read(f); if (m.Environment != "Stadium") continue;
-            o = new { file = f, kind = "map", name = m.Name, blocks = Blocks(m) };
+            o = new { file = f, kind = "map", name = m.Name, uid = m.Uid, cost = m.Cost, blocks = Blocks(m) };
         } else if (f.EndsWith(".Replay.gbx", StringComparison.OrdinalIgnoreCase)) {
             var r = ReplayReader.Read(f); if (r.Map is null || r.Map.Environment != "Stadium") continue;
-            o = new { file = f, kind = "replay", name = r.Map.Name, race = r.RaceTime?.TotalSeconds, blocks = Blocks(r.Map),
+            o = new { file = f, kind = "replay", name = r.Map.Name, uid = r.Map.Uid, cost = r.Map.Cost, race = r.RaceTime?.TotalSeconds, blocks = Blocks(r.Map),
                 s = r.Samples.Select(s => new[] { s.Time, s.Position.X, s.Position.Y, s.Position.Z, s.Velocity.X, s.Velocity.Y, s.Velocity.Z, s.Gas, s.Brake, s.Steer }
                     // 10-20: rotation (x, y, z, w), spin (x, y, z), sideways speed, wheels on the ground and sliding (bit masks FL, FR, RR, RL), decision 184
                     .Concat(s.Attitude is { } a ? new[] { a.Rotation.X, a.Rotation.Y, a.Rotation.Z, a.Rotation.W, a.AngularVelocity.X, a.AngularVelocity.Y, a.AngularVelocity.Z, a.SideSpeed,

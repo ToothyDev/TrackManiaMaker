@@ -18,11 +18,13 @@ public static class MapWriter
     /// Writes a map with exactly <paramref name="blocks"/> to <paramref name="output"/>.
     /// The map has no password and carries <paramref name="medals"/>; without them it is unvalidated (no medal times).
     /// <paramref name="uidSeed"/> makes the map UID deterministic. <paramref name="thumbnail"/> = the JPEG the map browser shows
-    /// (<see cref="TrackThumbnail.Encode"/>); null keeps the template's.
+    /// (<see cref="TrackThumbnail.Encode"/>); null keeps the template's. <paramref name="coppers"/> gives the map an
+    /// estimated copper price (decision 199; the game's formula is unknown); null keeps the template's price.
     /// </summary>
     public static void Write(string templatePath, Stream output, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
-        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null)
+        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null, CopperPriceEstimate? coppers = null)
     {
+        blocks = blocks.ToList();
         GbxSetup.Ensure();
         var gbx = Gbx.Parse<CGameCtnChallenge>(templatePath);
         var map = gbx.Node;
@@ -51,6 +53,8 @@ public static class MapWriter
         map.AuthorScore = medals?.Author ?? Unvalidated; // a race map's author score is its author time
         if (thumbnail is not null)
             map.Thumbnail = thumbnail;
+        if (coppers is not null)
+            map.Cost = coppers.Estimate(blocks); // an estimate, see CopperPriceEstimate
         map.RemovePassword();
         map.GenerateMapUid(uidSeed); // also recomputes the checksum (CRC32)
         map.Xml = UpdateHeaderXml(map.Xml, map, medals);
@@ -126,12 +130,12 @@ public static class MapWriter
         return group;
     }
 
-    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int, IReadOnlyList{CameraClip}?, MedalTimes?, byte[])"/>
+    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int, IReadOnlyList{CameraClip}?, MedalTimes?, byte[], CopperPriceEstimate?)"/>
     public static void Write(string templatePath, string outputPath, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
-        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null)
+        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null, CopperPriceEstimate? coppers = null)
     {
         using var file = File.Create(outputPath);
-        Write(templatePath, file, mapName, blocks, uidSeed, clips, medals, thumbnail);
+        Write(templatePath, file, mapName, blocks, uidSeed, clips, medals, thumbnail, coppers);
     }
 
     /// <summary>
@@ -156,6 +160,9 @@ public static class MapWriter
         times.SetAttributeValue("gold", medals?.Gold ?? Unvalidated);
         times.SetAttributeValue("authortime", medals?.Author ?? Unvalidated);
         times.SetAttributeValue("authorscore", map.AuthorScore);
+
+        var desc = header.Element("desc") ?? throw new InvalidDataException("Template header XML has no <desc>.");
+        desc.SetAttributeValue("price", map.Cost);
 
         return header.ToString(SaveOptions.DisableFormatting);
     }

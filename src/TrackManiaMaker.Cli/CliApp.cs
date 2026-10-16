@@ -386,7 +386,7 @@ public static class CliApp
             if (parseResult.GetValue(demo))
             {
                 MapWriter.Write(TemplatePath(DemoEnvironment), outputFile.FullName, "TrackManiaMaker demo",
-                    DemoTrack.Create(DemoStraights), uidSeed: 0);
+                    DemoTrack.Create(DemoStraights), uidSeed: 0, coppers: Coppers(DemoEnvironment));
                 parseResult.InvocationConfiguration.Output.WriteLine($"Wrote demo map to {outputFile.FullName}");
                 return 0;
             }
@@ -485,7 +485,8 @@ public static class CliApp
             var medals = result.Profile?.Seconds is { } seconds && double.IsFinite(seconds) && seconds > 0 ? MedalTimes.FromAuthorTime(seconds) : null;
             // The track drawn from above as the map's thumbnail (task 14.1); without a physics table there is no line, the template's stays.
             var thumbnail = physics is not null ? Thumbnail(trackSpec, catalog!, prefabs, physics, result.Profile, medals, blocks) : null;
-            MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec), clips, medals, thumbnail);
+            MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec), clips, medals, thumbnail,
+                Coppers(trackSpec.Environment));
             if (result.Warnings.Count > 0)
                 output.Write(ValidationJson.WriteString(result));
             var times = medals is null ? "" : $", author {Format(medals.Author)}, gold {Format(medals.Gold)}, silver {Format(medals.Silver)}, bronze {Format(medals.Bronze)}";
@@ -539,6 +540,13 @@ public static class CliApp
 
     /// <summary>The thumbnail label's font, shipped in <c>data/fonts/</c> next to the executable.</summary>
     public static string FontPath => DataPath("fonts", TrackThumbnail.FontFile);
+
+    /// <summary>Copper price estimates for an environment, shipped in <c>data/coppers/</c> next to the executable (decision 199).</summary>
+    public static string CoppersPath(string environment) => DataPath("coppers", $"{environment}.json");
+
+    /// <summary>The environment's copper price estimates; null (the template's price stays) if there is no table for it.</summary>
+    private static CopperPriceEstimate? Coppers(string environment) =>
+        File.Exists(CoppersPath(environment)) ? CopperPriceEstimate.Load(CoppersPath(environment)) : null;
 
     /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
     public static string TemplatePath(string environment) => DataPath("templates", $"{environment}.Challenge.Gbx");
