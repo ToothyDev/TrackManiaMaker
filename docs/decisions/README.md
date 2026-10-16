@@ -60,7 +60,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 4c — in-game test 2, README (2026-09-24)
 
 - [35](035.md) Straight road sub-variants follow the editor's choice
-- [36](036.md) Coppers (map price) are not recalculated yet
+- [36](036.md) Coppers (map price) are not recalculated yet (replaced by 199)
 - [37](037.md) LICENSE is the verbatim GPL-3.0 text
 
 ## Session 5 — Phase 2: track spec format (2026-09-24)
@@ -458,3 +458,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 72 — issue #32: sloped turn's top row (2026-10-16)
 
 - [198](198.md) A sloped turn's top row starts 3 cells before the line reaches it, its end closed by its own side border beside a square flat inner corner (the user's edited map); the rows lie a cell beyond the band (size ≥ rows + 2 + inside); replays: 0–1 row cells behind the drop 16 of 26; a track off the platform may not finish except straight off a transition (generator 0.67.0)
+
+## Session 73 — issue #47: copper price of a map (2026-10-16)
+
+- [199](199.md) A map's copper price is estimated as base ~308 + a fitted price per block name (`data/coppers/<env>.json`, ~3.5 % median error on unseen maps); the game's formula is unknown and not a sum of block prices (copies of one map with identical blocks differ by a few coppers)

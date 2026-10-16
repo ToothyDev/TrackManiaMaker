@@ -35,7 +35,8 @@ public sealed record MapBlock(
 
 /// <summary>
 /// The parts of a map file we care about; blocks are in file order. <see cref="AuthorTime"/>
-/// is the time the author validated the map with (null if the map has none).
+/// is the time the author validated the map with (null if the map has none). <see cref="Cost"/> is
+/// the copper price stored in the map (decision 36), <see cref="Uid"/> its map UID.
 /// </summary>
 public sealed record MapInfo(
     string Name,
@@ -44,7 +45,9 @@ public sealed record MapInfo(
     int SizeY,
     int SizeZ,
     IReadOnlyList<MapBlock> Blocks,
-    TimeSpan? AuthorTime = null);
+    TimeSpan? AuthorTime = null,
+    int? Cost = null,
+    string? Uid = null);
 
 /// <summary>Reads TMNF map files (.Challenge.Gbx) via GBX.NET.</summary>
 public static class MapReader
@@ -74,6 +77,6 @@ public static class MapReader
         var authorTime = map.ChallengeParameters?.AuthorTime?.TotalMilliseconds is { } ms and > 0
             ? TimeSpan.FromMilliseconds(ms)
             : (TimeSpan?)null;
-        return new MapInfo(map.MapName, map.GetEnvironment(), size.X, size.Y, size.Z, blocks, authorTime);
+        return new MapInfo(map.MapName, map.GetEnvironment(), size.X, size.Y, size.Z, blocks, authorTime, map.Cost, map.MapUid);
     }
 }
