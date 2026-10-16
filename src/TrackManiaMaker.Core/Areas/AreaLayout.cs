@@ -18,8 +18,12 @@ namespace TrackManiaMaker.Core.Areas;
 /// (<see cref="EntryEnd"/>) and the row beyond the exit (<see cref="ExitEnd"/>).
 /// </summary>
 public sealed record AreaLayout(CatalogArea Area, int Width, int Shift, IReadOnlyList<AreaStep> Path, CatalogBlock Shape, PrefabVariant Variant,
-    IReadOnlyList<GridCell> Floor, IReadOnlyList<GridCell> Ring, IReadOnlyList<GridCell> EntryEnd, IReadOnlyList<GridCell> ExitEnd)
+    IReadOnlyList<GridCell> Floor, IReadOnlyList<GridCell> Ring, IReadOnlyList<GridCell> EntryEnd, IReadOnlyList<GridCell> ExitEnd,
+    IReadOnlyList<GridCell>? SquareCorners = null)
 {
+    /// <summary>Ring cells whose inner corner takes the square piece, never the diagonal one (a sloped turn's flat row in front of its top row, issue #32).</summary>
+    public IReadOnlyList<GridCell> Square => SquareCorners ?? [];
+
     /// <summary>Both end rows.</summary>
     public IEnumerable<GridCell> Ends => EntryEnd.Concat(ExitEnd);
 

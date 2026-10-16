@@ -445,7 +445,7 @@ public static partial class AreaLayouts
                 var down = tilt == AreaSlopeWay.Down;
                 var (ex, ez) = (cx + radius * hx, cz + radius * hz);
                 var slopedTurn = new SlopedTurn(down ? px : ex, down ? pz : ez, down ? hx : -sx, down ? hz : -sz, down ? sx : -hx, down ? sz : -hz,
-                    inside + 1, step.Rows!.Value, points.Count, points.Count + m - 1);
+                    inside + 2, step.Rows!.Value, points.Count, points.Count + m - 1);
                 var edge = level;
                 for (var i = 0; i < slopedTurn.Rows; i++)
                 {
@@ -759,6 +759,7 @@ public static partial class AreaLayouts
         var bankCells = new HashSet<(int X, int Z)>();
         // Border ring cells whose level is given (a sloped turn's top row end), not taken from the floor they touch.
         var ringLevels = new Dictionary<(int X, int Z), int>();
+        var squareCorners = new List<GridCell>();
         foreach (var t in slopedTurns)
             if (Sloped(t) is { } slopedError)
                 return (null, slopedError);
@@ -796,6 +797,13 @@ public static partial class AreaLayouts
             // is closed by that band, wrapping around it, else by its own side border where the floor beside
             // it ends there, else by a flat border (decision 113).
             bool Free((int X, int Z) c) => !OnSlope(c) && !levels.ContainsKey(c) && !empty.Contains(c);
+            // A flat cell in front of the top row (the user's layout B, issue #32): the area's border turns the corner around it.
+            if (Free(t.Cell(lo[0] - 1, t.W0)) && levels.TryGetValue(t.Cell(lo[0] - 1, t.W0 - 1), out var frontLevel) && frontLevel == t.Upper)
+            {
+                levels[t.Cell(lo[0] - 1, t.W0)] = t.Upper;
+                var corner = t.Cell(lo[0] - 2, t.W0);
+                squareCorners.Add(new GridCell(corner.X, t.Upper, corner.Z));
+            }
             var floorEnds = !levels.ContainsKey(t.Cell(lo[0] - 1, t.W0 - 1));
             var wrapped = levels.TryGetValue(t.Cell(lo[0] - 1, t.W0), out var wrapLevel) && wrapLevel == t.Upper;
             // Where the turn starts, a slope straight row 2+ cells shorter than the straight above it gets
@@ -1875,6 +1883,6 @@ public static partial class AreaLayouts
             LineRides = ridePoints.Count == 0 ? null : [.. ridePoints.OrderBy(g => g.From).Select(g => (KeptAt(g.From), KeptAt(g.To)))],
         };
         return (new AreaLayout(area, width, shift, path, shape, variant,
-            [.. flatLevel.OrderBy(f => f.Key.Z).ThenBy(f => f.Key.X).Select(f => new GridCell(f.Key.X, f.Value, f.Key.Z))], ring, entryEnd, exitEnd), null);
+            [.. flatLevel.OrderBy(f => f.Key.Z).ThenBy(f => f.Key.X).Select(f => new GridCell(f.Key.X, f.Value, f.Key.Z))], ring, entryEnd, exitEnd, squareCorners), null);
     }
 }
