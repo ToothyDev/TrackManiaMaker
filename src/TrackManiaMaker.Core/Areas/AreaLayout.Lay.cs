@@ -749,6 +749,7 @@ public static partial class AreaLayouts
         var bankCells = new HashSet<(int X, int Z)>();
         // Border ring cells whose level is given (a sloped turn's top row end), not taken from the floor they touch.
         var ringLevels = new Dictionary<(int X, int Z), int>();
+        const int TopRowLeadIn = 1;
         foreach (var t in slopedTurns)
             if (Sloped(t) is { } slopedError)
                 return (null, slopedError);
@@ -788,13 +789,12 @@ public static partial class AreaLayouts
             bool Free((int X, int Z) c) => !OnSlope(c) && !levels.ContainsKey(c) && !empty.Contains(c);
             bool Below((int X, int Z) c) => Free(c) || levels.TryGetValue(c, out var y) && y == t.Lower;
             var back = lo[0];
-            while (levels.TryGetValue(t.Cell(back - 1, t.W0 - 1), out var beside) && beside == t.Upper
+            while (back > lo[0] - TopRowLeadIn && levels.TryGetValue(t.Cell(back - 1, t.W0 - 1), out var beside) && beside == t.Upper
                 && Free(t.Cell(back - 1, t.W0)) && Free(t.Cell(back - 1, t.W0 + 1)) && Free(t.Cell(back - 2, t.W0)) && Free(t.Cell(back - 2, t.W0 + 1))
                 && (t.Rows > 2 || Below(t.Cell(back - 1, t.W0 + 2))))
                 back--;
             var floorEnds = !levels.ContainsKey(t.Cell(back - 1, t.W0 - 1));
-            if (floorEnds)
-                lo[0] = back;
+            lo[0] = back;
             // Where the turn starts, a slope straight row 2+ cells shorter than the straight above it gets
             // the curved inner Bottom piece (decision 117), which needs the straight below it flush
             // (decision 119: never over a slope start). That row reaches back so far when the cells are
