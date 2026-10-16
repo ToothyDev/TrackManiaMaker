@@ -4,7 +4,7 @@ sys.path.insert(0,'/home/user/TrackManiaMaker/tools/research/loops')
 import common; common.J=sys.argv[1]
 from common import maps,DV,sp
 def isfloor(n): return n.startswith('StadiumCircuit') and 'Slope' not in n and 'Pillar' not in n
-behind=collections.Counter(); ahead=collections.Counter(); floorbehind=collections.Counter(); ex=[]; closer=collections.Counter(); n=0; ang=[]
+behind=collections.Counter(); ahead=collections.Counter(); floorbehind=collections.Counter(); alone=collections.Counter(); wraps=[]; ex=[]; closer=collections.Counter(); n=0; ang=[]
 for f,d in maps(replays_only=True):
     C=collections.defaultdict(list)
     for b in d['blocks']: C[(b['x'],b['y'],b['z'])].append(b['n'])
@@ -45,6 +45,13 @@ for f,d in maps(replays_only=True):
         e=cells[0] if va>0 else cells[-1]; sg=-1 if va>0 else 1; kk=0; x,z=e[0]+sg*ax,e[1]+sg*az
         while any(isfloor(m) for m in C[(x+ux,r['y']+1,z+uz)]) and kk<30: kk+=1; x,z=x+sg*ax,z+sg*az
         floorbehind[min(kk,10)]+=1
+        # top row cells behind the crossing with no slope row right below (downhill neighbour)
+        lone=0; cs=cells[:k][::-1] if va>0 else cells[k+1:]
+        for cx,cz in cs:
+            if any('Slope' in m and 'Border' not in m for yy in range(r['y']-3,r['y']+1) for m in C[(cx-ux,yy,cz-uz)]): continue
+            lone+=1
+        alone[(min(len(cs),5),min(lone,5))]+=1
+        if kk>0: wraps.append((f,e[0],r['y'],e[1],ux,uz,ax*(-sg),az*(-sg)))
         px,pz=e[0]+sg*ax,e[1]+sg*az; closer[(kk>0,'+'.join(sorted(set(m[14:] for yy in (r['y'],r['y']+1) for m in C[(px,yy,pz)]))) or '-')]+=1
         if len(ex)<15: ex.append((d['name'][-18:],len(cells),b_,a_,kk,round(sp(s)),ang[-1]))
 print('crossings',n)
@@ -52,4 +59,6 @@ print('row cells behind the crossing cell:',sorted(behind.items()))
 print('row cells ahead of it:',sorted(ahead.items()))
 print('floor past the row end behind the car:',sorted(floorbehind.items()))
 print('crossing angle off the row (deg), sorted:',sorted(ang))
+import json; json.dump(wraps,open('wraps.json','w'))
+print('(cells behind, of them with no slope row below):',sorted(alone.items()))
 print('row end behind the car (floor runs on?, piece):',closer.most_common())

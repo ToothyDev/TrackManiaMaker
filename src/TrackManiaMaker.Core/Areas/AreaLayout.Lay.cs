@@ -689,8 +689,13 @@ public static partial class AreaLayouts
         // A sloped turn's cells (task 8.16) lie at the level of their side of the rows, or on them.
         var slopedOf = new SlopedTurn?[points.Count];
         foreach (var t in slopedTurns)
+        {
             for (var i = t.From; i <= t.To; i++)
                 slopedOf[i] = t;
+            // The rows start a cell before the line reaches the top row (issue #32: the user's replays drop
+            // onto a walled top row 0–1 cells from its end 16 times in 26); the band before that stays flat.
+            t.Start = Enumerable.Range(t.From, t.To - t.From + 1).Select(i => t.Frame(CellOf(i))).Where(f => f.W >= t.W0).Min(f => f.A) - TopRowLeadIn;
+        }
         void MarkOn(SlopedTurn? t, (int X, int Z) cell, int y)
         {
             if (t is null)
@@ -699,6 +704,11 @@ public static partial class AreaLayouts
                 return;
             }
             var (a, w) = t.Frame(cell);
+            if (w >= t.W0 && w < t.W0 + t.Rows && a < t.Start)
+            {
+                Mark(cell, t.Upper);
+                return;
+            }
             if (w >= t.W0 - 1 && w <= t.W0 + t.Rows)
                 t.Need[w - t.W0 + 1] = t.Need[w - t.W0 + 1] is var (lo, hi) && lo <= hi ? (Math.Min(lo, a), Math.Max(hi, a)) : (a, a);
             if (w < t.W0)
@@ -749,7 +759,6 @@ public static partial class AreaLayouts
         var bankCells = new HashSet<(int X, int Z)>();
         // Border ring cells whose level is given (a sloped turn's top row end), not taken from the floor they touch.
         var ringLevels = new Dictionary<(int X, int Z), int>();
-        const int TopRowLeadIn = 1;
         foreach (var t in slopedTurns)
             if (Sloped(t) is { } slopedError)
                 return (null, slopedError);
@@ -770,7 +779,7 @@ public static partial class AreaLayouts
             var hi = new int[t.Rows];
             for (var i = 0; i < t.Rows; i++)
                 (lo[i], hi[i]) = t.Need[i + 1];
-            (lo[0], hi[0]) = Cover(t.Need[0] with { Lo = Math.Max(0, t.Need[0].Lo) }, (lo[0], hi[0]));
+            (lo[0], hi[0]) = Cover(t.Need[0] with { Lo = Math.Max(Math.Max(0, t.Start), t.Need[0].Lo) }, (lo[0], hi[0]));
             (lo[^1], hi[^1]) = Cover(t.Need[^1], (lo[^1], hi[^1]));
             // Every row reaches at least as far back as the one below it and as far on as the one above it.
             for (var i = t.Rows - 2; i >= 0; i--)
@@ -782,19 +791,13 @@ public static partial class AreaLayouts
             hi[0] = Math.Max(hi[0], hi[1]);
             if (Enumerable.Range(0, t.Rows).Any(i => lo[i] > hi[i]))
                 return "A sloped turn's band misses one of its rows.";
-            // Where the turn starts, the top row runs back beside the floor before it as far as that
-            // floor goes, so the floor ends where the row ends and the row's own side border closes
-            // it (the user's walled maps: 162 top row ends so, 62 with the floor running on). If
-            // something is in the way, it starts with the turn and a flat border closes it (decision 113).
+            // Where the turn starts, the top row starts a cell before the line reaches it, the band before that
+            // flat at the upper level (issue #32, replacing decision 116's run-back beside the floor). Its end
+            // is closed by that band, wrapping around it, else by its own side border where the floor beside
+            // it ends there, else by a flat border (decision 113).
             bool Free((int X, int Z) c) => !OnSlope(c) && !levels.ContainsKey(c) && !empty.Contains(c);
-            bool Below((int X, int Z) c) => Free(c) || levels.TryGetValue(c, out var y) && y == t.Lower;
-            var back = lo[0];
-            while (back > lo[0] - TopRowLeadIn && levels.TryGetValue(t.Cell(back - 1, t.W0 - 1), out var beside) && beside == t.Upper
-                && Free(t.Cell(back - 1, t.W0)) && Free(t.Cell(back - 1, t.W0 + 1)) && Free(t.Cell(back - 2, t.W0)) && Free(t.Cell(back - 2, t.W0 + 1))
-                && (t.Rows > 2 || Below(t.Cell(back - 1, t.W0 + 2))))
-                back--;
-            var floorEnds = !levels.ContainsKey(t.Cell(back - 1, t.W0 - 1));
-            lo[0] = back;
+            var floorEnds = !levels.ContainsKey(t.Cell(lo[0] - 1, t.W0 - 1));
+            var wrapped = levels.TryGetValue(t.Cell(lo[0] - 1, t.W0), out var wrapLevel) && wrapLevel == t.Upper;
             // Where the turn starts, a slope straight row 2+ cells shorter than the straight above it gets
             // the curved inner Bottom piece (decision 117), which needs the straight below it flush
             // (decision 119: never over a slope start). That row reaches back so far when the cells are
@@ -935,6 +938,8 @@ public static partial class AreaLayouts
                 var outer = t.Cell(End(longer) + sign, t.W0 + shorter);
                 if (far ? u + 1 < t.Rows && outEnd[u + 1] : u > 0 && outStart[u - 1])
                     return null; // the curved outer piece of the next step covers it
+                if (!far && u == 0 && wrapped)
+                    return null; // the band wraps around the top row's end: the area's flat border closes the wall
                 if (Taken(outer) is { } outerTaken)
                     return outerTaken;
                 // The outer piece closes a wall along the longer row, or pairs with a diagonal inner piece.
@@ -976,7 +981,11 @@ public static partial class AreaLayouts
             borders.Add(bottom);
             PutSideBorder(bottom, t.Row[^1].Block, t.Row[^1].BorderLeft, t.Row[^1].BorderRight, t.Row[^1].Y, uphill, (t.Ax, t.Az));
             var topEnd = t.Cell(lo[0] - 1, t.W0);
-            if (floorEnds)
+            if (wrapped)
+            {
+                // The band before the rows wraps around the top row's end (issue #32).
+            }
+            else if (floorEnds)
             {
                 if (Taken(topEnd) is { } topTaken)
                     return topTaken;

@@ -405,6 +405,9 @@ public static partial class AreaLayouts
     /// <c>(Ax, Az)</c> (a, from 0) and towards the turn's centre <c>(Nx, Nz)</c> (w, the line's own
     /// column 0); the rows are the columns from <see cref="W0"/> on, top row first.
     /// </summary>
+    /// <summary>How many cells a sloped turn's rows start before the line reaches the top row (issue #32).</summary>
+    private const int TopRowLeadIn = 1;
+
     private sealed class SlopedTurn(double ox, double oz, int ax, int az, int nx, int nz, int w0, int rows, int from, int to)
     {
         public double Ox { get; } = ox;
@@ -423,6 +426,9 @@ public static partial class AreaLayouts
         /// <summary>The rows from the top: block, its side borders, y and the road across it (edge 0 = its upper edge).</summary>
         public List<(CatalogBlock Block, CatalogBlock BorderLeft, CatalogBlock BorderRight, int Y, LineRow Surface)> Row { get; } = [];
         public int Upper { get; set; }
+
+        /// <summary>Where the rows start (a): a cell before the line reaches the top row.</summary>
+        public int Start { get; set; }
         public int Lower { get; set; }
 
         /// <summary>
