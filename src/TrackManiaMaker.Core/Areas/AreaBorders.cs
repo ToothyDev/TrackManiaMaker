@@ -72,6 +72,7 @@ public static class AreaBorders
         var floor = new Dictionary<int, HashSet<(int, int)>>();
         var candidates = new List<Candidate>();
         var seen = new HashSet<(int, int, int)>();
+        var square = new HashSet<(int, int, int)>();
         // Every area's own ring before any end: an end cell may be a neighbour's ring cell.
         foreach (var own in new[] { true, false })
             foreach (var (index, layout, piece) in areas)
@@ -84,6 +85,9 @@ public static class AreaBorders
                             floor[c.Y] = level = [];
                         level.Add((c.X, c.Z));
                     }
+                if (own)
+                    foreach (var c in layout.Square.Select(toWorld))
+                        square.Add((c.Y, c.X, c.Z));
                 if (layout.Area.Border is null)
                     continue;
                 foreach (var c in (own ? layout.Ring : ClosableEnds(layout, index, path)).Select(toWorld))
@@ -153,7 +157,7 @@ public static class AreaBorders
         {
             if (claimed.Contains((c.Y, c.Cell.X, c.Cell.Z)) || floor[c.Y].Contains(c.Cell) || Choose(c.Cell, floor[c.Y].Contains) is not { } choice)
                 continue;
-            var diagonal = choice.Piece == BorderPiece.InnerCorner && c.Area.Border!.DiagIn is not null
+            var diagonal = choice.Piece == BorderPiece.InnerCorner && c.Area.Border!.DiagIn is not null && !square.Contains((c.Y, c.Cell.X, c.Cell.Z))
                 && (!floor[c.Y].Contains(Diagonal(c.Cell, choice.Direction)) || !floor[c.Y].Contains(Diagonal(c.Cell, Placement.Opposite(choice.Direction))));
             chosen[(c.Y, c.Cell.X, c.Cell.Z)] = (choice.Piece, choice.Direction, diagonal);
         }

@@ -21,7 +21,7 @@
       "area": "platform-area",
       "x": 3,
       "y": 11,
-      "z": 2,
+      "z": 3,
       "direction": "North",
       "width": 2,
       "shift": 1,
@@ -38,15 +38,15 @@
           "floor": "circuit-turbo"
         },
         {
-          "straight": 1
+          "straight": 2
         },
         {
-          "right": 22,
+          "right": 21,
           "slope": "down",
           "rows": 5
         },
         {
-          "straight": 1
+          "straight": 2
         }
       ]
     },

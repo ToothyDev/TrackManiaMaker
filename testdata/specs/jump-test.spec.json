@@ -35,7 +35,7 @@
       "width": 3,
       "path": [
         {
-          "left": 5,
+          "left": 6,
           "slope": "up",
           "rows": 2
         },
@@ -43,7 +43,7 @@
           "straight": 1
         },
         {
-          "right": 5
+          "right": 4
         },
         {
           "straight": 2

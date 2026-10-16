@@ -219,7 +219,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Session 25 — task 8.19, finished (2026-09-28)
 
-- [116](116.md) Where a sloped turn's start or end row meets a step, real maps' pieces or shape; the top …
+- [116](116.md) Where a sloped turn's start or end row meets a step, real maps' pieces or shape; the top … — top row run-back **replaced by 198**
 - [117](117.md) Curved slope step pieces: catalogued; only the inner Bottom one is laid, where real maps …
 
 ## Session 26 — task 8.22 (2026-09-28)
@@ -454,3 +454,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 71 — plan to issues (2026-10-15)
 
 - [197](197.md) Open work lives in GitHub issues, not `docs/plan.md` (removed); one issue per session and PR, `Closes #N`; labels: kind, state and area (list in the decision); old L-ids and open-question numbers map to issues in `docs/archive/plan-done.md`
+
+## Session 72 — issue #32: sloped turn's top row (2026-10-16)
+
+- [198](198.md) A sloped turn's top row starts 3 cells before the line reaches it, its end closed by its own side border beside a square flat inner corner (the user's edited map); the rows lie a cell beyond the band (size ≥ rows + 2 + inside); replays: 0–1 row cells behind the drop 16 of 26; a track off the platform may not finish except straight off a transition (generator 0.67.0)

@@ -18,8 +18,12 @@ namespace TrackManiaMaker.Core.Areas;
 /// (<see cref="EntryEnd"/>) and the row beyond the exit (<see cref="ExitEnd"/>).
 /// </summary>
 public sealed record AreaLayout(CatalogArea Area, int Width, int Shift, IReadOnlyList<AreaStep> Path, CatalogBlock Shape, PrefabVariant Variant,
-    IReadOnlyList<GridCell> Floor, IReadOnlyList<GridCell> Ring, IReadOnlyList<GridCell> EntryEnd, IReadOnlyList<GridCell> ExitEnd)
+    IReadOnlyList<GridCell> Floor, IReadOnlyList<GridCell> Ring, IReadOnlyList<GridCell> EntryEnd, IReadOnlyList<GridCell> ExitEnd,
+    IReadOnlyList<GridCell>? SquareCorners = null)
 {
+    /// <summary>Ring cells whose inner corner takes the square piece, never the diagonal one (beside a sloped turn's top row end, decision 198).</summary>
+    public IReadOnlyList<GridCell> Square => SquareCorners ?? [];
+
     /// <summary>Both end rows.</summary>
     public IEnumerable<GridCell> Ends => EntryEnd.Concat(ExitEnd);
 
@@ -399,6 +403,9 @@ public static partial class AreaLayouts
         return (dz / d, -dx / d);
     }
 
+    /// <summary>How many cells a sloped turn's rows start before the line reaches the top row (decision 198).</summary>
+    private const int TopRowLeadIn = 3;
+
     /// <summary>
     /// A sloped turn being laid out (task 8.16), in its frame: from <c>(Ox, Oz)</c> (the middle of
     /// the cell side where it starts going down, where it ends going up) cells run along
@@ -424,6 +431,9 @@ public static partial class AreaLayouts
         public List<(CatalogBlock Block, CatalogBlock BorderLeft, CatalogBlock BorderRight, int Y, LineRow Surface)> Row { get; } = [];
         public int Upper { get; set; }
         public int Lower { get; set; }
+
+        /// <summary>Where the rows start at the earliest (a): <see cref="TopRowLeadIn"/> cells before the line reaches the top row.</summary>
+        public int Start { get; set; }
 
         /// <summary>
         /// How far along (a) the turn's band reaches in each line of cells from the one beside the

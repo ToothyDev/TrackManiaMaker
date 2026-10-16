@@ -127,7 +127,7 @@ public static partial class RandomGenerator
                     if (turning && !straight && steps[first].Bank is null && steps[first].Wall is null && CrestFit(area, kmh + AreaSpeedHeadroomKmh) is { } crest)
                     {
                         var rows = random.Next(MinSlopedTurnRows, MaxSlopedTurnRows + 1);
-                        steps[first] = steps[first] with { Cells = Math.Max(Math.Max(steps[first].Cells, width + rows), crest), Slope = way, Rows = rows };
+                        steps[first] = steps[first] with { Cells = Math.Max(Math.Max(steps[first].Cells, width + rows + 2), crest), Slope = way, Rows = rows };
                     }
                     else
                     {
