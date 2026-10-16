@@ -704,11 +704,9 @@ public static partial class AreaLayouts
                 return;
             }
             var (a, w) = t.Frame(cell);
-            if (w >= t.W0 && w < t.W0 + t.Rows && a < t.Start)
-            {
-                Mark(cell, t.Upper);
+            // Before the rows start the band stops short of them: the floor beside the top row starts with it (issue #32).
+            if (w >= t.W0 - 1 && a < t.Start)
                 return;
-            }
             if (w >= t.W0 - 1 && w <= t.W0 + t.Rows)
                 t.Need[w - t.W0 + 1] = t.Need[w - t.W0 + 1] is var (lo, hi) && lo <= hi ? (Math.Min(lo, a), Math.Max(hi, a)) : (a, a);
             if (w < t.W0)
@@ -797,13 +795,9 @@ public static partial class AreaLayouts
             // is closed by that band, wrapping around it, else by its own side border where the floor beside
             // it ends there, else by a flat border (decision 113).
             bool Free((int X, int Z) c) => !OnSlope(c) && !levels.ContainsKey(c) && !empty.Contains(c);
-            // A flat cell in front of the top row (the user's layout B, issue #32): the area's border turns the corner around it.
-            if (Free(t.Cell(lo[0] - 1, t.W0)) && levels.TryGetValue(t.Cell(lo[0] - 1, t.W0 - 1), out var frontLevel) && frontLevel == t.Upper)
-            {
-                levels[t.Cell(lo[0] - 1, t.W0)] = t.Upper;
-                var corner = t.Cell(lo[0] - 2, t.W0);
-                squareCorners.Add(new GridCell(corner.X, t.Upper, corner.Z));
-            }
+            // The floor before the turn ends beside the top row's end in a square flat corner (the user's layout, issue #32).
+            var corner = t.Cell(lo[0] - 1, t.W0 - 1);
+            squareCorners.Add(new GridCell(corner.X, t.Upper, corner.Z));
             var floorEnds = !levels.ContainsKey(t.Cell(lo[0] - 1, t.W0 - 1));
             var wrapped = levels.TryGetValue(t.Cell(lo[0] - 1, t.W0), out var wrapLevel) && wrapLevel == t.Upper;
             // Where the turn starts, a slope straight row 2+ cells shorter than the straight above it gets

@@ -410,7 +410,7 @@ public static partial class AreaLayouts
     /// column 0); the rows are the columns from <see cref="W0"/> on, top row first.
     /// </summary>
     /// <summary>How many cells a sloped turn's rows start before the line reaches the top row (issue #32).</summary>
-    private const int TopRowLeadIn = 1;
+    private const int TopRowLeadIn = 3;
 
     private sealed class SlopedTurn(double ox, double oz, int ax, int az, int nx, int nz, int w0, int rows, int from, int to)
     {
