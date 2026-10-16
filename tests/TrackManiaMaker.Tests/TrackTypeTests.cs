@@ -62,7 +62,9 @@ public class TrackTypeTests
 
             var result = ValidateWithPhysics(spec, prefabs: Prefabs);
             ValidatorTestData.AssertValid(result, noWarnings: true, context: $"seed {seed}: ");
-            Assert.All(spec.Pieces.Skip(1).SkipLast(1), p => Assert.True(type.Weight(p.Block ?? p.Prefab ?? p.Area!) > 0, p.Block ?? p.Prefab ?? p.Area));
+            // Ring checkpoints come with the type's share of jumps (decision 132), not its weights.
+            Assert.All(spec.Pieces.Skip(1).SkipLast(1), p => Assert.True(type.Weight(p.Block ?? p.Prefab ?? p.Area!) > 0
+                || p.Block is { } b && Stadium.IsRing(Stadium.Find(b)!) && type.Rings > 0, p.Block ?? p.Prefab ?? p.Area));
             Assert.Equal(id, spec.Generator!.Options!["type"].Text);
         }
     }

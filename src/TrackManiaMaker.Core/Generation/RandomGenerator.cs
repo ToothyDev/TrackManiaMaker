@@ -34,7 +34,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.66.0";
+    public const string Version = "0.67.0";
 
     public const int MinSeconds = 1;
 
@@ -270,15 +270,19 @@ public static partial class RandomGenerator
         private bool Extend()
         {
             var last = path[^1];
+            var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
             var longEnough = times[^1] >= seconds;
             var intoFinish = LastTransitionDone();
-            // Long enough but the finish has to come after the last transition: that one first.
-            var leaving = longEnough && !intoFinish && path.Count < MaxPieces - 1 && LastTransitionAhead();
+            var stranded = Stranded(exits);
+            // Long enough but the finish has to come after the last transition: that one first (and,
+            // off the surface after an earlier one, back onto it before).
+            var leaving = longEnough && !intoFinish && path.Count < MaxPieces - 1 && (LastTransitionAhead() || stranded);
             var isLast = (longEnough && !leaving) || path.Count >= MaxPieces - 1 || intoFinish;
+            if (isLast && stranded)
+                return false;
             var parts = isLast ? finishes : leaving ? [.. middle.Where(p => p.Shapes.Any(s => type!.MaxTransitions!.IsTransition(s.Shape)))] : middle;
             // A ramp's lip leads into the air: only a jump can follow. Off a plain road end a jump is
             // tried first as often as the type's real maps have one per cell driven (task 9.5).
-            var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
             var lip = exits.Count > 0 && exits.All(e => catalog.IntoAir(e.Type));
             var gap = !lip && !flying[^1] && type?.Gaps > 0 && path.Count > 1
                 && random.Next(GapChances) < type.Gaps / 1000 * metres[^1] / physics.CellWidth * GapChances;
@@ -630,6 +634,15 @@ public static partial class RandomGenerator
         /// <summary>The track just made the last transition its type allows, and that one leads into the finish (task 8.14).</summary>
         private bool LastTransitionDone() =>
             type?.MaxTransitions is { LastIntoFinish: true } limit && limit.IsTransition(path[^1].Block) && TransitionsMade(limit) == limit.Count;
+
+        /// <summary>
+        /// The track has gone off the surface whose last transition must lead into the finish (task 8.14) and runs on
+        /// off it (on the road or in the air): it may not finish so, only come back onto the surface (issue #32: a fullspeed track
+        /// jumped off the platform with transitions to spare and finished on the road).
+        /// </summary>
+        private bool Stranded(List<WorldConnector> exits) =>
+            type?.MaxTransitions is { LastIntoFinish: true } limit && TransitionsMade(limit) > 0 && !limit.IsTransition(path[^1].Block)
+            && exits.Count > 0 && exits.All(e => !limit.ConnectorTypes.Contains(e.Type));
 
         /// <summary>How many pieces so far go onto or off the surface <paramref name="limit"/> counts.</summary>
         private int TransitionsMade(SurfaceTransitions limit) => path.Count(p => limit.IsTransition(p.Block));

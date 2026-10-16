@@ -17,83 +17,81 @@ public class SlopedTurnTests
 {
     /// <summary>
     /// A right turn of size 14 going down 2 rows, the band shifted to the turn's outside: the
-    /// slope end and slope start run along the heading the turn starts with (North), right beside
-    /// the band (x −1 and −2), falling away from it, each as far as the band reaches in it (task
-    /// 8.19); the top row runs back beside the floor before the turn to the area's start (z 0) and
-    /// on as far as the row below (z 13, decision 116), the slope start as far back as the row above
-    /// it (task 8.22); the exit is 2 levels lower.
+    /// slope end and slope start run along the heading the turn starts with (North), a cell beyond
+    /// the band (x −2 and −3, decision 198), falling away from it, each as far as the band reaches in
+    /// it (task 8.19); the top row starts 3 cells before the line reaches it (z 5) and runs on as far
+    /// as the row below (z 13), the slope start as far back as the row above it (task 8.22); the exit
+    /// is 2 levels lower.
     /// </summary>
     [Fact]
-    public void Down_RowsRunAlongTheStartHeading_BesideTheBand()
+    public void Down_RowsRunAlongTheStartHeading_ACellBeyondTheBand()
     {
         var layout = LayShifted(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 2), new AreaStep(AreaTurn.Straight, 2));
 
         var end = Blocks(layout, "circuit-slope-end");
         var start = Blocks(layout, "circuit-slope-start");
-        Assert.All(end, b => Assert.Equal((-1, -1, Direction.West), (b.X, b.Y, b.Direction)));
-        Assert.All(start, b => Assert.Equal((-2, -2, Direction.West), (b.X, b.Y, b.Direction)));
-        Assert.Equal(Enumerable.Range(0, 14), end.Select(b => b.Z).Order());
-        Assert.Equal(Enumerable.Range(0, 14), start.Select(b => b.Z).Order());
+        Assert.All(end, b => Assert.Equal((-2, -1, Direction.West), (b.X, b.Y, b.Direction)));
+        Assert.All(start, b => Assert.Equal((-3, -2, Direction.West), (b.X, b.Y, b.Direction)));
+        Assert.Equal(Enumerable.Range(5, 9), end.Select(b => b.Z).Order());
+        Assert.Equal(Enumerable.Range(5, 9), start.Select(b => b.Z).Order());
         Assert.Equal(-2, layout.Shape.Connectors[1].Cell.Y);
     }
 
     /// <summary>
-    /// Where the turn starts, the top row runs back beside the floor before it to the area's start,
-    /// so the floor ends where the row ends and the row's own side border closes it (the user's
-    /// walled maps, decision 116; no flat border). The slope start runs back with it and ends in its
-    /// own side border, the floor below it as far (task 8.22: shorter, its side was left open beside
-    /// the bottom wall under the slope end). At the far end both rows end together in their side
-    /// borders, and no floor runs into one.
+    /// Where the turn starts (the user's layout, decision 198): the floor before the turn keeps its
+    /// width, its border running on beside it (x −1) up to a square flat inner corner beside the top
+    /// row's end (z 4, never the diagonal piece); the row's own side border closes the row there, and
+    /// the floor beside the row starts with it (z 5). The slope start runs back with it and ends in its
+    /// own side border (task 8.22). At the far end both rows end together in their side borders.
     /// </summary>
     [Fact]
-    public void Down_TopRowRunsBackBesideTheFloor_AndEndsInItsSideBorder()
+    public void Down_TopRowStartsBesideASquareCorner_InItsSideBorder()
     {
         var layout = LayShifted(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 2), new AreaStep(AreaTurn.Straight, 2));
 
-        Assert.DoesNotContain(layout.Ring, c => c.X == -1);
+        Assert.Equal(Enumerable.Range(0, 5), layout.Ring.Where(c => c.X == -1 && c.Z < 5).Select(c => c.Z).Order());
+        Assert.Equal(5, layout.Floor.Where(c => c.X == -1).Min(c => c.Z));
+        Assert.Equal([new GridCell(-1, 0, 4)], layout.Square);
         var borders = layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-border-slope", StringComparison.Ordinal))
             .Select(b => (b.X, b.Z, b.Y, b.Block.Id["circuit-border-slope-".Length..])).Order().ToList();
         Assert.Equal(
         [
-            (-2, -1, -2, "start-left"), (-2, 14, -2, "start-right"), (-1, -1, -1, "end-left"), (-1, 14, -1, "end-right"),
+            (-3, 4, -2, "start-left"), (-3, 14, -2, "start-right"), (-2, 4, -1, "end-left"), (-2, 14, -1, "end-right"),
         ], borders);
-        Assert.Equal(Enumerable.Range(0, 14), layout.Floor.Where(c => c.X == -3 && c.Z < 14).Select(c => c.Z).Order());
-        Assert.All(layout.Floor.Where(c => c.X == -3), c => Assert.Equal(-2, c.Y));
     }
 
     /// <summary>
     /// Four rows (slope end, two straights, slope start): the steps between the rows are closed as
-    /// in the user's maps (decisions 115, 116). Where the turn starts (the upper rows longer, Bottom
-    /// pieces): a square inner corner under the slope end (which runs back to the area's start, 7
-    /// cells longer; its bottom wall and an outer corner under the slope end's open edge), a diagonal
-    /// pair between the straights (1 cell), the slope start as far back as the straight above it, in
-    /// its side border (task 8.22). Where it ends (the lower rows longer, Top pieces): the slope end as long as the
-    /// straight below, both in their side borders, then two diagonal pairs.
+    /// in the user's maps (decision 115). Where the turn starts (the upper rows longer, Bottom
+    /// pieces): a square inner corner under the slope end (3 cells longer; its bottom wall and an
+    /// outer corner under the slope end's open edge), a square pair between the straights (2 cells),
+    /// the slope start as far back as the straight above it, in its side border (task 8.22). Where it
+    /// ends (the lower rows longer, Top pieces): the slope end as long as the straight below, both in
+    /// their side borders, then a square step (2 cells) to the slope start.
     /// </summary>
     [Fact]
     public void Down_StepsBetweenRows_AreClosedWithTheStepPieces()
     {
         var layout = LayShifted(2, 1, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 14, Slope: AreaSlopeWay.Down, Rows: 4), new AreaStep(AreaTurn.Straight, 2));
 
-        Assert.Equal((0, 12), Span(layout, "circuit-slope-end"));
-        Assert.Equal([(7, 12), (8, 13)], Blocks(layout, "circuit-slope-straight").GroupBy(b => b.X).OrderByDescending(g => g.Key).Select(g => (g.Min(b => b.Z), g.Max(b => b.Z))));
-        Assert.Equal((8, 14), Span(layout, "circuit-slope-start"));
+        Assert.Equal((5, 13), Span(layout, "circuit-slope-end"));
+        Assert.Equal([(8, 13), (10, 13)], Blocks(layout, "circuit-slope-straight").GroupBy(b => b.X).OrderByDescending(g => g.Key).Select(g => (g.Min(b => b.Z), g.Max(b => b.Z))));
+        Assert.Equal((10, 15), Span(layout, "circuit-slope-start"));
         var pieces = layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-border-slope", StringComparison.Ordinal))
             .Select(b => (b.X, b.Z, b.Y, b.Block.Id["circuit-border-slope-".Length..])).Order().ToList();
         Assert.Equal(
         [
-            (-4, 7, -6, "start-left"), (-4, 15, -6, "start-right"),
-            (-3, 6, -4, "diag-out-left-bottom"), (-3, 7, -5, "diag-in-left-bottom"), (-3, 14, -5, "diag-in-right-top"), (-3, 15, -5, "diag-out-right-top"),
-            (-2, -1, -2, "corner-out-left-bottom"), (-2, 0, -2, "straight-bottom"), (-2, 1, -2, "straight-bottom"), (-2, 2, -2, "straight-bottom"), (-2, 3, -2, "straight-bottom"),
-            (-2, 4, -2, "straight-bottom"), (-2, 5, -2, "straight-bottom"), (-2, 6, -3, "corner-in-left-bottom"), (-2, 13, -3, "diag-in-right-top"), (-2, 14, -3, "diag-out-right-top"),
-            (-1, -1, -1, "end-left"), (-1, 13, -1, "end-right"),
+            (-5, 9, -6, "start-left"), (-5, 16, -6, "start-right"),
+            (-4, 7, -4, "corner-out-left-bottom"), (-4, 8, -4, "straight-bottom"), (-4, 9, -5, "corner-in-left-bottom"), (-4, 14, -5, "corner-in-right-top"), (-4, 15, -5, "straight-top"), (-4, 16, -5, "corner-out-right-top"),
+            (-3, 4, -2, "corner-out-left-bottom"), (-3, 5, -2, "straight-bottom"), (-3, 6, -2, "straight-bottom"), (-3, 7, -3, "corner-in-left-bottom"), (-3, 14, -3, "straight-right"),
+            (-2, 4, -1, "end-left"), (-2, 14, -1, "end-right"),
         ], pieces);
         Assert.All(layout.Variant.Blocks.Where(b => b.Block.Id.Contains("slope", StringComparison.Ordinal)), b => Assert.Equal(Direction.West, b.Direction));
     }
 
     /// <summary>
-    /// A tight turn (size 5, 3 rows): the slope straight and the slope start below it start flush,
-    /// 4 cells after the slope end. Not the curved piece of decision 117 (over a slope start it
+    /// A tight turn (size 6, 3 rows): the slope straight and the slope start below it start flush,
+    /// 2 cells after the slope end. Not the curved piece of decision 117 (over a slope start it
     /// clashes with the start's rise: the user's in-game test, decision 119) but, as the user fixed
     /// it, the square inner corner in the straight's end cell, the bottom wall under the slope end
     /// on to its outer corner, and the slope start's own side border.
@@ -101,23 +99,23 @@ public class SlopedTurnTests
     [Fact]
     public void Down_FlushRowsUnderALongerRow_GetTheSquarePieces()
     {
-        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 5, Slope: AreaSlopeWay.Down, Rows: 3), new AreaStep(AreaTurn.Straight, 2));
+        var layout = Lay(2, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 6, Slope: AreaSlopeWay.Down, Rows: 3), new AreaStep(AreaTurn.Straight, 2));
 
         Assert.DoesNotContain(layout.Variant.Blocks, b => b.Block.Id.Contains("curve", StringComparison.Ordinal));
         var pieces = layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-border-slope", StringComparison.Ordinal))
             .Select(b => (b.X, b.Z, b.Y, b.Block.Id["circuit-border-slope-".Length..])).Order().ToList();
         Assert.Equal(
         [
-            (-4, 3, -4, "start-left"), (-4, 7, -4, "start-right"),
-            (-3, -1, -2, "corner-out-left-bottom"), (-3, 0, -2, "straight-bottom"), (-3, 1, -2, "straight-bottom"), (-3, 2, -2, "straight-bottom"),
-            (-3, 3, -3, "corner-in-left-bottom"), (-3, 7, -3, "straight-right"),
-            (-2, -1, -1, "end-left"), (-2, 7, -1, "end-right"),
+            (-5, 4, -4, "start-left"), (-5, 8, -4, "start-right"),
+            (-4, 2, -2, "corner-out-left-bottom"), (-4, 3, -2, "straight-bottom"),
+            (-4, 4, -3, "corner-in-left-bottom"), (-4, 8, -3, "straight-right"),
+            (-3, 2, -1, "end-left"), (-3, 8, -1, "end-right"),
         ], pieces);
     }
 
     /// <summary>
-    /// Five rows (slope end, three straights, slope start), size 20 (task 9.16, decision 131; the
-    /// in-game checked demo, the right-hand turn). Where the turn starts, the middle straight is
+    /// Five rows (slope end, three straights, slope start), size 22 (task 9.16, decision 131; the
+    /// rows a cell beyond the band since decision 198). Where the turn starts, the middle straight is
     /// 2+ cells shorter than the straight above it: the straight below runs back flush with it and
     /// one curved inner Bottom piece rounds both steps, at the lower straight's y. Where the turn
     /// ends, the middle straight is 2+ cells shorter than the straight below it: the straight above
@@ -127,7 +125,7 @@ public class SlopedTurnTests
     [Fact]
     public void Down_FiveRows_CurvedPiecesBetweenThreeStraights()
     {
-        var layout = Lay(1, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Right, 20, Slope: AreaSlopeWay.Down, Rows: 5), new AreaStep(AreaTurn.Straight, 1));
+        var layout = Lay(1, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Right, 22, Slope: AreaSlopeWay.Down, Rows: 5), new AreaStep(AreaTurn.Straight, 1));
 
         var straights = Blocks(layout, "circuit-slope-straight").GroupBy(b => b.X).OrderByDescending(g => g.Key).Select(g => (g.Key, g.Min(b => b.Z), g.Max(b => b.Z), g.First().Y)).ToList();
         var curves = layout.Variant.Blocks.Where(b => b.Block.Id.Contains("curve", StringComparison.Ordinal)).Select(b => (b.X, b.Z, b.Y, b.Block.Id["circuit-border-slope-".Length..])).Order().ToList();
@@ -144,14 +142,14 @@ public class SlopedTurnTests
     /// <summary>
     /// The curved outer pieces (task 9.16, decision 131; the user's in-game check): a 1-cell step
     /// between two straights next to a walled step (2+ cells) gets one curved piece in place of the
-    /// diagonal pair and the wall's corner — Top where the turn ends (size 15), Bottom where it
-    /// starts (size 14), both turn ways. It covers three cells no other block stands in.
+    /// diagonal pair and the wall's corner — Top where the turn ends (size 20), Bottom where it
+    /// starts (size 19), both turn ways. It covers three cells no other block stands in.
     /// </summary>
     [Theory]
-    [InlineData(AreaTurn.Left, 15, "curve-out-left-top")]
-    [InlineData(AreaTurn.Right, 15, "curve-out-right-top")]
-    [InlineData(AreaTurn.Left, 14, "curve-out-right-bottom")]
-    [InlineData(AreaTurn.Right, 14, "curve-out-left-bottom")]
+    [InlineData(AreaTurn.Left, 20, "curve-out-left-top")]
+    [InlineData(AreaTurn.Right, 20, "curve-out-right-top")]
+    [InlineData(AreaTurn.Left, 19, "curve-out-right-bottom")]
+    [InlineData(AreaTurn.Right, 19, "curve-out-left-bottom")]
     public void Down_FiveRows_CurvedOuterPieces(AreaTurn turn, int size, string piece)
     {
         var layout = Lay(1, new AreaStep(AreaTurn.Straight, 1), new AreaStep(turn, size, Slope: AreaSlopeWay.Down, Rows: 5), new AreaStep(AreaTurn.Straight, 1));
@@ -211,9 +209,9 @@ public class SlopedTurnTests
     {
         var layout = Lay(1, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Left, 12, Slope: AreaSlopeWay.Up, Rows: 3), new AreaStep(AreaTurn.Straight, 1));
 
-        Assert.All(Blocks(layout, "circuit-slope-end"), b => Assert.Equal((11, 3, Direction.North), (b.Z, b.Y, b.Direction)));
-        Assert.All(Blocks(layout, "circuit-slope-straight"), b => Assert.Equal((10, 1), (b.Z, b.Y)));
-        Assert.All(Blocks(layout, "circuit-slope-start"), b => Assert.Equal((9, 0), (b.Z, b.Y)));
+        Assert.All(Blocks(layout, "circuit-slope-end"), b => Assert.Equal((10, 3, Direction.North), (b.Z, b.Y, b.Direction)));
+        Assert.All(Blocks(layout, "circuit-slope-straight"), b => Assert.Equal((9, 1), (b.Z, b.Y)));
+        Assert.All(Blocks(layout, "circuit-slope-start"), b => Assert.Equal((8, 0), (b.Z, b.Y)));
         Assert.Equal(new GridCell(12, 4, 12), layout.Shape.Connectors[1].Cell);
         var crossing = layout.Variant.LineRows!.Where(r => r.Level0 != r.Level1).ToList();
         Assert.Equal([0, 1, 3], crossing.Select(r => r.Level1).Distinct().Order());
@@ -226,10 +224,10 @@ public class SlopedTurnTests
     public void HasTwoToSixRows(int rows, string error) =>
         Assert.Contains(error, AreaLayouts.Lay(Platform, 1, [new AreaStep(AreaTurn.Right, 20, Slope: AreaSlopeWay.Down, Rows: rows)]).Error);
 
-    /// <summary>The line must cross every row within the turn: rows + the band's extra cells on the inside + 1 ≤ size.</summary>
+    /// <summary>The line must cross every row within the turn: rows + the band's extra cells on the inside + 2 ≤ size (decision 198).</summary>
     [Fact]
     public void TooTightForItsRows_IsRefused() =>
-        Assert.Contains("use size 5 or more", AreaLayouts.Lay(Platform, 3, [new AreaStep(AreaTurn.Right, 4, Slope: AreaSlopeWay.Down, Rows: 3)]).Error);
+        Assert.Contains("use size 6 or more", AreaLayouts.Lay(Platform, 3, [new AreaStep(AreaTurn.Right, 4, Slope: AreaSlopeWay.Down, Rows: 3)]).Error);
 
     [Fact]
     public void ABankedTurnDoesNotSlope() =>
@@ -271,9 +269,9 @@ public class SlopedTurnTests
     }
 
     /// <summary>
-    /// The stepped demo (task 8.19, hand-made): the same turn going down 5 rows (6 levels). The rows
+    /// The stepped demo (task 8.19, hand-made): a turn of size 21 going down 5 rows (6 levels). The rows
     /// follow the curve, so their steps are closed with the step pieces: square corners, bottom and
-    /// top walls, the curved inner piece between the three straights and a curved outer piece at the
+    /// top walls, a diagonal pair, the curved inner piece between the three straights and a curved outer piece at the
     /// 1-cell step beside a walled one (task 9.16, decision 131); the slope start as far back as the straight above it, in its side border
     /// (task 8.22; the user's fixed map, decision 119). Valid, no warnings, the car stays on the floor.
     /// </summary>
@@ -292,7 +290,7 @@ public class SlopedTurnTests
         var ids = layout.Variant.Blocks.Select(b => b.Block.Id).ToHashSet();
         Assert.Superset(ids.Where(id => id.Contains("slope") && (id.Contains("-in-") || id.Contains("-out-") || id.EndsWith("-bottom") || id.EndsWith("-top"))).ToHashSet(),
             new HashSet<string> { "circuit-border-slope-corner-in-left-bottom", "circuit-border-slope-corner-out-left-bottom", "circuit-border-slope-straight-bottom",
-                "circuit-border-slope-corner-in-right-top", "circuit-border-slope-corner-out-right-top", "circuit-border-slope-straight-top",
+                "circuit-border-slope-corner-in-right-top", "circuit-border-slope-straight-top", "circuit-border-slope-diag-in-right-top", "circuit-border-slope-diag-out-right-top",
                 "circuit-border-slope-curve-in-left-bottom", "circuit-border-slope-curve-out-right-top" });
         Assert.Contains("circuit-border-slope-start-left", ids);
     }
