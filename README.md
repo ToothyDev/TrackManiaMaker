@@ -50,7 +50,7 @@ Each item names where its details live; the reasons behind the rules are in [`do
   wide platform areas it crosses in big curves at 300-650 km/h, with turbos, checkpoints, stunts and big road curves; at
   least 65 % of the distance on the platform, never below 180 km/h once up to speed, and the last time off it launches
   straight into the finish) and **dirt** (at least half the driven distance on dirt). A type is data: how often each block,
-  prefab or stunt is picked, plus optional speed and surface rules. A 30 s fullspeed track takes about 15 s to generate.
+  prefab or stunt is picked, plus optional speed and surface rules. A 30 s fullspeed track takes about 4 s to generate on 4 cores (start spots are searched side by side; the track is the same on any number of cores, decision 200).
 - ✅ **Platform areas** ([docs/spec-format.md](docs/spec-format.md#areas), [docs/platform-areas.md](docs/platform-areas.md)): one piece of
   wide open platform floor laid along a driving line (a width and a path of straight runs and quarter turns), ringed by the
   circuit border pieces with smooth walls at turns. A step of the path can carry turbos (a cell, a few cells, or a strip

@@ -42,17 +42,11 @@ public static partial class RandomGenerator
     public const int MaxPieces = 400;
 
     /// <summary>How many simulations one start spot may run before the next spot is tried: a dead end is left sooner.</summary>
-    private const int SimulationBudget = 1500;
+    private const int SimulationBudget = 400;
 
     /// <summary>How many start spots are tried before giving up.</summary>
-    private const int StartAttempts = 50;
+    private const int StartAttempts = 200;
 
-    /// <summary>
-    /// How many pieces tried after a piece may lead to a dead end (simulated fine, but no track found beyond) before that
-    /// piece itself is given up (decision 200): the search then reworks earlier pieces too, instead of spending a start
-    /// spot's whole budget on the last few.
-    /// </summary>
-    private const int MaxDeadEnds = 2;
 
     /// <summary>Start spot n draws from the seed's stream n: the seed plus n times this (above every seed and the ring and arrow streams).</summary>
     private const long SpotStream = 1L << 48;
@@ -341,7 +335,6 @@ public static partial class RandomGenerator
                 ? (ring ? RingOptions(last).Where(Viable).Take(MaxJumpTries) : []).Concat(JumpOptions(last, parts).Where(Viable).Take(MaxJumpTries))
                 : [];
             var options = lip ? jumps : gap ? jumps.Concat(Options(last, parts)) : Options(last, parts);
-            var deadEnds = 0;
             foreach (var candidate in options)
             {
                 // An earlier start spot found a track: this one's is not needed.
@@ -376,9 +369,6 @@ public static partial class RandomGenerator
                     return true;
                 Pop();
                 Undo(undo);
-                // (a ring that led nowhere leaves no trace, so it doesn't count)
-                if (undo is null && ++deadEnds >= MaxDeadEnds)
-                    return false;
             }
             return false;
         }
