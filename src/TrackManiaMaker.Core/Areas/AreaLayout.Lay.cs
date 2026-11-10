@@ -235,23 +235,23 @@ public static partial class AreaLayouts
         points.Add((px, pz, hx, hz, level));
         // Strips (decision 97): their cells (every row of the step, the band's full width or the
         // line's cell and those next to it, decision 122) and where the line reaches each row.
-        var strips = new Dictionary<(int X, int Z), (CatalogBlock Block, Direction Direction)>();
+        var strips = new Dictionary<(int X, int Z), (CatalogBlock Block, Direction Direction)>(CellComparer.Instance);
         var effects = new List<(int Point, string Block)>();
         // Checkpoints (decision 104): the one cell of a step's first row the line passes, and the line's points through it.
-        var gates = new Dictionary<(int X, int Z), (CatalogBlock Block, Direction Direction)>();
+        var gates = new Dictionary<(int X, int Z), (CatalogBlock Block, Direction Direction)>(CellComparer.Instance);
         var gatePoints = new List<(int From, int To, string Block)>();
         var perCellPoints = (int)Math.Round(1 / Step);
         // Slopes (decision 101): their rows' blocks, the borders beside them and the line's levels at the row boundaries.
-        var slopes = new Dictionary<(int X, int Z), PrefabBlock>();
-        var slopeRing = new Dictionary<(int X, int Z), (PrefabBlock Border, int Top)>();
-        var flatLevel = new Dictionary<(int X, int Z), int>();
+        var slopes = new Dictionary<(int X, int Z), PrefabBlock>(CellComparer.Instance);
+        var slopeRing = new Dictionary<(int X, int Z), (PrefabBlock Border, int Top)>(CellComparer.Instance);
+        var flatLevel = new Dictionary<(int X, int Z), int>(CellComparer.Instance);
         var knots = new List<(int Point, int Level, Incline Incline)>();
         // Banks and sideways slopes (decision 110): the road under every line point, the points
         // whose band isn't marked (their step lays its cells itself), the corners left empty.
         var surfaces = new List<LineRow>(pointCount) { LineRow.Flat(0) };
         var unbanded = new HashSet<int>();
-        var levels = new Dictionary<(int X, int Z), int>((int)(pointCount * Step + 2) * (left + right + 3));
-        var empty = new HashSet<(int X, int Z)>();
+        var levels = new Dictionary<(int X, int Z), int>((int)(pointCount * Step + 2) * (left + right + 3), CellComparer.Instance);
+        var empty = new HashSet<(int X, int Z)>(CellComparer.Instance);
         var sideways = false;
         (int X, int Z) Across(int k, int j) => ((int)Math.Floor(px + hx * (k + 0.5) + hz * j), (int)Math.Floor(pz + hz * (k + 0.5) - hx * j));
         // Banked turns (decision 110): where each banked turn ends, which way it heads and where its outside is.
@@ -263,8 +263,8 @@ public static partial class AreaLayouts
         // Turnarounds (task 10.10): where each starts, its frame, row and line points.
         var turnarounds = new List<Turnaround>();
         var stuntBlocks = new List<PrefabBlock>();
-        var stuntColumns = new Dictionary<(int X, int Z), (int Lo, int Hi)>();
-        var cornerColumns = new HashSet<(int X, int Z)>();
+        var stuntColumns = new Dictionary<(int X, int Z), (int Lo, int Hi)>(CellComparer.Instance);
+        var cornerColumns = new HashSet<(int X, int Z)>(CellComparer.Instance);
         var wallPoints = new List<(int From, int To, string Wall)>();
         // Rows of quarter pipes beside straights (task 10.6): each pipe's cell and the band's cell it faces, its level and wall.
         var pipeRows = new List<(List<((int X, int Z) Cell, (int X, int Z) Floor)> Cells, int Level, int Wall)>();
@@ -753,9 +753,9 @@ public static partial class AreaLayouts
         }
         if (clash is not null)
             return (null, clash);
-        var bankCells = new HashSet<(int X, int Z)>();
+        var bankCells = new HashSet<(int X, int Z)>(CellComparer.Instance);
         // Border ring cells whose level is given (a sloped turn's top row end), not taken from the floor they touch.
-        var ringLevels = new Dictionary<(int X, int Z), int>();
+        var ringLevels = new Dictionary<(int X, int Z), int>(CellComparer.Instance);
         var squareCorners = new List<GridCell>();
         foreach (var t in slopedTurns)
             if (Sloped(t) is { } slopedError)
@@ -1019,7 +1019,7 @@ public static partial class AreaLayouts
             var start = b.Cell(-1, 0);
             if (!levels.ContainsKey(start))
                 return "A banked turn's end isn't on the area's floor.";
-            var near = new HashSet<(int X, int Z)> { start };
+            var near = new HashSet<(int X, int Z)>(CellComparer.Instance) { start };
             var todo = new Stack<(int X, int Z)>();
             todo.Push(start);
             while (todo.TryPop(out var c))
@@ -1566,7 +1566,7 @@ public static partial class AreaLayouts
         // back are two walls, not a way across (the user's smooth 180°s split their lanes so).
         string? DrivenRound()
         {
-            var kinds = new Dictionary<(int X, int Z), int>(levels.Count + slopes.Count + ring.Count + slopeRing.Count + stuntColumns.Count);
+            var kinds = new Dictionary<(int X, int Z), int>(levels.Count + slopes.Count + ring.Count + slopeRing.Count + stuntColumns.Count, CellComparer.Instance);
             foreach (var c in stuntColumns.Keys)
                 if (!cornerColumns.Contains(c))
                     kinds[c] = 2;
@@ -1590,7 +1590,7 @@ public static partial class AreaLayouts
             {
                 if (FloorNear(w.From, -1) is not { } start || FloorNear(w.To, 1) is not { } goal)
                     continue;
-                var from = new Dictionary<(int X, int Z), (int X, int Z)> { [start] = start };
+                var from = new Dictionary<(int X, int Z), (int X, int Z)>(CellComparer.Instance) { [start] = start };
                 var queue = new Queue<(int X, int Z)>();
                 queue.Enqueue(start);
                 while (queue.Count > 0)
