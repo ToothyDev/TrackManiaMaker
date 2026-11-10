@@ -468,14 +468,21 @@ public static partial class RandomGenerator
         {
             // Each piece is left through the road end the next piece is entered by (a platform cell
             // or a junction has several); the last one through its first road end.
-            var ends = new List<(WorldConnector?, WorldConnector?)>();
+            // (the three lists are only read while the simulation runs: kept between calls)
+            var (ends, blocks, variants) = (physicsEnds, physicsBlocks, physicsVariants);
+            ends.Clear();
+            blocks.Clear();
+            variants.Clear();
+            var jumps = false;
             for (var k = 0; k < path.Count; k++)
             {
                 var c = path[k];
                 ends.Add((c.Entry, c.Block.Role == BlockRole.Finish ? null : ExitTo(c, k + 1 < path.Count ? path[k + 1] : null)));
+                blocks.Add(c.Block);
+                variants.Add(c.Variant);
+                jumps |= c.Jump;
             }
-            var jumps = path.Any(c => c.Jump);
-            var profile = TrackPhysics.Simulate([.. path.Select(c => c.Block)], ends, physics, variants: [.. path.Select(c => c.Variant)],
+            var profile = TrackPhysics.Simulate(blocks, ends, physics, variants: variants,
                 solid: jumps ? solid : null, walls: jumps ? Walls() : null);
             if (profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile))
                 return null;
@@ -493,11 +500,28 @@ public static partial class RandomGenerator
         private Dictionary<GridCell, int> Walls()
         {
             var last = path[^1];
-            var next = path[^1].Block.Role == BlockRole.Finish ? null : TrackPath.Exits(last.Placed, last.Entry).FirstOrDefault()?.Target;
-            return TrackPhysics.Walls(path.Select((c, i) => (c, i)).Where(a => a.c.Layout is not null)
-                    .Select(a => (a.c.Layout!, a.c.Piece, a.i, (a.c.Jump, a.i + 1 < path.Count && path[a.i + 1].Jump))),
-                c => solid.ContainsKey(c) || c == next, catalog.Grid);
+            wallNext = path[^1].Block.Role == BlockRole.Finish ? null : TrackPath.Exits(last.Placed, last.Entry).FirstOrDefault()?.Target;
+            wallOccupied ??= c => solid.ContainsKey(c) || c == wallNext;
+            wallsScratch.Clear();
+            for (var i = 0; i < path.Count; i++)
+            {
+                var c = path[i];
+                if (c.Layout is null)
+                    continue;
+                foreach (var cell in AreaBorders.WallCells(c.Layout, c.Piece, c.Jump, i + 1 < path.Count && path[i + 1].Jump, wallOccupied, catalog.Grid))
+                    wallsScratch.TryAdd(cell, i);
+            }
+            return wallsScratch;
         }
+
+        private readonly List<(WorldConnector?, WorldConnector?)> physicsEnds = [];
+        private readonly List<CatalogBlock> physicsBlocks = [];
+        private readonly List<PrefabVariant?> physicsVariants = [];
+
+        // (kept between calls: the dictionary is only read while the simulation runs)
+        private readonly Dictionary<GridCell, int> wallsScratch = [];
+        private GridCell? wallNext;
+        private Func<GridCell, bool>? wallOccupied;
 
         /// <summary>Every way to attach one of <paramref name="parts"/> to the road end(s) of <paramref name="last"/>, in random order.</summary>
         private IEnumerable<Candidate?> Options(Candidate last, List<Part> parts)
@@ -715,9 +739,15 @@ public static partial class RandomGenerator
             var finished = path[^1].Block.Role == BlockRole.Finish;
             if (!finished && profile.Seconds < seconds / 4.0)
                 return true;
-            var pieces = profile.Pieces.Where(p => finished || path[p.PieceIndex].Block.Role != BlockRole.Start).ToList();
-            var total = pieces.Sum(p => p.Metres);
-            var on = pieces.Where(p => share.Counts(path[p.PieceIndex].Block)).Sum(p => p.Metres);
+            double total = 0, on = 0;
+            foreach (var p in profile.Pieces)
+            {
+                if (!finished && path[p.PieceIndex].Block.Role == BlockRole.Start)
+                    continue;
+                total += p.Metres;
+                if (share.Counts(path[p.PieceIndex].Block))
+                    on += p.Metres;
+            }
             return total <= 0 || on * 100 >= share.Percent * total;
         }
 
@@ -727,8 +757,10 @@ public static partial class RandomGenerator
         /// </summary>
         private bool SpeedFitsType(SpeedProfile profile)
         {
-            if (type?.MaxSpeedKmh is { } max && profile.Pieces.Any(p => p.MaxKmh > max))
-                return false;
+            if (type?.MaxSpeedKmh is { } max)
+                foreach (var p in profile.Pieces)
+                    if (p.MaxKmh > max)
+                        return false;
             if (type?.MinSpeedKmh is not { } min)
                 return true;
             var reached = false;
@@ -778,9 +810,16 @@ public static partial class RandomGenerator
                 if (!InMap(cell) || solid.ContainsKey(cell))
                     return false;
             }
-            return (c.Variant is null
-                ? FitsPlacement(c.Block, c.Piece.Y)
-                : c.Variant.Blocks.All(b => FitsPlacement(b.Block, c.Piece.Y + b.Y))) && !OpenEdge(Edges(c));
+            if (c.Variant is null)
+            {
+                if (!FitsPlacement(c.Block, c.Piece.Y))
+                    return false;
+            }
+            else
+                foreach (var b in c.Variant.Blocks)
+                    if (!FitsPlacement(b.Block, c.Piece.Y + b.Y))
+                        return false;
+            return !OpenEdge(Edges(c));
         }
 
         /// <summary>
@@ -844,12 +883,30 @@ public static partial class RandomGenerator
         /// <summary>The validator's <c>geometry.open-edge</c> rule: new floor beside an earlier slope wall, or a new slope wall beside any floor.</summary>
         private bool OpenEdge((List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) e)
         {
-            if (e.Floor.Count == 0 && e.Walls.Count == 0)
+            var (ownFloor, ownWalls) = (e.Floor, e.Walls);
+            if (ownFloor.Count == 0 && ownWalls.Count == 0)
                 return false;
-            var own = e.Floor.ToLookup(f => (f.X, f.Z), f => f.Y);
-            return walls.Any(w => Directions.Any(d => own[AreaBorders.Beside((w.X, w.Z), d)].Any(y => AreaBorders.Covers(w, y))))
-                || e.Walls.Any(w => Directions.Any(d => AreaBorders.Beside((w.X, w.Z), d) is var n
-                    && (own[n].Any(y => AreaBorders.Covers(w, y)) || floorAt.TryGetValue(n, out var ys) && ys.Any(y => AreaBorders.Covers(w, y)))));
+            foreach (var w in walls)
+                foreach (var d in Directions)
+                {
+                    var n = AreaBorders.Beside((w.X, w.Z), d);
+                    foreach (var f in ownFloor)
+                        if (f.X == n.X && f.Z == n.Z && AreaBorders.Covers(w, f.Y))
+                            return true;
+                }
+            foreach (var w in ownWalls)
+                foreach (var d in Directions)
+                {
+                    var n = AreaBorders.Beside((w.X, w.Z), d);
+                    foreach (var f in ownFloor)
+                        if (f.X == n.X && f.Z == n.Z && AreaBorders.Covers(w, f.Y))
+                            return true;
+                    if (floorAt.TryGetValue(n, out var ys))
+                        foreach (var y in ys)
+                            if (AreaBorders.Covers(w, y))
+                                return true;
+                }
+            return false;
         }
 
         private static readonly Direction[] Directions = Enum.GetValues<Direction>();

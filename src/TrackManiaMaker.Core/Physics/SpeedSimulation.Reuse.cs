@@ -26,7 +26,7 @@ public static partial class SpeedSimulation
         (double V0, double S0, double S1, double Keep)? OnWall, int StuckAt, int Flights, int Problems, int Grounded, int TooFast);
 
     /// <summary>What a flight over a gap found in the grid (the pieces' cells, the area walls): a later run reuses it only if the grid still says so.</summary>
-    private sealed record FlightLookups(bool NoSolid, bool NoWalls, List<(bool Wall, GridCell Cell, int Found)> Cells)
+    private sealed record FlightLookups(bool NoSolid, bool NoWalls, (bool Wall, GridCell Cell, int Found)[] Cells)
     {
         public bool Holds(IReadOnlyDictionary<GridCell, int>? solid, IReadOnlyDictionary<GridCell, int>? walls)
         {
@@ -58,6 +58,9 @@ public static partial class SpeedSimulation
         public LinePoint[] Points = [];
         public (LinePoint[]? From, int Count) SameAs;
         public double[] Limit = [], Stretch = [], Slower = [];
+        /// <summary>Scratch of one run (nothing the next run reads).</summary>
+        public bool[] NearWall = [], NoBrake = [];
+        public int[] Before = [], After = [];
         public List<PieceInput> Pieces = [];
         public List<(int Piece, int First, int Last)> Gates = [];
         public List<(int Piece, int First, int Last, double Below, double Above)> Rings = [];
@@ -71,6 +74,7 @@ public static partial class SpeedSimulation
                 return;
             var size = Math.Max(n, Limit.Length * 2);
             (Limit, Stretch, Slower) = (new double[size], new double[size], new double[size]);
+            (NearWall, NoBrake, Before, After) = (new bool[size], new bool[size], new int[size], new int[size]);
         }
 
         /// <summary>

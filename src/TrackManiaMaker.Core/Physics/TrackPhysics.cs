@@ -41,17 +41,23 @@ public static class TrackPhysics
         var entries = new WorldConnector?[blocks.Count];
         for (var i = 1; i < blocks.Count; i++)
             entries[i] = path.Links[i - 1]!.Entry;
+        var l = lists ??= new VariantLists();
         return SpeedSimulation.Run(Line(blocks, path, physics, variants), blocks, physics,
-            entryBlocks: EntryBlocks(blocks, variants, entries), solid: Solid(placed!),
-            walls: walls, prefabs: Prefabs(variants));
+            entryBlocks: EntryBlocks(blocks, variants, entries, l.EntryBlocks), solid: Solid(placed!),
+            walls: walls, prefabs: Fill(l.Prefabs, variants, static v => v is { Line: null }));
     }
 
     /// <summary>
     /// The driving line of a track whose pieces all join (the geometry checks passed), as <see cref="Simulate(IReadOnlyList{CatalogBlock}, IReadOnlyList{PlacedBlock?}, TrackPath, PhysicsTable, IReadOnlyList{PrefabVariant?}?, IReadOnlyDictionary{GridCell, int}?)"/>
     /// builds it; <paramref name="variants"/> placed as the validator places them. For the camera triggers (task 10.11).
     /// </summary>
-    public static DrivingLine Line(IReadOnlyList<CatalogBlock> blocks, TrackPath path, PhysicsTable physics, IReadOnlyList<PrefabVariant?>? variants) =>
-        DrivingLine.Build(blocks, [.. path.Links.Select(l => (l!.Exit, l.Entry))], physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants), Walls(variants), Rides(variants));
+    public static DrivingLine Line(IReadOnlyList<CatalogBlock> blocks, TrackPath path, PhysicsTable physics, IReadOnlyList<PrefabVariant?>? variants)
+    {
+        var l = lists ??= new VariantLists();
+        return DrivingLine.Build(blocks, [.. path.Links.Select(l => (l!.Exit, l.Entry))], physics, Fill(l.Lines, variants, static v => v?.Line), Fill(l.Effects, variants, static v => v?.LineEffects),
+            Fill(l.Knots, variants, static v => v?.LineKnots), Fill(l.Gates, variants, static v => v?.LineGates), Fill(l.Rows, variants, static v => v?.LineRows),
+            Fill(l.Walls, variants, static v => v?.LineWalls), Fill(l.Rides, variants, static v => v?.LineRides));
+    }
 
     /// <summary>
     /// The cells the areas' border walls stand in, and whose they are (task 9.5): each area piece
@@ -86,52 +92,66 @@ public static class TrackPhysics
     /// <param name="solid">Which piece fills each grid cell (<see cref="Solid"/>); null = jumps aren't checked for pieces in their way.</param>
     public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0, IReadOnlyList<PrefabVariant?>? variants = null,
         IReadOnlyDictionary<GridCell, int>? solid = null, IReadOnlyDictionary<GridCell, int>? walls = null) =>
-        SpeedSimulation.Run(DrivingLine.FromEnds(blocks, ends, physics, Lines(variants), Effects(variants), Knots(variants), Gates(variants), Rows(variants), Walls(variants), Rides(variants)), blocks, physics, startKmh,
-            EntryBlocks(blocks, variants, [.. ends.Select(e => e.Entry)]), solid, walls, Prefabs(variants));
+        Simulate(blocks, ends, physics, startKmh, variants, solid, walls, lists ??= new VariantLists());
 
-    /// <summary>Per piece, whether it is a prefab simulated as one piece (a loop or wallride, decision 79; not an area), or null.</summary>
-    private static IReadOnlyList<bool>? Prefabs(IReadOnlyList<PrefabVariant?>? variants) =>
-        variants?.Select(v => v is { Line: null }).ToList();
+    private static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh,
+        IReadOnlyList<PrefabVariant?>? variants, IReadOnlyDictionary<GridCell, int>? solid, IReadOnlyDictionary<GridCell, int>? walls, VariantLists l)
+    {
+        var line = DrivingLine.FromEnds(blocks, ends, physics, Fill(l.Lines, variants, static v => v?.Line), Fill(l.Effects, variants, static v => v?.LineEffects),
+            Fill(l.Knots, variants, static v => v?.LineKnots), Fill(l.Gates, variants, static v => v?.LineGates), Fill(l.Rows, variants, static v => v?.LineRows),
+            Fill(l.Walls, variants, static v => v?.LineWalls), Fill(l.Rides, variants, static v => v?.LineRides));
+        return SpeedSimulation.Run(line, blocks, physics, startKmh, EntryBlocks(blocks, variants, ends, l.EntryBlocks), solid, walls, Fill(l.Prefabs, variants, static v => v is { Line: null }));
+    }
 
-    /// <summary>Per piece, an area's own driving line (decision 94), or null.</summary>
-    private static IReadOnlyList<IReadOnlyList<(double X, double Z)>?>? Lines(IReadOnlyList<PrefabVariant?>? variants) =>
-        variants?.Select(v => v?.Line).ToList();
+    // The per-piece lists below are made for every simulated track (the generator simulates thousands): each thread
+    // keeps one set and refills it; nothing keeps them beyond the call (the line and the simulation read their elements).
+    [ThreadStatic] private static VariantLists? lists;
 
-    /// <summary>Per piece, the blocks along an area's line whose effect the car gets (a turbo strip, decision 97), or null.</summary>
-    private static IReadOnlyList<IReadOnlyList<(int Point, string Block)>?>? Effects(IReadOnlyList<PrefabVariant?>? variants) =>
-        variants?.Select(v => v?.LineEffects).ToList();
+    private sealed class VariantLists
+    {
+        public readonly List<bool> Prefabs = [];
+        public readonly List<IReadOnlyList<(double X, double Z)>?> Lines = [];
+        public readonly List<IReadOnlyList<(int Point, string Block)>?> Effects = [];
+        public readonly List<IReadOnlyList<(int Point, int Level, Incline Incline)>?> Knots = [];
+        public readonly List<IReadOnlyList<LineRow>?> Rows = [];
+        public readonly List<IReadOnlyList<(int From, int To, string Block)>?> Walls = [];
+        public readonly List<IReadOnlyList<(int From, int To)>?> Rides = [];
+        public readonly List<IReadOnlyList<(int From, int To, string Block)>?> Gates = [];
+        public readonly List<string> EntryBlocks = [];
+    }
 
-    /// <summary>Per piece, where an area's line climbs or falls (its slopes, decision 101), or null.</summary>
-    private static IReadOnlyList<IReadOnlyList<(int Point, int Level, Incline Incline)>?>? Knots(IReadOnlyList<PrefabVariant?>? variants) =>
-        variants?.Select(v => v?.LineKnots).ToList();
-
-    /// <summary>Per piece, the road under an area's line where it crosses slopes at an angle (decision 110), or null.</summary>
-    private static IReadOnlyList<IReadOnlyList<LineRow>?>? Rows(IReadOnlyList<PrefabVariant?>? variants) =>
-        variants?.Select(v => v?.LineRows).ToList();
-
-    /// <summary>Per piece, the walled turns along an area's line (task 10.5), or null.</summary>
-    private static IReadOnlyList<IReadOnlyList<(int From, int To, string Wall)>?>? Walls(IReadOnlyList<PrefabVariant?>? variants) =>
-        variants?.Select(v => v?.LineWalls).ToList();
-
-    /// <summary>Per piece, where the car comes over to an area's walled turns and goes back (task 10.5d), or null.</summary>
-    private static IReadOnlyList<IReadOnlyList<(int From, int To)>?>? Rides(IReadOnlyList<PrefabVariant?>? variants) =>
-        variants?.Select(v => v?.LineRides).ToList();
-
-    /// <summary>Per piece, the checkpoints along an area's line (decision 104), or null.</summary>
-    private static IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? Gates(IReadOnlyList<PrefabVariant?>? variants) =>
-        variants?.Select(v => v?.LineGates).ToList();
+    private static List<T>? Fill<T>(List<T> into, IReadOnlyList<PrefabVariant?>? variants, Func<PrefabVariant?, T> pick)
+    {
+        if (variants is null)
+            return null;
+        into.Clear();
+        for (var i = 0; i < variants.Count; i++)
+            into.Add(pick(variants[i]));
+        return into;
+    }
 
     /// <summary>
     /// Per piece, the block whose minimum entry speed applies (task 9.8): a prefab is entered on
     /// one of its inside blocks (a loop on its first loop half, a wallride on the road-to-platform
     /// block), so that block's value counts; a catalog block's is its own.
     /// </summary>
-    private static IReadOnlyList<string>? EntryBlocks(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<PrefabVariant?>? variants, IReadOnlyList<WorldConnector?> entries)
+    private static IReadOnlyList<string>? EntryBlocks(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<PrefabVariant?>? variants, IReadOnlyList<WorldConnector?> entries, List<string> into)
     {
         if (variants is null)
             return null;
-        return [.. blocks.Select((b, i) => variants[i] is { } v && entries[i] is { } e
-            ? v.Blocks[v.ConnectorBlocks[e.Index]].Block.Id
-            : b.Id)];
+        into.Clear();
+        for (var i = 0; i < blocks.Count; i++)
+            into.Add(variants[i] is { } v && entries[i] is { } e ? v.Blocks[v.ConnectorBlocks[e.Index]].Block.Id : blocks[i].Id);
+        return into;
+    }
+
+    private static IReadOnlyList<string>? EntryBlocks(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<PrefabVariant?>? variants, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, List<string> into)
+    {
+        if (variants is null)
+            return null;
+        into.Clear();
+        for (var i = 0; i < blocks.Count; i++)
+            into.Add(variants[i] is { } v && ends[i].Entry is { } e ? v.Blocks[v.ConnectorBlocks[e.Index]].Block.Id : blocks[i].Id);
+        return into;
     }
 }
