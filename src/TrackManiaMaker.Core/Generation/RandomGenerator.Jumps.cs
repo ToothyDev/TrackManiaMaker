@@ -47,7 +47,6 @@ public static partial class RandomGenerator
         {
             var order = parts.ToList();
             WeightedShuffle(order);
-            jumpCalls++;
             double g = physics.Gravity, width = physics.CellWidth, drag = physics.AirDrag?.Value ?? 0;
             var margin = physics.Margins.JumpSpeed.Value;
             var steepest = physics.Margins.LandingAngle.Value + JumpEstimateSlack;
@@ -130,7 +129,6 @@ public static partial class RandomGenerator
                         continue;
                     var piece = PieceOf(part, block, variant, layout, target.X - entry.Cell.X, target.Y + dy - entry.Cell.Y, target.Z - entry.Cell.Z, direction);
                     var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
-                    jumpYield++;
                     yield return Shaped(block, variant, layout, piece, placed, placed.Connectors[entry.Index], jump: true);
                 }
             }
