@@ -193,8 +193,7 @@ public static partial class RandomGenerator
             {
                 AreaLayout? layout = null;
                 foreach (var (key, made) in tries[j] ?? Tries(wanted[j]))
-                    if (!laidOut.TryGetValue(key, out layout))
-                        laidOut[key] = layout = made;
+                    layout = laidOut.GetOrAdd(key, made);
                 layouts.Add(layout);
             }
             return layouts;

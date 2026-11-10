@@ -47,6 +47,12 @@ public static partial class RandomGenerator
     /// <summary>How many start spots are tried before giving up.</summary>
     private const int StartAttempts = 50;
 
+    /// <summary>Start spot n draws from the seed's stream n: the seed plus n times this (above every seed and the ring and arrow streams).</summary>
+    private const long SpotStream = 1L << 48;
+
+    /// <summary>Stack of a thread searching a start spot: the search goes one call deeper per piece.</summary>
+    private const int SearchStackBytes = 64 << 20;
+
     /// <summary>How many block placements one start spot may try before the next spot is tried.</summary>
     private const int PlacementBudget = 20_000;
 
@@ -144,39 +150,72 @@ public static partial class RandomGenerator
         if (starts.Count == 0 || finishes.Count == 0)
             throw new GenerationException($"The {catalog.Environment} catalog needs a start and a finish block.");
 
-        var random = new SeededRandom(seed);
-        // Ring checkpoints draw from their own stream (task 9.17): where no ring is tried, a track stays as before.
-        var rings = new SeededRandom(seed + RingStream);
-        // So do gap loop arrows (task L2): a track is laid out as before, only its gap loops driven up may show one.
-        var arrows = new SeededRandom(seed + ArrowStream);
-        var laidOut = new Dictionary<string, AreaLayout?>(StringComparer.Ordinal);
-        // The room the track needs ahead to go on: to the finish (before a piece is simulated), or past it (after, task 11.6).
-        var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
-        for (var attempt = 0; attempt < StartAttempts; attempt++)
+        var laidOut = new System.Collections.Concurrent.ConcurrentDictionary<string, AreaLayout?>(StringComparer.Ordinal);
+        // The start spots are searched side by side on the machine's cores. Each spot has its own random
+        // streams (from the seed and the spot's number) and the track of the first spot (by number) that
+        // finds one is kept, so the result doesn't depend on how many cores there are or which spot ends first.
+        var found = new Walk?[StartAttempts];
+        var failures = new Exception?[StartAttempts];
+        var (next, best) = (-1, StartAttempts);
+        void Search()
         {
-            var walk = new Walk(catalog, physics, random, rings, arrows, middle, finishParts, seconds, type, laidOut, room);
-            if (walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
+            while (true)
             {
-                var spec = new TrackSpec
+                var spot = Interlocked.Increment(ref next);
+                if (spot >= StartAttempts || spot > Volatile.Read(ref best))
+                    return;
+                try
                 {
-                    Name = type is null ? $"Random {seed}" : $"Random {type.Id} {seed}",
-                    Environment = catalog.Environment,
-                    Generator = new SpecGenerator
-                    {
-                        Name = Name,
-                        Version = Version,
-                        Seed = seed,
-                        Options = type is null
-                            ? new Dictionary<string, ParamValue> { ["time"] = seconds }
-                            : new Dictionary<string, ParamValue> { ["time"] = seconds, ["type"] = type.Id },
-                    },
-                    Pieces = walk.Pieces,
-                };
-                var result = TrackValidator.Validate(spec, catalog, prefabs, physics);
-                if (!result.Valid || result.Warnings.Count > 0)
-                    throw new InvalidOperationException("Generator bug: produced a track the validator rejects:\n" + ValidationJson.WriteString(result));
-                return spec;
+                    var random = new SeededRandom(seed + SpotStream * spot);
+                    // Ring checkpoints draw from their own stream (task 9.17): where no ring is tried, a track stays as before.
+                    var rings = new SeededRandom(seed + SpotStream * spot + RingStream);
+                    // So do gap loop arrows (task L2): a track is laid out as before, only its gap loops driven up may show one.
+                    var arrows = new SeededRandom(seed + SpotStream * spot + ArrowStream);
+                    // The room the track needs ahead to go on: to the finish (before a piece is simulated), or past it (after, task 11.6).
+                    // (Each remembers what it worked out, so every spot has its own.)
+                    var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
+                    var walk = new Walk(catalog, physics, random, rings, arrows, middle, finishParts, seconds, type, laidOut, room,
+                        abandoned: () => Volatile.Read(ref best) < spot);
+                    if (!walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
+                        continue;
+                    found[spot] = walk;
+                }
+                catch (Exception e)
+                {
+                    failures[spot] = e;
+                }
+                for (var had = Volatile.Read(ref best); spot < had; had = Volatile.Read(ref best))
+                    Interlocked.CompareExchange(ref best, spot, had);
             }
+        }
+        var searchers = Enumerable.Range(0, Math.Clamp(Environment.ProcessorCount, 1, StartAttempts) - 1)
+            .Select(_ => new Thread(Search, SearchStackBytes) { IsBackground = true }).ToList();
+        searchers.ForEach(t => t.Start());
+        Search();
+        searchers.ForEach(t => t.Join());
+        if (best < StartAttempts)
+        {
+            if (failures[best] is { } failure)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            var spec = new TrackSpec
+            {
+                Name = type is null ? $"Random {seed}" : $"Random {type.Id} {seed}",
+                Environment = catalog.Environment,
+                Generator = new SpecGenerator
+                {
+                    Name = Name,
+                    Version = Version,
+                    Seed = seed,
+                    Options = type is null
+                        ? new Dictionary<string, ParamValue> { ["time"] = seconds }
+                        : new Dictionary<string, ParamValue> { ["time"] = seconds, ["type"] = type.Id },
+                },
+                Pieces = found[best]!.Pieces,
+            };
+            var result = TrackValidator.Validate(spec, catalog, prefabs, physics);
+            if (!result.Valid || result.Warnings.Count > 0)
+                throw new InvalidOperationException("Generator bug: produced a track the validator rejects:\n" + ValidationJson.WriteString(result));
+            return spec;
         }
         throw new GenerationException($"No {seconds} s {(type is null ? "" : type.Id + " ")}track found for seed {seed}; try a shorter time.");
     }
@@ -235,8 +274,8 @@ public static partial class RandomGenerator
     /// <param name="laidOut">Area layouts already made in this run, by <c>LayoutKey</c> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
     private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
-        Dictionary<string, AreaLayout?> laidOut,
-        (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room)
+        System.Collections.Concurrent.ConcurrentDictionary<string, AreaLayout?> laidOut,
+        (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room, Func<bool> abandoned)
     {
         private readonly List<Candidate> path = [];
         private readonly List<double> times = [];
@@ -297,6 +336,9 @@ public static partial class RandomGenerator
             var options = lip ? jumps : gap ? jumps.Concat(Options(last, parts)) : Options(last, parts);
             foreach (var candidate in options)
             {
+                // An earlier start spot found a track: this one's is not needed.
+                if (abandoned())
+                    return false;
                 // A try that can't fit, found before it was laid out (task 11.4): it costs a placement all the same.
                 if (candidate is null)
                 {
