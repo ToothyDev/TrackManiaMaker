@@ -481,11 +481,24 @@ public static partial class RandomGenerator
         private Dictionary<GridCell, int> Walls()
         {
             var last = path[^1];
-            var next = path[^1].Block.Role == BlockRole.Finish ? null : TrackPath.Exits(last.Placed, last.Entry).FirstOrDefault()?.Target;
-            return TrackPhysics.Walls(path.Select((c, i) => (c, i)).Where(a => a.c.Layout is not null)
-                    .Select(a => (a.c.Layout!, a.c.Piece, a.i, (a.c.Jump, a.i + 1 < path.Count && path[a.i + 1].Jump))),
-                c => solid.ContainsKey(c) || c == next, catalog.Grid);
+            wallNext = path[^1].Block.Role == BlockRole.Finish ? null : TrackPath.Exits(last.Placed, last.Entry).FirstOrDefault()?.Target;
+            wallOccupied ??= c => solid.ContainsKey(c) || c == wallNext;
+            wallsScratch.Clear();
+            for (var i = 0; i < path.Count; i++)
+            {
+                var c = path[i];
+                if (c.Layout is null)
+                    continue;
+                foreach (var cell in AreaBorders.WallCells(c.Layout, c.Piece, c.Jump, i + 1 < path.Count && path[i + 1].Jump, wallOccupied, catalog.Grid))
+                    wallsScratch.TryAdd(cell, i);
+            }
+            return wallsScratch;
         }
+
+        // (kept between calls: the dictionary is only read while the simulation runs)
+        private readonly Dictionary<GridCell, int> wallsScratch = [];
+        private GridCell? wallNext;
+        private Func<GridCell, bool>? wallOccupied;
 
         /// <summary>Every way to attach one of <paramref name="parts"/> to the road end(s) of <paramref name="last"/>, in random order.</summary>
         private IEnumerable<Candidate?> Options(Candidate last, List<Part> parts)

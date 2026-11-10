@@ -58,6 +58,9 @@ public static partial class SpeedSimulation
         public LinePoint[] Points = [];
         public (LinePoint[]? From, int Count) SameAs;
         public double[] Limit = [], Stretch = [], Slower = [];
+        /// <summary>Scratch of one run (nothing the next run reads).</summary>
+        public bool[] NearWall = [], NoBrake = [];
+        public int[] Before = [], After = [];
         public List<PieceInput> Pieces = [];
         public List<(int Piece, int First, int Last)> Gates = [];
         public List<(int Piece, int First, int Last, double Below, double Above)> Rings = [];
@@ -71,6 +74,7 @@ public static partial class SpeedSimulation
                 return;
             var size = Math.Max(n, Limit.Length * 2);
             (Limit, Stretch, Slower) = (new double[size], new double[size], new double[size]);
+            (NearWall, NoBrake, Before, After) = (new bool[size], new bool[size], new int[size], new int[size]);
         }
 
         /// <summary>
