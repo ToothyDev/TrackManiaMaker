@@ -34,7 +34,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.67.0";
+    public const string Version = "0.68.0";
 
     public const int MinSeconds = 1;
 
@@ -42,10 +42,17 @@ public static partial class RandomGenerator
     public const int MaxPieces = 400;
 
     /// <summary>How many simulations one start spot may run before the next spot is tried: a dead end is left sooner.</summary>
-    private const int SimulationBudget = 1500;
+    private const int SimulationBudget = 400;
 
     /// <summary>How many start spots are tried before giving up.</summary>
-    private const int StartAttempts = 50;
+    private const int StartAttempts = 200;
+
+
+    /// <summary>Start spot n draws from the seed's stream n: the seed plus n times this (above every seed and the ring and arrow streams).</summary>
+    private const long SpotStream = 1L << 48;
+
+    /// <summary>Stack of a thread searching a start spot: the search goes one call deeper per piece.</summary>
+    private const int SearchStackBytes = 64 << 20;
 
     /// <summary>How many block placements one start spot may try before the next spot is tried.</summary>
     private const int PlacementBudget = 20_000;
@@ -144,39 +151,72 @@ public static partial class RandomGenerator
         if (starts.Count == 0 || finishes.Count == 0)
             throw new GenerationException($"The {catalog.Environment} catalog needs a start and a finish block.");
 
-        var random = new SeededRandom(seed);
-        // Ring checkpoints draw from their own stream (task 9.17): where no ring is tried, a track stays as before.
-        var rings = new SeededRandom(seed + RingStream);
-        // So do gap loop arrows (task L2): a track is laid out as before, only its gap loops driven up may show one.
-        var arrows = new SeededRandom(seed + ArrowStream);
-        var laidOut = new Dictionary<string, AreaLayout?>(StringComparer.Ordinal);
-        // The room the track needs ahead to go on: to the finish (before a piece is simulated), or past it (after, task 11.6).
-        var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
-        for (var attempt = 0; attempt < StartAttempts; attempt++)
+        var laidOut = new System.Collections.Concurrent.ConcurrentDictionary<string, AreaLayout?>(StringComparer.Ordinal);
+        // The start spots are searched side by side on the machine's cores. Each spot has its own random
+        // streams (from the seed and the spot's number) and the track of the first spot (by number) that
+        // finds one is kept, so the result doesn't depend on how many cores there are or which spot ends first.
+        var found = new Walk?[StartAttempts];
+        var failures = new Exception?[StartAttempts];
+        var (next, best) = (-1, StartAttempts);
+        void Search()
         {
-            var walk = new Walk(catalog, physics, random, rings, arrows, middle, finishParts, seconds, type, laidOut, room);
-            if (walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
+            while (true)
             {
-                var spec = new TrackSpec
+                var spot = Interlocked.Increment(ref next);
+                if (spot >= StartAttempts || spot > Volatile.Read(ref best))
+                    return;
+                try
                 {
-                    Name = type is null ? $"Random {seed}" : $"Random {type.Id} {seed}",
-                    Environment = catalog.Environment,
-                    Generator = new SpecGenerator
-                    {
-                        Name = Name,
-                        Version = Version,
-                        Seed = seed,
-                        Options = type is null
-                            ? new Dictionary<string, ParamValue> { ["time"] = seconds }
-                            : new Dictionary<string, ParamValue> { ["time"] = seconds, ["type"] = type.Id },
-                    },
-                    Pieces = walk.Pieces,
-                };
-                var result = TrackValidator.Validate(spec, catalog, prefabs, physics);
-                if (!result.Valid || result.Warnings.Count > 0)
-                    throw new InvalidOperationException("Generator bug: produced a track the validator rejects:\n" + ValidationJson.WriteString(result));
-                return spec;
+                    var random = new SeededRandom(seed + SpotStream * spot);
+                    // Ring checkpoints draw from their own stream (task 9.17): where no ring is tried, a track stays as before.
+                    var rings = new SeededRandom(seed + SpotStream * spot + RingStream);
+                    // So do gap loop arrows (task L2): a track is laid out as before, only its gap loops driven up may show one.
+                    var arrows = new SeededRandom(seed + SpotStream * spot + ArrowStream);
+                    // The room the track needs ahead to go on: to the finish (before a piece is simulated), or past it (after, task 11.6).
+                    // (Each remembers what it worked out, so every spot has its own.)
+                    var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
+                    var walk = new Walk(catalog, physics, random, rings, arrows, middle, finishParts, seconds, type, laidOut, room,
+                        abandoned: () => Volatile.Read(ref best) < spot);
+                    if (!walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
+                        continue;
+                    found[spot] = walk;
+                }
+                catch (Exception e)
+                {
+                    failures[spot] = e;
+                }
+                for (var had = Volatile.Read(ref best); spot < had; had = Volatile.Read(ref best))
+                    Interlocked.CompareExchange(ref best, spot, had);
             }
+        }
+        var searchers = Enumerable.Range(0, Math.Clamp(Environment.ProcessorCount, 1, StartAttempts) - 1)
+            .Select(_ => new Thread(Search, SearchStackBytes) { IsBackground = true }).ToList();
+        searchers.ForEach(t => t.Start());
+        Search();
+        searchers.ForEach(t => t.Join());
+        if (best < StartAttempts)
+        {
+            if (failures[best] is { } failure)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            var spec = new TrackSpec
+            {
+                Name = type is null ? $"Random {seed}" : $"Random {type.Id} {seed}",
+                Environment = catalog.Environment,
+                Generator = new SpecGenerator
+                {
+                    Name = Name,
+                    Version = Version,
+                    Seed = seed,
+                    Options = type is null
+                        ? new Dictionary<string, ParamValue> { ["time"] = seconds }
+                        : new Dictionary<string, ParamValue> { ["time"] = seconds, ["type"] = type.Id },
+                },
+                Pieces = found[best]!.Pieces,
+            };
+            var result = TrackValidator.Validate(spec, catalog, prefabs, physics);
+            if (!result.Valid || result.Warnings.Count > 0)
+                throw new InvalidOperationException("Generator bug: produced a track the validator rejects:\n" + ValidationJson.WriteString(result));
+            return spec;
         }
         throw new GenerationException($"No {seconds} s {(type is null ? "" : type.Id + " ")}track found for seed {seed}; try a shorter time.");
     }
@@ -235,8 +275,8 @@ public static partial class RandomGenerator
     /// <param name="laidOut">Area layouts already made in this run, by <c>LayoutKey</c> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
     private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
-        Dictionary<string, AreaLayout?> laidOut,
-        (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room)
+        System.Collections.Concurrent.ConcurrentDictionary<string, AreaLayout?> laidOut,
+        (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room, Func<bool> abandoned)
     {
         private readonly List<Candidate> path = [];
         private readonly List<double> times = [];
@@ -297,6 +337,9 @@ public static partial class RandomGenerator
             var options = lip ? jumps : gap ? jumps.Concat(Options(last, parts)) : Options(last, parts);
             foreach (var candidate in options)
             {
+                // An earlier start spot found a track: this one's is not needed.
+                if (abandoned())
+                    return false;
                 // A try that can't fit, found before it was laid out (task 11.4): it costs a placement all the same.
                 if (candidate is null)
                 {
@@ -414,14 +457,21 @@ public static partial class RandomGenerator
         {
             // Each piece is left through the road end the next piece is entered by (a platform cell
             // or a junction has several); the last one through its first road end.
-            var ends = new List<(WorldConnector?, WorldConnector?)>();
+            // (the three lists are only read while the simulation runs: kept between calls)
+            var (ends, blocks, variants) = (physicsEnds, physicsBlocks, physicsVariants);
+            ends.Clear();
+            blocks.Clear();
+            variants.Clear();
+            var jumps = false;
             for (var k = 0; k < path.Count; k++)
             {
                 var c = path[k];
                 ends.Add((c.Entry, c.Block.Role == BlockRole.Finish ? null : ExitTo(c, k + 1 < path.Count ? path[k + 1] : null)));
+                blocks.Add(c.Block);
+                variants.Add(c.Variant);
+                jumps |= c.Jump;
             }
-            var jumps = path.Any(c => c.Jump);
-            var profile = TrackPhysics.Simulate([.. path.Select(c => c.Block)], ends, physics, variants: [.. path.Select(c => c.Variant)],
+            var profile = TrackPhysics.Simulate(blocks, ends, physics, variants: variants,
                 solid: jumps ? solid : null, walls: jumps ? Walls() : null);
             if (profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile))
                 return null;
@@ -439,11 +489,28 @@ public static partial class RandomGenerator
         private Dictionary<GridCell, int> Walls()
         {
             var last = path[^1];
-            var next = path[^1].Block.Role == BlockRole.Finish ? null : TrackPath.Exits(last.Placed, last.Entry).FirstOrDefault()?.Target;
-            return TrackPhysics.Walls(path.Select((c, i) => (c, i)).Where(a => a.c.Layout is not null)
-                    .Select(a => (a.c.Layout!, a.c.Piece, a.i, (a.c.Jump, a.i + 1 < path.Count && path[a.i + 1].Jump))),
-                c => solid.ContainsKey(c) || c == next, catalog.Grid);
+            wallNext = path[^1].Block.Role == BlockRole.Finish ? null : TrackPath.Exits(last.Placed, last.Entry).FirstOrDefault()?.Target;
+            wallOccupied ??= c => solid.ContainsKey(c) || c == wallNext;
+            wallsScratch.Clear();
+            for (var i = 0; i < path.Count; i++)
+            {
+                var c = path[i];
+                if (c.Layout is null)
+                    continue;
+                foreach (var cell in AreaBorders.WallCells(c.Layout, c.Piece, c.Jump, i + 1 < path.Count && path[i + 1].Jump, wallOccupied, catalog.Grid))
+                    wallsScratch.TryAdd(cell, i);
+            }
+            return wallsScratch;
         }
+
+        private readonly List<(WorldConnector?, WorldConnector?)> physicsEnds = [];
+        private readonly List<CatalogBlock> physicsBlocks = [];
+        private readonly List<PrefabVariant?> physicsVariants = [];
+
+        // (kept between calls: the dictionary is only read while the simulation runs)
+        private readonly Dictionary<GridCell, int> wallsScratch = [];
+        private GridCell? wallNext;
+        private Func<GridCell, bool>? wallOccupied;
 
         /// <summary>Every way to attach one of <paramref name="parts"/> to the road end(s) of <paramref name="last"/>, in random order.</summary>
         private IEnumerable<Candidate?> Options(Candidate last, List<Part> parts)
@@ -661,9 +728,15 @@ public static partial class RandomGenerator
             var finished = path[^1].Block.Role == BlockRole.Finish;
             if (!finished && profile.Seconds < seconds / 4.0)
                 return true;
-            var pieces = profile.Pieces.Where(p => finished || path[p.PieceIndex].Block.Role != BlockRole.Start).ToList();
-            var total = pieces.Sum(p => p.Metres);
-            var on = pieces.Where(p => share.Counts(path[p.PieceIndex].Block)).Sum(p => p.Metres);
+            double total = 0, on = 0;
+            foreach (var p in profile.Pieces)
+            {
+                if (!finished && path[p.PieceIndex].Block.Role == BlockRole.Start)
+                    continue;
+                total += p.Metres;
+                if (share.Counts(path[p.PieceIndex].Block))
+                    on += p.Metres;
+            }
             return total <= 0 || on * 100 >= share.Percent * total;
         }
 
@@ -673,8 +746,10 @@ public static partial class RandomGenerator
         /// </summary>
         private bool SpeedFitsType(SpeedProfile profile)
         {
-            if (type?.MaxSpeedKmh is { } max && profile.Pieces.Any(p => p.MaxKmh > max))
-                return false;
+            if (type?.MaxSpeedKmh is { } max)
+                foreach (var p in profile.Pieces)
+                    if (p.MaxKmh > max)
+                        return false;
             if (type?.MinSpeedKmh is not { } min)
                 return true;
             var reached = false;
@@ -724,9 +799,16 @@ public static partial class RandomGenerator
                 if (!InMap(cell) || solid.ContainsKey(cell))
                     return false;
             }
-            return (c.Variant is null
-                ? FitsPlacement(c.Block, c.Piece.Y)
-                : c.Variant.Blocks.All(b => FitsPlacement(b.Block, c.Piece.Y + b.Y))) && !OpenEdge(Edges(c));
+            if (c.Variant is null)
+            {
+                if (!FitsPlacement(c.Block, c.Piece.Y))
+                    return false;
+            }
+            else
+                foreach (var b in c.Variant.Blocks)
+                    if (!FitsPlacement(b.Block, c.Piece.Y + b.Y))
+                        return false;
+            return !OpenEdge(Edges(c));
         }
 
         /// <summary>
@@ -790,12 +872,30 @@ public static partial class RandomGenerator
         /// <summary>The validator's <c>geometry.open-edge</c> rule: new floor beside an earlier slope wall, or a new slope wall beside any floor.</summary>
         private bool OpenEdge((List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) e)
         {
-            if (e.Floor.Count == 0 && e.Walls.Count == 0)
+            var (ownFloor, ownWalls) = (e.Floor, e.Walls);
+            if (ownFloor.Count == 0 && ownWalls.Count == 0)
                 return false;
-            var own = e.Floor.ToLookup(f => (f.X, f.Z), f => f.Y);
-            return walls.Any(w => Directions.Any(d => own[AreaBorders.Beside((w.X, w.Z), d)].Any(y => AreaBorders.Covers(w, y))))
-                || e.Walls.Any(w => Directions.Any(d => AreaBorders.Beside((w.X, w.Z), d) is var n
-                    && (own[n].Any(y => AreaBorders.Covers(w, y)) || floorAt.TryGetValue(n, out var ys) && ys.Any(y => AreaBorders.Covers(w, y)))));
+            foreach (var w in walls)
+                foreach (var d in Directions)
+                {
+                    var n = AreaBorders.Beside((w.X, w.Z), d);
+                    foreach (var f in ownFloor)
+                        if (f.X == n.X && f.Z == n.Z && AreaBorders.Covers(w, f.Y))
+                            return true;
+                }
+            foreach (var w in ownWalls)
+                foreach (var d in Directions)
+                {
+                    var n = AreaBorders.Beside((w.X, w.Z), d);
+                    foreach (var f in ownFloor)
+                        if (f.X == n.X && f.Z == n.Z && AreaBorders.Covers(w, f.Y))
+                            return true;
+                    if (floorAt.TryGetValue(n, out var ys))
+                        foreach (var y in ys)
+                            if (AreaBorders.Covers(w, y))
+                                return true;
+                }
+            return false;
         }
 
         private static readonly Direction[] Directions = Enum.GetValues<Direction>();

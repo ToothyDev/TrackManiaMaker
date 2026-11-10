@@ -462,3 +462,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 73 — issue #47: copper price of a map (2026-10-16)
 
 - [199](199.md) A map's copper price is estimated as base ~308 + a fitted price per block name (`data/coppers/<env>.json`, ~3.5 % median error on unseen maps); the game's formula is unknown and not a sum of block prices (copies of one map with identical blocks differ by a few coppers)
+
+## Session 74 — generation speed (2026-11-10)
+
+- [200](200.md) Generation speed: start spots searched side by side (own random streams per spot, lowest spot wins: same track on any number of cores), 400 simulations × 200 spots, no tiered PGO, cheaper jump listing, area layouts and physics line: fullspeed 9.9 → 3.6 s per track at equal track statistics (generator 0.68.0); a dead-end cap per piece is 4× cheaper but halves walled turns (not adopted)

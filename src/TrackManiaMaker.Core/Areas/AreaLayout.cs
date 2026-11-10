@@ -263,10 +263,10 @@ public static partial class AreaLayouts
         var entryRow = ends.ToHashSet();
         for (var k = -right - 1; k <= left + 1; k++)
             ends.Add(new GridCell(exitCell.X + hx + k * hz, exitLevel, exitCell.Z + hz - k * hx));
-        var open = ends.Select(c => (c.X, c.Z)).ToHashSet();
+        var open = ends.Select(c => (c.X, c.Z)).ToHashSet(CellComparer.Instance);
         bool IsFloor((int X, int Z) c) => levels.ContainsKey(c) || slopes.ContainsKey(c);
         // Plain loops, not LINQ: this runs for every layout the generator draws (task 11.1).
-        var around = new HashSet<(int X, int Z)>();
+        var around = new HashSet<(int X, int Z)>(CellComparer.Instance);
         var touching = new List<int>(2);
         while (true)
         {
@@ -310,6 +310,14 @@ public static partial class AreaLayouts
                 levels[n] = flatLevel[n] = levels[beside[0]];
             }
         }
+    }
+
+    /// <summary>Equality of (x, z) cells with a cheap hash (the default tuple hash is costly; the order of a dictionary or set doesn't depend on it).</summary>
+    internal sealed class CellComparer : IEqualityComparer<(int X, int Z)>
+    {
+        public static readonly CellComparer Instance = new();
+        public bool Equals((int X, int Z) a, (int X, int Z) b) => a.X == b.X && a.Z == b.Z;
+        public int GetHashCode((int X, int Z) c) => unchecked((int)((uint)c.X * 0x9E3779B1u ^ (uint)c.Z * 0x85EBCA6Bu));
     }
 
     /// <summary>The eight cells around one, in <see cref="Around"/>'s order.</summary>

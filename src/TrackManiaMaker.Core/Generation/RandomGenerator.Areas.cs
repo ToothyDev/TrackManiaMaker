@@ -193,8 +193,7 @@ public static partial class RandomGenerator
             {
                 AreaLayout? layout = null;
                 foreach (var (key, made) in tries[j] ?? Tries(wanted[j]))
-                    if (!laidOut.TryGetValue(key, out layout))
-                        laidOut[key] = layout = made;
+                    layout = laidOut.GetOrAdd(key, made);
                 layouts.Add(layout);
             }
             return layouts;
@@ -225,8 +224,22 @@ public static partial class RandomGenerator
         /// </summary>
         private string? Pick(IReadOnlyList<CatalogBlock> blocks, CatalogArea area)
         {
-            var strips = blocks.Select(b => (b.Id, Weight: WeightOf(b.Id))).Where(s => s.Weight > 0).ToList();
-            return TryPickAgainst(strips, s => s.Weight, WeightOf(area.Id), out var picked) ? picked.Id : null;
+            // As TryPickAgainst over the blocks with a weight above 0, without the lists.
+            var total = 0;
+            foreach (var b in blocks)
+                if (WeightOf(b.Id) is var w and > 0)
+                    total += w;
+            if (total == 0)
+                return null;
+            var pick = random.Next(Math.Max(total, WeightOf(area.Id)));
+            foreach (var b in blocks)
+                if (WeightOf(b.Id) is var w and > 0)
+                {
+                    if (pick < w)
+                        return b.Id;
+                    pick -= w;
+                }
+            return null;
         }
 
         /// <summary>
@@ -266,12 +279,24 @@ public static partial class RandomGenerator
                 return (null, null);
             // In the turn end's frame: heading North, the bank on the outside (the right of a left turn).
             var uphill = turn == AreaTurn.Left ? Direction.East : Direction.West;
-            var fitting = bank.Turbos.Select(b => (Block: b, Gate: false)).Concat(bank.Checkpoints.Select(b => (Block: b, Gate: true)))
-                .Where(b => Areas.AreaLayouts.BankDirection(bank, b.Block, uphill, Direction.North) is not null)
-                .Select(b => (b.Block.Id, b.Gate, Weight: WeightOf(b.Block.Id))).Where(b => b.Weight > 0).ToList();
-            if (!TryPickAgainst(fitting, b => b.Weight, WeightOf(top.Id), out var picked))
+            // As TryPickAgainst over the turbos, then the checkpoints, that tilt the right way and have a weight above 0.
+            var total = 0;
+            for (var pass = 0; pass < 2; pass++)
+                foreach (var b in pass == 0 ? bank.Turbos : bank.Checkpoints)
+                    if (WeightOf(b.Id) is var w and > 0 && Areas.AreaLayouts.BankDirection(bank, b, uphill, Direction.North) is not null)
+                        total += w;
+            if (total == 0)
                 return (null, null);
-            return picked.Gate ? (null, picked.Id) : (picked.Id, null);
+            var pick = random.Next(Math.Max(total, WeightOf(top.Id)));
+            for (var pass = 0; pass < 2; pass++)
+                foreach (var b in pass == 0 ? bank.Turbos : bank.Checkpoints)
+                    if (WeightOf(b.Id) is var w and > 0 && Areas.AreaLayouts.BankDirection(bank, b, uphill, Direction.North) is not null)
+                    {
+                        if (pick < w)
+                            return pass == 1 ? (null, b.Id) : (b.Id, null);
+                        pick -= w;
+                    }
+            return (null, null);
         }
 
         /// <summary>
@@ -309,8 +334,13 @@ public static partial class RandomGenerator
         }
 
         /// <summary>Everything <see cref="Areas.AreaLayouts.Lay"/> depends on (the steps are records: their text holds every field).</summary>
-        private static string LayoutKey(CatalogArea area, int width, List<AreaStep> steps, int shift) =>
-            $"{area.Id}|{width}|{shift}|{string.Join("|", steps)}";
+        private static string LayoutKey(CatalogArea area, int width, List<AreaStep> steps, int shift)
+        {
+            var key = new System.Text.StringBuilder(area.Id).Append('|').Append(width).Append('|').Append(shift);
+            foreach (var step in steps)
+                key.Append('|').Append(step.ToString());
+            return key.ToString();
+        }
 
         private static void AddStraight(List<AreaStep> steps, int cells)
         {
@@ -406,8 +436,21 @@ public static partial class RandomGenerator
         }
 
         /// <summary>A count from 1, drawn by <paramref name="weights"/> (the first for 1, …); only the first <paramref name="most"/> count.</summary>
-        private int PickCount(int[] weights, int most = int.MaxValue) =>
-            PickWeighted(Enumerable.Range(1, Math.Min(most, weights.Length)), n => weights[n - 1]);
+        private int PickCount(int[] weights, int most = int.MaxValue)
+        {
+            var n = Math.Min(most, weights.Length);
+            var total = 0;
+            for (var i = 0; i < n; i++)
+                total += weights[i];
+            var pick = random.Next(total);
+            for (var i = 0; i < n; i++)
+            {
+                if (pick < weights[i])
+                    return i + 1;
+                pick -= weights[i];
+            }
+            throw new InvalidOperationException("Unreachable: the weights add up.");
+        }
 
         /// <summary>
         /// One of <paramref name="items"/> by their weights against <paramref name="against"/> (the weight of what they stand

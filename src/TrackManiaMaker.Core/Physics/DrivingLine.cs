@@ -209,9 +209,11 @@ public sealed partial class DrivingLine
             segments[i] = segment;
             estimate += Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
         }
-        var centre = ScratchCentre ??= [];
-        centre.Clear();
-        centre.EnsureCapacity(estimate + estimate / 8);
+        // The centre line is written straight into the last call's (kept per thread, like the racing line's state): a piece whose
+        // points are the same array as last time at the same place is skipped, others are compared and copied.
+        var r = Acquire(physics);
+        r.EnsureCentre(estimate + estimate / 8);
+        var fill = new Fill { Sync = true };
         var kinds = new List<PieceKind>();
         var firstPoint = new List<int>();
         var gatePoints = new List<(int Piece, int First, int Last)>();
@@ -231,23 +233,23 @@ public sealed partial class DrivingLine
             kinds.Add(segment.Radius > 0 || segment.Complex ? PieceKind.Curve
                 : blocks[i].Role is BlockRole.Checkpoint or BlockRole.Finish ? PieceKind.Gate
                 : PieceKind.Road);
-            firstPoint.Add(centre.Count);
+            firstPoint.Add(fill.Pos);
 
             var n = Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
             var last = i + 1 == blocks.Count;
             var lastStep = n - (last ? 0 : 1); // (the last piece's end point is its own, the others end where the next piece begins)
             if (gates?[i] is { } pieceGates && segment.Poly is not null)
                 foreach (var (from, to, _) in pieceGates)
-                    gatePoints.Add((i, centre.Count + Math.Clamp(segment.StepFrom(from, n), 0, n - 1),
-                        centre.Count + Math.Clamp(segment.StepUpTo(to, n), 0, lastStep)));
+                    gatePoints.Add((i, fill.Pos + Math.Clamp(segment.StepFrom(from, n), 0, n - 1),
+                        fill.Pos + Math.Clamp(segment.StepUpTo(to, n), 0, lastStep)));
             else if (ring)
-                rings.Add((i, centre.Count, centre.Count + lastStep, ringPhysics!.RingBelow!.Value, ringPhysics.RingAbove!.Value));
+                rings.Add((i, fill.Pos, fill.Pos + lastStep, ringPhysics!.RingBelow!.Value, ringPhysics.RingAbove!.Value));
             else if (kinds[i] == PieceKind.Gate)
-                gatePoints.Add((i, centre.Count, centre.Count + lastStep));
+                gatePoints.Add((i, fill.Pos, fill.Pos + lastStep));
             var pointsKey = new PointsKey(segment, i, last, ring, effects?[i], walls?[i], rides?[i]);
             if (!memo.Points.TryGetValue(pointsKey, out var piecePoints))
                 memo.Points[pointsKey] = piecePoints = PiecePoints(segment, i, n, last, ring, effects?[i], walls?[i], rides?[i]);
-            centre.AddRange(piecePoints);
+            r.PutPiece(ref fill, i, piecePoints);
 
             if (!last && ends[i].Exit is { } exit && ends[i + 1].Entry is { } entry && IsGap(exit, entry, physics))
             {
@@ -258,13 +260,14 @@ public sealed partial class DrivingLine
                 // (right after a ring the car is in the air already: no gap point where there is no gap)
                 var m = ring && length <= 1e-9 ? 0 : Math.Max(1, (int)Math.Ceiling(length / Step - 1e-9));
                 var slope = length > 1e-9 ? (h1 - h0) / length : 0;
-                jumps.Add((i, centre.Count, centre.Count + m));
+                jumps.Add((i, fill.Pos, fill.Pos + m));
                 for (var k = 0; k < m; k++)
-                    centre.Add(new CentrePoint(i, ax + (bx - ax) * k / m, az + (bz - az) * k / m, h0 + (h1 - h0) * k / m,
+                    r.Put(ref fill, new CentrePoint(i, ax + (bx - ax) * k / m, az + (bz - az) * k / m, h0 + (h1 - h0) * k / m,
                         k == 0 ? Grade(exit, physics) : slope, 0, Gap: true));
             }
         }
-        var (points, sameAs) = Race(centre, physics);
+        r.PiecesN = blocks.Count;
+        var (points, sameAs) = Race(r, fill.Sync ? Math.Min(fill.Pos, r.N) : fill.Same, fill.Pos, physics);
         return new DrivingLine(points, kinds, firstPoint, gatePoints, areas, leavesHigher, shifts) { Jumps = jumps, Rings = rings, SameAs = sameAs };
     }
 
@@ -361,13 +364,6 @@ public sealed partial class DrivingLine
     private static bool IsGap(WorldConnector exit, WorldConnector entry, PhysicsTable physics) =>
         entry.Cell != exit.Target || entry.Side != Placement.Opposite(exit.Side) || Math.Abs(Height(exit, physics) - Height(entry, physics)) > 0.01;
 
-    /// <summary>
-    /// <see cref="FromEnds"/>' centre line, kept for the next call on the same thread: the generator
-    /// simulates thousands of tracks, and a list this big each time kept the garbage collector busy
-    /// (task 11.3). Only the racing line made from it leaves <see cref="FromEnds"/>.
-    /// </summary>
-    [ThreadStatic] private static List<CentrePoint>? ScratchCentre;
-
     /// <summary>A point of the road's centre line: position (m) and height profile.</summary>
     private readonly record struct CentrePoint(int Piece, double X, double Z, double Height, double Grade, double Curvature, string? Effect = null, bool Gap = false, string? Wall = null, bool Ride = false);
 
@@ -378,21 +374,14 @@ public sealed partial class DrivingLine
     /// pass resumes where its window first reaches a changed point, with the running sums it had there, so every
     /// value is worked out by the same operations as before and comes out bit for bit the same.
     /// </summary>
-    private static (LinePoint[] Points, (LinePoint[]? From, int Count) SameAs) Race(List<CentrePoint> centre, PhysicsTable physics)
+    private static (LinePoint[] Points, (LinePoint[]? From, int Count) SameAs) Race(RaceState r, int same, int n, PhysicsTable physics)
     {
-        var n = centre.Count;
-        var window = physics.LineSmoothing.Value;
-        var offset = physics.LineOffset.Value;
-        var pad = (int)Math.Ceiling(window * SmoothingPasses / Step);
+        var centre = r.Centre;
+        var (window, offset, pad) = (r.Window, r.Offset, r.Pad);
         var m = n + 2 * pad;
-        var r = Smoothing is { } kept && kept.Window == window && kept.Offset == offset && kept.Pad == pad ? kept : Smoothing = new RaceState(window, offset, pad);
         r.Ensure(m);
 
-        // How many points lead as last time: the padding before them is the same if the first two are.
-        var same = 0;
-        var compared = Math.Min(n, r.N);
-        while (same < compared && SameBits(centre[same], r.Centre[same]))
-            same++;
+        // How many points lead as last time (counted while the centre line was written): the padding before them is the same if the first two are.
         if (same < 2)
             same = 0;
         var valid = same == 0 ? 0 : pad + same;
@@ -466,15 +455,12 @@ public sealed partial class DrivingLine
                 s += Hypot(lx[i] - lx[i - 1], lz[i] - lz[i - 1]);
             var (a, b) = (Math.Max(0, i - RadiusSpan), Math.Min(n - 1, i + RadiusSpan));
             var radius = Circumradius(lx[a], lz[a], lx[i], lz[i], lx[b], lz[b]);
-            var c = centre[i];
+            ref readonly var c = ref centre[i];
             points[i] = new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect, c.Gap, lx[i], lz[i], c.Wall, c.Ride);
         }
 
         r.N = n;
         r.M = m;
-        if (r.Centre.Length < n)
-            r.Centre = new CentrePoint[Math.Max(n, r.Centre.Length * 2)];
-        centre.CopyTo(0, r.Centre, 0, n);
         var copied = r.Points;
         r.Points = points;
         return (points, (keep > 0 ? copied : null, keep));
@@ -490,14 +476,87 @@ public sealed partial class DrivingLine
     /// <summary><see cref="Race"/>'s last call on this thread: its centre line, every pass's points and running sums, and its racing line.</summary>
     [ThreadStatic] private static RaceState? Smoothing;
 
+    /// <summary>The state kept for this physics table's smoothing settings (a new one when they change).</summary>
+    private static RaceState Acquire(PhysicsTable physics)
+    {
+        var window = physics.LineSmoothing.Value;
+        var offset = physics.LineOffset.Value;
+        var pad = (int)Math.Ceiling(window * SmoothingPasses / Step);
+        return Smoothing is { } kept && kept.Window == window && kept.Offset == offset && kept.Pad == pad ? kept : Smoothing = new RaceState(window, offset, pad);
+    }
+
+    /// <summary>Where the centre line stands while it is written: points so far, how many lead as last time, and whether all of them still do.</summary>
+    private struct Fill
+    {
+        public int Pos;
+        public int Same;
+        public bool Sync;
+    }
+
     private sealed class RaceState(double window, double offset, int pad)
     {
+        /// <summary>The piece arrays (and where they began) the kept centre line was made of, to skip copying them again.</summary>
+        private CentrePoint[]?[] pieceArr = new CentrePoint[]?[16];
+        private int[] pieceStart = new int[16];
+        public int PiecesN { get; set; }
+
+        public void EnsureCentre(int size)
+        {
+            if (Centre.Length < size)
+                Array.Resize(ref centreStore, Math.Max(size, Centre.Length * 2));
+        }
+
+        private CentrePoint[] centreStore = [];
+
+        /// <summary>The next points of the centre line: leaves sync with the last call's at the first point that differs bit for bit.</summary>
+        private void Write(ref Fill f, ReadOnlySpan<CentrePoint> pts)
+        {
+            var k = 0;
+            if (f.Sync)
+            {
+                var stored = centreStore;
+                while (k < pts.Length && f.Pos + k < N && SameBits(pts[k], stored[f.Pos + k]))
+                    k++;
+                if (k == pts.Length)
+                {
+                    f.Pos += k;
+                    return;
+                }
+                f.Sync = false;
+                f.Same = f.Pos + k;
+                N = 0; // (the kept state is overwritten from here)
+            }
+            if (centreStore.Length < f.Pos + pts.Length)
+                Array.Resize(ref centreStore, Math.Max(f.Pos + pts.Length, centreStore.Length * 2));
+            pts[k..].CopyTo(centreStore.AsSpan(f.Pos + k));
+            f.Pos += pts.Length;
+        }
+
+        public void Put(ref Fill f, in CentrePoint p) => Write(ref f, new ReadOnlySpan<CentrePoint>(in p));
+
+        public void PutPiece(ref Fill f, int i, CentrePoint[] pts)
+        {
+            if (f.Sync && i < PiecesN && ReferenceEquals(pieceArr[i], pts) && pieceStart[i] == f.Pos && f.Pos + pts.Length <= N)
+            {
+                f.Pos += pts.Length;
+                return;
+            }
+            if (i >= pieceArr.Length)
+            {
+                Array.Resize(ref pieceArr, pieceArr.Length * 2);
+                Array.Resize(ref pieceStart, pieceStart.Length * 2);
+            }
+            pieceArr[i] = pts;
+            pieceStart[i] = f.Pos;
+            Write(ref f, pts);
+        }
+
         public double Window { get; } = window;
         public double Offset { get; } = offset;
         public int Pad { get; } = pad;
         public int N { get; set; }
         public int M { get; set; }
-        public CentrePoint[] Centre { get; set; } = [];
+        public CentrePoint[] Centre => centreStore;
         public LinePoint[] Points { get; set; } = [];
         public double[][] X { get; } = new double[SmoothingPasses + 1][];
         public double[][] Z { get; } = new double[SmoothingPasses + 1][];
