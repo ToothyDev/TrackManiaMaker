@@ -156,7 +156,7 @@ public static partial class SpeedSimulation
         }
         for (var i = keptLimits; i < n; i++)
         {
-            var p = pts[i];
+            ref readonly var p = ref pts[i];
             var l = vMax;
             // A block's measured top speed replaces the grip formula there (banked curves hold the
             // car far better than flat grip, decision 90).
@@ -182,7 +182,7 @@ public static partial class SpeedSimulation
             after[i] = nextCurve = line.Kinds[pts[i].Piece] == PieceKind.Curve ? i : nextCurve;
         for (var i = keptLimits; i < n; i++)
         {
-            var p = pts[i];
+            ref readonly var p = ref pts[i];
             if (p.TurnRadius <= 0 || pieceMax[p.Piece] is not null || line.Kinds[p.Piece] == PieceKind.Curve || nearWall[i])
                 continue;
             var (b, a) = (before[i], after[i]);
@@ -366,7 +366,7 @@ public static partial class SpeedSimulation
                 rs.Saved[rs.Steps++] = new ForwardState(time, boostUntil, boost, coast, piece0, effect0, gate0, onWall, stuckAt,
                     flights.Count, problems.Count, grounded.Count, tooFast.Count);
                 read = Math.Max(read, i0 + 1);
-                var p = pts[i0];
+                ref readonly var p = ref pts[i0];
                 var speed = v[i0];
 
                 // Entering pieces (a flight may skip some): a checkpoint turns the engine back on,
@@ -641,7 +641,7 @@ public static partial class SpeedSimulation
     [ThreadStatic] private static Dictionary<long, double>? CurveSpeeds;
 
     /// <summary>Road length between two points and the sine of its slope.</summary>
-    private static (double Distance, double Sin) Step(LinePoint a, LinePoint b)
+    private static (double Distance, double Sin) Step(in LinePoint a, in LinePoint b)
     {
         var ds = b.S - a.S;
         var dh = b.Height - a.Height;

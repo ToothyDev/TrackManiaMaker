@@ -455,7 +455,7 @@ public sealed partial class DrivingLine
                 s += Hypot(lx[i] - lx[i - 1], lz[i] - lz[i - 1]);
             var (a, b) = (Math.Max(0, i - RadiusSpan), Math.Min(n - 1, i + RadiusSpan));
             var radius = Circumradius(lx[a], lz[a], lx[i], lz[i], lx[b], lz[b]);
-            var c = centre[i];
+            ref readonly var c = ref centre[i];
             points[i] = new LinePoint(c.Piece, s, c.Height, c.Grade, c.Curvature, radius >= StraightRadius ? 0 : radius, c.Effect, c.Gap, lx[i], lz[i], c.Wall, c.Ride);
         }
 
