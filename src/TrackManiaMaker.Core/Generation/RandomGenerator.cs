@@ -456,14 +456,21 @@ public static partial class RandomGenerator
         {
             // Each piece is left through the road end the next piece is entered by (a platform cell
             // or a junction has several); the last one through its first road end.
-            var ends = new List<(WorldConnector?, WorldConnector?)>();
+            // (the three lists are only read while the simulation runs: kept between calls)
+            var (ends, blocks, variants) = (physicsEnds, physicsBlocks, physicsVariants);
+            ends.Clear();
+            blocks.Clear();
+            variants.Clear();
+            var jumps = false;
             for (var k = 0; k < path.Count; k++)
             {
                 var c = path[k];
                 ends.Add((c.Entry, c.Block.Role == BlockRole.Finish ? null : ExitTo(c, k + 1 < path.Count ? path[k + 1] : null)));
+                blocks.Add(c.Block);
+                variants.Add(c.Variant);
+                jumps |= c.Jump;
             }
-            var jumps = path.Any(c => c.Jump);
-            var profile = TrackPhysics.Simulate([.. path.Select(c => c.Block)], ends, physics, variants: [.. path.Select(c => c.Variant)],
+            var profile = TrackPhysics.Simulate(blocks, ends, physics, variants: variants,
                 solid: jumps ? solid : null, walls: jumps ? Walls() : null);
             if (profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile))
                 return null;
@@ -494,6 +501,10 @@ public static partial class RandomGenerator
             }
             return wallsScratch;
         }
+
+        private readonly List<(WorldConnector?, WorldConnector?)> physicsEnds = [];
+        private readonly List<CatalogBlock> physicsBlocks = [];
+        private readonly List<PrefabVariant?> physicsVariants = [];
 
         // (kept between calls: the dictionary is only read while the simulation runs)
         private readonly Dictionary<GridCell, int> wallsScratch = [];
@@ -716,9 +727,15 @@ public static partial class RandomGenerator
             var finished = path[^1].Block.Role == BlockRole.Finish;
             if (!finished && profile.Seconds < seconds / 4.0)
                 return true;
-            var pieces = profile.Pieces.Where(p => finished || path[p.PieceIndex].Block.Role != BlockRole.Start).ToList();
-            var total = pieces.Sum(p => p.Metres);
-            var on = pieces.Where(p => share.Counts(path[p.PieceIndex].Block)).Sum(p => p.Metres);
+            double total = 0, on = 0;
+            foreach (var p in profile.Pieces)
+            {
+                if (!finished && path[p.PieceIndex].Block.Role == BlockRole.Start)
+                    continue;
+                total += p.Metres;
+                if (share.Counts(path[p.PieceIndex].Block))
+                    on += p.Metres;
+            }
             return total <= 0 || on * 100 >= share.Percent * total;
         }
 
@@ -728,8 +745,10 @@ public static partial class RandomGenerator
         /// </summary>
         private bool SpeedFitsType(SpeedProfile profile)
         {
-            if (type?.MaxSpeedKmh is { } max && profile.Pieces.Any(p => p.MaxKmh > max))
-                return false;
+            if (type?.MaxSpeedKmh is { } max)
+                foreach (var p in profile.Pieces)
+                    if (p.MaxKmh > max)
+                        return false;
             if (type?.MinSpeedKmh is not { } min)
                 return true;
             var reached = false;
