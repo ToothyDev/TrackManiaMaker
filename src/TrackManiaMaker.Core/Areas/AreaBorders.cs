@@ -53,8 +53,16 @@ public static class AreaBorders
     }
 
     /// <summary>A cell the floor surrounds on three sides or two opposite ones: no border piece fits, it becomes floor.</summary>
-    public static bool IsNotch((int X, int Z) cell, Func<(int X, int Z), bool> isFloor) =>
-        FloorSides(cell, isFloor) is var f && (f.Count >= 3 || f.Count == 2 && f[1] == Placement.Opposite(f[0]));
+    public static bool IsNotch((int X, int Z) cell, Func<(int X, int Z), bool> isFloor)
+    {
+        // Directions in enum order North, East, South, West; no list needed.
+        var n = isFloor(Beside(cell, Direction.North));
+        var e = isFloor(Beside(cell, Direction.East));
+        var s = isFloor(Beside(cell, Direction.South));
+        var w = isFloor(Beside(cell, Direction.West));
+        var count = (n ? 1 : 0) + (e ? 1 : 0) + (s ? 1 : 0) + (w ? 1 : 0);
+        return count >= 3 || count == 2 && (n && s || e && w);
+    }
 
     /// <summary>
     /// The border blocks of a track's areas (the flat ones: a slope's own border is part of its
@@ -262,10 +270,7 @@ public static class AreaBorders
     /// <summary>The blocks among <paramref name="blocks"/> that are area floor (flat floor, strips or checkpoints) and slope border walls.</summary>
     public static (List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) FloorAndSlopeWalls(IEnumerable<ExpandedBlock> blocks, IReadOnlyList<CatalogArea> areas)
     {
-        var floorIds = areas.SelectMany(a => a.Strips.Concat(a.Checkpoints).Prepend(a.Floor)).Select(b => b.Id).ToHashSet();
-        var wallIds = areas.Select(a => a.Slope?.Border).OfType<SlopeBorder>()
-            .SelectMany(w => new[] { w.StartLeft, w.StartRight, w.StraightLeft, w.StraightRight, w.EndLeft, w.EndRight })
-            .Select(b => b.Id).ToHashSet();
+        var (floorIds, wallIds) = EdgeIds(areas);
         var (floor, walls) = (new List<ExpandedBlock>(), new List<ExpandedBlock>());
         foreach (var b in blocks)
             if (floorIds.Contains(b.Block.Id))
@@ -273,6 +278,23 @@ public static class AreaBorders
             else if (wallIds.Contains(b.Block.Id))
                 walls.Add(b);
         return (floor, walls);
+    }
+
+    private sealed record EdgeIdSets(IReadOnlyList<CatalogArea> Areas, HashSet<string> Floor, HashSet<string> Walls);
+
+    private static EdgeIdSets? edgeIds;
+
+    /// <summary>The ids of floor blocks and of slope border wall blocks of <paramref name="areas"/>, kept for the last list asked about (the catalog's list stays the same).</summary>
+    private static (HashSet<string> Floor, HashSet<string> Walls) EdgeIds(IReadOnlyList<CatalogArea> areas)
+    {
+        if (edgeIds is { } known && ReferenceEquals(known.Areas, areas))
+            return (known.Floor, known.Walls);
+        var floorIds = areas.SelectMany(a => a.Strips.Concat(a.Checkpoints).Prepend(a.Floor)).Select(b => b.Id).ToHashSet();
+        var wallIds = areas.Select(a => a.Slope?.Border).OfType<SlopeBorder>()
+            .SelectMany(w => new[] { w.StartLeft, w.StartRight, w.StraightLeft, w.StraightRight, w.EndLeft, w.EndRight })
+            .Select(b => b.Id).ToHashSet();
+        edgeIds = new EdgeIdSets(areas, floorIds, wallIds);
+        return (floorIds, wallIds);
     }
 
     /// <summary>Whether a slope border wall covers level <paramref name="y"/> (floor there, beside it, runs into it).</summary>
