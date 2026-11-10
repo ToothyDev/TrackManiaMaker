@@ -26,7 +26,7 @@ public static partial class SpeedSimulation
         (double V0, double S0, double S1, double Keep)? OnWall, int StuckAt, int Flights, int Problems, int Grounded, int TooFast);
 
     /// <summary>What a flight over a gap found in the grid (the pieces' cells, the area walls): a later run reuses it only if the grid still says so.</summary>
-    private sealed record FlightLookups(bool NoSolid, bool NoWalls, List<(bool Wall, GridCell Cell, int Found)> Cells)
+    private sealed record FlightLookups(bool NoSolid, bool NoWalls, (bool Wall, GridCell Cell, int Found)[] Cells)
     {
         public bool Holds(IReadOnlyDictionary<GridCell, int>? solid, IReadOnlyDictionary<GridCell, int>? walls)
         {

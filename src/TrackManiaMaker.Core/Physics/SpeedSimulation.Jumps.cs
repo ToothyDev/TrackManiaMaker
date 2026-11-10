@@ -24,6 +24,9 @@ public static partial class SpeedSimulation
         return (line.PointArray[i].Grade + LaunchGrade(blocks, physics, piece), piece);
     }
 
+    /// <summary>The cells a flight looks up while it is followed (each thread's own; the flight keeps an exactly sized copy).</summary>
+    [ThreadStatic] private static List<(bool Wall, GridCell Cell, int Found)>? LookupScratch;
+
     /// <summary>
     /// A flight (gravity and air drag, <see cref="AirPath"/>) from point <paramref name="from"/> at <paramref name="speed"/> (m/s),
     /// following the line's horizontal direction. Marks the points in the air, sets their
@@ -38,7 +41,8 @@ public static partial class SpeedSimulation
         var n = pts.Length;
         // The furthest point read (n: up to the line's end), and the grid cells looked up, for a later run to reuse this (task 11.5).
         read = from + 1;
-        List<(bool Wall, GridCell Cell, int Found)>? cells = null;
+        var cells = LookupScratch ??= [];
+        cells.Clear();
         var start = pts[from];
         var startGrade = launch?.Grade ?? start.Grade;
         var cos = 1 / Math.Sqrt(1 + startGrade * startGrade);
@@ -59,7 +63,7 @@ public static partial class SpeedSimulation
         int Look(bool wall, IReadOnlyDictionary<GridCell, int> grid, GridCell cell)
         {
             var owner = grid.TryGetValue(cell, out var found) ? found : -1;
-            (cells ??= []).Add((wall, cell, owner));
+            cells.Add((wall, cell, owner));
             return owner;
         }
         for (var j = from + 1; j < n; j++)
@@ -110,7 +114,7 @@ public static partial class SpeedSimulation
         }
         if (landing < 0)
             read = n;
-        lookups = overGap ? new FlightLookups(solid is null, walls is null, cells ?? []) : null;
+        lookups = overGap ? new FlightLookups(solid is null, walls is null, cells.Count == 0 ? [] : cells.ToArray()) : null;
         if (highest <= physics.BumpHeight && !overGap)
             return null;
 
