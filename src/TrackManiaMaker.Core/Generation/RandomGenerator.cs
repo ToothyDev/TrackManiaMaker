@@ -798,9 +798,16 @@ public static partial class RandomGenerator
                 if (!InMap(cell) || solid.ContainsKey(cell))
                     return false;
             }
-            return (c.Variant is null
-                ? FitsPlacement(c.Block, c.Piece.Y)
-                : c.Variant.Blocks.All(b => FitsPlacement(b.Block, c.Piece.Y + b.Y))) && !OpenEdge(Edges(c));
+            if (c.Variant is null)
+            {
+                if (!FitsPlacement(c.Block, c.Piece.Y))
+                    return false;
+            }
+            else
+                foreach (var b in c.Variant.Blocks)
+                    if (!FitsPlacement(b.Block, c.Piece.Y + b.Y))
+                        return false;
+            return !OpenEdge(Edges(c));
         }
 
         /// <summary>
@@ -864,12 +871,30 @@ public static partial class RandomGenerator
         /// <summary>The validator's <c>geometry.open-edge</c> rule: new floor beside an earlier slope wall, or a new slope wall beside any floor.</summary>
         private bool OpenEdge((List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) e)
         {
-            if (e.Floor.Count == 0 && e.Walls.Count == 0)
+            var (ownFloor, ownWalls) = (e.Floor, e.Walls);
+            if (ownFloor.Count == 0 && ownWalls.Count == 0)
                 return false;
-            var own = e.Floor.ToLookup(f => (f.X, f.Z), f => f.Y);
-            return walls.Any(w => Directions.Any(d => own[AreaBorders.Beside((w.X, w.Z), d)].Any(y => AreaBorders.Covers(w, y))))
-                || e.Walls.Any(w => Directions.Any(d => AreaBorders.Beside((w.X, w.Z), d) is var n
-                    && (own[n].Any(y => AreaBorders.Covers(w, y)) || floorAt.TryGetValue(n, out var ys) && ys.Any(y => AreaBorders.Covers(w, y)))));
+            foreach (var w in walls)
+                foreach (var d in Directions)
+                {
+                    var n = AreaBorders.Beside((w.X, w.Z), d);
+                    foreach (var f in ownFloor)
+                        if (f.X == n.X && f.Z == n.Z && AreaBorders.Covers(w, f.Y))
+                            return true;
+                }
+            foreach (var w in ownWalls)
+                foreach (var d in Directions)
+                {
+                    var n = AreaBorders.Beside((w.X, w.Z), d);
+                    foreach (var f in ownFloor)
+                        if (f.X == n.X && f.Z == n.Z && AreaBorders.Covers(w, f.Y))
+                            return true;
+                    if (floorAt.TryGetValue(n, out var ys))
+                        foreach (var y in ys)
+                            if (AreaBorders.Covers(w, y))
+                                return true;
+                }
+            return false;
         }
 
         private static readonly Direction[] Directions = Enum.GetValues<Direction>();
