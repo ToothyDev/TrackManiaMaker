@@ -1844,8 +1844,10 @@ public static partial class AreaLayouts
         // The line keeps every LineEvery-th point, the last one, the slopes' row boundaries and the checkpoints' cell sides.
         var marks = knots.Select(k => k.Point).Concat(gatePoints.SelectMany(g => new[] { g.From, g.To })).Concat(wallPoints.SelectMany(g => new[] { g.From, g.To }))
             .Concat(ridePoints.SelectMany(g => new[] { g.From, g.To })).ToHashSet();
-        var kept = Enumerable.Range(0, points.Count)
-            .Where(i => i % LineEvery == 0 || i == points.Count - 1 || marks.Contains(i)).ToList();
+        var kept = new List<int>(points.Count / LineEvery + marks.Count + 2);
+        for (var i = 0; i < points.Count; i++)
+            if (i % LineEvery == 0 || i == points.Count - 1 || marks.Contains(i))
+                kept.Add(i);
         // The first kept point at or after a raw one.
         int KeptAt(int raw)
         {
@@ -1866,7 +1868,11 @@ public static partial class AreaLayouts
             LineWalls = wallPoints.Count == 0 ? null : [.. wallPoints.OrderBy(g => g.From).Select(g => (KeptAt(g.From), KeptAt(g.To), g.Wall))],
             LineRides = ridePoints.Count == 0 ? null : [.. ridePoints.OrderBy(g => g.From).Select(g => (KeptAt(g.From), KeptAt(g.To)))],
         };
-        return (new AreaLayout(area, width, shift, path, shape, variant,
-            [.. flatLevel.OrderBy(f => f.Key.Z).ThenBy(f => f.Key.X).Select(f => new GridCell(f.Key.X, f.Value, f.Key.Z))], ring, entryEnd, exitEnd, squareCorners), null);
+        var flatKeys = new List<(int X, int Z)>(flatLevel.Keys);
+        flatKeys.Sort(ByRow);
+        var floorCells = new List<GridCell>(flatKeys.Count);
+        foreach (var f in flatKeys)
+            floorCells.Add(new GridCell(f.X, flatLevel[f], f.Z));
+        return (new AreaLayout(area, width, shift, path, shape, variant, floorCells, ring, entryEnd, exitEnd, squareCorners), null);
     }
 }
