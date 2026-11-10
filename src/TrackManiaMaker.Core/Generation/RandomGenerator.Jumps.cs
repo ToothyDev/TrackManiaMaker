@@ -47,6 +47,7 @@ public static partial class RandomGenerator
         {
             var order = parts.ToList();
             WeightedShuffle(order);
+            jumpCalls++;
             double g = physics.Gravity, width = physics.CellWidth, drag = physics.AirDrag?.Value ?? 0;
             var margin = physics.Margins.JumpSpeed.Value;
             var steepest = physics.Margins.LandingAngle.Value + JumpEstimateSlack;
@@ -123,14 +124,22 @@ public static partial class RandomGenerator
                 for (var i = 0; i < options.Count; i++)
                 {
                     var (block, variant, layout, direction, entry, target, dy) = options[i];
+                    // The cell the landing is entered in is off the map or taken: it can't fit (as Fits would find, with more work).
+                    var entered = new GridCell(target.X, target.Y + dy, target.Z);
+                    if ((!InMap(entered) || solid.ContainsKey(entered)) && !entersOutside.Contains(entry))
+                        continue;
                     var piece = PieceOf(part, block, variant, layout, target.X - entry.Cell.X, target.Y + dy - entry.Cell.Y, target.Z - entry.Cell.Z, direction);
                     var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
+                    jumpYield++;
                     yield return Shaped(block, variant, layout, piece, placed, placed.Connectors[entry.Index], jump: true);
                 }
             }
         }
 
         private readonly List<(string Type, Incline Incline)> endKinds = [];
+
+        // Road ends that lie in a cell their shape doesn't fill (none in today's data): the entered cell says nothing about those.
+        private readonly HashSet<WorldConnector> entersOutside = new(ReferenceEqualityComparer.Instance);
 
         // Each block's and prefab variant's landings (by reference: the variant, or the block without one).
         private readonly Dictionary<object, List<(Direction Direction, WorldConnector Entry, int Kind)>> landings = new(ReferenceEqualityComparer.Instance);
@@ -160,6 +169,8 @@ public static partial class RandomGenerator
                     var shape = new Candidate(block, variant, new SpecPiece { Area = layout?.Area.Id, Path = layout?.Path, X = 0, Y = 0, Z = 0, Direction = direction }, atOrigin, entry);
                     if (Straight(shape) || block.Role == BlockRole.Finish)
                     {
+                        if (!atOrigin.Cells.Contains(entry.Cell))
+                            entersOutside.Add(entry);
                         // The kind of road end (type and incline), numbered: all the flight estimate reads of it.
                         var kind = endKinds.IndexOf((entry.Type, entry.Incline));
                         if (kind < 0)

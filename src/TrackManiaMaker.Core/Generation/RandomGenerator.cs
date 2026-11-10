@@ -42,10 +42,11 @@ public static partial class RandomGenerator
     public const int MaxPieces = 400;
 
     /// <summary>How many simulations one start spot may run before the next spot is tried: a dead end is left sooner.</summary>
-    private const int SimulationBudget = 1500;
+    private static readonly int SimulationBudget = int.Parse(Environment.GetEnvironmentVariable("TMM_SIMS") ?? "1500");
 
     /// <summary>How many start spots are tried before giving up.</summary>
-    private const int StartAttempts = 50;
+    private static readonly int Fanout = int.Parse(Environment.GetEnvironmentVariable("TMM_FANOUT") ?? "1000000");
+    private static readonly int StartAttempts = int.Parse(Environment.GetEnvironmentVariable("TMM_SPOTS") ?? "50");
 
     /// <summary>Start spot n draws from the seed's stream n: the seed plus n times this (above every seed and the ring and arrow streams).</summary>
     private const long SpotStream = 1L << 48;
@@ -176,7 +177,11 @@ public static partial class RandomGenerator
                     var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
                     var walk = new Walk(catalog, physics, random, rings, arrows, middle, finishParts, seconds, type, laidOut, room,
                         abandoned: () => Volatile.Read(ref best) < spot);
-                    if (!walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var ok = walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0));
+                    if (Environment.GetEnvironmentVariable("TMM_STATS") is not null)
+                        Console.Error.WriteLine($"STAT spot {spot} ok {ok} {walk.Stats} ms {sw.ElapsedMilliseconds}");
+                    if (!ok)
                         continue;
                     found[spot] = walk;
                 }
@@ -302,6 +307,8 @@ public static partial class RandomGenerator
         }
 
         public List<SpecPiece> Pieces => [.. path.Select(c => c.Piece)];
+        public int deepest, jumpCalls, jumpYield; public double bestTime;
+        public string Stats => $"placements {PlacementBudget - budget} sims {SimulationBudget - simulations} deepest {deepest} best {bestTime:0.0} jumpCalls {jumpCalls} jumpYield {jumpYield} abandoned {abandoned()}";
 
         public bool TryFrom(Candidate start) => Fits(start) && Push(start) && (Extend() || Pop());
 
@@ -334,6 +341,7 @@ public static partial class RandomGenerator
                 ? (ring ? RingOptions(last).Where(Viable).Take(MaxJumpTries) : []).Concat(JumpOptions(last, parts).Where(Viable).Take(MaxJumpTries))
                 : [];
             var options = lip ? jumps : gap ? jumps.Concat(Options(last, parts)) : Options(last, parts);
+            var deadEnds = 0;
             foreach (var candidate in options)
             {
                 // An earlier start spot found a track: this one's is not needed.
@@ -356,6 +364,7 @@ public static partial class RandomGenerator
                 if (--simulations < 0)
                     return false;
                 Push(candidate);
+                deepest = Math.Max(deepest, path.Count);
                 // The finish can change the racing line before it, so the whole run can end up
                 // shorter than the unfinished one: such a finish doesn't make the time.
                 if (Physics() is null || (isLast && (longEnough || intoFinish) && times[^1] < seconds) || !isLast && !RoomLeft(candidate))
@@ -364,10 +373,13 @@ public static partial class RandomGenerator
                     Undo(undo);
                     continue;
                 }
+                bestTime = Math.Max(bestTime, times[^1]);
                 if (isLast || Extend())
                     return true;
                 Pop();
                 Undo(undo);
+                if (undo is null && ++deadEnds >= Fanout)
+                    return false;
             }
             return false;
         }
