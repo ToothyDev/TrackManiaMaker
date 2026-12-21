@@ -47,7 +47,7 @@ public static partial class RandomGenerator
         {
             var order = parts.ToList();
             WeightedShuffle(order);
-            double g = physics.Gravity, width = physics.CellWidth, drag = physics.AirDrag?.Value ?? 0;
+            double g = physics.Gravity, cellWidth = physics.CellWidth, drag = physics.AirDrag?.Value ?? 0;
             var margin = physics.Margins.JumpSpeed.Value;
             var steepest = physics.Margins.LandingAngle.Value + JumpEstimateSlack;
             var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
@@ -59,27 +59,30 @@ public static partial class RandomGenerator
             // (0 = not asked yet, 1 = reached, 2 = not; by road end left, kind of road end, gap and level)
             const int Levels = MaxDropLevels + MaxClimbLevels + 1, Spots = (MaxGapCells + 1) * Levels;
             var reached = new List<byte[]?>();
-            var options = new List<(CatalogBlock Block, PrefabVariant? Variant, AreaLayout? Layout, Direction Direction, WorldConnector Entry, GridCell Target, int Dy)>();
+            // (an area's layout is given by its number in drawn: it is only laid out when the search gets to a landing on it, decision 201)
+            var options = new List<(CatalogBlock? Block, PrefabVariant? Variant, int Drawn, Direction Direction, WorldConnector Entry, WorldConnector Exit, GridCell Target, int Dy)>();
             foreach (var part in order)
             {
                 options.Clear();
-                var shapes = part.Area is { } area
-                    ? AreaLayouts(area, exitKmh[^1], exits.Any(e => catalog.IntoAir(e.Type) || catalog.Fits(e.Type, area.ConnectorType)), straightOnly: true, entryY: MaxOrUnbounded(exits.Select(e => e.Cell.Y)))
-                        .Select(l => (l.Shape, (PrefabVariant?)l.Variant, (AreaLayout?)l)).ToList()
-                    : [.. part.Shapes.Select(s => (s.Shape, s.Variant, (AreaLayout?)null))];
-                foreach (var (block, variant, layout) in shapes)
+                var drawn = part.Area is { } area
+                    ? DrawLayouts(area, exitKmh[^1], exits.Any(e => catalog.IntoAir(e.Type) || catalog.Fits(e.Type, area.ConnectorType)), straightOnly: true, entryY: MaxOrUnbounded(exits.Select(e => e.Cell.Y)))
+                    : [];
+                List<(CatalogBlock? Block, PrefabVariant? Variant, int Drawn)> shapes = part.Area is null
+                    ? [.. part.Shapes.Select(s => ((CatalogBlock?)s.Shape, s.Variant, -1))]
+                    : [.. Enumerable.Range(0, drawn.Count).Select(j => ((CatalogBlock?)null, (PrefabVariant?)null, j))];
+                foreach (var (block, variant, number) in shapes)
                 for (var x = 0; x < exits.Count; x++)
                 {
                     var exit = exits[x];
                     // (a launching block throws the car up when left through its upper road end, decision 105)
                     var (takeoff, h0, g0, before) = from.Exit is { } origin
-                        ? (origin, from.H0, from.G0, Cells(origin, exit) * width)
+                        ? (origin, from.H0, from.G0, Cells(origin, exit) * cellWidth)
                         : (exit, TakeoffEnd(last, exit).H0, TakeoffEnd(last, exit).G0, 0.0);
                     // (off a plain road end the landing is the same kind of road; off a lip, or a ring after one, any)
                     var air = catalog.IntoAir(takeoff.Type);
                     var lip = catalog.IntoAir(exit.Type);
                     var facing = Placement.Opposite(exit.Side);
-                    foreach (var (direction, entry, kind) in layout is null ? Landings(block, variant) : LandingsOf(block, variant, layout))
+                    foreach (var (direction, entry, kind) in block is null ? AreaLandings(part.Area!) : Landings(block, variant))
                     {
                         if (entry.Side != facing || (!air && !catalog.Fits(takeoff.Type, entry.Type)))
                             continue;
@@ -97,7 +100,7 @@ public static partial class RandomGenerator
                             if (reaches == 0)
                                 reaches = Reaches(k, entry with { Cell = target with { Y = target.Y + dy } }) ? (byte)1 : (byte)2;
                             if (reaches == 1)
-                                options.Add((block, variant, layout, direction, entry, target, dy));
+                                options.Add((block, variant, number, direction, entry, exit, target, dy));
                         }
                     }
 
@@ -105,7 +108,7 @@ public static partial class RandomGenerator
                     // down on the entry's road about as steeply as a clean landing allows.
                     bool Reaches(int cells, WorldConnector entry)
                     {
-                        var d = before + cells * width;
+                        var d = before + cells * cellWidth;
                         var h1 = DrivingLine.EndHeight(entry, physics);
                         if (speed * margin < SpeedSimulation.JumpSpeed(h0, g0, d, h1, g, drag) - 1e-9)
                             return false;
@@ -122,11 +125,23 @@ public static partial class RandomGenerator
                 // (a landing is only placed when it is asked for: most are never looked at)
                 for (var i = 0; i < options.Count; i++)
                 {
-                    var (block, variant, layout, direction, entry, target, dy) = options[i];
+                    var (block, variant, number, direction, entry, exit, target, dy) = options[i];
                     // The cell the landing is entered in is off the map or taken: it can't fit (as Fits would find, with more work).
                     var entered = new GridCell(target.X, target.Y + dy, target.Z);
                     if ((!InMap(entered) || solid.ContainsKey(entered)) && !entersOutside.Contains(entry))
                         continue;
+                    AreaLayout? layout = null;
+                    if (block is null)
+                    {
+                        if (!ReachFits(part.Area!, drawn[number], exit, entered))
+                            continue;
+                        var (width, steps, shift) = drawn[number];
+                        layout = LayOut(part.Area!, width, steps, shift);
+                        if (layout is null)
+                            continue;
+                        (block, variant) = (layout.Shape, layout.Variant);
+                        entry = Place(block, 0, 0, 0, direction).Connectors[entry.Index];
+                    }
                     var piece = PieceOf(part, block, variant, layout, target.X - entry.Cell.X, target.Y + dy - entry.Cell.Y, target.Z - entry.Cell.Z, direction);
                     var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
                     yield return Shaped(block, variant, layout, piece, placed, placed.Connectors[entry.Index], jump: true);
@@ -139,22 +154,47 @@ public static partial class RandomGenerator
         // Road ends that lie in a cell their shape doesn't fill (none in today's data): the entered cell says nothing about those.
         private readonly HashSet<WorldConnector> entersOutside = new(ReferenceEqualityComparer.Instance);
 
-        // Each block's and prefab variant's landings (by reference: the variant, or the block without one).
+        // Each block's, prefab variant's and area's landings (by reference: the variant, or the block without one).
         private readonly Dictionary<object, List<(Direction Direction, WorldConnector Entry, int Kind)>> landings = new(ReferenceEqualityComparer.Instance);
 
         /// <summary>The ways a jump can land on a block or prefab variant, wherever it lies (<see cref="LandingsOf"/>), worked out once.</summary>
         private List<(Direction Direction, WorldConnector Entry, int Kind)> Landings(CatalogBlock block, PrefabVariant? variant)
         {
             if (!landings.TryGetValue((object?)variant ?? block, out var found))
-                landings[(object?)variant ?? block] = found = LandingsOf(block, variant, null);
+                landings[(object?)variant ?? block] = found = LandingsOf(block, variant);
             return found;
+        }
+
+        /// <summary>
+        /// The ways a jump can land on a straight layout of <paramref name="area"/>, whatever its steps: turned each way, through
+        /// its entry (its cell, which depends on the layout, is left at the origin).
+        /// </summary>
+        private List<(Direction Direction, WorldConnector Entry, int Kind)> AreaLandings(CatalogArea area)
+        {
+            if (!landings.TryGetValue(area, out var found))
+                landings[area] = found = [.. Directions.Select(d => (d,
+                    new WorldConnector(0, new GridCell(0, 0, 0), Placement.Turn(Direction.South, (int)d), area.ConnectorType, ConnectorFlow.In, Incline.Flat),
+                    KindOf(area.ConnectorType, Incline.Flat)))];
+            return found;
+        }
+
+        /// <summary>The number of a kind of road end (type and incline): all the flight estimate reads of it.</summary>
+        private int KindOf(string type, Incline incline)
+        {
+            var kind = endKinds.IndexOf((type, incline));
+            if (kind < 0)
+            {
+                kind = endKinds.Count;
+                endKinds.Add((type, incline));
+            }
+            return kind;
         }
 
         /// <summary>
         /// The ways a jump can land on a shape, wherever it lies: turned each way, each road end (of the shape at the origin)
         /// it can be entered by with the road running straight on from there, or the finish.
         /// </summary>
-        private List<(Direction Direction, WorldConnector Entry, int Kind)> LandingsOf(CatalogBlock block, PrefabVariant? variant, AreaLayout? layout)
+        private List<(Direction Direction, WorldConnector Entry, int Kind)> LandingsOf(CatalogBlock block, PrefabVariant? variant)
         {
             var found = new List<(Direction, WorldConnector, int)>();
             foreach (var direction in block.Directions)
@@ -164,19 +204,12 @@ public static partial class RandomGenerator
                 {
                     if (!Enterable(block, entry))
                         continue;
-                    var shape = new Candidate(block, variant, new SpecPiece { Area = layout?.Area.Id, Path = layout?.Path, X = 0, Y = 0, Z = 0, Direction = direction }, atOrigin, entry);
+                    var shape = new Candidate(block, variant, new SpecPiece { X = 0, Y = 0, Z = 0, Direction = direction }, atOrigin, entry);
                     if (Straight(shape) || block.Role == BlockRole.Finish)
                     {
                         if (!atOrigin.Cells.Contains(entry.Cell))
                             entersOutside.Add(entry);
-                        // The kind of road end (type and incline), numbered: all the flight estimate reads of it.
-                        var kind = endKinds.IndexOf((entry.Type, entry.Incline));
-                        if (kind < 0)
-                        {
-                            kind = endKinds.Count;
-                            endKinds.Add((entry.Type, entry.Incline));
-                        }
-                        found.Add((direction, entry, kind));
+                        found.Add((direction, entry, KindOf(entry.Type, entry.Incline)));
                     }
                 }
             }

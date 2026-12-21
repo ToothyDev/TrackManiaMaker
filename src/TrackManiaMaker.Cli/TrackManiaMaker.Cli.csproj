@@ -5,6 +5,22 @@
     <AssemblyName>trackmaniamaker</AssemblyName>
   </PropertyGroup>
 
+  <!-- Compiled to native code at build time, not only when published: a run lasts a second or two, and a third of it went to
+       the runtime's just-in-time compiler (decision 201). Off: -p:PublishReadyToRun=false (the first build downloads the compiler). -->
+  <PropertyGroup>
+    <UseCurrentRuntimeIdentifier>true</UseCurrentRuntimeIdentifier>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <SelfContained>false</SelfContained>
+    <PublishReadyToRun Condition="'$(PublishReadyToRun)' == ''">true</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Big, and not used by generate: compiling them took a minute. -->
+    <PublishReadyToRunExclude Include="GBX.NET.dll;GBX.NET.Crypto.dll;GBX.NET.PAK.dll;SkiaSharp.dll;TmEssentials.dll" />
+  </ItemGroup>
+  <Target Name="PrecompileOutput" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="ComputeResolvedFilesToPublishList;CreateReadyToRunImages" Condition="'$(PublishReadyToRun)' == 'true' and '$(_IsPublishing)' != 'true'">
+    <Copy SourceFiles="@(_ReadyToRunCompileList->'%(OutputR2RImage)')" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="System.CommandLine" Version="2.0.12" />
   </ItemGroup>

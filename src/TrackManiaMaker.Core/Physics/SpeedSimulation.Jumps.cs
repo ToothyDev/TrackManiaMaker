@@ -38,7 +38,7 @@ public static partial class SpeedSimulation
         IReadOnlyDictionary<GridCell, int>? walls = null)
     {
         var pts = line.PointArray;
-        var n = pts.Length;
+        var n = line.PointCount;
         // The furthest point read (n: up to the line's end), and the grid cells looked up, for a later run to reuse this (task 11.5).
         read = from + 1;
         var cells = LookupScratch ??= [];

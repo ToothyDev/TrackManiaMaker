@@ -54,7 +54,7 @@ public static partial class SpeedSimulation
         public PhysicsTable? Physics;
         public double StartKmh;
         public int N;
-        /// <summary>The line's points (never changed once made), and how many of them are copies of which line's.</summary>
+        /// <summary>The line's points (the first <see cref="N"/>; not changed before the run after the next), and how many of them are copies of which line's.</summary>
         public LinePoint[] Points = [];
         public (LinePoint[]? From, int Count) SameAs;
         public double[] Limit = [], Stretch = [], Slower = [];
@@ -97,7 +97,8 @@ public static partial class SpeedSimulation
         /// </summary>
         public int SamePoints(RunState? last)
         {
-            if (last is null || !ReferenceEquals(last.Physics, Physics) || Bits(last.StartKmh) != Bits(StartKmh))
+            // (the same array: the last run's line was written over, nothing is left to compare with)
+            if (last is null || ReferenceEquals(last.Points, Points) || !ReferenceEquals(last.Physics, Physics) || Bits(last.StartKmh) != Bits(StartKmh))
                 return 0;
             var same = Math.Min(N, last.N);
             var copied = ReferenceEquals(SameAs.From, last.Points) ? SameAs.Count : 0;

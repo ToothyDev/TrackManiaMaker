@@ -230,6 +230,22 @@ public static partial class AreaLayouts
     /// </summary>
     public static Direction? BankDirection(SlopeBank bank, CatalogBlock block, Direction uphill, Direction heading)
     {
+        // Worked out once per block, for all 16 (uphill, heading): the generator asks for every bank it draws (decision 201).
+        if (!BankDirections.TryGetValue(block, out var known) || !ReferenceEquals(known.Straight, bank.Straight))
+        {
+            var all = new Direction?[16];
+            for (var i = 0; i < all.Length; i++)
+                all[i] = BankDirectionOf(bank, block, (Direction)(i / 4), (Direction)(i % 4));
+            BankDirections.AddOrUpdate(block, known = new KnownDirections(bank.Straight, all));
+        }
+        return known.All[(int)uphill * 4 + (int)heading];
+    }
+
+    private sealed record KnownDirections(CatalogBlock Straight, Direction?[] All);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CatalogBlock, KnownDirections> BankDirections = [];
+
+    private static Direction? BankDirectionOf(SlopeBank bank, CatalogBlock block, Direction uphill, Direction heading)
+    {
         var tilt = bank.Straight.Connectors.ToDictionary(c => Placement.Turn(c.Side, (int)uphill), c => c.Type);
         var back = Placement.Opposite(heading);
         foreach (var d in Enum.GetValues<Direction>())

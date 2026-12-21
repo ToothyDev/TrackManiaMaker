@@ -99,7 +99,7 @@ public static class TrackPhysics
     {
         var line = DrivingLine.FromEnds(blocks, ends, physics, Fill(l.Lines, variants, static v => v?.Line), Fill(l.Effects, variants, static v => v?.LineEffects),
             Fill(l.Knots, variants, static v => v?.LineKnots), Fill(l.Gates, variants, static v => v?.LineGates), Fill(l.Rows, variants, static v => v?.LineRows),
-            Fill(l.Walls, variants, static v => v?.LineWalls), Fill(l.Rides, variants, static v => v?.LineRides));
+            Fill(l.Walls, variants, static v => v?.LineWalls), Fill(l.Rides, variants, static v => v?.LineRides), reusePoints: true);
         return SpeedSimulation.Run(line, blocks, physics, startKmh, EntryBlocks(blocks, variants, ends, l.EntryBlocks), solid, walls, Fill(l.Prefabs, variants, static v => v is { Line: null }));
     }
 
