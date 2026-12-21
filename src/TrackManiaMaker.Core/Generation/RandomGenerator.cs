@@ -119,7 +119,9 @@ public static partial class RandomGenerator
     /// (a careful driver, decision 76) takes at least this long, then the finish (decision 22).</param>
     /// <param name="prefabs">The environment's prefabs; null = none (blocks only).</param>
     /// <param name="type">Track type; null = blocks and prefabs weighted by their own <c>weight</c> (real-map usage), no speed cap.</param>
-    public static TrackSpec Generate(BlockCatalog catalog, PhysicsTable physics, int seed, int seconds, PrefabLibrary? prefabs = null, TrackType? type = null)
+    /// <param name="cancel">Stops the search (<see cref="OperationCanceledException"/>); it never changes which track is found.</param>
+    public static TrackSpec Generate(BlockCatalog catalog, PhysicsTable physics, int seed, int seconds, PrefabLibrary? prefabs = null, TrackType? type = null,
+        CancellationToken cancel = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
         if (seconds < MinSeconds)
@@ -163,7 +165,7 @@ public static partial class RandomGenerator
             while (true)
             {
                 var spot = Interlocked.Increment(ref next);
-                if (spot >= StartAttempts || spot > Volatile.Read(ref best))
+                if (cancel.IsCancellationRequested || spot >= StartAttempts || spot > Volatile.Read(ref best))
                     return;
                 try
                 {
@@ -176,7 +178,7 @@ public static partial class RandomGenerator
                     // (Each remembers what it worked out, so every spot has its own.)
                     var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
                     var walk = new Walk(catalog, physics, random, rings, arrows, middle, finishParts, seconds, type, laidOut, room,
-                        abandoned: () => Volatile.Read(ref best) < spot);
+                        abandoned: () => Volatile.Read(ref best) < spot || cancel.IsCancellationRequested);
                     if (!walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
                         continue;
                     found[spot] = walk;
@@ -194,6 +196,7 @@ public static partial class RandomGenerator
         searchers.ForEach(t => t.Start());
         Search();
         searchers.ForEach(t => t.Join());
+        cancel.ThrowIfCancellationRequested();
         if (best < StartAttempts)
         {
             if (failures[best] is { } failure)

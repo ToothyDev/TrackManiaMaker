@@ -1,0 +1,21 @@
+<p:MenuPage xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:p="using:TrackManiaMaker.Gui.Pages"
+            x:Class="TrackManiaMaker.Gui.Pages.SettingsPage">
+  <Border Classes="panel" Width="660" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <DockPanel>
+      <Border Classes="bar"><TextBlock Text="Settings" /></Border>
+      <StackPanel Margin="16,16,16,14" Spacing="20">
+        <StackPanel Spacing="10">
+          <TextBlock Text="TrackMania's track folder" />
+          <Border Classes="well"><TextBlock x:Name="Folder" Classes="wrap" /></Border>
+          <TextBlock x:Name="FolderHint" Classes="faint small wrap" />
+          <Button x:Name="Choose" Classes="pill" Content="Choose folder" HorizontalAlignment="Center" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,130,16,130">
+          <TextBlock Text="Turning globe" VerticalAlignment="Center" />
+          <Button x:Name="GlobeOn" Grid.Column="1" Classes="choice" Content="On" HorizontalAlignment="Stretch" />
+          <Button x:Name="GlobeOff" Grid.Column="3" Classes="choice" Content="Off" HorizontalAlignment="Stretch" />
+        </Grid>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+</p:MenuPage>

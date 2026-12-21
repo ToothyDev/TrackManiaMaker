@@ -15,6 +15,9 @@ public sealed record TrackSpec
     public string? TrackType { get; init; }
     public SpecGenerator? Generator { get; init; }
     public required IReadOnlyList<SpecPiece> Pieces { get; init; }
+
+    /// <summary>The track type's id: the spec's own, or the one it was generated with; null = none.</summary>
+    public string? StyleId => TrackType ?? (Generator?.Options?.TryGetValue("type", out var option) == true ? option.Text : null);
 }
 
 /// <summary>Who made a spec and the inputs to make it again (same inputs = same spec).</summary>

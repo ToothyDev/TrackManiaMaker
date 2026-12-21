@@ -55,9 +55,10 @@ public static class TrackThumbnail
     /// (null: no speed colours); <paramref name="cellSize"/>, <paramref name="cellHeight"/> = the grid's cell size (m).
     /// With <paramref name="blocks"/> (the map's blocks, decision 195) every block is drawn and the speed is a thin line on
     /// top; without, the driving line itself is the road. <paramref name="environment"/>: the blocks' name prefix.
+    /// <paramref name="scale"/>: the same picture this many times larger (the app's preview).
     /// </summary>
     public static SKBitmap Draw(DrivingLine line, SpeedProfile? profile, double cellSize, ThumbnailLayers layers, ThumbnailText text, SKTypeface font,
-        IReadOnlyList<ThumbnailBlock>? blocks = null, double cellHeight = 8, string environment = "")
+        IReadOnlyList<ThumbnailBlock>? blocks = null, double cellHeight = 8, string environment = "", int scale = 1)
     {
         var points = line.Points;
         var speeds = layers.Speed && profile is not null ? PointSpeeds(line, profile) : null;
@@ -71,8 +72,9 @@ public static class TrackThumbnail
         if (blocks is not null)
             corners.AddRange(blocks.SelectMany(b => b.Units).SelectMany(u => new[] { (u.World.X * cellSize, u.World.Z * cellSize), ((u.World.X + 1) * cellSize, (u.World.Z + 1) * cellSize) }));
         var at = Fit(corners, SKRect.Create(Margin, top + Margin, Size - 2 * Margin, bottom - top - 2 * Margin - (float)MaxShadow));
-        var bitmap = new SKBitmap(Size, Size, SKColorType.Rgba8888, SKAlphaType.Opaque);
+        var bitmap = new SKBitmap(Size * scale, Size * scale, SKColorType.Rgba8888, SKAlphaType.Opaque);
         using var canvas = new SKCanvas(bitmap);
+        canvas.Scale(scale);
         Grass(canvas, at, cellSize);
         if (blocks is null)
             Track(canvas, points, at, ground, SpeedColor);
@@ -232,7 +234,7 @@ public static class TrackThumbnail
     }
 
     /// <summary>The line's gates but the start and finish (the gates on its first and last piece).</summary>
-    private static IEnumerable<(int Piece, int First, int Last)> Checkpoints(DrivingLine line) =>
+    internal static IEnumerable<(int Piece, int First, int Last)> Checkpoints(DrivingLine line) =>
         line.Gates.Where(g => g.Piece != 0 && g.Piece != line.FirstPoint.Count - 1);
 
     private static void Dot(SKCanvas canvas, SKPoint at, float radius, SKColor color)

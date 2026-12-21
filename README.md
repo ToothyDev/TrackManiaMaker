@@ -1,6 +1,6 @@
 # TrackManiaMaker
 
-A command-line tool that generates tracks for **TrackMania Nations Forever (TMNF)** and
+An app (and command-line tool) that generates tracks for **TrackMania Nations Forever (TMNF)** and
 writes them as real map files (`.Challenge.Gbx`) you can open, drive and validate in
 the game.
 
@@ -83,6 +83,29 @@ Demo maps for most of the above are in `demos/<name>/demo.Challenge.Gbx`.
 - ❌ Scenery ([#29](https://github.com/ToothyDev/TrackManiaMaker/issues/29))
 - ❌ Dirt terrain (patches, hills) and the dirt blocks that need it ([#37](https://github.com/ToothyDev/TrackManiaMaker/issues/37)); multilap tracks ([#39](https://github.com/ToothyDev/TrackManiaMaker/issues/39)); the grass checkpoint ([#40](https://github.com/ToothyDev/TrackManiaMaker/issues/40))
 - ❌ AI mode: an agent writing track descriptions ([#28](https://github.com/ToothyDev/TrackManiaMaker/issues/28))
+
+## The app
+
+A desktop app styled after TMNF's own menus: choose a style, a length and (if you like) a seed, look at the track from above
+with its medal times, and send it to the game.
+
+- **New Track** makes a random track. No seed: a different one every time.
+- **My Tracks** keeps every track you made or opened.
+- **Open a File** opens a track description (`.json`), a map (`.Challenge.Gbx`) or a replay (`.Replay.Gbx`); maps only as far as
+  [`import`](#import--turn-a-map-into-a-track-description) can follow them.
+- **Send to TrackMania** saves the map in the folder `TrackManiaMaker` of the game's track list. The app looks for the game's
+  folder itself; if yours is elsewhere, set it in **Settings**.
+
+Make the portable Windows version (needs the .NET SDK once; the result runs without it):
+
+```
+dotnet publish src/TrackManiaMaker.Gui -p:PublishProfile=portable
+```
+
+This fills `out/TrackManiaMaker/`. Copy that folder anywhere and start `TrackManiaMaker.Gui.exe`. There is no installer:
+settings and tracks stay in that same folder, so deleting it removes everything but the maps you sent to the game.
+
+To just run it from the source: `dotnet run --project src/TrackManiaMaker.Gui`.
 
 ## Requirements
 
@@ -290,6 +313,7 @@ and its medal times and thumbnail are replaced (when the physics table allows). 
 ```
 src/TrackManiaMaker.Core   map and replay reading, map writing, track spec, catalog, validator, physics, generator
 src/TrackManiaMaker.Cli    the command-line tool
+src/TrackManiaMaker.Gui    the desktop app
 scripts/                   helper scripts (installing .NET, generating the Stadium catalog)
 tests/                     automated tests
 data/                      block catalog, prefabs, physics table, track types, map templates, raw game data (game block data, block survey)

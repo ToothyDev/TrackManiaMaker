@@ -26,7 +26,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 - [14](014.md) Claude never invents block names, sizes or behavior
 - [15](015.md) Map I/O is de-risked first (Phase 1 round trip)
 - [16](016.md) Spec format and catalog schema are written as docs and reviewed before code
-- [17](017.md) Non-goals: TM2020, GUI/website, ML
+- [17](017.md) Non-goals: TM2020, GUI/website, ML — GUI replaced by 201
 
 ## Session 2 — answers to kickoff questions (2026-09-24)
 
@@ -466,3 +466,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 74 — generation speed (2026-11-10)
 
 - [200](200.md) Generation speed: start spots searched side by side (own random streams per spot, lowest spot wins: same track on any number of cores), 400 simulations × 200 spots, no tiered PGO, cheaper jump listing, area layouts and physics line: fullspeed 9.9 → 3.6 s per track at equal track statistics (generator 0.68.0); a dead-end cap per piece is 4× cheaper but halves walled turns (not adopted)
+
+## Session 75 — the app (2026-12-21)
+
+- [201](201.md) A portable desktop app (Avalonia, `src/TrackManiaMaker.Gui`) that looks like TMNF's menus, own art only; settings and tracks lie beside the program; map building shared with the CLI in Core (`DataFolder`, `TrackMap`); SkiaSharp 4 under Avalonia checked
