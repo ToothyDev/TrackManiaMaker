@@ -46,6 +46,10 @@ public static class TrackThumbnail
     /// <summary>Slow → fast.</summary>
     private static readonly SKColor[] SpeedScale = [.. new[] { "2B5BFF", "1FC8FF", "35E06A", "F2E431", "FF8A1F", "FF2E2E" }.Select(SKColor.Parse)];
 
+    /// <summary>The label's font from the bytes of its file.</summary>
+    public static SKTypeface ReadFont(byte[] file) =>
+        SKTypeface.FromData(SKData.CreateCopy(file)) ?? throw new IOException("Cannot read the label's font.");
+
     /// <summary>Loads the label's font from <paramref name="path"/>.</summary>
     public static SKTypeface LoadFont(string path) =>
         SKTypeface.FromFile(path) ?? throw new IOException($"Cannot read the font '{path}'.");

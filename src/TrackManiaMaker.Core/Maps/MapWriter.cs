@@ -22,11 +22,17 @@ public static class MapWriter
     /// estimated copper price (decision 199; the game's formula is unknown); null keeps the template's price.
     /// </summary>
     public static void Write(string templatePath, Stream output, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
+        IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null, CopperPriceEstimate? coppers = null) =>
+        Write(File.ReadAllBytes(templatePath), output, mapName, blocks, uidSeed, clips, medals, thumbnail, coppers);
+
+    /// <inheritdoc cref="Write(string, Stream, string, IEnumerable{MapBlock}, int, IReadOnlyList{CameraClip}?, MedalTimes?, byte[], CopperPriceEstimate?)"/>
+    public static void Write(byte[] template, Stream output, string mapName, IEnumerable<MapBlock> blocks, int uidSeed,
         IReadOnlyList<CameraClip>? clips = null, MedalTimes? medals = null, byte[]? thumbnail = null, CopperPriceEstimate? coppers = null)
     {
         blocks = blocks.ToList();
         GbxSetup.Ensure();
-        var gbx = Gbx.Parse<CGameCtnChallenge>(templatePath);
+        using var templateFile = new MemoryStream(template);
+        var gbx = Gbx.Parse<CGameCtnChallenge>(templateFile);
         var map = gbx.Node;
 
         map.RemoveAllBlocks();

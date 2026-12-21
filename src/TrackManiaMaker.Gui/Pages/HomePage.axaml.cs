@@ -26,7 +26,6 @@ public sealed partial class HomePage : MenuPage
     [
         new("New Track", Icons.NewTrack, () => window.Go(new NewTrackPage(window))),
         new("My Tracks", Icons.Tracks, () => window.Go(new TracksPage(window))),
-        new("Open a File", Icons.OpenFile, () => window.Do(window.OpenFile)),
     ];
 
     public override IReadOnlyList<MenuEntry> BottomEntries => [new("Settings", Icons.Settings, () => window.Go(new SettingsPage(window)))];

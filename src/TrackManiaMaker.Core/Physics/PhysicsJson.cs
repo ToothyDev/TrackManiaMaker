@@ -43,10 +43,13 @@ public static class PhysicsJson
     private static readonly Rule WallShare = new(v => v > 0 && v <= 1, "above 0 and at most 1");
 
     /// <summary>The table of an environment: <c>&lt;directory&gt;/&lt;environment&gt;.json</c>; its block ids must be in the catalog.</summary>
-    public static PhysicsTable LoadForEnvironment(string directory, BlockCatalog catalog)
+    public static PhysicsTable LoadForEnvironment(string directory, BlockCatalog catalog) =>
+        ReadForEnvironment(File.ReadAllBytes(CatalogJson.EnvironmentFile(directory, catalog.Environment)), catalog);
+
+    /// <summary>JSON bytes of the catalog's environment file → physics table, checked against the catalog.</summary>
+    public static PhysicsTable ReadForEnvironment(ReadOnlyMemory<byte> utf8Json, BlockCatalog catalog)
     {
-        var path = CatalogJson.EnvironmentFile(directory, catalog.Environment);
-        var table = Read(File.ReadAllBytes(path));
+        var table = Read(utf8Json);
         if (table.Environment != catalog.Environment)
             throw new PhysicsFormatException("physics.invalid-value", "/environment",
                 $"environment '{table.Environment}' doesn't match the file name '{catalog.Environment}'.");

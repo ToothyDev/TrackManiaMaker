@@ -217,7 +217,7 @@ public static class CliApp
         {
             var log = parseResult.InvocationConfiguration.Output;
             var error = parseResult.InvocationConfiguration.Error;
-            var blocksFile = parseResult.GetValue(blocks)?.FullName ?? Data.RawBlocksPath;
+            var blocksFile = parseResult.GetValue(blocks)?.FullName ?? Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json");
             if (!File.Exists(blocksFile))
             {
                 error.WriteLine($"Block data not found: {blocksFile}");
@@ -387,7 +387,8 @@ public static class CliApp
             var outputFile = parseResult.GetRequiredValue(output);
             if (parseResult.GetValue(demo))
             {
-                MapWriter.Write(Data.TemplatePath(DemoEnvironment), outputFile.FullName, "TrackManiaMaker demo",
+                using var file = File.Create(outputFile.FullName);
+                MapWriter.Write(Data.Template(DemoEnvironment), file, "TrackManiaMaker demo",
                     DemoTrack.Create(DemoStraights), uidSeed: 0, coppers: Data.LoadCoppers(DemoEnvironment));
                 parseResult.InvocationConfiguration.Output.WriteLine($"Wrote demo map to {outputFile.FullName}");
                 return 0;

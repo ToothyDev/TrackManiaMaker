@@ -1,6 +1,6 @@
 <p:MenuPage xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:p="using:TrackManiaMaker.Gui.Pages"
             x:Class="TrackManiaMaker.Gui.Pages.NewTrackPage">
-  <Border Classes="panel" Width="660" HorizontalAlignment="Center" VerticalAlignment="Center">
+  <Border Classes="panel" Width="760" HorizontalAlignment="Center" VerticalAlignment="Center">
     <DockPanel>
       <Border Classes="bar"><TextBlock Text="New Track" /></Border>
       <StackPanel Margin="16,16,16,12" Spacing="20">
@@ -13,13 +13,14 @@
           <TextBlock Text="Length" VerticalAlignment="Center" />
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14">
             <Button x:Name="Shorter" Classes="arrow" />
-            <TextBlock x:Name="LengthText" Width="110" TextAlignment="Center" FontSize="22" VerticalAlignment="Center" />
+            <TextBox x:Name="Length" Width="72" MaxLength="5" TextAlignment="Center" />
             <Button x:Name="Longer" Classes="arrow" />
-            <TextBlock x:Name="LengthHint" Classes="faint small" VerticalAlignment="Center" Text="about, for a careful driver" />
+            <TextBlock Text="seconds" VerticalAlignment="Center" />
+            <TextBlock x:Name="LengthHint" Classes="faint small" VerticalAlignment="Center" />
           </StackPanel>
           <TextBlock Grid.Row="1" Text="Seed" VerticalAlignment="Center" />
           <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="14">
-            <TextBox x:Name="Seed" Width="184" MaxLength="10" />
+            <TextBox x:Name="SeedText" Width="184" MaxLength="40" />
             <TextBlock x:Name="SeedHint" Classes="faint small" VerticalAlignment="Center" />
           </StackPanel>
         </Grid>

@@ -1,14 +1,15 @@
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Maps;
 using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Gui;
 using TrackManiaMaker.Gui.Services;
 
 namespace TrackManiaMaker.Tests;
 
-/// <summary>What the app does behind its screens: keeping tracks, finding the game's folder, opening files.</summary>
+/// <summary>What the app does behind its screens: keeping tracks, finding the game's folder, seeds.</summary>
 public sealed class GuiServiceTests : IDisposable
 {
-    private static readonly TrackWorkshop Workshop = new(DataFolder.Shipped);
+    private static readonly TrackWorkshop Workshop = new(DataFolder.FromResources(typeof(App).Assembly));
     private readonly string folder = Directory.CreateTempSubdirectory("tmm-gui-").FullName;
 
     public void Dispose() => Directory.Delete(folder, recursive: true);
@@ -76,34 +77,63 @@ public sealed class GuiServiceTests : IDisposable
     }
 
     [Fact]
-    public void Opens_a_map_the_app_saved()
+    public void Saves_a_drivable_map()
     {
-        var made = Workshop.Create(new TrackRequest("Stadium", "tech", TrackWorkshop.MinSeconds, Seed: null), CancellationToken.None);
+        var made = Workshop.Create(new TrackRequest("Stadium", "tech", 10, Seed: null), CancellationToken.None);
         Assert.True(made.Result.Valid);
         Assert.NotNull(made.Picture);
         var file = Path.Combine(folder, "map.Challenge.Gbx");
         made.Map!.Write(file, "My map");
-        Assert.Equal(made.Map.Medals!.Author, (int)MapReader.Read(file).AuthorTime!.Value.TotalMilliseconds);
-        Assert.Equal("My map", Workshop.Open(file).Spec.Name);
+        var map = MapReader.Read(file);
+        Assert.Equal(made.Map.Medals!.Author, (int)map.AuthorTime!.Value.TotalMilliseconds);
+        Assert.Equal("My map", map.Name);
     }
 
     [Fact]
-    public void Files_that_are_no_tracks_give_a_readable_message()
+    public void The_app_carries_the_same_data_as_the_command_line()
     {
-        foreach (var name in new[] { "x.json", "x.Challenge.Gbx", "x.Replay.Gbx" })
+        var inside = DataFolder.FromResources(typeof(App).Assembly);
+        Assert.Equal(DataFolder.Shipped.Environments, inside.Environments);
+        foreach (var environment in inside.Environments)
         {
-            var file = Path.Combine(folder, name);
-            File.WriteAllText(file, "not a track");
-            Assert.Contains(name, Assert.Throws<WorkshopException>(() => Workshop.Open(file)).Message);
+            Assert.Equal(DataFolder.Shipped.Template(environment), inside.Template(environment));
+            var (here, there) = (inside.Load(environment)!, DataFolder.Shipped.Load(environment)!);
+            Assert.Equal(there.Prefabs.Prefabs.Count, here.Prefabs.Prefabs.Count);
+            Assert.NotNull(here.Physics);
+            Assert.NotNull(here.TrackTypes);
+            Assert.NotNull(inside.LoadCoppers(environment));
         }
+    }
+
+    [Theory]
+    [InlineData("", null)]
+    [InlineData("  ", null)]
+    [InlineData(" 42 ", 42)]
+    public void A_typed_number_is_that_seed_and_nothing_is_none(string text, int? number)
+    {
+        Assert.Equal(number, Seed.Parse(text)?.Number);
+        Assert.Null(Seed.Parse(text)?.Words);
+    }
+
+    [Fact]
+    public void Any_words_are_a_seed_that_stays_the_same()
+    {
+        // The number must never change: it is what people share a track by.
+        Assert.Equal(new Seed(1335831723, "hello"), Seed.Parse("hello"));
+        foreach (var text in new[] { "banana", "-5", "99999999999999", "Ünïcode 1" })
+        {
+            Assert.InRange(Seed.Parse(text)!.Number, 0, int.MaxValue);
+            Assert.Equal(text, Seed.Parse(text)!.ToString());
+        }
+        Assert.NotEqual(Seed.Parse("banana")!.Number, Seed.Parse("bananas")!.Number);
     }
 
     [Fact]
     public async Task Making_a_track_can_be_cancelled()
     {
         using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
-        // Fullspeed at the longest length takes far longer than this test waits (issue #45).
-        var making = Task.Run(() => Workshop.Create(new TrackRequest("Stadium", "fullspeed", TrackWorkshop.MaxSeconds, Seed: 1), cancel.Token));
+        // A very long fullspeed track takes far longer than this test waits (issue #45).
+        var making = Task.Run(() => Workshop.Create(new TrackRequest("Stadium", "fullspeed", 600, Seed: new Seed(1)), cancel.Token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => making.WaitAsync(TimeSpan.FromSeconds(20)));
     }
 }

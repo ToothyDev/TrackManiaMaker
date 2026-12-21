@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -14,22 +15,40 @@ namespace TrackManiaMaker.Gui.Controls;
 public sealed class GlobeBackdrop : Control
 {
     private const int GlobePixels = 720, LightWidth = 1280, LightHeight = 720;
+    /// <summary>The light is all soft: painted at half its size, nobody sees it, and it is ready four times sooner.</summary>
+    private const int LightShrink = 2;
     private const int FramesPerSecond = 20;
     private const double SecondsPerTurn = 90;
 
     private readonly WriteableBitmap globe = NewBitmap(GlobePixels, GlobePixels);
-    private readonly WriteableBitmap light = NewBitmap(LightWidth, LightHeight);
-    private readonly GlobePainter painter = new(GlobePixels);
+    private readonly WriteableBitmap light = NewBitmap(LightWidth / LightShrink, LightHeight / LightShrink);
+    private readonly Task<GlobePainter> painter;
+    private bool painted;
     private CancellationTokenSource? turning;
     private double turn = 0.97;
     private bool moving;
 
+    /// <summary>Everything is worked out off the UI thread, so the window opens at once and the background fades in.</summary>
     public GlobeBackdrop()
     {
-        using var bitmap = Light();
-        Copy(bitmap.GetPixelSpan(), light);
-        Copy(painter.Paint(turn), globe);
+        Opacity = 0;
+        Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromSeconds(0.35) }];
+        painter = Task.Run(() => new GlobePainter(GlobePixels));
+        Prepare();
         DetachedFromVisualTree += (_, _) => Moving = false;
+    }
+
+    private async void Prepare()
+    {
+        var lighting = Task.Run(Light);
+        var first = await painter;
+        var globePixels = await Task.Run(() => first.Paint(turn));
+        using var lightPicture = await lighting;
+        Copy(lightPicture.GetPixelSpan(), light);
+        Copy(globePixels, globe);
+        painted = true;
+        Opacity = 1;
+        InvalidateVisual();
     }
 
     /// <summary>Whether the globe turns (off: it stands still and costs nothing).</summary>
@@ -50,14 +69,17 @@ public sealed class GlobeBackdrop : Control
 
     private async void Turn(CancellationToken stop)
     {
+        var paint = await painter;
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1.0 / FramesPerSecond));
         try
         {
             while (await timer.WaitForNextTickAsync(stop))
             {
+                if (!painted)
+                    continue;
                 turn = (turn + 1 / (SecondsPerTurn * FramesPerSecond)) % 1;
                 var at = turn;
-                var pixels = await Task.Run(() => painter.Paint(at), stop);
+                var pixels = await Task.Run(() => paint.Paint(at), stop);
                 // Stopped meanwhile: another loop may already be painting into the same pixels.
                 if (stop.IsCancellationRequested)
                     return;
@@ -72,6 +94,8 @@ public sealed class GlobeBackdrop : Control
 
     public override void Render(DrawingContext context)
     {
+        if (!painted)
+            return;
         var (w, h) = (Bounds.Width, Bounds.Height);
         var scale = Math.Max(w / LightWidth, h / LightHeight);
         // The light's middle (GlobeX) stays behind the globe whatever the window's shape.
@@ -88,8 +112,9 @@ public sealed class GlobeBackdrop : Control
     /// <summary>The green light with rays coming from behind the globe.</summary>
     private static SKBitmap Light()
     {
-        var bitmap = new SKBitmap(LightWidth, LightHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
+        var bitmap = new SKBitmap(LightWidth / LightShrink, LightHeight / LightShrink, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var canvas = new SKCanvas(bitmap);
+        canvas.Scale(1f / LightShrink);
         var center = new SKPoint((float)(LightWidth * GlobeX), LightHeight / 2f);
         using var glow = new SKPaint();
         glow.Shader = SKShader.CreateRadialGradient(center, 860, [Hex("A6E8AE"), Hex("4FA35C"), Hex("1F6B2E"), Hex("0B2A13")], [0.25f, 0.48f, 0.68f, 1f], SKShaderTileMode.Clamp);

@@ -137,24 +137,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Opens a track, map or replay the user picks.</summary>
-    public async Task OpenFile()
-    {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Open a track, map or replay",
-            FileTypeFilter = [new FilePickerFileType("Tracks, maps and replays") { Patterns = ["*.json", "*.Gbx", "*.gbx"] }],
-        });
-        if (files.Count == 1 && files[0].TryGetLocalPath() is { } path)
-            await OpenFile(path);
-    }
-
-    public async Task OpenFile(string path)
-    {
-        var track = await Work("Open", $"Opening {Path.GetFileName(path)}", _ => Workshop.Open(path));
-        Go(new TrackPage(this, track, Library.Add(track.Spec, track.Picture)));
-    }
-
     /// <summary>Makes a random track and shows it, in place of the current page if <paramref name="replace"/>.</summary>
     public async Task Create(TrackRequest request, bool replace = false)
     {

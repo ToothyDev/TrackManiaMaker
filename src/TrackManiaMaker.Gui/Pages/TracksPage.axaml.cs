@@ -27,7 +27,6 @@ public sealed partial class TracksPage : MenuPage
     public override IReadOnlyList<MenuEntry> Entries =>
     [
         new("New Track", Icons.NewTrack, () => window.Go(new NewTrackPage(window))),
-        new("Open a File", Icons.OpenFile, () => window.Do(window.OpenFile)),
     ];
 
     public override void Shown()

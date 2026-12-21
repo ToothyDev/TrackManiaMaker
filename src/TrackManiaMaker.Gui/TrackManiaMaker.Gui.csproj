@@ -16,7 +16,9 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
-    <None Include="..\..\data\**\*" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The data the app needs, packed into the program (DataFolder.FromResources). -->
+    <EmbeddedResource Include="..\..\data\**\*" Exclude="..\..\data\**\*.md;..\..\data\**\*.coverage.json;..\..\data\raw\stadium-survey.json"
+                      LogicalName="data/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

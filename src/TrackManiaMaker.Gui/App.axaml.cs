@@ -13,7 +13,7 @@ public sealed class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new MainWindow(new TrackWorkshop(DataFolder.Shipped), AppStorage.Portable);
+            desktop.MainWindow = new MainWindow(new TrackWorkshop(DataFolder.FromResources(typeof(App).Assembly)), AppStorage.Portable);
         base.OnFrameworkInitializationCompleted();
     }
 }

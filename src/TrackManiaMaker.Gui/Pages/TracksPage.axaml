@@ -10,7 +10,7 @@
       </StackPanel>
       <Panel>
         <WrapPanel x:Name="Cards" Margin="12,12,0,0" ItemSpacing="12" LineSpacing="12" />
-        <TextBlock x:Name="Empty" Classes="faint" Text="No tracks yet. Every track you make or open is kept here." HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <TextBlock x:Name="Empty" Classes="faint" Text="No tracks yet. Every track you make is kept here." HorizontalAlignment="Center" VerticalAlignment="Center" />
       </Panel>
     </DockPanel>
   </Border>

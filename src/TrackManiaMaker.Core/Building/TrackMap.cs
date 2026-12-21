@@ -56,7 +56,7 @@ public sealed class TrackMap
         var blocks = Blocks.Select(b => shapes.Place(b) is { } units ? new ThumbnailBlock(b.Name, units) : null).OfType<ThumbnailBlock>().ToList();
         var line = TrackBuilder.Line(spec, catalog, prefabs, physics);
         var text = new ThumbnailText(Medals?.Author, spec.StyleId, spec.Generator?.Seed);
-        return TrackThumbnail.Draw(line, profile, catalog.Grid.SizeX, ThumbnailLayers.All, text, TrackThumbnail.LoadFont(data.FontPath),
+        return TrackThumbnail.Draw(line, profile, catalog.Grid.SizeX, ThumbnailLayers.All, text, data.LoadFont(),
             blocks, physics.CellHeight, catalog.Environment, scale);
     }
 
@@ -68,7 +68,8 @@ public sealed class TrackMap
         // Without a physics table the template's thumbnail stays.
         using var picture = Picture();
         var thumbnail = picture is null ? null : TrackThumbnail.Encode(picture);
-        MapWriter.Write(data.TemplatePath(spec.Environment), outputPath, name, Blocks, TrackBuilder.UidSeed(spec), clips, Medals, thumbnail,
+        using var file = File.Create(outputPath);
+        MapWriter.Write(data.Template(spec.Environment), file, name, Blocks, TrackBuilder.UidSeed(spec), clips, Medals, thumbnail,
             data.LoadCoppers(spec.Environment));
     }
 }

@@ -37,19 +37,24 @@ public sealed class GuiWindowTests : IDisposable
             var game = Directory.CreateDirectory(Path.Combine(folder, "Challenges")).FullName;
             var storage = new AppStorage(Path.Combine(folder, "app"));
             storage.SaveSettings(new AppSettings(GameFolder: game, MovingGlobe: false, Style: "tech", Seconds: 20));
-            var window = new MainWindow(new TrackWorkshop(DataFolder.Shipped), storage);
+            var window = new MainWindow(new TrackWorkshop(DataFolder.FromResources(typeof(App).Assembly)), storage);
             window.Show();
             Shot(window, "home-empty");
 
             Click(window, "New Track");
             Shot(window, "new-track");
+            Type(window, "Length", "95");
+            Shot(window, "new-track-long");
+            Type(window, "Length", "15");
+            Type(window, "SeedText", "green banana");
             Click(window, "Create");
             Shot(window, "working");
             await Until(() => window.Page is TrackPage);
             Shot(window, "track");
             var name = Assert.Single(window.Library.List()).Name;
+            Assert.Contains("green banana", name);
 
-            Click(window, "Send to TrackMania");
+            Click(window, "Send to Game");
             await Until(() => HasButton(window, "Ok"));
             Shot(window, "sent");
             var map = Assert.Single(Directory.GetFiles(game, "*", SearchOption.AllDirectories));
@@ -80,16 +85,20 @@ public sealed class GuiWindowTests : IDisposable
     {
         await Session.Dispatch(async () =>
         {
-            var file = Path.Combine(folder, "no-finish.json");
-            File.WriteAllText(file, """
+            var storage = new AppStorage(Path.Combine(folder, "app"));
+            var tracks = Directory.CreateDirectory(Path.Combine(folder, "app", "Tracks")).FullName;
+            File.WriteAllText(Path.Combine(tracks, "no-finish.spec.json"), """
                 {"formatVersion": 1, "environment": "Stadium", "pieces": [{"block": "no-such-block", "x": 5, "y": 1, "z": 5, "direction": "North"}]}
                 """);
-            var window = new MainWindow(new TrackWorkshop(DataFolder.Shipped), new AppStorage(Path.Combine(folder, "app")));
+            var window = new MainWindow(new TrackWorkshop(DataFolder.FromResources(typeof(App).Assembly)), storage);
             window.Show();
-            await window.OpenFile(file);
+            // The only track there is: its card on the main menu.
+            window.UpdateLayout();
+            window.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("card")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(() => window.Page is TrackPage);
             Shot(window, "errors");
             Assert.Equal("no-finish", Assert.Single(window.Library.List()).Name);
-            Assert.False(HasButton(window, "Send to TrackMania"));
+            Assert.False(HasButton(window, "Send to Game"));
             Assert.True(HasButton(window, "Delete"));
             window.Close();
             // A result makes Dispatch wait for the whole body; without one it returns at the first await.
@@ -101,6 +110,12 @@ public sealed class GuiWindowTests : IDisposable
     {
         window.UpdateLayout();
         return window.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsEffectivelyVisible && b.IsEffectivelyEnabled && b.Content as string == text);
+    }
+
+    private static void Type(MainWindow window, string box, string text)
+    {
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == box).Text = text;
     }
 
     private static bool HasButton(MainWindow window, string text) => Find(window, text) is not null;

@@ -20,7 +20,7 @@
         <DockPanel>
           <Border Classes="bar"><TextBlock Text="Name" /></Border>
           <DockPanel Margin="8,10,8,8">
-            <Button x:Name="RenameButton" DockPanel.Dock="Right" Classes="pill" MinWidth="0" Padding="10,0" Margin="8,0,2,0" Content="Rename" />
+            <Button x:Name="RenameButton" DockPanel.Dock="Right" Classes="pill" MinWidth="0" Padding="12,0" Margin="8,0,2,0" Content="Rename" />
             <TextBox x:Name="NameBox" MaxLength="60" />
           </DockPanel>
         </DockPanel>

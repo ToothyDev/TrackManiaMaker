@@ -11,13 +11,14 @@ namespace TrackManiaMaker.Gui.Pages;
 /// <summary>Choose style, length and seed, and make a random track.</summary>
 public sealed partial class NewTrackPage : MenuPage
 {
-    /// <summary>From here on fullspeed tracks often take minutes or aren't found (issue #45: the map gets too small).</summary>
-    private const int LongFullspeedSeconds = 45;
+    /// <summary>From here on a track can take very long or not be found: the map gets full (fullspeed sooner, issue #45).</summary>
+    private const int LongSeconds = 90, LongFullspeedSeconds = 45;
+
+    private const int SecondsStep = 5;
 
     private readonly MainWindow window;
     private readonly string environment;
     private TrackType? style;
-    private int seconds;
 
     public NewTrackPage(MainWindow window)
     {
@@ -27,7 +28,7 @@ public sealed partial class NewTrackPage : MenuPage
         environment = window.Workshop.Environments[0];
         var types = window.Workshop.Environment(environment).TrackTypes;
         style = window.Settings.Style is { } last ? types?.Find(last) : null;
-        seconds = Math.Clamp(window.Settings.Seconds, TrackWorkshop.MinSeconds, TrackWorkshop.MaxSeconds);
+        Length.Text = window.Settings.Seconds.ToString(CultureInfo.InvariantCulture);
 
         foreach (var type in (types?.Types.Values.OrderBy(t => t.Id, StringComparer.Ordinal) ?? Enumerable.Empty<TrackType?>()).Prepend(null))
         {
@@ -36,10 +37,13 @@ public sealed partial class NewTrackPage : MenuPage
             StyleList.Children.Add(button);
         }
         (Shorter.Tag, Longer.Tag) = (Icons.Left, Icons.Right);
-        Shorter.Click += (_, _) => { seconds -= TrackWorkshop.SecondsStep; Update(); };
-        Longer.Click += (_, _) => { seconds += TrackWorkshop.SecondsStep; Update(); };
-        Seed.TextChanged += (_, _) => Update();
-        Seed.KeyDown += (_, e) => { if (e.Key == Key.Enter && CreateButton.IsEnabled) Create(); };
+        Shorter.Click += (_, _) => Step(-SecondsStep);
+        Longer.Click += (_, _) => Step(SecondsStep);
+        foreach (var box in new[] { Length, SeedText })
+        {
+            box.TextChanged += (_, _) => Update();
+            box.KeyDown += (_, e) => { if (e.Key == Key.Enter && CreateButton.IsEnabled) Create(); };
+        }
         CreateButton.Click += (_, _) => Create();
         Update();
     }
@@ -48,28 +52,37 @@ public sealed partial class NewTrackPage : MenuPage
     public override string Subtitle => "Make a random track";
     public override IImage Icon => Icons.NewTrack;
 
-    /// <summary>The seed typed in; null with <c>Ok</c> = none, any will do.</summary>
-    private (bool Ok, int? Value) TypedSeed =>
-        string.IsNullOrWhiteSpace(Seed.Text) ? (true, null)
-        : int.TryParse(Seed.Text, NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite, CultureInfo.InvariantCulture, out var seed) ? (true, seed) : (false, null);
+    /// <summary>The length typed in; null if it isn't one.</summary>
+    private int? Seconds =>
+        int.TryParse(Length.Text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds >= RandomGenerator.MinSeconds ? seconds : null;
+
+    /// <summary>To the next multiple of the step in that direction.</summary>
+    private void Step(int by)
+    {
+        var seconds = Seconds ?? window.Settings.Seconds;
+        var next = by > 0 ? (seconds / by + 1) * by : (seconds + -by - 1) / -by * -by + by;
+        Length.Text = Math.Max(next, RandomGenerator.MinSeconds).ToString(CultureInfo.InvariantCulture);
+    }
 
     private void Update()
     {
         foreach (var button in StyleList.Children.OfType<Button>())
             button.Classes.Set("chosen", ReferenceEquals(button.Tag, style));
         StyleText.Text = StyleWords.Description(style);
-        LengthText.Text = $"{seconds} s";
-        LengthHint.Text = style?.Id == "fullspeed" && seconds >= LongFullspeedSeconds ? "long fullspeed tracks are hard to find" : "about, for a careful driver";
-        Shorter.IsEnabled = seconds > TrackWorkshop.MinSeconds;
-        Longer.IsEnabled = seconds < TrackWorkshop.MaxSeconds;
-        var (ok, value) = TypedSeed;
-        SeedHint.Text = !ok ? $"a whole number up to {int.MaxValue}" : value is null ? "empty: a different track every time" : "the same number makes the same track";
-        CreateButton.IsEnabled = ok;
+        var seconds = Seconds;
+        var isLong = seconds >= (style?.Id == "fullspeed" ? LongFullspeedSeconds : LongSeconds);
+        LengthHint.Text = seconds is null ? "type a whole number of seconds" : isLong ? "can take very long, or find no track at all" : "about, for a careful driver";
+        LengthHint.Classes.Set("warning", seconds is null || isLong);
+        Shorter.IsEnabled = seconds > RandomGenerator.MinSeconds;
+        SeedHint.Text = Seed.Parse(SeedText.Text) is null ? "a number or any words; empty: always a new track" : "the same seed makes the same track";
+        CreateButton.IsEnabled = seconds is not null;
     }
 
     private void Create()
     {
+        if (Seconds is not { } seconds)
+            return;
         window.Save(window.Settings with { Style = style?.Id, Seconds = seconds });
-        window.Do(() => window.Create(new TrackRequest(environment, style?.Id, seconds, TypedSeed.Value)));
+        window.Do(() => window.Create(new TrackRequest(environment, style?.Id, seconds, Seed.Parse(SeedText.Text))));
     }
 }

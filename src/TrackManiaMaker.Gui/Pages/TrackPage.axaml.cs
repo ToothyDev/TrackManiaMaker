@@ -45,7 +45,7 @@ public sealed partial class TrackPage : MenuPage
     {
         if (track.Map is not null)
         {
-            yield return new("Send to TrackMania", Icons.Play, () => window.Do(SendToGame));
+            yield return new("Send to Game", Icons.Send, () => window.Do(SendToGame));
             yield return new("Save Map As…", Icons.SaveAs, () => window.Do(SaveAs));
         }
         if (Request(track.Spec) is { } again)
@@ -85,16 +85,16 @@ public sealed partial class TrackPage : MenuPage
     {
         if (window.CurrentGameFolder is not { } folder)
         {
-            if (!await window.Ask("Send to TrackMania", "TrackMania's track folder wasn't found.\nIt is usually Documents\\TrackMania\\Tracks\\Challenges.", "Choose folder", "Cancel")
+            if (!await window.Ask("Send to Game", "TrackMania's track folder wasn't found.\nIt is usually Documents\\TrackMania\\Tracks\\Challenges.", "Choose folder", "Cancel")
                 || await window.PickGameFolder() is not { } picked)
                 return;
             folder = picked;
         }
         var file = GameFolder.MapPath(folder, kept.Name);
-        if (File.Exists(file) && !await window.Ask("Send to TrackMania", $"There already is a map called {kept.Name} in the game. Replace it?", "Replace", "Cancel"))
+        if (File.Exists(file) && !await window.Ask("Send to Game", $"There already is a map called {kept.Name} in the game. Replace it?", "Replace", "Cancel"))
             return;
         await Write(file);
-        await window.Tell("Send to TrackMania", $"{kept.Name} is ready to drive.\nIn the game's track list it is in the folder {GameFolder.Subfolder}.");
+        await window.Tell("Send to Game", $"{kept.Name} is ready to drive.\nIn the game's track list it is in the folder {GameFolder.Subfolder}.");
     }
 
     private async Task SaveAs()
@@ -121,10 +121,10 @@ public sealed partial class TrackPage : MenuPage
         MedalPanel.IsVisible = track.Map?.Medals is not null;
         if (track.Map?.Medals is not { } medals)
             return;
-        MedalList.Children.Add(Line("Author", Time(medals.Author), Icons.Medal("C9FFC0", "35B83C", "0C5A16")));
-        MedalList.Children.Add(Line("Gold", Time(medals.Gold), Icons.Medal("FFF0B0", "E8B32A", "8A5A06")));
-        MedalList.Children.Add(Line("Silver", Time(medals.Silver), Icons.Medal("FFFFFF", "B9C0C4", "5D666B")));
-        MedalList.Children.Add(Line("Bronze", Time(medals.Bronze), Icons.Medal("FFD9B0", "C4763A", "6B3510")));
+        MedalList.Children.Add(Line("Author", Time(medals.Author), Icons.Medal("author")));
+        MedalList.Children.Add(Line("Gold", Time(medals.Gold), Icons.Medal("gold")));
+        MedalList.Children.Add(Line("Silver", Time(medals.Silver), Icons.Medal("silver")));
+        MedalList.Children.Add(Line("Bronze", Time(medals.Bronze), Icons.Medal("bronze")));
     }
 
     private void FillFacts()
@@ -155,7 +155,7 @@ public sealed partial class TrackPage : MenuPage
         DockPanel.SetDock(number, Dock.Right);
         var line = new DockPanel { Children = { number } };
         if (icon is not null)
-            line.Children.Add(new Image { Source = icon, Width = 26, Height = 26, Margin = new(0, 0, 10, 0) });
+            line.Children.Add(new Image { Source = icon, Width = 34, Height = 34, Margin = new(0, -4, 8, -4) });
         line.Children.Add(new TextBlock { Text = name, Classes = { "faint" }, VerticalAlignment = VerticalAlignment.Center });
         return line;
     }

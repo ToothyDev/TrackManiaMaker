@@ -89,11 +89,11 @@ Demo maps for most of the above are in `demos/<name>/demo.Challenge.Gbx`.
 A desktop app styled after TMNF's own menus: choose a style, a length and (if you like) a seed, look at the track from above
 with its medal times, and send it to the game.
 
-- **New Track** makes a random track. No seed: a different one every time.
-- **My Tracks** keeps every track you made or opened.
-- **Open a File** opens a track description (`.json`), a map (`.Challenge.Gbx`) or a replay (`.Replay.Gbx`); maps only as far as
-  [`import`](#import--turn-a-map-into-a-track-description) can follow them.
-- **Send to TrackMania** saves the map in the folder `TrackManiaMaker` of the game's track list. The app looks for the game's
+- **New Track** makes a random track. Type any length in seconds; long ones (from about 90 s, fullspeed from 45 s) can take very
+  long to find, but you can stop the search. The seed can be a number or any words: the same style, length and seed give the
+  same track. No seed: a different one every time.
+- **My Tracks** keeps every track you made.
+- **Send to Game** saves the map in the folder `TrackManiaMaker` of the game's track list. The app looks for the game's
   folder itself; if yours is elsewhere, set it in **Settings**.
 
 Make the portable Windows version (needs the .NET SDK once; the result runs without it):
@@ -102,8 +102,9 @@ Make the portable Windows version (needs the .NET SDK once; the result runs with
 dotnet publish src/TrackManiaMaker.Gui -p:PublishProfile=portable
 ```
 
-This fills `out/TrackManiaMaker/`. Copy that folder anywhere and start `TrackManiaMaker.Gui.exe`. There is no installer:
-settings and tracks stay in that same folder, so deleting it removes everything but the maps you sent to the game.
+This makes one file, `out/TrackManiaMaker/TrackManiaMaker.Gui.exe`. Put it in a folder of its own and start it. There is no
+installer: settings and tracks are kept beside it, so deleting that folder removes them again (not the maps you sent to the game).
+The only other thing on your disk is about 20 MB that .NET unpacks to `%TEMP%\.net` at the first start; it can be deleted any time.
 
 To just run it from the source: `dotnet run --project src/TrackManiaMaker.Gui`.
 
