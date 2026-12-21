@@ -329,3 +329,7 @@ docs/                      brief, plan, formats, design decisions
 GPL-3.0 (see [`LICENSE`](LICENSE)). Reading and writing TMNF maps needs the LZO
 compression library, which is GPL-licensed (via GBX.NET.LZO); GBX.NET and GBX.NET.PAK
 are MIT.
+
+The app's font is made from Gillius ADF No2 by Arkandis Digital Foundry (GPL with font exception, see
+[`Gillius-COPYING.txt`](src/TrackManiaMaker.Gui/Assets/Fonts/Gillius-COPYING.txt)); its globe uses coastlines from
+[Natural Earth](https://www.naturalearthdata.com/) (public domain). Nothing in it is taken from the game.
