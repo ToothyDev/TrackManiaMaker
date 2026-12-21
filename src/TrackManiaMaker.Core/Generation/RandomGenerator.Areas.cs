@@ -63,7 +63,7 @@ public static partial class RandomGenerator
         private List<(int Width, List<AreaStep> Steps, int Shift)> DrawLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue,
             int ahead = int.MaxValue)
         {
-            var fit = TurnFit(kmh + AreaSpeedHeadroomKmh);
+            var fit = TurnFit((patient ? Math.Min(kmh, PatientTurnKmh) : kmh) + AreaSpeedHeadroomKmh);
             var cramped = ahead < (fit ?? MaxTurnCells) + Areas.AreaLayouts.WalledRoom;
             var wanted = new List<(int Width, List<AreaStep> Steps, int Shift)>();
             for (var k = 0; k < AreaLayoutsPerPick; k++)

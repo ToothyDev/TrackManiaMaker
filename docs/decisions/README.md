@@ -477,4 +477,5 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Issue #54 — every seed generates a track (2026-12-21)
 
-- [203](203.md) Every seed gives a track: seeds fail by length, not by seed (each start spot an independent try); after the 200 quick spots, 600 patient ones cut the track back at a dead end and go on (tracks found before unchanged); fullspeed from ~75 s still fails (map full)
+- [203](203.md) Every seed gives a track: seeds fail by length, not by seed (each start spot an independent try); after the 200 quick spots, 600 patient ones cut the track back at a dead end and go on (tracks found before unchanged); fullspeed from ~75 s still failed → 204
+- [204](204.md) Long fullspeed tracks (to 120 s): runs stranded themselves off the platform (transitions used, share running out) and got too fast to turn, the map was > 90 % free; patient spots plan when to leave the platform, size flat turns for 250 km/h (the driver brakes) and draw areas 4 times: p per spot 0 → ~0.5 at 120 s, average speed as at 30 s

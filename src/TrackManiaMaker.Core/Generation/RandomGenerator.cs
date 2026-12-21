@@ -48,13 +48,25 @@ public static partial class RandomGenerator
     /// How many start spots are tried before giving up: first quick ones, each left at its first dead end
     /// (<see cref="SimulationBudget"/>), then patient ones that cut the track back and go on (decision 203).
     /// </summary>
-    private const int QuickSpots = 200, PatientSpots = 600, StartAttempts = QuickSpots + PatientSpots;
+    private const int QuickSpots = 200, PatientSpots = 200, StartAttempts = QuickSpots + PatientSpots;
 
     /// <summary>
-    /// A patient spot's search: how often it may cut the track back, the simulations it may run between two cuts, and the
-    /// pieces the first cut takes off (one more each time the track doesn't get longer than before).
+    /// A patient spot's search: how often it may cut the track back, the simulations it may run between two cuts, and how
+    /// many cuts in a row that bring no longer track make the next ones take one more piece off (the first ones take one).
     /// </summary>
-    private const int PatientCuts = 100, SimulationsPerCut = 40, MinCutPieces = 2;
+    private const int PatientCuts = 300, SimulationsPerCut = 40, CutsPerPiece = 4;
+
+    /// <summary>
+    /// On areas a patient spot (decision 204) sizes flat turns for at most this speed (km/h, the headroom comes on top; the
+    /// driver brakes for them), and draws layouts this many times before it takes another part.
+    /// </summary>
+    private const int PatientTurnKmh = 250, PatientAreaDraws = 4;
+
+    /// <summary>
+    /// When a patient spot may leave the surface its type has to come back to: at a share of the wanted time drawn from the
+    /// first to the second (percent), or never when it is above the last (no time left to leave and come back).
+    /// </summary>
+    private const int EarliestLeave = 15, LatestLeaveDrawn = 115, LatestLeave = 65;
 
     /// <summary>Start spot n draws from the seed's stream n: the seed plus n times this (above every seed and the ring and arrow streams).</summary>
     private const long SpotStream = 1L << 48;
@@ -313,6 +325,8 @@ public static partial class RandomGenerator
         private int budget = PlacementBudget;
         // Cutting back (decision 203): the cuts left, the length the track is being cut to (-1 = not being cut), the
         // longest it has been, what that was at the last cut, and the cuts since it last got longer.
+        private readonly bool patient = cuts > 0;
+        private readonly double leaveAt = cuts > 0 && type?.MaxTransitions is { LastIntoFinish: true } ? DrawLeave(random, seconds) : 0;
         private int cutsLeft = cuts, cutTo = -1, longest, longestAtCut, fruitlessCuts;
         // Each shape's smallest turned x and z per direction (by reference: an area's shape is its own block).
         private readonly Dictionary<(CatalogBlock, Direction), (int, int)> turnedMin = new(ShapeComparer.Instance);
@@ -381,7 +395,7 @@ public static partial class RandomGenerator
             cutsLeft--;
             fruitlessCuts = longest > longestAtCut ? 0 : fruitlessCuts + 1;
             longestAtCut = longest;
-            cutTo = Math.Max(1, path.Count - MinCutPieces - fruitlessCuts);
+            cutTo = Math.Max(1, path.Count - 1 - fruitlessCuts / CutsPerPiece);
             return false;
         }
 
@@ -394,7 +408,7 @@ public static partial class RandomGenerator
             var stranded = Stranded(exits);
             // Long enough but the finish has to come after the last transition: that one first (and,
             // off the surface after an earlier one, back onto it before).
-            var leaving = longEnough && !intoFinish && path.Count < MaxPieces - 1 && (LastTransitionAhead() || stranded);
+            var leaving = longEnough && !intoFinish && path.Count < MaxPieces - 1 && (LastTransitionAhead() || stranded || LeavesToFinish());
             var isLast = (longEnough && !leaving) || path.Count >= MaxPieces - 1 || intoFinish;
             if (isLast && stranded)
                 return false;
@@ -405,7 +419,7 @@ public static partial class RandomGenerator
             var gap = !lip && !flying[^1] && type?.Gaps > 0 && path.Count > 1
                 && random.Next(GapChances) < type.Gaps / 1000 * metres[^1] / physics.CellWidth * GapChances;
             bool Viable(Candidate c) =>
-                Fits(c) && LeadsOn(c) && (!flying[^1] || Straight(c)) && Approached(c) && Departed(c) && TransitionsLeft(c);
+                Fits(c) && LeadsOn(c) && (!flying[^1] || Straight(c)) && Approached(c) && Departed(c) && TransitionsLeft(c) && (longEnough || KeepsPlan(c));
             // Now and then a jump flies through a ring checkpoint first, as often as the type's real maps
             // (task 9.17, decision 132); the landing follows as the next step (a ring leads into the air).
             var ring = (lip || gap) && !isLast && type?.Rings > 0 && !catalog.IsRing(last.Block) && rings.Next(100) < type.Rings;
@@ -606,8 +620,10 @@ public static partial class RandomGenerator
             {
                 if (part.Area is { } area)
                 {
-                    foreach (var option in AreaOptions(last, part, area, exits))
-                        yield return option;
+                    // (a patient spot on the area draws more often: most layouts don't fit, and it can't just leave, decision 204)
+                    for (var draws = patient && exits.Any(e => catalog.Fits(e.Type, area.ConnectorType)) ? PatientAreaDraws : 1; draws > 0; draws--)
+                        foreach (var option in AreaOptions(last, part, area, exits))
+                            yield return option;
                     continue;
                 }
                 var options = new List<Candidate>();
@@ -795,6 +811,49 @@ public static partial class RandomGenerator
                 return true;
             var used = TransitionsMade(limit);
             return used < limit.Count && (!limit.LastIntoFinish || used + 1 < limit.Count || times[^1] >= seconds - FinishLeadSeconds);
+        }
+
+        /// <summary>The run time (s) from which a patient spot may leave its type's surface; infinity = only into the finish.</summary>
+        private static double DrawLeave(SeededRandom random, int seconds)
+        {
+            var percent = EarliestLeave + random.Next(LatestLeaveDrawn - EarliestLeave);
+            return percent > LatestLeave ? double.PositiveInfinity : seconds * percent / 100.0;
+        }
+
+        /// <summary>The track is on the surface its type's transitions count, or was when it took off into the air.</summary>
+        private bool OnSurface(SurfaceTransitions limit)
+        {
+            for (var k = path.Count - 1; k >= 0; k--)
+            {
+                var exits = TrackPath.Exits(path[k].Placed, path[k].Entry).ToList();
+                if (exits.Any(e => limit.ConnectorTypes.Contains(e.Type)))
+                    return true;
+                if (exits.Count == 0 || !exits.All(e => catalog.IntoAir(e.Type)))
+                    return false;
+            }
+            return false;
+        }
+
+        /// <summary>A patient spot's run is long enough while on the surface: it leaves it into the finish, whatever transitions are left.</summary>
+        private bool LeavesToFinish() =>
+            patient && type?.MaxTransitions is { LastIntoFinish: true } limit && TransitionsMade(limit) < limit.Count && OnSurface(limit);
+
+        /// <summary>
+        /// A patient spot doesn't strand itself off the surface its last transition must lead into the finish from (decision
+        /// 204: nearly every long fullspeed run ended on the road, its transitions used and the platform's share running out).
+        /// On it, <paramref name="c"/> stays on it, or leaves it once <see cref="leaveAt"/> is reached and with the
+        /// transitions left to come back and end. Ramps are out (each is a transition); gaps are jumped.
+        /// </summary>
+        private bool KeepsPlan(Candidate c)
+        {
+            if (!patient || c.Block.Role == BlockRole.Finish || type?.MaxTransitions is not { LastIntoFinish: true } limit || !OnSurface(limit))
+                return true;
+            var exits = TrackPath.Exits(c.Placed, c.Entry).ToList();
+            if (exits.Any(e => limit.ConnectorTypes.Contains(e.Type)))
+                return true;
+            if (exits.All(e => catalog.IntoAir(e.Type)))
+                return !limit.IsTransition(c.Block);
+            return times[^1] >= leaveAt && TransitionsMade(limit) + 3 <= limit.Count;
         }
 
         /// <summary>The last transition the track's type allows is still to come, and it leads into the finish (task 8.14).</summary>

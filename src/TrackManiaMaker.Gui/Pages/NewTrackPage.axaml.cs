@@ -11,8 +11,8 @@ namespace TrackManiaMaker.Gui.Pages;
 /// <summary>Choose style, length and seed, and make a random track.</summary>
 public sealed partial class NewTrackPage : MenuPage
 {
-    /// <summary>From here on a track can take very long or not be found: the map gets full (fullspeed sooner, issue #45).</summary>
-    private const int LongSeconds = 90, LongFullspeedSeconds = 45;
+    /// <summary>From here on a track can take very long or not be found: the map gets full (issue #45; up to 120 s nearly every seed has one, decision 204).</summary>
+    private const int LongSeconds = 125;
 
     private const int SecondsStep = 5;
 
@@ -70,7 +70,7 @@ public sealed partial class NewTrackPage : MenuPage
             button.Classes.Set("chosen", ReferenceEquals(button.Tag, style));
         StyleText.Text = StyleWords.Description(style);
         var seconds = Seconds;
-        var isLong = seconds >= (style?.Id == "fullspeed" ? LongFullspeedSeconds : LongSeconds);
+        var isLong = seconds >= LongSeconds;
         LengthHint.Text = seconds is null ? "type a whole number of seconds" : isLong ? "can take very long, or find no track at all" : "about, for a careful driver";
         LengthHint.Classes.Set("warning", seconds is null || isLong);
         Shorter.IsEnabled = seconds > RandomGenerator.MinSeconds;
