@@ -84,7 +84,7 @@ measured in the user's full-speed replays). **minSpeed 180 km/h**, and **maxTran
 `platform-to-road` launches straight into the finish, decision 108). For the first half of
 the run the search tries pieces leading onto the platform first, then areas that stay on it, so the platform
 starts right after the start block. A 30 s track takes ~14 s to generate (median; all of seeds 0–47 find one,
-decision 188); a seed that finds none gives up (try another seed or a shorter time). Stunts on the areas come from
+decision 188); longer tracks take a second, more patient search (decision 203), and from about 75 s none may be found. Stunts on the areas come from
 the weights of their parts (below).
 
 **Platform areas** (task 8.5, decision 94): fullspeed lays the platform as wide areas

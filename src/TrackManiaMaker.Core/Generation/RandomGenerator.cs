@@ -44,9 +44,17 @@ public static partial class RandomGenerator
     /// <summary>How many simulations one start spot may run before the next spot is tried: a dead end is left sooner.</summary>
     private const int SimulationBudget = 400;
 
-    /// <summary>How many start spots are tried before giving up.</summary>
-    private const int StartAttempts = 200;
+    /// <summary>
+    /// How many start spots are tried before giving up: first quick ones, each left at its first dead end
+    /// (<see cref="SimulationBudget"/>), then patient ones that cut the track back and go on (decision 203).
+    /// </summary>
+    private const int QuickSpots = 200, PatientSpots = 600, StartAttempts = QuickSpots + PatientSpots;
 
+    /// <summary>
+    /// A patient spot's search: how often it may cut the track back, the simulations it may run between two cuts, and the
+    /// pieces the first cut takes off (one more each time the track doesn't get longer than before).
+    /// </summary>
+    private const int PatientCuts = 100, SimulationsPerCut = 40, MinCutPieces = 2;
 
     /// <summary>Start spot n draws from the seed's stream n: the seed plus n times this (above every seed and the ring and arrow streams).</summary>
     private const long SpotStream = 1L << 48;
@@ -184,7 +192,7 @@ public static partial class RandomGenerator
                     // (Each remembers what it worked out, so every spot has its own.)
                     var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
                     var walk = new Walk(catalog, physics, random, rings, arrows, middle, finishParts, seconds, type, laidOut, room,
-                        abandoned: () => Volatile.Read(ref best) < spot || cancel.IsCancellationRequested);
+                        abandoned: () => Volatile.Read(ref best) < spot || cancel.IsCancellationRequested, cuts: spot < QuickSpots ? 0 : PatientCuts);
                     if (!walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
                         continue;
                     found[spot] = walk;
@@ -283,9 +291,10 @@ public static partial class RandomGenerator
     /// <summary>One depth-first search for a track from one start spot.</summary>
     /// <param name="laidOut">Area layouts already made in this run, by <see cref="LayoutKey"/> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
+    /// <param name="cuts">How often the search may cut the track back when its budget is spent (0 = a quick spot, decision 203).</param>
     private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
         System.Collections.Concurrent.ConcurrentDictionary<LayoutKey, AreaLayout?> laidOut,
-        (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room, Func<bool> abandoned)
+        (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room, Func<bool> abandoned, int cuts)
     {
         private readonly List<Candidate> path = [];
         private readonly List<double> times = [];
@@ -294,7 +303,7 @@ public static partial class RandomGenerator
         private readonly List<double> metres = [];
         // The distance (m) driven on the surface the type wants a share of, and in all (without the start), up to and with each piece.
         private readonly List<(double On, double Total)> counted = [];
-        private int simulations = SimulationBudget;
+        private int simulations = cuts > 0 ? SimulationsPerCut : SimulationBudget;
         // Each grid cell the pieces so far fill, and which piece fills it (jumps must not fly into them, task 9.5).
         private readonly Dictionary<GridCell, int> solid = [];
         // Area floor (world x, z → levels) and slope border walls of the pieces so far, and each piece's own (task 8.11).
@@ -302,6 +311,9 @@ public static partial class RandomGenerator
         private readonly List<ExpandedBlock> walls = [];
         private readonly List<(List<ExpandedBlock> Floor, List<ExpandedBlock> Walls)> edges = [];
         private int budget = PlacementBudget;
+        // Cutting back (decision 203): the cuts left, the length the track is being cut to (-1 = not being cut), the
+        // longest it has been, what that was at the last cut, and the cuts since it last got longer.
+        private int cutsLeft = cuts, cutTo = -1, longest, longestAtCut, fruitlessCuts;
         // Each shape's smallest turned x and z per direction (by reference: an area's shape is its own block).
         private readonly Dictionary<(CatalogBlock, Direction), (int, int)> turnedMin = new(ShapeComparer.Instance);
 
@@ -347,6 +359,34 @@ public static partial class RandomGenerator
         /// <summary>Appends pieces until the run takes <c>seconds</c>, finish last; undoes on failure.</summary>
         private bool Extend()
         {
+            longest = Math.Max(longest, path.Count);
+            while (!ExtendOnce())
+            {
+                if (cutTo != path.Count)
+                    return false;
+                // Back at the length the track was cut to: on from here with a fresh budget and fresh draws.
+                (cutTo, budget, simulations) = (-1, PlacementBudget, SimulationsPerCut);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// The budget is spent. A patient spot (decision 203) picks the length its track is cut back to, where
+        /// <see cref="Extend"/> goes on; a quick one, or one without cuts left, is given up. Always false.
+        /// </summary>
+        private bool Spent()
+        {
+            if (cutsLeft == 0)
+                return false;
+            cutsLeft--;
+            fruitlessCuts = longest > longestAtCut ? 0 : fruitlessCuts + 1;
+            longestAtCut = longest;
+            cutTo = Math.Max(1, path.Count - MinCutPieces - fruitlessCuts);
+            return false;
+        }
+
+        private bool ExtendOnce()
+        {
             var last = path[^1];
             var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
             var longEnough = times[^1] >= seconds;
@@ -375,25 +415,25 @@ public static partial class RandomGenerator
             var options = lip ? jumps : gap ? jumps.Concat(Options(last, parts)) : Options(last, parts);
             foreach (var candidate in options)
             {
-                // An earlier start spot found a track: this one's is not needed.
-                if (abandoned())
+                // An earlier start spot found a track (this one's is not needed), or the track is being cut back.
+                if (abandoned() || cutTo >= 0)
                     return false;
                 // A try that can't fit, found before it was laid out (task 11.4): it costs a placement all the same.
                 if (candidate is null)
                 {
                     if (--budget < 0)
-                        return false;
+                        return Spent();
                     continue;
                 }
                 // A ring that leads nowhere leaves no trace (task 9.17): the search goes on with the
                 // budgets and random numbers it had before, as if no ring had been tried.
                 var undo = catalog.IsRing(candidate.Block) ? (budget, simulations, random.State) : default((int, int, (ulong, ulong, ulong, ulong))?);
                 if (--budget < 0)
-                    return false;
+                    return Spent();
                 if (!candidate.Jump && !Viable(candidate))
                     continue;
                 if (--simulations < 0)
-                    return false;
+                    return Spent();
                 // (it counts as a simulation all the same: the search goes the same way as if it had been run)
                 if (!isLast && Hopeless(candidate))
                     continue;
@@ -416,7 +456,8 @@ public static partial class RandomGenerator
 
         private void Undo((int Budget, int Simulations, (ulong, ulong, ulong, ulong) Random)? undo)
         {
-            if (undo is { } u)
+            // (not while the track is cut back: the same draws would only lead to the same dead end)
+            if (undo is { } u && cutTo < 0)
             {
                 (budget, simulations) = (u.Budget, u.Simulations);
                 random.Restore(u.Random);

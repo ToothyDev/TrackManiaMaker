@@ -474,3 +474,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 76 — the app (2026-12-21)
 
 - [202](202.md) A portable desktop app (Avalonia, `src/TrackManiaMaker.Gui`) that looks like TMNF's menus, own art only, lettering measured from the game; one small folder (trimmed exe with `data/` inside, native libraries, settings and tracks beside it); no opening of files; any length, words as seeds; map building shared with the CLI in Core (`DataFolder`, `TrackMap`); SkiaSharp 4 under Avalonia checked
+
+## Issue #54 — every seed generates a track (2026-12-21)
+
+- [203](203.md) Every seed gives a track: seeds fail by length, not by seed (each start spot an independent try); after the 200 quick spots, 600 patient ones cut the track back at a dead end and go on (tracks found before unchanged); fullspeed from ~75 s still fails (map full)

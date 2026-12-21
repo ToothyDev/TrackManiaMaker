@@ -89,8 +89,8 @@ Demo maps for most of the above are in `demos/<name>/demo.Challenge.Gbx`.
 A desktop app styled after TMNF's own menus: choose a style, a length and (if you like) a seed, look at the track from above
 with its medal times, and send it to the game.
 
-- **New Track** makes a random track. Type any length in seconds; long ones (from about 90 s, fullspeed from 45 s) can take very
-  long to find, but you can stop the search. The seed can be a number or any words: the same style, length and seed give the
+- **New Track** makes a random track. Type any length in seconds; long ones (from about 90 s, fullspeed from 45 s) take
+  longer to find, and fullspeed tracks from about 75 s may not be found at all; you can stop the search. The seed can be a number or any words: the same style, length and seed give the
   same track. No seed: a different one every time.
 - **My Tracks** keeps every track you made.
 - **Send to Game** saves the map in the folder `TrackManiaMaker` of the game's track list. The app looks for the game's
