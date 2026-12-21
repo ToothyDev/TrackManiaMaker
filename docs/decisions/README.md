@@ -466,3 +466,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 74 — generation speed (2026-11-10)
 
 - [200](200.md) Generation speed: start spots searched side by side (own random streams per spot, lowest spot wins: same track on any number of cores), 400 simulations × 200 spots, no tiered PGO, cheaper jump listing, area layouts and physics line: fullspeed 9.9 → 3.6 s per track at equal track statistics (generator 0.68.0); a dead-end cap per piece is 4× cheaper but halves walled turns (not adopted)
+
+## Session 75 — generation speed, long tracks too (2026-12-21)
+
+- [201](201.md) Generation speed, byte-identical tracks: areas laid out only when reached and only if their reach fits (`AreaLayouts.Reach`), hopeless candidates dropped before simulating (still counted), reused lines, precompiled build: fullspeed 3.7 → 1.2 s, other types 1.5–1.9× faster, the same at 45–120 s
