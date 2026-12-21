@@ -1,4 +1,4 @@
-<!-- The look of TrackMania Nations Forever's menus (decision 201): dark glass panels with a coloured title bar,
+<!-- The look of TrackMania Nations Forever's menus (decision 202): dark glass panels with a coloured title bar,
      white pill buttons, a silver title tab over the menu. All drawn here; nothing is taken from the game. -->
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>

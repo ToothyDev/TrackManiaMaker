@@ -180,7 +180,8 @@ public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Wa
     public static int Radius(CatalogBlock corner) => corner.Cells.Max(c => Math.Max(c.X, c.Z)) + 1;
 
     /// <summary>The corner parts of one radius (task 10.5f): a corner wall is stacked from these.</summary>
-    public IReadOnlyList<CatalogBlock> CornersOf(int radius) => [.. Corners.Where(c => Radius(c) == radius)];
+    public IReadOnlyList<CatalogBlock> CornersOf(int radius) =>
+        ByRadius.GetOrCreateValue(Corners).GetOrAdd(radius, static (r, corners) => [.. corners.Where(c => Radius(c) == r)], Corners);
 
     /// <summary>The level above the floor that walls, the top and corners stand at: on top of the pipe.</summary>
     public int WallLevel => Height(Pipe);
@@ -190,7 +191,14 @@ public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Wa
     /// fits first (as the user's maps stack them: Wall4 + Wall2, Wall2 + Wall1; decision 144), or
     /// null when they don't add up to it.
     /// </summary>
-    public static IReadOnlyList<CatalogBlock>? Stack(IReadOnlyList<CatalogBlock> parts, int height)
+    public static IReadOnlyList<CatalogBlock>? Stack(IReadOnlyList<CatalogBlock> parts, int height) =>
+        Stacks.GetOrCreateValue(parts).GetOrAdd(height, static (h, p) => StackOf(p, h), parts);
+
+    // Each list of parts' stacks by height, and its corner parts by radius: the generator asks for the same few all the time (decision 201).
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<CatalogBlock>, System.Collections.Concurrent.ConcurrentDictionary<int, IReadOnlyList<CatalogBlock>?>> Stacks = [];
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<CatalogBlock>, System.Collections.Concurrent.ConcurrentDictionary<int, IReadOnlyList<CatalogBlock>>> ByRadius = [];
+
+    private static List<CatalogBlock>? StackOf(IReadOnlyList<CatalogBlock> parts, int height)
     {
         var stack = new List<CatalogBlock>();
         foreach (var part in parts.OrderByDescending(Height))

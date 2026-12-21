@@ -2,7 +2,7 @@
 """Makes the app's lettering (src/TrackManiaMaker.Gui/Assets/Fonts/GilliusMenu-*.ttf) from Gillius ADF No2.
 
 TMNF sets its menus in a Gill Sans that is stretched sideways, a little heavier and tighter than Gillius. The numbers below
-come from fitting Gillius to the lettering in 1280x720 frames of the game (decision 201); its word spaces are narrow, too. Baked into the font they hold
+come from fitting Gillius to the lettering in 1280x720 frames of the game (decision 202); its word spaces are narrow, too. Baked into the font they hold
 everywhere, and extra weight is something the app could not add by itself. Capitals are centred in their line.
 
 Gillius ADF No2 is by Arkandis Digital Foundry (GPL 2 or later with font exception); get the .otf files from CTAN, "gillius".

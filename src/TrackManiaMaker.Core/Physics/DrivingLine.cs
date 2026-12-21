@@ -64,11 +64,12 @@ public sealed partial class DrivingLine
     /// <summary>Turns wider than this radius (m) count as straight.</summary>
     public const double StraightRadius = 10_000;
 
-    private DrivingLine(LinePoint[] points, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint, IReadOnlyList<(int Piece, int First, int Last)> gates,
+    private DrivingLine(LinePoint[] points, int count, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint, IReadOnlyList<(int Piece, int First, int Last)> gates,
         IReadOnlyList<bool> areas, IReadOnlyList<bool> leavesHigher, IReadOnlyList<bool> shifts)
     {
         Shifts = shifts;
-        Points = PointArray = points;
+        (PointArray, PointCount) = (points, count);
+        Points = points.Length == count ? points : new ArraySegment<LinePoint>(points, 0, count);
         Kinds = kinds;
         FirstPoint = firstPoint;
         Gates = gates;
@@ -78,8 +79,9 @@ public sealed partial class DrivingLine
 
     public IReadOnlyList<LinePoint> Points { get; }
 
-    /// <summary><see cref="Points"/> as an array (never changed once made), for the speed passes to read in place.</summary>
+    /// <summary><see cref="Points"/> as an array (its first <see cref="PointCount"/> elements), for the speed passes to read in place.</summary>
     internal LinePoint[] PointArray { get; }
+    internal int PointCount { get; }
 
     /// <summary>
     /// The first <c>Count</c> points are copies of the line <c>From</c>'s (the last racing line made on this thread, task 11.4):
@@ -169,6 +171,8 @@ public sealed partial class DrivingLine
     /// <paramref name="walls"/>: per piece, walled turns along that line (indices of the line points
     /// where they start and end, the block whose physics applies; task 10.5); <paramref name="rides"/>: per piece, where the
     /// car comes over to such a wall and goes back (indices of the line points, task 10.5d).
+    /// <paramref name="reusePoints"/>: the line is only read until the next one but one is made on this thread; its points
+    /// are then written over (decision 201: the generator makes thousands, each a few hundred kB).
     /// </summary>
     public static DrivingLine FromEnds(
         IReadOnlyList<CatalogBlock> blocks,
@@ -180,7 +184,8 @@ public sealed partial class DrivingLine
         IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? gates = null,
         IReadOnlyList<IReadOnlyList<LineRow>?>? rows = null,
         IReadOnlyList<IReadOnlyList<(int From, int To, string Block)>?>? walls = null,
-        IReadOnlyList<IReadOnlyList<(int From, int To)>?>? rides = null)
+        IReadOnlyList<IReadOnlyList<(int From, int To)>?>? rides = null,
+        bool reusePoints = false)
     {
         if (blocks.Count < 2 || ends.Count != blocks.Count)
             throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
@@ -214,12 +219,12 @@ public sealed partial class DrivingLine
         var r = Acquire(physics);
         r.EnsureCentre(estimate + estimate / 8);
         var fill = new Fill { Sync = true };
-        var kinds = new List<PieceKind>();
-        var firstPoint = new List<int>();
+        var kinds = new List<PieceKind>(blocks.Count);
+        var firstPoint = new List<int>(blocks.Count);
         var gatePoints = new List<(int Piece, int First, int Last)>();
-        var areas = new List<bool>();
-        var leavesHigher = new List<bool>();
-        var shifts = new List<bool>();
+        var areas = new List<bool>(blocks.Count);
+        var leavesHigher = new List<bool>(blocks.Count);
+        var shifts = new List<bool>(blocks.Count);
         var jumps = new List<(int Piece, int First, int Entry)>();
         var rings = new List<(int Piece, int First, int Last, double Below, double Above)>();
         for (var i = 0; i < blocks.Count; i++)
@@ -267,8 +272,8 @@ public sealed partial class DrivingLine
             }
         }
         r.PiecesN = blocks.Count;
-        var (points, sameAs) = Race(r, fill.Sync ? Math.Min(fill.Pos, r.N) : fill.Same, fill.Pos, physics);
-        return new DrivingLine(points, kinds, firstPoint, gatePoints, areas, leavesHigher, shifts) { Jumps = jumps, Rings = rings, SameAs = sameAs };
+        var (points, sameAs) = Race(r, fill.Sync ? Math.Min(fill.Pos, r.N) : fill.Same, fill.Pos, reusePoints);
+        return new DrivingLine(points, fill.Pos, kinds, firstPoint, gatePoints, areas, leavesHigher, shifts) { Jumps = jumps, Rings = rings, SameAs = sameAs };
     }
 
     /// <summary>
@@ -374,7 +379,7 @@ public sealed partial class DrivingLine
     /// pass resumes where its window first reaches a changed point, with the running sums it had there, so every
     /// value is worked out by the same operations as before and comes out bit for bit the same.
     /// </summary>
-    private static (LinePoint[] Points, (LinePoint[]? From, int Count) SameAs) Race(RaceState r, int same, int n, PhysicsTable physics)
+    private static (LinePoint[] Points, (LinePoint[]? From, int Count) SameAs) Race(RaceState r, int same, int n, bool reusePoints)
     {
         var centre = r.Centre;
         var (window, offset, pad) = (r.Window, r.Offset, r.Pad);
@@ -434,7 +439,7 @@ public sealed partial class DrivingLine
         // Never further from the centre line than the offset limit (once, after smoothing:
         // clamping between passes makes the line trace the road's inner edge). Then the distance
         // along it and the turn radius, which reads RadiusSpan points either side.
-        var keep = Math.Clamp(Math.Min(valid - pad, same) - RadiusSpan, 0, Math.Min(n, r.Points.Length));
+        var keep = Math.Clamp(Math.Min(valid - pad, same) - RadiusSpan, 0, Math.Min(n, r.PointsN));
         if (valid >= m)
             keep = n;
         var (lx, lz) = (r.LineX, r.LineZ);
@@ -446,8 +451,9 @@ public sealed partial class DrivingLine
             (lx[i], lz[i]) = d > offset ? (centre[i].X + dx * offset / d, centre[i].Z + dz * offset / d) : (px, pz);
         }
 
-        var points = new LinePoint[n];
-        Array.Copy(r.Points, points, keep);
+        // The array of the line before the last one, if nobody else holds it: it has the first points of both already.
+        var (points, has) = reusePoints && r.SparePoints is { } spare && spare.Length >= n ? (spare, Math.Min(r.SpareSame, keep)) : (new LinePoint[reusePoints ? n + n / 2 : n], 0);
+        Array.Copy(r.Points, has, points, has, keep - has);
         var s = keep > 0 ? r.Points[keep - 1].S : 0;
         for (var i = keep; i < n; i++)
         {
@@ -462,7 +468,9 @@ public sealed partial class DrivingLine
         r.N = n;
         r.M = m;
         var copied = r.Points;
-        r.Points = points;
+        // (a line handed out for good is never written over, nor is anything the speed simulation may still compare with)
+        (r.SparePoints, r.SpareSame) = reusePoints && r.PointsReusable ? (copied, keep) : (null, 0);
+        (r.Points, r.PointsN, r.PointsReusable) = (points, n, reusePoints);
         return (points, (keep > 0 ? copied : null, keep));
     }
 
@@ -557,7 +565,13 @@ public sealed partial class DrivingLine
         public int N { get; set; }
         public int M { get; set; }
         public CentrePoint[] Centre => centreStore;
+        /// <summary>The last racing line (its first <see cref="PointsN"/> points), and whether its array may be written over later.</summary>
         public LinePoint[] Points { get; set; } = [];
+        public int PointsN { get; set; }
+        public bool PointsReusable { get; set; }
+        /// <summary>The array of the line before the last one, to be written over, and how many of its first points are the last line's.</summary>
+        public LinePoint[]? SparePoints { get; set; }
+        public int SpareSame { get; set; }
         public double[][] X { get; } = new double[SmoothingPasses + 1][];
         public double[][] Z { get; } = new double[SmoothingPasses + 1][];
         public double[] Cs { get; private set; } = [];

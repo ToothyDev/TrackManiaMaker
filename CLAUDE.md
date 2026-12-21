@@ -10,7 +10,7 @@ generator (random now, AI agent later) → track spec (JSON) → validator → b
 
 C# / .NET 10, map I/O with GBX.NET. `src/TrackManiaMaker.Core` (spec, catalog, prefabs, validator,
 physics, generator, builder) · `src/TrackManiaMaker.Cli` (`generate`, `validate`, `build`, …) ·
-`src/TrackManiaMaker.Gui` (desktop app, Avalonia, decision 201) ·
+`src/TrackManiaMaker.Gui` (desktop app, Avalonia, decision 202) ·
 `tests/TrackManiaMaker.Tests` (xUnit) · `data/` (catalog, prefabs, physics table, map templates:
 data, not code).
 

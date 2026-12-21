@@ -14,7 +14,7 @@ public sealed record EnvironmentData(BlockCatalog Catalog, PrefabLibrary Prefabs
 
 /// <summary>
 /// The files of the <c>data/</c> folder and loading them: from the folder next to the program (the command line) or packed
-/// into the program itself (the app, decision 201). Names are relative with forward slashes: <c>catalog/Stadium.json</c>.
+/// into the program itself (the app, decision 202). Names are relative with forward slashes: <c>catalog/Stadium.json</c>.
 /// </summary>
 public sealed class DataFolder
 {

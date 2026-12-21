@@ -7,7 +7,7 @@ namespace TrackManiaMaker.Gui.Services;
 public sealed record AppSettings(string? GameFolder = null, bool MovingGlobe = true, string? Style = null, int Seconds = 30);
 
 /// <summary>
-/// The settings file and the tracks the app keeps. The app is portable (decision 201): both are in the folder of the
+/// The settings file and the tracks the app keeps. The app is portable (decision 202): both are in the folder of the
 /// program itself, and it writes nowhere else but where the user saves a map.
 /// </summary>
 public sealed class AppStorage(string folder)
@@ -57,7 +57,7 @@ public sealed class AppStorage(string folder)
     }
 }
 
-/// <summary>Reads and writes the settings without reflection, which the trimmed release can't rely on (decision 201).</summary>
+/// <summary>Reads and writes the settings without reflection, which the trimmed release can't rely on (decision 202).</summary>
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(AppSettings))]
 internal sealed partial class SettingsJson : JsonSerializerContext;
