@@ -49,7 +49,7 @@ public sealed class TrackWorkshop(DataFolder data)
         }
         catch (GenerationException e)
         {
-            // Another seed is not tried: one gives up only after a long search, on lengths where the others do too (decision 203).
+            // Another seed is not tried: one gives up only after a long search, on lengths where the others do too (decision 204).
             throw new WorkshopException(request.Seed is null
                 ? "No track of this length turned up. Make it shorter."
                 : $"The seed {seed} has no track of this length. Make it shorter, or try another seed.", e);

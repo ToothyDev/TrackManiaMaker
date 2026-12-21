@@ -13,7 +13,7 @@ public class GenerationRateTests
     [Fact]
     public void Fullspeed_FindsA30sTrack_ForEverySeed() => AllFound(8, 30);
 
-    /// <summary>From 45 s on the quick start spots find next to nothing: the patient ones do (decisions 203 and 204).</summary>
+    /// <summary>From 45 s on the quick start spots find next to nothing: the patient ones do (decisions 204 and 205).</summary>
     [Theory]
     [InlineData(2, 45)]
     [InlineData(1, 120)]

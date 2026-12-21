@@ -11,7 +11,7 @@ namespace TrackManiaMaker.Gui.Pages;
 /// <summary>Choose style, length and seed, and make a random track.</summary>
 public sealed partial class NewTrackPage : MenuPage
 {
-    /// <summary>From here on a track can take very long or not be found: the map gets full (issue #45; up to 120 s nearly every seed has one, decision 204).</summary>
+    /// <summary>From here on a track can take very long or not be found (up to 120 s nearly every seed has one, decision 205).</summary>
     private const int LongSeconds = 125;
 
     private const int SecondsStep = 5;

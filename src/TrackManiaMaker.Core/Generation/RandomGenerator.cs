@@ -46,7 +46,7 @@ public static partial class RandomGenerator
 
     /// <summary>
     /// How many start spots are tried before giving up: first quick ones, each left at its first dead end
-    /// (<see cref="SimulationBudget"/>), then patient ones that cut the track back and go on (decision 203).
+    /// (<see cref="SimulationBudget"/>), then patient ones that cut the track back and go on (decision 204).
     /// </summary>
     private const int QuickSpots = 200, PatientSpots = 200, StartAttempts = QuickSpots + PatientSpots;
 
@@ -57,7 +57,7 @@ public static partial class RandomGenerator
     private const int PatientCuts = 300, SimulationsPerCut = 40, CutsPerPiece = 4;
 
     /// <summary>
-    /// On areas a patient spot (decision 204) sizes flat turns for at most this speed (km/h, the headroom comes on top; the
+    /// On areas a patient spot (decision 205) sizes flat turns for at most this speed (km/h, the headroom comes on top; the
     /// driver brakes for them), and draws layouts this many times before it takes another part.
     /// </summary>
     private const int PatientTurnKmh = 250, PatientAreaDraws = 4;
@@ -303,7 +303,7 @@ public static partial class RandomGenerator
     /// <summary>One depth-first search for a track from one start spot.</summary>
     /// <param name="laidOut">Area layouts already made in this run, by <see cref="LayoutKey"/> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
-    /// <param name="cuts">How often the search may cut the track back when its budget is spent (0 = a quick spot, decision 203).</param>
+    /// <param name="cuts">How often the search may cut the track back when its budget is spent (0 = a quick spot, decision 204).</param>
     private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
         System.Collections.Concurrent.ConcurrentDictionary<LayoutKey, AreaLayout?> laidOut,
         (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room, Func<bool> abandoned, int cuts)
@@ -323,7 +323,7 @@ public static partial class RandomGenerator
         private readonly List<ExpandedBlock> walls = [];
         private readonly List<(List<ExpandedBlock> Floor, List<ExpandedBlock> Walls)> edges = [];
         private int budget = PlacementBudget;
-        // Cutting back (decision 203): the cuts left, the length the track is being cut to (-1 = not being cut), the
+        // Cutting back (decision 204): the cuts left, the length the track is being cut to (-1 = not being cut), the
         // longest it has been, what that was at the last cut, and the cuts since it last got longer.
         private readonly bool patient = cuts > 0;
         private readonly double leaveAt = cuts > 0 && type?.MaxTransitions is { LastIntoFinish: true } ? DrawLeave(random, seconds) : 0;
@@ -385,7 +385,7 @@ public static partial class RandomGenerator
         }
 
         /// <summary>
-        /// The budget is spent. A patient spot (decision 203) picks the length its track is cut back to, where
+        /// The budget is spent. A patient spot (decision 204) picks the length its track is cut back to, where
         /// <see cref="Extend"/> goes on; a quick one, or one without cuts left, is given up. Always false.
         /// </summary>
         private bool Spent()
@@ -620,7 +620,7 @@ public static partial class RandomGenerator
             {
                 if (part.Area is { } area)
                 {
-                    // (a patient spot on the area draws more often: most layouts don't fit, and it can't just leave, decision 204)
+                    // (a patient spot on the area draws more often: most layouts don't fit, and it can't just leave, decision 205)
                     for (var draws = patient && exits.Any(e => catalog.Fits(e.Type, area.ConnectorType)) ? PatientAreaDraws : 1; draws > 0; draws--)
                         foreach (var option in AreaOptions(last, part, area, exits))
                             yield return option;
@@ -840,7 +840,7 @@ public static partial class RandomGenerator
 
         /// <summary>
         /// A patient spot doesn't strand itself off the surface its last transition must lead into the finish from (decision
-        /// 204: nearly every long fullspeed run ended on the road, its transitions used and the platform's share running out).
+        /// 205: nearly every long fullspeed run ended on the road, its transitions used and the platform's share running out).
         /// On it, <paramref name="c"/> stays on it, or leaves it once <see cref="leaveAt"/> is reached and with the
         /// transitions left to come back and end. Ramps are out (each is a transition); gaps are jumped.
         /// </summary>
