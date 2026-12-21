@@ -1,0 +1,128 @@
+# Make a release, by hand only: Actions → Release → Run workflow (decision 203).
+# Tests, builds the Windows and Linux archives, tries each on its own system, then publishes them with the "Unreleased"
+# items of CHANGELOG.md as the text. main only takes pull requests, so the changelog's new version section is pushed as a
+# branch, with a link to open its pull request in the run's summary.
+name: Release
+run-name: Release ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, e.g. 1.0.0 (1.0.0-beta.1 and 0.x.y become pre-releases)
+        required: true
+        type: string
+      dry_run:
+        description: Dry run (build and try the archives, publish nothing)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: release
+env:
+  VERSION: ${{ inputs.version }}
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The tags, to know the last release.
+      - name: Can this version be released?
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" != true ] && [ "$GITHUB_REF" != "refs/heads/${{ github.event.repository.default_branch }}" ]; then
+            echo "::error::Releases are made from ${{ github.event.repository.default_branch }}; elsewhere only dry runs."; exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::v$VERSION is already released."; exit 1
+          fi
+          latest=$(git tag --list 'v*' --sort=-creatordate | head -n 1)
+          if ! problem=$(python3 scripts/changelog.py check "$VERSION" ${latest:+"${latest#v}"} 2>&1); then
+            # A dry run is also for trying things out before there is anything to release.
+            if [ "$DRY_RUN" = true ]; then echo "::warning::$problem"; else echo "::error::$problem"; exit 1; fi
+          fi
+
+  test:
+    needs: check
+    uses: ./.github/workflows/tests.yml
+
+  package:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: ubuntu-latest, rid: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Package
+        run: |
+          python scripts/changelog.py roll "$VERSION" "$(date -u +%F)"
+          scripts/package.sh "$VERSION" "$RID"
+      - name: Try the archive
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} scripts/smoke-test.sh out/release/TrackManiaMaker-* "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.rid }}
+          path: out/release/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [test, package]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: out/release
+      - name: Publish the release
+        run: |
+          (cd out/release && sha256sum TrackManiaMaker-* > SHA256SUMS.txt)
+          {
+            python3 scripts/changelog.py notes
+            cat <<'EOF'
+
+          ## Download
+
+          Get the `win-x64.zip` for Windows or the `linux-x64.tar.gz` for Linux and unpack it anywhere; nothing needs installing.
+          Each holds the app (`TrackManiaMaker.Gui`) and the command line (`trackmaniamaker`). Keep the files together.
+          EOF
+          } > notes.md
+          case $VERSION in 0.*|*-*) pre=--prerelease ;; *) pre= ;; esac
+          gh release create "v$VERSION" out/release/* --target "$GITHUB_SHA" --title "TrackManiaMaker $VERSION" --notes-file notes.md $pre
+      - name: Push the changelog's new section as a branch
+        run: |
+          branch="release/changelog-$VERSION"
+          python3 scripts/changelog.py roll "$VERSION" "$(date -u +%F)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "Changelog for $VERSION" CHANGELOG.md
+          git push origin "$branch"
+          {
+            echo "Released [v$VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION)."
+            echo
+            echo "**One step left:** [open and merge the changelog pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$branch?expand=1) before the next release."
+          } >> "$GITHUB_STEP_SUMMARY"

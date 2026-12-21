@@ -474,3 +474,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 76 — the app (2026-12-21)
 
 - [202](202.md) A portable desktop app (Avalonia, `src/TrackManiaMaker.Gui`) that looks like TMNF's menus, own art only, lettering measured from the game; one small folder (trimmed exe with `data/` inside, native libraries, settings and tracks beside it); no opening of files; any length, words as seeds; map building shared with the CLI in Core (`DataFolder`, `TrackMap`); SkiaSharp 4 under Avalonia checked
+
+## Session 77 — issue #57: CI and releases (2026-12-21)
+
+- [203](203.md) GitHub Actions: tests on pull requests and main (Linux); releases only by hand, one archive per platform (win-x64, linux-x64) with app and command line sharing one folder, text from `CHANGELOG.md`'s Unreleased items; the changelog's new section comes as a branch because main only takes pull requests
