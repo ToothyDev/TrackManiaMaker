@@ -58,6 +58,9 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
 4. Work found along the way that is out of scope → a new issue with labels (decision 197); split an
    issue that turns out too big the same way. If what the tool can do or how it is used changed,
    update `README.md` too.
+   **Backend and app stay in step:** any functionality added or changed in the backend (a track type, a
+   generator option, a CLI command, …) also goes into the desktop app (`src/TrackManiaMaker.Gui`) in the
+   same PR; look at its screenshots (see Build / test).
 5. Record non-obvious design decisions: next free `docs/decisions/NNN.md` plus its index line (read the
    index whole first, so nothing is duplicated or contradicted).
 6. PR not finished? Write or update its handoff (`handoff` skill). Handoffs exist only on PR branches;
