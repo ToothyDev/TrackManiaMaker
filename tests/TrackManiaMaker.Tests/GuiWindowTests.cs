@@ -43,7 +43,7 @@ public sealed class GuiWindowTests : IDisposable
 
             Click(window, "New Track");
             Shot(window, "new-track");
-            Type(window, "Length", "95");
+            Type(window, "Length", "150");
             Shot(window, "new-track-long");
             Type(window, "Length", "15");
             Type(window, "SeedText", "green banana");
