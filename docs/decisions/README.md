@@ -478,3 +478,8 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Session 77 — issue #57: CI and releases (2026-12-21)
 
 - [203](203.md) GitHub Actions: tests on pull requests and main (Linux and Windows); releases only by hand, one archive per platform (win-x64, linux-x64) with app and command line sharing one folder, text from `CHANGELOG.md`'s Unreleased items (filled in only once 1.0 is out); the changelog's new section comes as a branch because main only takes pull requests
+
+## Issue #54 — every seed generates a track (2026-12-21)
+
+- [204](204.md) Every seed gives a track: seeds fail by length, not by seed (each start spot an independent try); after the 200 quick spots, 600 patient ones cut the track back at a dead end and go on (tracks found before unchanged); fullspeed from ~75 s still failed → 205
+- [205](205.md) Long fullspeed tracks (to 120 s): runs stranded themselves off the platform (transitions used, share running out) and got too fast to turn, the map was > 90 % free; patient spots plan when to leave the platform, size flat turns for 250 km/h (the driver brakes) and draw areas 4 times: p per spot 0 → ~0.5 at 120 s, average speed as at 30 s

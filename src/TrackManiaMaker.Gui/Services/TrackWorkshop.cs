@@ -23,9 +23,6 @@ public sealed class TrackWorkshop(DataFolder data)
     /// <summary>The picked seeds go up to here: short enough to read out and type in.</summary>
     private const int LargestPickedSeed = 1_000_000;
 
-    /// <summary>How many picked seeds are tried before giving up: a few seeds have no track of the wanted length.</summary>
-    private const int SeedAttempts = 5;
-
     /// <summary>The preview is this many times larger than the map's own thumbnail.</summary>
     private const int PictureScale = 3;
 
@@ -43,25 +40,19 @@ public sealed class TrackWorkshop(DataFolder data)
         var physics = environment.Physics ?? throw new WorkshopException($"This version can't make random {request.Environment} tracks.");
         var type = request.Style is null ? null : environment.TrackTypes?.Find(request.Style)
             ?? throw new WorkshopException($"There is no track style '{request.Style}'.");
-        for (var attempt = 1; ; attempt++)
+        var seed = request.Seed ?? new Seed(RandomNumberGenerator.GetInt32(1, LargestPickedSeed));
+        try
         {
-            var seed = request.Seed ?? new Seed(RandomNumberGenerator.GetInt32(1, LargestPickedSeed));
-            try
-            {
-                var spec = RandomGenerator.Generate(environment.Catalog, physics, seed.Number, request.Seconds, environment.Prefabs, type, cancel);
-                // Typed words name the track; the description itself records only their number.
-                return Check(seed.Words is null ? spec : spec with { Name = type is null ? $"Random {seed.Words}" : $"Random {type.Id} {seed.Words}" });
-            }
-            catch (GenerationException e) when (request.Seed is not null || attempt == SeedAttempts)
-            {
-                throw new WorkshopException(request.Seed is null
-                    ? "No track of this length turned up. Try again, or make it shorter."
-                    : $"The seed {seed} has no track of this length. Try another seed, or make it shorter.", e);
-            }
-            catch (GenerationException)
-            {
-                // This seed has none; the next one may.
-            }
+            var spec = RandomGenerator.Generate(environment.Catalog, physics, seed.Number, request.Seconds, environment.Prefabs, type, cancel);
+            // Typed words name the track; the description itself records only their number.
+            return Check(seed.Words is null ? spec : spec with { Name = type is null ? $"Random {seed.Words}" : $"Random {type.Id} {seed.Words}" });
+        }
+        catch (GenerationException e)
+        {
+            // Another seed is not tried: one gives up only after a long search, on lengths where the others do too (decision 204).
+            throw new WorkshopException(request.Seed is null
+                ? "No track of this length turned up. Make it shorter."
+                : $"The seed {seed} has no track of this length. Make it shorter, or try another seed.", e);
         }
     }
 
