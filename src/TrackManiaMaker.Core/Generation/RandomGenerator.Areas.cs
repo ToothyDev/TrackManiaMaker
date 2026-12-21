@@ -8,22 +8,55 @@ namespace TrackManiaMaker.Core.Generation;
 
 public static partial class RandomGenerator
 {
+    /// <summary>
+    /// Everything <see cref="Areas.AreaLayouts.Lay"/> depends on, compared by value (the steps are records). The steps
+    /// must not change once they are part of a key.
+    /// </summary>
+    private readonly struct LayoutKey : IEquatable<LayoutKey>
+    {
+        private readonly CatalogArea area;
+        private readonly int width, shift, hash;
+        private readonly List<AreaStep> steps;
+
+        public LayoutKey(CatalogArea area, int width, int shift, List<AreaStep> steps)
+        {
+            (this.area, this.width, this.shift, this.steps) = (area, width, shift, steps);
+            // (the fields that tell most layouts apart; equality compares all of them)
+            var h = new HashCode();
+            h.Add(width);
+            h.Add(shift);
+            foreach (var s in steps)
+                h.Add(((int)s.Turn, s.Cells, s.Rows ?? s.Bank ?? s.Wall, s.Slope is { } way ? (int)way : -1, s.RunIn, s.RunOut, s.Across, s.Along));
+            hash = h.ToHashCode();
+        }
+
+        public bool Equals(LayoutKey other)
+        {
+            if (hash != other.hash || !ReferenceEquals(area, other.area) || width != other.width || shift != other.shift || steps.Count != other.steps.Count)
+                return false;
+            for (var i = 0; i < steps.Count; i++)
+                if (steps[i] != other.steps[i])
+                    return false;
+            return true;
+        }
+
+        public override bool Equals(object? obj) => obj is LayoutKey other && Equals(other);
+
+        public override int GetHashCode() => hash;
+    }
+
     private sealed partial class Walk
     {
         /// <summary>
-        /// A few random layouts of <paramref name="area"/> for a car arriving at
+        /// A few random layouts of <paramref name="area"/>, drawn but not laid out (<see cref="LayOut"/>), for a car arriving at
         /// <paramref name="kmh"/>: a width by the area's weights; straight on (2–6 cells), or a
         /// quarter turn (sometimes two) with a little straight before and after, its size the
         /// smallest the car can take without braking, or a bit wider.
         /// </summary>
         /// <param name="lay">False: only draw them (the walk's random numbers stay the same), return none.</param>
-        /// <param name="straightOnly">Lay out only those a jump can land on (<see cref="Straight"/>: no turn, no
-        /// checkpoint); the others are still drawn. Laying out is costly and a jump would drop them anyway.</param>
+        /// <param name="straightOnly">Return only those a jump can land on (<see cref="Straight"/>: no turn, no
+        /// checkpoint); the others are still drawn.</param>
         /// <param name="entryY">The level the area is entered at (the road end before it): a gap loop is driven down only where its drop fits above the ground.</param>
-        private List<AreaLayout> AreaLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue) =>
-            [.. LayAll(area, DrawLayouts(area, kmh, lay, straightOnly, entryY)).OfType<AreaLayout>()];
-
-        /// <summary>The (width, steps, shift) of <see cref="AreaLayouts"/>, drawn but not laid out.</summary>
         /// <param name="ahead">Cells from the road end the area starts at to the map's edge (task 11.6): fewer than a turn on the
         /// floor and the run after a walled turn need, and half the layouts are drawn as a smooth 180° or a turnaround
         /// (<see cref="PickWall"/>), its walls run as short as real maps run them.</param>
@@ -159,44 +192,23 @@ public static partial class RandomGenerator
         }
 
         /// <summary>
-        /// Lays out each wanted (width, steps, shift), in order; null ones are left out. A banked turbo
-        /// too long for the line's stay in its row gets shorter (decision 123). Laying out uses no
-        /// random numbers, so those not in <c>laidOut</c> yet are laid out side by side on the
-        /// machine's cores (task 11.3); the results then go into <c>laidOut</c> in order, the first of
-        /// equal ones kept, as if laid out one after the other.
+        /// The layout of <paramref name="steps"/>, or null when it can't be laid out. A banked turbo too long for the
+        /// line's stay in its row gets shorter (decision 123). Kept in <c>laidOut</c>, which every start spot's search
+        /// shares: laying out uses no random numbers, so it doesn't matter which one lays it out first. Not split over
+        /// the machine's cores: the searches of the other start spots keep those busy (decision 201).
         /// </summary>
-        private List<AreaLayout?> LayAll(CatalogArea area, List<(int Width, List<AreaStep> Steps, int Shift)> wanted)
+        private AreaLayout? LayOut(CatalogArea area, int width, List<AreaStep> steps, int shift)
         {
-            // Each one's tries, key and layout, the shorter banked turbos after the first.
-            var tries = new List<(string Key, AreaLayout? Layout)>[wanted.Count];
-            List<(string, AreaLayout?)> Tries((int Width, List<AreaStep> Steps, int Shift) w)
+            for (var tried = steps; ;)
             {
-                var made = new List<(string, AreaLayout?)>();
-                for (var tried = w.Steps; ;)
-                {
-                    var key = LayoutKey(area, w.Width, tried, w.Shift);
-                    // (only read here: laidOut is written below, after all are laid out)
-                    if (!laidOut.TryGetValue(key, out var layout))
-                        layout = Areas.AreaLayouts.Lay(area, w.Width, tried, w.Shift).Layout;
-                    made.Add((key, layout));
-                    if (layout is not null || tried.FindIndex(s => s.Along > 1) is not (>= 0 and var i))
-                        return made;
-                    tried = [.. tried];
-                    tried[i] = tried[i] with { Along = tried[i].Along - 1 == 1 ? null : tried[i].Along - 1 };
-                }
+                var key = new LayoutKey(area, width, shift, tried);
+                if (!laidOut.TryGetValue(key, out var layout))
+                    layout = laidOut.GetOrAdd(key, Areas.AreaLayouts.Lay(area, width, tried, shift).Layout);
+                if (layout is not null || tried.FindIndex(s => s.Along > 1) is not (>= 0 and var i))
+                    return layout;
+                tried = [.. tried];
+                tried[i] = tried[i] with { Along = tried[i].Along - 1 == 1 ? null : tried[i].Along - 1 };
             }
-            var fresh = Enumerable.Range(0, wanted.Count).Where(j => !laidOut.ContainsKey(LayoutKey(area, wanted[j].Width, wanted[j].Steps, wanted[j].Shift))).ToList();
-            if (fresh.Count > 1)
-                Parallel.ForEach(fresh, j => tries[j] = Tries(wanted[j]));
-            var layouts = new List<AreaLayout?>(wanted.Count);
-            for (var j = 0; j < wanted.Count; j++)
-            {
-                AreaLayout? layout = null;
-                foreach (var (key, made) in tries[j] ?? Tries(wanted[j]))
-                    layout = laidOut.GetOrAdd(key, made);
-                layouts.Add(layout);
-            }
-            return layouts;
         }
 
         /// <summary>
@@ -331,15 +343,6 @@ public static partial class RandomGenerator
         {
             var radius = (fit ?? MaxTurnCells) - 0.5;
             return Math.Max(2, (int)Math.Ceiling(Math.PI * Math.Sqrt(reach * radius / 2)));
-        }
-
-        /// <summary>Everything <see cref="Areas.AreaLayouts.Lay"/> depends on (the steps are records: their text holds every field).</summary>
-        private static string LayoutKey(CatalogArea area, int width, List<AreaStep> steps, int shift)
-        {
-            var key = new System.Text.StringBuilder(area.Id).Append('|').Append(width).Append('|').Append(shift);
-            foreach (var step in steps)
-                key.Append('|').Append(step.ToString());
-            return key.ToString();
         }
 
         private static void AddStraight(List<AreaStep> steps, int cells)

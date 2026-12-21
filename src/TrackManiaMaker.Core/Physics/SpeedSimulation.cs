@@ -76,7 +76,7 @@ public static partial class SpeedSimulation
         IReadOnlyList<bool>? prefabs = null)
     {
         var pts = line.PointArray;
-        var n = pts.Length;
+        var n = line.PointCount;
         double g = physics.Gravity;
         var gs = physics.AlongSlopeGravity;
         double Brake(double ms) => physics.Braking.At(ms * PhysicsTable.KmhPerMs);
@@ -211,7 +211,7 @@ public static partial class SpeedSimulation
         Array.Fill(slower, 1.0, 0, n);
         for (var i = 0; i < n; i++)
         {
-            if (!WallRun(pts, i, out var end) || physics.Blocks.GetValueOrDefault(pts[i].Wall!) is not { } runPhysics)
+            if (!WallRun(pts, n, i, out var end) || physics.Blocks.GetValueOrDefault(pts[i].Wall!) is not { } runPhysics)
                 continue;
             if (runPhysics.WallTime is { } runTime)
                 for (var k = i; k < end; k++)
@@ -456,7 +456,7 @@ public static partial class SpeedSimulation
                 // Onto a walled turn (task 10.5, decision 142): it must be entered fast enough, and round it
                 // the car keeps the measured share of its speed, losing it evenly (in v²) along the corner. A run starts
                 // afresh on each piece: one stunt's ride right after another's (a road loop after a pipe loop) is its own.
-                if (WallRun(pts, i0, out var end))
+                if (WallRun(pts, n, i0, out var end))
                 {
                     read = Math.Max(read, end + 1);
                     var wallPhysics = physics.Blocks.GetValueOrDefault(p.Wall!);
@@ -653,12 +653,12 @@ public static partial class SpeedSimulation
     private static double Seconds(double metres, double avgSpeed, double slower = 1) => avgSpeed > Standstill ? metres / avgSpeed * slower : 0;
 
     /// <summary>Whether a walled ride starts at point <paramref name="i"/> (one afresh on each piece), and if so its last point <paramref name="end"/>.</summary>
-    private static bool WallRun(LinePoint[] pts, int i, out int end)
+    private static bool WallRun(LinePoint[] pts, int n, int i, out int end)
     {
         end = i;
         if (pts[i].Wall is null || (i > 0 && pts[i - 1].Wall is not null && pts[i - 1].Piece == pts[i].Piece))
             return false;
-        while (end + 1 < pts.Length && pts[end + 1].Wall is not null && pts[end + 1].Piece == pts[i].Piece)
+        while (end + 1 < n && pts[end + 1].Wall is not null && pts[end + 1].Piece == pts[i].Piece)
             end++;
         return true;
     }

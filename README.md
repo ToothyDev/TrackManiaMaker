@@ -96,6 +96,10 @@ dotnet build
 dotnet test
 ```
 
+The build also compiles the program ahead of time, so each command starts at full speed. The first build downloads
+the compiler for that from NuGet (~190 MB unpacked, once per machine). To build without it, add
+`-p:PublishReadyToRun=false`: same results, slower starts.
+
 ## Usage
 
 Run commands with:

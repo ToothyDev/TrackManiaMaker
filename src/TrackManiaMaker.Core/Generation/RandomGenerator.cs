@@ -69,6 +69,12 @@ public static partial class RandomGenerator
     /// </summary>
     private const double FinishLeadSeconds = 1.0;
 
+    /// <summary>
+    /// What the check before a simulation (<see cref="Walk.Hopeless"/>) allows for: the longest a new piece may add to the run
+    /// (s), how much shorter the run may come out (s), and how far (m) the distances of the pieces before it may shift.
+    /// </summary>
+    private const double LongestPieceSeconds = 6, ShareSlackSeconds = 0.2, ShareSlackMetres = 10;
+
     /// <summary>Random layouts drawn each time an area is tried.</summary>
     private const int AreaLayoutsPerPick = 6;
 
@@ -151,7 +157,7 @@ public static partial class RandomGenerator
         if (starts.Count == 0 || finishes.Count == 0)
             throw new GenerationException($"The {catalog.Environment} catalog needs a start and a finish block.");
 
-        var laidOut = new System.Collections.Concurrent.ConcurrentDictionary<string, AreaLayout?>(StringComparer.Ordinal);
+        var laidOut = new System.Collections.Concurrent.ConcurrentDictionary<LayoutKey, AreaLayout?>();
         // The start spots are searched side by side on the machine's cores. Each spot has its own random
         // streams (from the seed and the spot's number) and the track of the first spot (by number) that
         // finds one is kept, so the result doesn't depend on how many cores there are or which spot ends first.
@@ -243,7 +249,7 @@ public static partial class RandomGenerator
     /// </summary>
     /// <param name="Weight">How likely the walk tries it early: the track type's weight, or
     /// without a type the block's or prefab's own (real-map usage, decision 85).</param>
-    /// <param name="Area">An area kind: its shapes are drawn anew each time (<see cref="Walk.AreaLayouts"/>).</param>
+    /// <param name="Area">An area kind: its shapes are drawn anew each time (<see cref="Walk.DrawLayouts"/>).</param>
     private sealed record Part(string Id, IReadOnlyList<(CatalogBlock Shape, PrefabVariant? Variant)> Shapes, int Weight, Prefab? Prefab = null, CatalogArea? Area = null);
 
     /// <summary>
@@ -272,10 +278,10 @@ public static partial class RandomGenerator
     }
 
     /// <summary>One depth-first search for a track from one start spot.</summary>
-    /// <param name="laidOut">Area layouts already made in this run, by <c>LayoutKey</c> (null = can't be laid out):
+    /// <param name="laidOut">Area layouts already made in this run, by <see cref="LayoutKey"/> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
     private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
-        System.Collections.Concurrent.ConcurrentDictionary<string, AreaLayout?> laidOut,
+        System.Collections.Concurrent.ConcurrentDictionary<LayoutKey, AreaLayout?> laidOut,
         (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room, Func<bool> abandoned)
     {
         private readonly List<Candidate> path = [];
@@ -283,6 +289,8 @@ public static partial class RandomGenerator
         private readonly List<double> exitKmh = [];
         private readonly List<bool> flying = [];
         private readonly List<double> metres = [];
+        // The distance (m) driven on the surface the type wants a share of, and in all (without the start), up to and with each piece.
+        private readonly List<(double On, double Total)> counted = [];
         private int simulations = SimulationBudget;
         // Each grid cell the pieces so far fill, and which piece fills it (jumps must not fly into them, task 9.5).
         private readonly Dictionary<GridCell, int> solid = [];
@@ -300,6 +308,33 @@ public static partial class RandomGenerator
             if (!turnedMin.TryGetValue((block, direction), out var min))
                 turnedMin[(block, direction)] = min = Placement.TurnedMin(block.Cells, direction);
             return Placement.PlaceLazily(block, x, y, z, direction, min);
+        }
+
+        // Each block's and prefab shape's placement at the origin per direction, and each prefab variant's parameters: asked for by every candidate.
+        private readonly Dictionary<(CatalogBlock, Direction), PlacedBlock> origins = new(ShapeComparer.Instance);
+        private readonly Dictionary<PrefabVariant, SortedDictionary<string, ParamValue>> variantParams = new(ReferenceEqualityComparer.Instance);
+
+        private PlacedBlock AtOrigin(CatalogBlock block, Direction direction)
+        {
+            if (!origins.TryGetValue((block, direction), out var placed))
+                origins[(block, direction)] = placed = Place(block, 0, 0, 0, direction);
+            return placed;
+        }
+
+        private readonly Dictionary<PrefabVariant, int> variantWeights = new(ReferenceEqualityComparer.Instance);
+
+        private int WeightOfVariant(Prefab prefab, PrefabVariant variant)
+        {
+            if (!variantWeights.TryGetValue(variant, out var known))
+                variantWeights[variant] = known = prefab.VariantWeight(variant);
+            return known;
+        }
+
+        private SortedDictionary<string, ParamValue> ParamsOf(PrefabVariant variant)
+        {
+            if (!variantParams.TryGetValue(variant, out var known))
+                variantParams[variant] = known = new SortedDictionary<string, ParamValue>(variant.When.ToDictionary(), StringComparer.Ordinal);
+            return known;
         }
 
         public List<SpecPiece> Pieces => [.. path.Select(c => c.Piece)];
@@ -356,7 +391,10 @@ public static partial class RandomGenerator
                     continue;
                 if (--simulations < 0)
                     return false;
-                Push(candidate);
+                // (it counts as a simulation all the same: the search goes the same way as if it had been run)
+                if (!isLast && Hopeless(candidate))
+                    continue;
+                Push(WithLine(candidate));
                 // The finish can change the racing line before it, so the whole run can end up
                 // shorter than the unfinished one: such a finish doesn't make the time.
                 if (Physics() is null || (isLast && (longEnough || intoFinish) && times[^1] < seconds) || !isLast && !RoomLeft(candidate))
@@ -546,9 +584,9 @@ public static partial class RandomGenerator
         /// <summary>
         /// Every way to attach a layout of <paramref name="area"/> to the road ends of <paramref name="last"/>, in random
         /// order (task 11.4): drawn as before, each (layout, road end) a try; a try whose footprint
-        /// (<see cref="Areas.AreaLayouts.Footprint"/>) leaves the map or runs into the track so far is a null (it
+        /// (<see cref="Areas.AreaLayouts.Footprint"/>, <see cref="Areas.AreaLayouts.Reach"/>) leaves the map or runs into the track so far, or whose exit leads nowhere, is a null (it
         /// costs a placement, as a candidate that doesn't fit does) and its layout is never laid out; the others are
-        /// laid out (side by side), one that can't be is left out.
+        /// laid out when the search gets to them (decision 201), one that can't be is left out.
         /// </summary>
         private IEnumerable<Candidate?> AreaOptions(Candidate last, Part part, CatalogArea area, List<WorldConnector> exits)
         {
@@ -561,20 +599,13 @@ public static partial class RandomGenerator
             random.Shuffle(tries);
             var footprints = new Dictionary<List<AreaStep>, List<(int X, int Z)>>(ReferenceEqualityComparer.Instance);
             var fits = new bool[tries.Count];
-            var toLay = new List<int>();
             for (var k = 0; k < tries.Count; k++)
             {
                 var steps = drawn[tries[k].Drawn].Steps;
                 if (!footprints.TryGetValue(steps, out var footprint))
                     footprints[steps] = footprint = Areas.AreaLayouts.Footprint(steps);
-                fits[k] = FootprintFits(area, footprint, tries[k].Exit);
-                if (fits[k] && !toLay.Contains(tries[k].Drawn))
-                    toLay.Add(tries[k].Drawn);
+                fits[k] = FootprintFits(area, footprint, tries[k].Exit) && ReachFits(area, drawn[tries[k].Drawn], tries[k].Exit, tries[k].Exit.Target);
             }
-            var laid = LayAll(area, [.. toLay.Select(j => drawn[j])]);
-            var layouts = new Dictionary<int, AreaLayout?>();
-            for (var i = 0; i < toLay.Count; i++)
-                layouts[toLay[i]] = laid[i];
             var options = new List<Candidate>();
             var weights = new List<int>();
             for (var k = 0; k < tries.Count; k++)
@@ -584,7 +615,8 @@ public static partial class RandomGenerator
                     yield return null;
                     continue;
                 }
-                if (layouts[tries[k].Drawn] is not { } layout)
+                var (width, steps, shift) = drawn[tries[k].Drawn];
+                if (LayOut(area, width, steps, shift) is not { } layout)
                     continue;
                 options.Clear();
                 Attach(last, part, layout.Shape, layout.Variant, layout, tries[k].Exit, options, weights);
@@ -612,15 +644,36 @@ public static partial class RandomGenerator
             return true;
         }
 
+        /// <summary>
+        /// Whether a drawn layout of <paramref name="area"/>, entered in cell <paramref name="target"/> from the side of
+        /// <paramref name="exit"/>, can fit and lead on, as far as its steps tell (decision 201): what surely belongs to it
+        /// (<see cref="Areas.AreaLayouts.Reach"/>) stays inside the map, and its exit passes <see cref="LeadsOn"/>. One that
+        /// doesn't would be dropped after laying it out, which costs far more.
+        /// </summary>
+        private bool ReachFits(CatalogArea area, (int Width, List<AreaStep> Steps, int Shift) drawn, WorldConnector exit, GridCell target)
+        {
+            var reach = Areas.AreaLayouts.Reach(area, drawn.Width, drawn.Steps, drawn.Shift);
+            var direction = Directions.First(d => Placement.Turn(Direction.South, (int)d) == Placement.Opposite(exit.Side));
+            GridCell World(GridCell c)
+            {
+                var turned = Placement.Turned(c, direction);
+                return new GridCell(target.X + turned.X, target.Y + turned.Y, target.Z + turned.Z);
+            }
+            return InMap(World(reach.Min)) && InMap(World(reach.Max))
+                && LeadsOn(new WorldConnector(1, World(reach.Exit), Placement.Turn(reach.ExitSide, (int)direction), area.ConnectorType, ConnectorFlow.Out, Incline.Flat));
+        }
+
         /// <summary>Every way to attach a shape (<paramref name="block"/>, a prefab's <paramref name="variant"/> or an area's <paramref name="layout"/>) to <paramref name="exit"/> of <paramref name="last"/>.</summary>
         private void Attach(Candidate last, Part part, CatalogBlock block, PrefabVariant? variant, AreaLayout? layout, WorldConnector exit, List<Candidate> options, List<int> weights)
         {
             foreach (var direction in block.Directions)
             {
-                var atOrigin = Place(block, 0, 0, 0, direction);
+                var atOrigin = AtOrigin(block, direction);
                 foreach (var entry in atOrigin.Connectors)
                 {
-                    if (!Enterable(block, entry) || entry.Side != Placement.Opposite(exit.Side))
+                    // (its type and incline are the same wherever it lies)
+                    if (!Enterable(block, entry) || entry.Side != Placement.Opposite(exit.Side)
+                        || !catalog.Fits(exit.Type, entry.Type) || Placement.Reverse(entry.Incline) != exit.Incline)
                         continue;
                     var target = exit.Target;
                     var piece = PieceOf(part, block, variant, layout, target.X - entry.Cell.X, target.Y - entry.Cell.Y, target.Z - entry.Cell.Z, direction);
@@ -628,19 +681,18 @@ public static partial class RandomGenerator
                     var placedEntry = placed.Connectors[entry.Index];
                     // Only the joint the validator follows: pieces touching through several road ends
                     // (wide platform curves) would otherwise be simulated along another line (decision 129).
-                    if (catalog.Fits(exit.Type, placedEntry.Type) && Placement.Reverse(placedEntry.Incline) == exit.Incline
-                        && TrackPath.Joint(last.Placed, last.Entry, placed, catalog.IntoAir) is { Jump: false } joint
+                    if (TrackPath.Joint(last.Placed, last.Entry, placed, catalog.IntoAir) is { Jump: false } joint
                         && joint.Exit.Index == exit.Index && joint.Entry.Index == placedEntry.Index)
                     {
                         options.Add(Shaped(block, variant, layout, piece, placed, placedEntry));
-                        weights.Add(part.Prefab is { WeighsOptions: true } weighed && variant is not null ? weighed.VariantWeight(variant) : 1);
+                        weights.Add(part.Prefab is { WeighsOptions: true } weighed && variant is not null ? WeightOfVariant(weighed, variant) : 1);
                     }
                 }
             }
         }
 
         /// <summary>The spec piece for a shape at (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>): a block, a prefab's variant or an area's layout.</summary>
-        private static SpecPiece PieceOf(Part part, CatalogBlock block, PrefabVariant? variant, AreaLayout? layout, int x, int y, int z, Direction direction) => new()
+        private SpecPiece PieceOf(Part part, CatalogBlock block, PrefabVariant? variant, AreaLayout? layout, int x, int y, int z, Direction direction) => new()
         {
             Block = variant is null ? block.Id : null,
             Prefab = variant is null || layout is not null ? null : part.Prefab!.Id,
@@ -648,16 +700,23 @@ public static partial class RandomGenerator
             Width = layout?.Width,
             Shift = layout is null || layout.Shift == 0 ? null : layout.Shift,
             Path = layout?.Path,
-            Params = variant is null || variant.When.Count == 0 ? null : new SortedDictionary<string, ParamValue>(variant.When.ToDictionary(), StringComparer.Ordinal),
+            Params = variant is null || variant.When.Count == 0 ? null : ParamsOf(variant),
             X = x,
             Y = y,
             Z = z,
             Direction = direction,
         };
 
-        /// <summary>The candidate for a shape's <paramref name="piece"/>, placed and entered by <paramref name="entry"/>.</summary>
+        /// <summary>
+        /// <paramref name="c"/> with its variant's driving line moved to where it lies: only the simulation reads that, and
+        /// nine in ten candidates never get there (decision 201).
+        /// </summary>
+        private static Candidate WithLine(Candidate c) =>
+            c.Variant is null ? c : c with { Variant = c.Layout is { } layout ? Areas.AreaLayouts.Place(layout, c.Piece) : c.Variant.Placed(c.Piece) };
+
+        /// <summary>The candidate for a shape's <paramref name="piece"/>, placed and entered by <paramref name="entry"/> (its line isn't yet, <see cref="WithLine"/>).</summary>
         private static Candidate Shaped(CatalogBlock block, PrefabVariant? variant, AreaLayout? layout, SpecPiece piece, PlacedBlock placed, WorldConnector entry, bool jump = false) =>
-            new(block, layout is null ? variant?.Placed(piece) : Areas.AreaLayouts.Place(layout, piece), piece, placed, entry, jump, layout);
+            new(block, variant, piece, placed, entry, jump, layout);
 
         /// <summary>
         /// Which parts to try first (decision 107) for a type with a minimum share on a surface it
@@ -726,8 +785,6 @@ public static partial class RandomGenerator
             // time long (a platform track must climb before it gets onto the platform) and without
             // the start (there is no dirt start); the finished track must have it over its whole length.
             var finished = path[^1].Block.Role == BlockRole.Finish;
-            if (!finished && profile.Seconds < seconds / 4.0)
-                return true;
             double total = 0, on = 0;
             foreach (var p in profile.Pieces)
             {
@@ -737,7 +794,8 @@ public static partial class RandomGenerator
                 if (share.Counts(path[p.PieceIndex].Block))
                     on += p.Metres;
             }
-            return total <= 0 || on * 100 >= share.Percent * total;
+            counted[^1] = (on, total);
+            return !finished && profile.Seconds < seconds / 4.0 || total <= 0 || on * 100 >= share.Percent * total;
         }
 
         /// <summary>
@@ -822,16 +880,16 @@ public static partial class RandomGenerator
             if (c.Block.Role == BlockRole.Finish)
                 return true;
             foreach (var exit in TrackPath.Exits(c.Placed, c.Entry))
-            {
-                var next = exit.Target;
-                if (!InMap(next))
-                    continue;
-                if (catalog.IntoAir(exit.Type))
+                if (LeadsOn(exit))
                     return true;
-                if (!solid.ContainsKey(next) && room.ToEnd((exit.Type, exit.Incline)) is { } needed && ToEdge(exit) >= needed)
-                    return true;
-            }
             return false;
+        }
+
+        private bool LeadsOn(WorldConnector exit)
+        {
+            var next = exit.Target;
+            return InMap(next) && (catalog.IntoAir(exit.Type)
+                || !solid.ContainsKey(next) && room.ToEnd((exit.Type, exit.Incline)) is { } needed && ToEdge(exit) >= needed);
         }
 
         /// <summary>
@@ -854,6 +912,56 @@ public static partial class RandomGenerator
             return false;
         }
 
+        /// <summary>
+        /// Whether the simulation of the track with <paramref name="c"/> added is sure to end in a rejection by
+        /// <see cref="RoomLeft"/> or <see cref="ShareFitsType"/> (decision 201: most of fullspeed's did), told from the last
+        /// run's time and distances and a type's minimum speed, always in the candidate's favour. Only for types with one.
+        /// </summary>
+        private bool Hopeless(Candidate c)
+        {
+            if (type?.MinSpeedKmh is not { } minKmh || exitKmh[^1] < minKmh || catalog.IsRing(c.Block))
+                return false;
+            // The candidate's length at least: straight from road end to road end.
+            var exits = TrackPath.Exits(c.Placed, c.Entry);
+            var length = double.PositiveInfinity;
+            foreach (var exit in exits)
+            {
+                if (catalog.IntoAir(exit.Type))
+                    return false;
+                double dx = exit.Cell.X - c.Entry!.Cell.X, dz = exit.Cell.Z - c.Entry.Cell.Z;
+                length = Math.Min(length, Math.Sqrt(dx * dx + dz * dz) * physics.CellWidth.Value);
+            }
+            return ShareLost(c, length) || !RoomPossible(exits, minKmh / PhysicsTable.KmhPerMs);
+        }
+
+        /// <summary>
+        /// <see cref="RoomLeft"/> can still say yes: a road end has the room to turn, or the rest of the wanted time fits
+        /// straight ahead at no more than the type's minimum speed (m/s), <see cref="LongestPieceSeconds"/> spent on the candidate.
+        /// </summary>
+        private bool RoomPossible(IEnumerable<WorldConnector> exits, double slowest)
+        {
+            var left = Math.Max(0, seconds - times[^1] - LongestPieceSeconds) * slowest / physics.CellWidth.Value;
+            foreach (var exit in exits)
+            {
+                var ahead = ToEdge(exit);
+                if (room.On((exit.Type, exit.Incline)) is { } needed && ahead >= needed
+                    || room.ToEnd((exit.Type, exit.Incline)) is { } end && ahead >= end + Math.Ceiling(left))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The candidate is off the surface the type wants a share of, and with its <paramref name="length"/> (m) the share
+        /// is lost, the distances so far taken <see cref="ShareSlackMetres"/> in its favour (the racing line before a new piece still shifts a little).
+        /// </summary>
+        private bool ShareLost(Candidate c, double length)
+        {
+            if (type?.MinShare is not { } share || times[^1] < seconds / 4.0 + ShareSlackSeconds || share.Counts(c.Block))
+                return false;
+            return (counted[^1].On + ShareSlackMetres) * 100 < share.Percent * (counted[^1].Total + length - ShareSlackMetres);
+        }
+
         /// <summary>Cells from the one a road end leads into to the map's edge, that one included.</summary>
         private int ToEdge(WorldConnector exit) => exit.Side switch
         {
@@ -864,10 +972,21 @@ public static partial class RandomGenerator
         };
 
         /// <summary>The candidate's area floor and slope border walls, placed.</summary>
-        private (List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) Edges(Candidate c) =>
-            AreaBorders.FloorAndSlopeWalls(c.Variant is null
+        private (List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) Edges(Candidate c)
+        {
+            // Most blocks and prefabs have neither, wherever they lie (a placed variant shares its blocks with the unplaced one).
+            var parts = (object?)c.Variant?.Blocks ?? c.Block;
+            if (edgeless.Contains(parts))
+                return ([], []);
+            var found = AreaBorders.FloorAndSlopeWalls(c.Variant is null
                 ? [new ExpandedBlock(path.Count, null, c.Block, c.Piece.X, c.Piece.Y, c.Piece.Z, c.Piece.Direction)]
                 : PrefabExpansion.Expand(path.Count, c.Piece, c.Variant), catalog.Areas);
+            if (found.Floor.Count == 0 && found.Walls.Count == 0)
+                edgeless.Add(parts);
+            return found;
+        }
+
+        private readonly HashSet<object> edgeless = new(ReferenceEqualityComparer.Instance);
 
         /// <summary>The validator's <c>geometry.open-edge</c> rule: new floor beside an earlier slope wall, or a new slope wall beside any floor.</summary>
         private bool OpenEdge((List<ExpandedBlock> Floor, List<ExpandedBlock> Walls) e)
@@ -918,6 +1037,7 @@ public static partial class RandomGenerator
             exitKmh.Add(0);
             flying.Add(false);
             metres.Add(0);
+            counted.Add((0, 0));
             foreach (var cell in c.Placed.Cells)
                 solid.TryAdd(cell, path.Count - 1);
             var e = Edges(c);
@@ -947,6 +1067,7 @@ public static partial class RandomGenerator
             exitKmh.RemoveAt(exitKmh.Count - 1);
             flying.RemoveAt(flying.Count - 1);
             metres.RemoveAt(metres.Count - 1);
+            counted.RemoveAt(counted.Count - 1);
             return false;
         }
     }
