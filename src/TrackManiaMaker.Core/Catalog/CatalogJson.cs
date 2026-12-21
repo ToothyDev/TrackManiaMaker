@@ -63,10 +63,13 @@ public static partial class CatalogJson
         Load(EnvironmentFile(catalogDirectory, environment));
 
     /// <summary>Reads a catalog file; its <c>environment</c> must match the file name.</summary>
-    public static BlockCatalog Load(string path)
+    public static BlockCatalog Load(string path) =>
+        ReadForEnvironment(File.ReadAllBytes(path), System.IO.Path.GetFileNameWithoutExtension(path));
+
+    /// <summary>JSON bytes of the file named after <paramref name="fileEnvironment"/> → catalog.</summary>
+    public static BlockCatalog ReadForEnvironment(ReadOnlyMemory<byte> utf8Json, string fileEnvironment)
     {
-        var catalog = Read(File.ReadAllBytes(path));
-        var fileEnvironment = System.IO.Path.GetFileNameWithoutExtension(path);
+        var catalog = Read(utf8Json);
         if (catalog.Environment != fileEnvironment)
             throw new CatalogFormatException("catalog.invalid-value", "/environment",
                 $"environment '{catalog.Environment}' doesn't match the file name '{fileEnvironment}'.");

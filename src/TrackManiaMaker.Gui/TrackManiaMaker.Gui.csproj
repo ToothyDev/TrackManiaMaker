@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>TrackManiaMaker.Gui</RootNamespace>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <!-- "Won't be reachable via runtime loader": the pages are made in code, with what they need. -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <!-- The data the app needs, packed into the program (DataFolder.FromResources). -->
+    <EmbeddedResource Include="..\..\data\**\*" Exclude="..\..\data\**\*.md;..\..\data\**\*.coverage.json;..\..\data\raw\stadium-survey.json"
+                      LogicalName="data/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TrackManiaMaker.Core\TrackManiaMaker.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Skia's and HarfBuzz's debug symbols (120 MB) are of no use to a player. -->
+  <Target Name="DropNativeSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

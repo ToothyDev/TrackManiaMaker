@@ -27,6 +27,8 @@ public static class CliApp
     private const string DemoEnvironment = "Stadium";
     public const int DemoStraights = 3;
 
+    private static readonly DataFolder Data = DataFolder.Shipped;
+
     public static RootCommand BuildRootCommand()
     {
         var root = new RootCommand($"{AppInfo.Name}: procedural track generator for TrackMania Nations Forever.");
@@ -95,7 +97,7 @@ public static class CliApp
                 {
                     var run = ReplayReader.Read(replayFile.FullName);
                     info = run.Map ?? throw new ImportException("The replay has no map.");
-                    route = ReplayRoute.Cells(run, BlockShapes.Load(RawBlocksPath));
+                    route = ReplayRoute.Cells(run, Data.LoadBlockShapes());
                 }
                 else if (parseResult.GetValue(map) is { } mapFile)
                     info = MapReader.Read(mapFile.FullName);
@@ -104,7 +106,7 @@ public static class CliApp
                     error.WriteLine("Give a map file to import, or --replay.");
                     return UsageErrorExitCode;
                 }
-                if (LoadCatalog(info.Environment) is not { } catalog)
+                if (Data.LoadCatalog(info.Environment) is not { } catalog)
                 {
                     error.WriteLine($"There is no catalog for environment '{info.Environment}'.");
                     return ErrorExitCode;
@@ -215,7 +217,7 @@ public static class CliApp
         {
             var log = parseResult.InvocationConfiguration.Output;
             var error = parseResult.InvocationConfiguration.Error;
-            var blocksFile = parseResult.GetValue(blocks)?.FullName ?? RawBlocksPath;
+            var blocksFile = parseResult.GetValue(blocks)?.FullName ?? Path.Combine(AppContext.BaseDirectory, "data", "raw", "tmnf-blocks.json");
             if (!File.Exists(blocksFile))
             {
                 error.WriteLine($"Block data not found: {blocksFile}");
@@ -278,21 +280,21 @@ public static class CliApp
 
             try
             {
-                if (LoadCatalog(env) is not { } catalog)
+                if (Data.LoadCatalog(env) is not { } catalog)
                 {
                     error.WriteLine($"There is no catalog for environment '{env}'.");
                     return UsageErrorExitCode;
                 }
-                if (LoadPhysics(catalog) is not { } physics)
+                if (Data.LoadPhysics(catalog) is not { } physics)
                 {
                     error.WriteLine($"There is no physics table for environment '{env}'.");
                     return UsageErrorExitCode;
                 }
-                var prefabs = LoadPrefabs(catalog);
+                var prefabs = Data.LoadPrefabs(catalog);
                 TrackType? type = null;
                 if (parseResult.GetValue(trackType) is { } typeId)
                 {
-                    var types = HasEnvironmentFile(TrackTypeDirectory, env) ? TrackTypeJson.LoadForEnvironment(TrackTypeDirectory, catalog, prefabs) : null;
+                    var types = Data.LoadTrackTypes(catalog, prefabs);
                     type = types?.Find(typeId);
                     if (type is null)
                     {
@@ -385,8 +387,9 @@ public static class CliApp
             var outputFile = parseResult.GetRequiredValue(output);
             if (parseResult.GetValue(demo))
             {
-                MapWriter.Write(TemplatePath(DemoEnvironment), outputFile.FullName, "TrackManiaMaker demo",
-                    DemoTrack.Create(DemoStraights), uidSeed: 0, coppers: Coppers(DemoEnvironment));
+                using var file = File.Create(outputFile.FullName);
+                MapWriter.Write(Data.Template(DemoEnvironment), file, "TrackManiaMaker demo",
+                    DemoTrack.Create(DemoStraights), uidSeed: 0, coppers: Data.LoadCoppers(DemoEnvironment));
                 parseResult.InvocationConfiguration.Output.WriteLine($"Wrote demo map to {outputFile.FullName}");
                 return 0;
             }
@@ -418,48 +421,13 @@ public static class CliApp
             return (null, null, null, null, ValidationResult.FromError(new ValidationIssue(e.CheckId, e.Message, e.PieceIndex, e.Path)));
         }
 
-        if (LoadCatalog(trackSpec.Environment) is not { } catalog)
+        if (Data.LoadCatalog(trackSpec.Environment) is not { } catalog)
             return (trackSpec, null, null, null, ValidationResult.FromError(new ValidationIssue("spec.unknown-environment",
                 $"There is no catalog for environment '{trackSpec.Environment}'.", Path: "/environment")));
 
-        var prefabs = LoadPrefabs(catalog);
-        var physics = LoadPhysics(catalog);
+        var prefabs = Data.LoadPrefabs(catalog);
+        var physics = Data.LoadPhysics(catalog);
         return (trackSpec, catalog, prefabs, physics, TrackValidator.Validate(trackSpec, catalog, prefabs, physics));
-    }
-
-    /// <summary>Whether <paramref name="directory"/> holds the environment's data file (<c>&lt;environment&gt;.json</c>).</summary>
-    private static bool HasEnvironmentFile(string directory, string environment) =>
-        File.Exists(CatalogJson.EnvironmentFile(directory, environment));
-
-    /// <summary>The environment's catalog from <c>data/catalog/</c>; null if there is none.</summary>
-    private static BlockCatalog? LoadCatalog(string environment) =>
-        HasEnvironmentFile(CatalogDirectory, environment) ? CatalogJson.LoadForEnvironment(CatalogDirectory, environment) : null;
-
-    /// <summary>The environment's prefabs from <c>data/prefabs/</c>; none if it has no prefab file.</summary>
-    private static PrefabLibrary LoadPrefabs(BlockCatalog catalog) =>
-        HasEnvironmentFile(PrefabDirectory, catalog.Environment)
-            ? PrefabJson.LoadForEnvironment(PrefabDirectory, catalog)
-            : PrefabLibrary.Empty(catalog.Environment);
-
-    /// <summary>The environment's physics table, or null when there is none (then only geometry is checked).</summary>
-    public static PhysicsTable? LoadPhysics(BlockCatalog catalog) =>
-        HasEnvironmentFile(PhysicsDirectory, catalog.Environment)
-            ? PhysicsJson.LoadForEnvironment(PhysicsDirectory, catalog)
-            : null;
-
-    /// <summary>The map's thumbnail (task 14.1, decisions 194, 195): every block from above with all layers.</summary>
-    private static byte[] Thumbnail(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs, PhysicsTable physics, SpeedProfile? profile, MedalTimes? medals,
-        IReadOnlyList<MapBlock> mapBlocks)
-    {
-        // Every block from above (decision 195); a block the game data doesn't know is left out.
-        var shapes = BlockShapes.Load(RawBlocksPath);
-        var blocks = mapBlocks.Select(b => shapes.Place(b) is { } units ? new ThumbnailBlock(b.Name, units) : null).OfType<ThumbnailBlock>().ToList();
-        var line = TrackBuilder.Line(spec, catalog, prefabs, physics);
-        var type = spec.TrackType ?? (spec.Generator?.Options?.TryGetValue("type", out var option) == true ? option.Text : null);
-        var text = new ThumbnailText(medals?.Author, type, spec.Generator?.Seed);
-        using var picture = TrackThumbnail.Draw(line, profile, catalog.Grid.SizeX, ThumbnailLayers.All, text, TrackThumbnail.LoadFont(FontPath),
-            blocks, physics.CellHeight, catalog.Environment);
-        return TrackThumbnail.Encode(picture);
     }
 
     /// <summary>Validates a spec and, only if it is valid, builds it into a map (decisions 5, 51).</summary>
@@ -477,20 +445,13 @@ public static class CliApp
                 return InvalidTrackExitCode;
             }
 
-            var blocks = TrackBuilder.ToBlocks(trackSpec!, catalog!, prefabs);
+            var map = new TrackMap(trackSpec!, catalog!, prefabs, physics, result, Data);
             var name = trackSpec!.Name ?? MapNameFromFile(specFile.Name);
-            // First person through the stunts (task 10.11); without a physics table there is no driving line to place them by.
-            var clips = physics is not null ? TrackBuilder.CameraClips(trackSpec, catalog!, prefabs, physics) : null;
-            // The simulated driving time is the author time (decision 193); no physics table, no medals.
-            var medals = result.Profile?.Seconds is { } seconds && double.IsFinite(seconds) && seconds > 0 ? MedalTimes.FromAuthorTime(seconds) : null;
-            // The track drawn from above as the map's thumbnail (task 14.1); without a physics table there is no line, the template's stays.
-            var thumbnail = physics is not null ? Thumbnail(trackSpec, catalog!, prefabs, physics, result.Profile, medals, blocks) : null;
-            MapWriter.Write(TemplatePath(trackSpec.Environment), outputFile.FullName, name, blocks, TrackBuilder.UidSeed(trackSpec), clips, medals, thumbnail,
-                Coppers(trackSpec.Environment));
+            map.Write(outputFile.FullName, name);
             if (result.Warnings.Count > 0)
                 output.Write(ValidationJson.WriteString(result));
-            var times = medals is null ? "" : $", author {Format(medals.Author)}, gold {Format(medals.Gold)}, silver {Format(medals.Silver)}, bronze {Format(medals.Bronze)}";
-            output.WriteLine($"Wrote map '{name}' ({blocks.Count} blocks{times}) to {outputFile.FullName}");
+            var times = map.Medals is not { } medals ? "" : $", author {Format(medals.Author)}, gold {Format(medals.Gold)}, silver {Format(medals.Silver)}, bronze {Format(medals.Bronze)}";
+            output.WriteLine($"Wrote map '{name}' ({map.Blocks.Count} blocks{times}) to {outputFile.FullName}");
             return 0;
         }
         catch (Exception e) when (IsDataError(e) || e is BuildException)
@@ -522,35 +483,4 @@ public static class CliApp
         var name = fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? fileName[..^5] : fileName;
         return name.EndsWith(".spec", StringComparison.OrdinalIgnoreCase) ? name[..^5] : name;
     }
-
-    /// <summary>Block catalogs, shipped in <c>data/catalog/</c> next to the executable.</summary>
-    public static string CatalogDirectory => DataPath("catalog");
-
-    /// <summary>Prefabs, shipped in <c>data/prefabs/</c> next to the executable.</summary>
-    public static string PrefabDirectory => DataPath("prefabs");
-
-    /// <summary>Physics tables, shipped in <c>data/physics/</c> next to the executable.</summary>
-    public static string PhysicsDirectory => DataPath("physics");
-
-    /// <summary>Track types, shipped in <c>data/track-types/</c> next to the executable.</summary>
-    public static string TrackTypeDirectory => DataPath("track-types");
-
-    /// <summary>The game's block shapes (cells, clips), shipped in <c>data/raw/</c> next to the executable: the thumbnail draws every block.</summary>
-    public static string RawBlocksPath => DataPath("raw", "tmnf-blocks.json");
-
-    /// <summary>The thumbnail label's font, shipped in <c>data/fonts/</c> next to the executable.</summary>
-    public static string FontPath => DataPath("fonts", TrackThumbnail.FontFile);
-
-    /// <summary>Copper price estimates for an environment, shipped in <c>data/coppers/</c> next to the executable (decision 199).</summary>
-    public static string CoppersPath(string environment) => DataPath("coppers", $"{environment}.json");
-
-    /// <summary>The environment's copper price estimates; null (the template's price stays) if there is no table for it.</summary>
-    private static CopperPriceEstimate? Coppers(string environment) =>
-        File.Exists(CoppersPath(environment)) ? CopperPriceEstimate.Load(CoppersPath(environment)) : null;
-
-    /// <summary>Template map for an environment, shipped in <c>data/templates/</c> next to the executable.</summary>
-    public static string TemplatePath(string environment) => DataPath("templates", $"{environment}.Challenge.Gbx");
-
-    /// <summary>A path in the <c>data/</c> folder shipped next to the executable.</summary>
-    private static string DataPath(params string[] parts) => Path.Combine([AppContext.BaseDirectory, "data", .. parts]);
 }

@@ -1,0 +1,180 @@
+<!-- The look of TrackMania Nations Forever's menus (decision 202): dark glass panels with a coloured title bar,
+     white pill buttons, a silver title tab over the menu. All drawn here; nothing is taken from the game. -->
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <FontFamily x:Key="MenuFont">avares://TrackManiaMaker.Gui/Assets/Fonts#Gillius Menu</FontFamily>
+    <SolidColorBrush x:Key="Faint">#A9B5AB</SolidColorBrush>
+    <LinearGradientBrush x:Key="Glass" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Offset="0" Color="#D0383F3A" /><GradientStop Offset="0.45" Color="#C2465549" /><GradientStop Offset="1" Color="#D02E3630" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="GreenBar">#1C961F</SolidColorBrush>
+    <SolidColorBrush x:Key="OrangeBar">#D4840F</SolidColorBrush>
+    <SolidColorBrush x:Key="Silver">#7F7D80</SolidColorBrush>
+    <SolidColorBrush x:Key="Pill">#E8E7E9</SolidColorBrush>
+    <SolidColorBrush x:Key="Ink">#333036</SolidColorBrush>
+    <!-- What the mouse is on; blue only in the game's blue theme. -->
+    <SolidColorBrush x:Key="Active">#1DB324</SolidColorBrush>
+    <!-- Edges catch the light at the upper right and fall into shadow below. -->
+    <LinearGradientBrush x:Key="Glint" StartPoint="0%,100%" EndPoint="100%,0%">
+      <GradientStop Offset="0" Color="#9A979C" /><GradientStop Offset="0.5" Color="#D2CFD4" /><GradientStop Offset="0.92" Color="#FFFFFF" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="PanelEdge" StartPoint="0%,100%" EndPoint="100%,0%">
+      <GradientStop Offset="0" Color="#E0141A16" /><GradientStop Offset="0.9" Color="#E0252E28" /><GradientStop Offset="0.99" Color="#E0B8C6BB" />
+    </LinearGradientBrush>
+  </Styles.Resources>
+
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{StaticResource MenuFont}" />
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Background" Value="#0B2412" />
+  </Style>
+  <Style Selector="TextBlock.faint"><Setter Property="Foreground" Value="{StaticResource Faint}" /></Style>
+  <Style Selector="TextBlock.warning"><Setter Property="Foreground" Value="#FFB040" /></Style>
+  <Style Selector="TextBlock.small"><Setter Property="FontSize" Value="14.5" /></Style>
+  <Style Selector="TextBlock.wrap"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+
+  <!-- Panels: <Border Classes="panel"><DockPanel><Border Classes="bar"><TextBlock/></Border> … A dark edge outside, a light one inside. -->
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{StaticResource Glass}" />
+    <Setter Property="BorderBrush" Value="{StaticResource PanelEdge}" />
+    <Setter Property="BorderThickness" Value="2.5" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="BoxShadow" Value="inset 0 0 0 1 #48C4D0C6, 0 1 8 0 #60000000" />
+  </Style>
+  <Style Selector="Border.bar">
+    <Setter Property="DockPanel.Dock" Value="Top" />
+    <Setter Property="Background" Value="{StaticResource GreenBar}" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Height" Value="27" />
+    <Setter Property="Padding" Value="10,0" />
+  </Style>
+  <Style Selector="Border.bar.dialog"><Setter Property="Background" Value="{StaticResource OrangeBar}" /></Style>
+  <Style Selector="Border.bar > TextBlock">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontSize" Value="19.4" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="Border.well">
+    <Setter Property="Background" Value="#66101512" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="10" />
+  </Style>
+
+  <!-- Focus: the game lights up the entry the arrow keys are on; no dotted frame. -->
+  <Style Selector="Button"><Setter Property="FocusAdorner" Value="{x:Null}" /><Setter Property="Cursor" Value="Hand" /></Style>
+  <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.4" /></Style>
+
+  <!-- Menu entries are dark boxes of their own; the one the mouse or the arrow keys are on is outlined in green. -->
+  <Style Selector="Button.menu">
+    <Setter Property="Height" Value="68" />
+    <Setter Property="Margin" Value="8,0,8,7" />
+    <Setter Property="FontSize" Value="23.5" />
+    <Setter Property="Foreground" Value="#F4F6F4" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Box" Background="#30000000" BorderBrush="#38000000" BorderThickness="1.5" CornerRadius="6" BoxShadow="0 1 0 0 #14FFFFFF">
+          <Grid ColumnDefinitions="80,*">
+            <Image Source="{TemplateBinding Tag}" Width="58" Height="58" />
+            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" Margin="0,0,0,15" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.menu:pointerover, Button.menu:focus-visible"><Setter Property="Foreground" Value="#27BE2E" /></Style>
+  <Style Selector="Button.menu:pointerover /template/ Border#Box, Button.menu:focus-visible /template/ Border#Box">
+    <Setter Property="BorderBrush" Value="#1D9226" /><Setter Property="Background" Value="#70000000" />
+  </Style>
+
+  <!-- Slim, flat, round at both ends; green lettering and a soft green glow under the mouse. -->
+  <Style Selector="Button.pill">
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontSize" Value="19.6" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="MinWidth" Value="256" />
+    <Setter Property="Padding" Value="18,0" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Shape" Background="{StaticResource Pill}" BorderBrush="{StaticResource Glint}" BorderThickness="1.2" CornerRadius="13" BoxShadow="0 0 0 1 #A0262C28" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.pill:pointerover, Button.pill:focus-visible"><Setter Property="Foreground" Value="{StaticResource Active}" /></Style>
+  <Style Selector="Button.pill:pointerover /template/ Border#Shape, Button.pill:focus-visible /template/ Border#Shape">
+    <Setter Property="Background" Value="White" /><Setter Property="BorderBrush" Value="#B4E8B4" /><Setter Property="BoxShadow" Value="0 0 3 1.2 #D01FA526, inset 0 0 4 0 #9030C038" />
+  </Style>
+  <Style Selector="Button.pill.big"><Setter Property="Height" Value="34" /><Setter Property="FontSize" Value="25.8" /><Setter Property="MinWidth" Value="380" /></Style>
+  <Style Selector="Button.pill.big /template/ Border#Shape"><Setter Property="CornerRadius" Value="17" /></Style>
+
+  <!-- The game's list rows: a flat grey strip with a dark round end on the left; the chosen one is white with a coloured end. -->
+  <Style Selector="Button.choice">
+    <Setter Property="Foreground" Value="#3C3E3D" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="9,2,*">
+          <Border Name="End" Background="#59605B" CornerRadius="7,0,0,7" />
+          <Border Name="Strip" Grid.Column="2" Background="#A9ABA9">
+            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.choice.chosen"><Setter Property="Foreground" Value="{StaticResource Ink}" /></Style>
+  <Style Selector="Button.choice.chosen /template/ Border#End"><Setter Property="Background" Value="#22B52A" /></Style>
+  <Style Selector="Button.choice.chosen /template/ Border#Strip"><Setter Property="Background" Value="#F2F2F2" /></Style>
+  <Style Selector="Button.choice:pointerover, Button.choice:focus-visible"><Setter Property="Foreground" Value="#16901C" /></Style>
+  <Style Selector="Button.choice:pointerover /template/ Border#Strip, Button.choice:focus-visible /template/ Border#Strip"><Setter Property="Background" Value="White" /></Style>
+
+  <Style Selector="Button.arrow">
+    <Setter Property="Foreground" Value="#1C1E1D" />
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{StaticResource Pill}" CornerRadius="13" BoxShadow="0 0 0 1 #60202822">
+          <Path Data="{TemplateBinding Tag}" Fill="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.arrow:pointerover, Button.arrow:focus-visible"><Setter Property="Foreground" Value="{StaticResource Active}" /></Style>
+
+  <!-- A track in a list: a picture in a white frame with its name below, as the solo tracks are shown. -->
+  <Style Selector="Button.card">
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Frame" Background="#E8E7E9" CornerRadius="6" Padding="4,4,4,2" BoxShadow="0 2 6 0 #80000000">
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.card TextBlock.small"><Setter Property="Foreground" Value="#6A6C6B" /><Setter Property="FontSize" Value="12.5" /></Style>
+  <Style Selector="Button.card:pointerover, Button.card:focus-visible"><Setter Property="Foreground" Value="#16901C" /></Style>
+  <Style Selector="Button.card:pointerover /template/ Border#Frame, Button.card:focus-visible /template/ Border#Frame">
+    <Setter Property="Background" Value="White" /><Setter Property="BoxShadow" Value="0 0 0 2 #2FD135" />
+  </Style>
+
+  <Style Selector="TextBox">
+    <Setter Property="Background" Value="#F2F4F2" />
+    <Setter Property="Foreground" Value="#1E2420" />
+    <Setter Property="CaretBrush" Value="#1E2420" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Height" Value="27" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+</Styles>

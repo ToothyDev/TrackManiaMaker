@@ -80,10 +80,13 @@ public static class TrackTypeJson
     /// The types of an environment: <c>&lt;directory&gt;/&lt;environment&gt;.json</c>. Every weighted
     /// id must be a block the generator can use as a middle piece, or a prefab.
     /// </summary>
-    public static TrackTypeLibrary LoadForEnvironment(string directory, BlockCatalog catalog, PrefabLibrary prefabs)
+    public static TrackTypeLibrary LoadForEnvironment(string directory, BlockCatalog catalog, PrefabLibrary prefabs) =>
+        ReadForEnvironment(File.ReadAllBytes(CatalogJson.EnvironmentFile(directory, catalog.Environment)), catalog, prefabs);
+
+    /// <summary>JSON bytes of the catalog's environment file → track types, checked against the catalog and prefabs.</summary>
+    public static TrackTypeLibrary ReadForEnvironment(ReadOnlyMemory<byte> utf8Json, BlockCatalog catalog, PrefabLibrary prefabs)
     {
-        var path = CatalogJson.EnvironmentFile(directory, catalog.Environment);
-        var library = Read(File.ReadAllBytes(path));
+        var library = Read(utf8Json);
         if (library.Environment != catalog.Environment)
             throw new TrackTypeFormatException("track-type.invalid-value", "/environment",
                 $"environment '{library.Environment}' doesn't match the file name '{catalog.Environment}'.");

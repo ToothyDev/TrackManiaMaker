@@ -10,6 +10,7 @@ generator (random now, AI agent later) → track spec (JSON) → validator → b
 
 C# / .NET 10, map I/O with GBX.NET. `src/TrackManiaMaker.Core` (spec, catalog, prefabs, validator,
 physics, generator, builder) · `src/TrackManiaMaker.Cli` (`generate`, `validate`, `build`, …) ·
+`src/TrackManiaMaker.Gui` (desktop app, Avalonia, decision 202) ·
 `tests/TrackManiaMaker.Tests` (xUnit) · `data/` (catalog, prefabs, physics table, map templates:
 data, not code).
 
@@ -35,6 +36,9 @@ dotnet test --filter <TestClass> 2>&1 | tail -n 3     # while iterating: only th
 dotnet test 2>&1 | tail -n 3                          # once, before committing (~3 min)
 dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 ```
+
+Pictures of every app screen (look at them after a change to the app):
+`GUI_SHOTS=<folder> dotnet test --filter GuiWindowTests`.
 
 After a deliberate generator change, refresh the track snapshot (the only test that checks which track a seed gives):
 `UPDATE_SNAPSHOTS=1 dotnet test --filter GeneratedTrackSnapshotTests`.
@@ -103,4 +107,4 @@ Generator tests must survive generator changes: **never pin a seed** to a featur
 - Environment (Stadium, …) is a data dimension. Never hardcode "Stadium" in logic.
 - Look up simple, googleable facts with web search instead of asking the user. No speculative
   abstractions beyond `docs/brief.md`.
-- Non-goals: TM2020 (never), GUI/website, machine learning.
+- Non-goals: TM2020 (never), website, machine learning.

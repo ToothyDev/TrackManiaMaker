@@ -22,9 +22,11 @@ public sealed class CopperPriceEstimate
     }
 
     /// <summary>Reads a price table (<c>{"base": …, "default": …, "blocks": {"name": price, …}}</c>).</summary>
-    public static CopperPriceEstimate Load(string path)
+    public static CopperPriceEstimate Load(string path) => Read(File.ReadAllBytes(path));
+
+    public static CopperPriceEstimate Read(ReadOnlyMemory<byte> utf8Json)
     {
-        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        using var doc = JsonDocument.Parse(utf8Json);
         var root = doc.RootElement;
         var blocks = root.GetProperty("blocks").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetDouble(), StringComparer.Ordinal);
         return new CopperPriceEstimate(root.GetProperty("base").GetDouble(), root.GetProperty("default").GetDouble(), blocks);

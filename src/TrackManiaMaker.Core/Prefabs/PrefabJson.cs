@@ -46,10 +46,13 @@ public static partial class PrefabJson
         Load(CatalogJson.EnvironmentFile(prefabDirectory, catalog.Environment), catalog);
 
     /// <summary>Reads a prefab file; its <c>environment</c> must match the file name and the catalog.</summary>
-    public static PrefabLibrary Load(string path, BlockCatalog catalog)
+    public static PrefabLibrary Load(string path, BlockCatalog catalog) =>
+        ReadForEnvironment(File.ReadAllBytes(path), System.IO.Path.GetFileNameWithoutExtension(path), catalog);
+
+    /// <summary>JSON bytes of the file named after <paramref name="fileEnvironment"/> → prefabs.</summary>
+    public static PrefabLibrary ReadForEnvironment(ReadOnlyMemory<byte> utf8Json, string fileEnvironment, BlockCatalog catalog)
     {
-        var library = Read(File.ReadAllBytes(path), catalog);
-        var fileEnvironment = System.IO.Path.GetFileNameWithoutExtension(path);
+        var library = Read(utf8Json, catalog);
         if (library.Environment != fileEnvironment)
             throw new PrefabFormatException("prefab.invalid-value", "/environment",
                 $"environment '{library.Environment}' doesn't match the file name '{fileEnvironment}'.");

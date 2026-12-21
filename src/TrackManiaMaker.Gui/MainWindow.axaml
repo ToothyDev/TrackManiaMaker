@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:TrackManiaMaker.Gui.Controls"
+        x:Class="TrackManiaMaker.Gui.MainWindow" Title="TrackManiaMaker" Icon="/Assets/icon.png"
+        Width="1280" Height="720" MinWidth="800" MinHeight="450" WindowStartupLocation="CenterScreen">
+  <Panel>
+    <c:GlobeBackdrop x:Name="Backdrop" />
+    <!-- Everything grows with the window, as the game's menus do (MainWindow.OnSizeChanged). -->
+    <LayoutTransformControl x:Name="Scaler">
+      <Panel>
+        <Grid x:Name="Scene" ColumnDefinitions="297,*">
+          <!-- The menu's plate: dark glass with rounded corners. -->
+          <Border BorderBrush="{StaticResource PanelEdge}" BorderThickness="2" CornerRadius="9" BoxShadow="inset 0 0 0 1 #207FA088">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Offset="0" Color="#E60A1A0E" /><GradientStop Offset="0.55" Color="#CC123018" /><GradientStop Offset="1" Color="#EE050B07" />
+              </LinearGradientBrush>
+            </Border.Background>
+            <DockPanel>
+              <Border DockPanel.Dock="Top" Margin="7,5,7,24" Height="51" CornerRadius="11" Background="{StaticResource Silver}" BorderThickness="1.5" BoxShadow="0 0 0 3 #B0080D09">
+                <Border.BorderBrush>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Offset="0" Color="#7F7D80" /><GradientStop Offset="0.75" Color="#9C9E9C" /><GradientStop Offset="1" Color="#E4E8E4" /></LinearGradientBrush>
+                </Border.BorderBrush>
+                <Panel Margin="13,0,8,0">
+                  <Image x:Name="PageIcon" HorizontalAlignment="Right" Width="58" Height="58" Margin="0,-6" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="PageTitle" FontSize="24.8" FontWeight="Bold" FontStyle="Italic" />
+                    <TextBlock x:Name="PageSubtitle" FontSize="17" FontStyle="Italic" Foreground="#2C292E" TextTrimming="CharacterEllipsis" Margin="0,-3,0,0" />
+                  </StackPanel>
+                </Panel>
+              </Border>
+              <StackPanel x:Name="BottomMenu" DockPanel.Dock="Bottom" Margin="0,0,0,2" />
+              <StackPanel x:Name="TopMenu" />
+            </DockPanel>
+          </Border>
+          <ContentControl x:Name="PageHost" Grid.Column="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </Grid>
+        <Border x:Name="Overlay" Background="#73000000" IsVisible="False">
+          <Border Classes="panel" Background="#F2343C37" Width="600" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <DockPanel>
+              <Border Classes="bar dialog"><TextBlock x:Name="DialogTitle" /></Border>
+              <StackPanel Margin="18,16" Spacing="18">
+                <TextBlock x:Name="DialogText" Classes="wrap" FontStyle="Italic" Foreground="#DDE6E2" TextAlignment="Center" MaxHeight="300" />
+                <c:BusyBar x:Name="DialogBusy" Height="18" />
+                <StackPanel x:Name="DialogButtons" Orientation="Horizontal" Spacing="24" HorizontalAlignment="Center" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </Border>
+      </Panel>
+    </LayoutTransformControl>
+  </Panel>
+</Window>

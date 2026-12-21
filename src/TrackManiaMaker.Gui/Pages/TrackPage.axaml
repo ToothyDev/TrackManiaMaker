@@ -1,0 +1,42 @@
+<p:MenuPage xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:p="using:TrackManiaMaker.Gui.Pages"
+            x:Class="TrackManiaMaker.Gui.Pages.TrackPage">
+  <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <Border Classes="panel" Width="590">
+      <DockPanel>
+        <Border Classes="bar"><TextBlock x:Name="NameBar" /></Border>
+        <Panel Width="576" Height="576" Margin="0,5,0,0">
+          <Image x:Name="Picture" RenderOptions.BitmapInterpolationMode="HighQuality" />
+          <ScrollViewer x:Name="Problems" IsVisible="False">
+            <StackPanel Margin="14" Spacing="12">
+              <TextBlock Classes="wrap" FontSize="20" Text="This track breaks some rules, so it can't become a map." />
+              <StackPanel x:Name="ProblemList" Spacing="8" />
+            </StackPanel>
+          </ScrollViewer>
+        </Panel>
+      </DockPanel>
+    </Border>
+    <StackPanel Width="330" Spacing="16">
+      <Border Classes="panel">
+        <DockPanel>
+          <Border Classes="bar"><TextBlock Text="Name" /></Border>
+          <StackPanel Margin="8,10,8,8" Spacing="8">
+            <TextBox x:Name="NameBox" MaxLength="60" />
+            <Button x:Name="RenameButton" Classes="pill" MinWidth="0" Padding="20,0" Content="Rename" HorizontalAlignment="Center" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Border x:Name="MedalPanel" Classes="panel">
+        <DockPanel>
+          <Border Classes="bar"><TextBlock Text="Medals" /></Border>
+          <StackPanel x:Name="MedalList" Margin="12,10" Spacing="6" />
+        </DockPanel>
+      </Border>
+      <Border x:Name="FactPanel" Classes="panel">
+        <DockPanel>
+          <Border Classes="bar"><TextBlock Text="Track" /></Border>
+          <StackPanel x:Name="FactList" Margin="12,10" Spacing="6" />
+        </DockPanel>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</p:MenuPage>

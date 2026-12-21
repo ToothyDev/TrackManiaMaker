@@ -1,0 +1,17 @@
+<p:MenuPage xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:p="using:TrackManiaMaker.Gui.Pages"
+            x:Class="TrackManiaMaker.Gui.Pages.TracksPage">
+  <Border Classes="panel" Width="900" Height="640" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <DockPanel>
+      <Border Classes="bar"><TextBlock Text="My Tracks" /></Border>
+      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,4,0,6">
+        <Button x:Name="Previous" Classes="arrow" />
+        <TextBlock x:Name="PageText" Width="80" TextAlignment="Center" VerticalAlignment="Center" />
+        <Button x:Name="Next" Classes="arrow" />
+      </StackPanel>
+      <Panel>
+        <WrapPanel x:Name="Cards" Margin="12,12,0,0" ItemSpacing="12" LineSpacing="12" />
+        <TextBlock x:Name="Empty" Classes="faint" Text="No tracks yet. Every track you make is kept here." HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Panel>
+    </DockPanel>
+  </Border>
+</p:MenuPage>

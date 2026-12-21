@@ -22,7 +22,7 @@ heights and distances, landing zones. A track that fails validation is never bui
 ## Core design
 
 - **Language:** C# / .NET (current LTS = .NET 10). Map I/O via **GBX.NET** (NuGet).
-- **Structure:** core library, CLI, test project.
+- **Structure:** core library, CLI, desktop app, test project.
 - **Track spec (central representation):** declarative JSON; a sequence of prefab
   pieces with parameters. Pipeline:
   `generator → spec → validator → builder (GBX.NET) → .Gbx`.
@@ -61,7 +61,7 @@ heights and distances, landing zones. A track that fails validation is never bui
 ## Non-goals
 
 - TM2020. Never.
-- A website or GUI (maybe much later).
+- A website. (A desktop app was a non-goal at first; it exists since decision 202.)
 - Machine learning / neural generation.
 - Speculative abstractions "for later" beyond what is listed here.
 
