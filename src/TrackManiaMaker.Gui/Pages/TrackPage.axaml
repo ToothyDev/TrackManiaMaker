@@ -19,10 +19,10 @@
       <Border Classes="panel">
         <DockPanel>
           <Border Classes="bar"><TextBlock Text="Name" /></Border>
-          <DockPanel Margin="8,10,8,8">
-            <Button x:Name="RenameButton" DockPanel.Dock="Right" Classes="pill" MinWidth="0" Padding="12,0" Margin="8,0,2,0" Content="Rename" />
+          <StackPanel Margin="8,10,8,8" Spacing="8">
             <TextBox x:Name="NameBox" MaxLength="60" />
-          </DockPanel>
+            <Button x:Name="RenameButton" Classes="pill" MinWidth="0" Padding="20,0" Content="Rename" HorizontalAlignment="Center" />
+          </StackPanel>
         </DockPanel>
       </Border>
       <Border x:Name="MedalPanel" Classes="panel">

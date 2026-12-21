@@ -3,7 +3,7 @@
   <Border x:Name="Latest" Classes="panel" Width="320" Margin="24" HorizontalAlignment="Right">
     <DockPanel>
       <Border Classes="bar"><TextBlock Text="Latest Tracks" /></Border>
-      <WrapPanel x:Name="List" Margin="8,12,0,0" ItemSpacing="10" LineSpacing="10" />
+      <WrapPanel x:Name="List" Margin="6,12,0,0" ItemSpacing="8" LineSpacing="10" />
     </DockPanel>
   </Border>
 </p:MenuPage>

@@ -16,19 +16,15 @@
               </LinearGradientBrush>
             </Border.Background>
             <DockPanel>
-              <Border DockPanel.Dock="Top" Margin="8,7,8,23" Height="51" CornerRadius="11" Background="{StaticResource Silver}" BorderThickness="1.5" BoxShadow="0 0 0 3 #B0080D09">
+              <Border DockPanel.Dock="Top" Margin="7,5,7,24" Height="51" CornerRadius="11" Background="{StaticResource Silver}" BorderThickness="1.5" BoxShadow="0 0 0 3 #B0080D09">
                 <Border.BorderBrush>
                   <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Offset="0" Color="#7F7D80" /><GradientStop Offset="0.75" Color="#9C9E9C" /><GradientStop Offset="1" Color="#E4E8E4" /></LinearGradientBrush>
                 </Border.BorderBrush>
-                <Panel Margin="16,0,8,0">
+                <Panel Margin="13,0,8,0">
                   <Image x:Name="PageIcon" HorizontalAlignment="Right" Width="58" Height="58" Margin="0,-6" />
                   <StackPanel VerticalAlignment="Center">
-                    <LayoutTransformControl LayoutTransform="{StaticResource TitleStretch}" HorizontalAlignment="Left">
-                      <TextBlock x:Name="PageTitle" FontSize="22" FontWeight="Bold" FontStyle="Italic" />
-                    </LayoutTransformControl>
-                    <LayoutTransformControl LayoutTransform="{StaticResource SubtitleStretch}" HorizontalAlignment="Left" Margin="0,-4,0,2">
-                      <TextBlock x:Name="PageSubtitle" FontSize="17" FontStyle="Italic" Foreground="#2C292E" TextTrimming="CharacterEllipsis" />
-                    </LayoutTransformControl>
+                    <TextBlock x:Name="PageTitle" FontSize="24.8" FontWeight="Bold" FontStyle="Italic" />
+                    <TextBlock x:Name="PageSubtitle" FontSize="17" FontStyle="Italic" Foreground="#2C292E" TextTrimming="CharacterEllipsis" Margin="0,-3,0,0" />
                   </StackPanel>
                 </Panel>
               </Border>

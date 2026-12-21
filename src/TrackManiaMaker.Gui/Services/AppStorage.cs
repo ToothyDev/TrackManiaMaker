@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace TrackManiaMaker.Gui.Services;
 
@@ -11,8 +12,6 @@ public sealed record AppSettings(string? GameFolder = null, bool MovingGlobe = t
 /// </summary>
 public sealed class AppStorage(string folder)
 {
-    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
-
     /// <summary>The folder of the running program.</summary>
     public static AppStorage Portable => new(AppContext.BaseDirectory);
 
@@ -43,7 +42,7 @@ public sealed class AppStorage(string folder)
     {
         try
         {
-            return File.Exists(SettingsFile) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllBytes(SettingsFile)) ?? new() : new();
+            return File.Exists(SettingsFile) ? JsonSerializer.Deserialize(File.ReadAllBytes(SettingsFile), SettingsJson.Default.AppSettings) ?? new() : new();
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -54,6 +53,11 @@ public sealed class AppStorage(string folder)
     public void SaveSettings(AppSettings settings)
     {
         Directory.CreateDirectory(folder);
-        File.WriteAllBytes(SettingsFile, JsonSerializer.SerializeToUtf8Bytes(settings, Json));
+        File.WriteAllBytes(SettingsFile, JsonSerializer.SerializeToUtf8Bytes(settings, SettingsJson.Default.AppSettings));
     }
 }
+
+/// <summary>Reads and writes the settings without reflection, which the trimmed release can't rely on (decision 201).</summary>
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(AppSettings))]
+internal sealed partial class SettingsJson : JsonSerializerContext;

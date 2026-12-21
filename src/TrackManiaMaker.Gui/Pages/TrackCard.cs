@@ -21,7 +21,7 @@ internal static class TrackCard
                 Children =
                 {
                     Picture(track, size),
-                    new TextBlock { Text = track.Name, FontWeight = FontWeight.Bold, FontSize = size < 150 ? 12 : 14, Margin = new(3, 3, 3, 0), TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
+                    new TextBlock { Text = track.Name, FontWeight = FontWeight.Bold, FontSize = size < 150 ? 12 : 14.5, Margin = new(2, 2, 2, 0), TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap, MaxLines = 2 },
                     new TextBlock { Text = About(track.Spec), Classes = { "small" }, Margin = new(3, 0, 3, 1), TextAlignment = TextAlignment.Center },
                 },
             },

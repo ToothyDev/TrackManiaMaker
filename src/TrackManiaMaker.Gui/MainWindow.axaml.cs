@@ -31,6 +31,11 @@ public sealed partial class MainWindow : Window
         (Workshop, this.storage, Settings) = (workshop, storage, storage.LoadSettings());
         Library = new TrackLibrary(storage.TracksFolder);
         InitializeComponent();
+        // Soft letters in their true shape, as a game draws them: not snapped to the pixel grid, no coloured edges.
+        TextOptions.SetTextOptions(this, new TextOptions
+        {
+            TextRenderingMode = TextRenderingMode.Antialias, TextHintingMode = TextHintingMode.None, BaselinePixelAlignment = BaselinePixelAlignment.Unaligned,
+        });
         DialogBusy.IsVisible = false;
         SizeChanged += (_, e) =>
         {

@@ -469,4 +469,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Session 75 — the app (2026-12-21)
 
-- [201](201.md) A portable desktop app (Avalonia, `src/TrackManiaMaker.Gui`) that looks like TMNF's menus, own art only, lettering measured from the game; one exe with `data/` inside, settings and tracks beside it; no opening of files; any length, words as seeds; map building shared with the CLI in Core (`DataFolder`, `TrackMap`); SkiaSharp 4 under Avalonia checked
+- [201](201.md) A portable desktop app (Avalonia, `src/TrackManiaMaker.Gui`) that looks like TMNF's menus, own art only, lettering measured from the game; one small folder (trimmed exe with `data/` inside, native libraries, settings and tracks beside it); no opening of files; any length, words as seeds; map building shared with the CLI in Core (`DataFolder`, `TrackMap`); SkiaSharp 4 under Avalonia checked

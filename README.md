@@ -102,9 +102,9 @@ Make the portable Windows version (needs the .NET SDK once; the result runs with
 dotnet publish src/TrackManiaMaker.Gui -p:PublishProfile=portable
 ```
 
-This makes one file, `out/TrackManiaMaker/TrackManiaMaker.Gui.exe`. Put it in a folder of its own and start it. There is no
-installer: settings and tracks are kept beside it, so deleting that folder removes them again (not the maps you sent to the game).
-The only other thing on your disk is about 20 MB that .NET unpacks to `%TEMP%\.net` at the first start; it can be deleted any time.
+This fills `out/TrackManiaMaker/` (about 46 MB). Copy that folder anywhere and start `TrackManiaMaker.Gui.exe`; the `.dll` files must
+stay beside it. There is no installer: settings and tracks stay in that same folder, so deleting it removes everything but the maps you sent
+to the game.
 
 To just run it from the source: `dotnet run --project src/TrackManiaMaker.Gui`.
 
