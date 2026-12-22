@@ -37,7 +37,8 @@ Each item names where its details live; the reasons behind the rules are in [`do
   turbos, free wheel; no flying off a crest over a curve or stunt, no landing so close before a curve, stunt or checkpoint
   that the car hasn't settled, no taking off inside a platform area, no arriving at a curve too fast, every loop and
   wallride entered fast enough, every climb made. **Jumps over gaps** (a piece straight ahead of the previous one, further
-  on, higher or lower) must reach the road beyond with speed to spare, land cleanly and fly into nothing; a **ring
+  on, higher or lower) must reach the road beyond with speed to spare and land cleanly, and no flight, over a gap or
+  off a crest, may pass through or too close below another piece or a border wall; a **ring
   checkpoint** hung in the air may sit on a jump's flight, and the car must fly through its opening.
 - ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the car flies and how far, and the time. The
   numbers come from a physics table measured from the user's replays ([docs/physics-format.md](docs/physics-format.md),
