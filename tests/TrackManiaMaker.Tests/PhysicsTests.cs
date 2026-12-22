@@ -477,7 +477,8 @@ public class PhysicsTests
         Assert.DoesNotContain(PhysicsTestData.ValidateWithPhysics(PlatformRun(8, [("road-curve-gt3", 0), .. PhysicsTestData.Straights(2)]), noLaunch).Errors,
             e => e.CheckId == "physics.landing");
 
-        // Slow (no turbos, a short platform): only a bump, the curve is fine.
-        Assert.True(PhysicsTestData.ValidateWithPhysics(PlatformRun(0, [("road-curve-gt3", 0), .. PhysicsTestData.Straights(2)])).Valid);
+        // Slow (no turbos, no straights before the short platform): only a bump, the curve is fine.
+        Assert.True(PhysicsTestData.ValidateWithPhysics(PhysicsTestData.Chain([("road-slope-long-start", 0), ("road-slope-long-end", 0),
+            ("platform-to-road", 1), ("platform-to-road", 0), ("road-curve-gt3", 0), .. PhysicsTestData.Straights(2), Finish])).Valid);
     }
 }

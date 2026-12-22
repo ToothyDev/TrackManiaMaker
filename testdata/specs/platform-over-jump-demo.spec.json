@@ -14,35 +14,35 @@
   "pieces": [
     {
       "block": "road-start",
-      "x": 8,
+      "x": 4,
       "y": 5,
       "z": 7,
       "direction": "West"
     },
     {
       "block": "tilt-transition2-right",
-      "x": 9,
+      "x": 5,
       "y": 4,
       "z": 7,
       "direction": "West"
     },
     {
       "block": "tilt-transition2-left",
-      "x": 11,
+      "x": 7,
       "y": 4,
       "z": 7,
       "direction": "East"
     },
     {
       "block": "platform-to-road",
-      "x": 13,
+      "x": 9,
       "y": 4,
       "z": 7,
       "direction": "East"
     },
     {
       "area": "platform-area",
-      "x": 14,
+      "x": 10,
       "y": 4,
       "z": 4,
       "direction": "West",
@@ -50,13 +50,13 @@
       "shift": 1,
       "path": [
         {
-          "straight": 7
+          "straight": 9
         }
       ]
     },
     {
       "area": "platform-area",
-      "x": 19,
+      "x": 17,
       "y": 4,
       "z": 4,
       "direction": "West",
@@ -75,7 +75,6 @@
         },
         {
           "straight": 1,
-          "floor": "circuit-turbo",
           "pipe": "left"
         },
         {
@@ -85,14 +84,14 @@
     },
     {
       "area": "platform-area",
-      "x": 4,
+      "x": 0,
       "y": 4,
       "z": 23,
       "direction": "East",
       "width": 1,
       "path": [
         {
-          "straight": 14
+          "straight": 16
         },
         {
           "left": 1,
@@ -106,13 +105,34 @@
     },
     {
       "block": "platform-to-road",
-      "x": 11,
+      "x": 7,
       "y": 4,
       "z": 25,
       "direction": "West"
     },
     {
       "block": "road-slope-base2",
+      "x": 8,
+      "y": 3,
+      "z": 25,
+      "direction": "East"
+    },
+    {
+      "block": "road-turbo",
+      "x": 9,
+      "y": 3,
+      "z": 25,
+      "direction": "West"
+    },
+    {
+      "block": "road-ramp-low",
+      "x": 10,
+      "y": 3,
+      "z": 25,
+      "direction": "East"
+    },
+    {
+      "block": "road-slope-base",
       "x": 12,
       "y": 3,
       "z": 25,
@@ -126,92 +146,71 @@
       "direction": "West"
     },
     {
-      "block": "road-ramp-low",
-      "x": 14,
-      "y": 3,
-      "z": 25,
-      "direction": "East"
-    },
-    {
-      "block": "road-slope-base",
-      "x": 16,
-      "y": 3,
-      "z": 25,
-      "direction": "East"
-    },
-    {
-      "block": "road-turbo",
-      "x": 17,
-      "y": 3,
-      "z": 25,
-      "direction": "West"
-    },
-    {
       "block": "tilt-transition2-right",
-      "x": 18,
+      "x": 14,
       "y": 2,
       "z": 25,
       "direction": "West"
     },
     {
       "block": "tilt-straight",
-      "x": 20,
+      "x": 16,
       "y": 2,
       "z": 25,
       "direction": "East"
     },
     {
       "block": "tilt-transition2-left",
-      "x": 21,
+      "x": 17,
       "y": 2,
       "z": 25,
       "direction": "East"
     },
     {
       "block": "road-diag-4x3-mirror",
-      "x": 23,
+      "x": 19,
       "y": 3,
       "z": 25,
       "direction": "East"
     },
     {
       "block": "road-straight",
-      "x": 27,
+      "x": 23,
       "y": 3,
       "z": 27,
       "direction": "West"
     },
     {
       "block": "road-curve-gt4",
-      "x": 28,
+      "x": 24,
       "y": 3,
       "z": 24,
       "direction": "East"
     },
     {
       "block": "road-straight",
-      "x": 31,
+      "x": 27,
       "y": 3,
       "z": 23,
       "direction": "North"
     },
     {
       "block": "road-curve-gt3",
-      "x": 29,
+      "x": 25,
       "y": 3,
       "z": 20,
       "direction": "North"
     },
     {
       "block": "platform-to-road",
-      "x": 28,
+      "x": 24,
       "y": 2,
       "z": 20,
       "direction": "West"
     },
     {
       "area": "platform-area",
-      "x": 24,
+      "x": 20,
       "y": 2,
       "z": 16,
       "direction": "East",
@@ -224,14 +223,14 @@
     },
     {
       "block": "circuit-ramp-big",
-      "x": 23,
+      "x": 19,
       "y": 2,
       "z": 20,
       "direction": "West"
     },
     {
       "block": "road-finish",
-      "x": 21,
+      "x": 17,
       "y": 3,
       "z": 20,
       "direction": "East"

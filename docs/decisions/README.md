@@ -510,4 +510,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Issue #74 — jump into a crossing platform (2026-12-22)
 
-- [212](212.md) Every flight (crest flights too, not only gap jumps) must keep clear of other pieces and border walls along its whole way (`physics.jump-blocked`); whole cells, no car height (generator 0.74.0)
+- [212](212.md) Every flight (crest flights too) must keep clear of other pieces and border walls (`physics.jump-blocked`), from its height at 95 % speed to 3 m `headroom` above it; `platform-to-road` launches at 0.075, not 0.06 (measured heights); `pipe-into-loop` rarer for it (generator 0.74.0)

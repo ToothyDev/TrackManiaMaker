@@ -247,7 +247,7 @@ public class LoopPrefabTests
     /// <summary>
     /// "Random fullspeed 21", the generated turnaround demo (generator 0.61.0; decision 183): the platform-to-road throws the car over two tilt transitions and it
     /// lands at the foot of a road loop (the user's replay: 14.6° sideways on its upswing, 490 km/h in, 255 at the top, 0.73
-    /// kept). Taking off onto a tilt transition the car spins, lands about 14.5° sideways and needs 121 m to settle: refused.
+    /// kept). Taking off onto a tilt transition the car spins, lands about 16° sideways (decision 212's longer launch) and needs over 100 m to settle: refused.
     /// </summary>
     [Fact]
     public void JumpLandingRightBeforeALoop_IsRefused()
@@ -260,7 +260,7 @@ public class LoopPrefabTests
         Assert.Equal((6, "physics.landing"), (error.PieceIndex, error.CheckId));
         var flight = result.Profile!.Flights.First(f => f.TakeoffPiece == 6);
         Assert.Equal((9, true), (flight.CurveHit, flight.StuntHit));
-        Assert.InRange(flight.Slip, 13, 16);
+        Assert.InRange(flight.Slip, 13, 17);
         Assert.InRange(flight.CurveRoom, 100, 140);
         Assert.InRange(flight.CurveGap, 0, 30);
     }

@@ -284,6 +284,12 @@
       "source": "user",
       "ref": "decision 191",
       "note": "a jump over a gap must still reach the landing road with 95 % of the takeoff speed, so it doesn't only work at exactly one speed; was 0.9 while flights had no drag and came out ~10 % long, about as strict in reality (user's choice)"
+    },
+    "headroom": {
+      "value": 3,
+      "source": "estimate",
+      "ref": "decision 212",
+      "note": "free height a flight needs above the car's wheels: the car itself (its centre rides 1.36 m above the road) and how far real flights stray upwards from the model (p90 0.5 m off platform-to-road, 1-2 m off the road ramps after 200 m)"
     }
   },
   "surfaces": {
@@ -768,10 +774,10 @@
     },
     "platform-to-road": {
       "launch": {
-        "value": 0.06,
+        "value": 0.075,
         "source": "measured",
-        "ref": "decision 105, 191",
-        "note": "leaving through the road end (platform to road) the car takes off: 91 flights in the replays, flight length = 2 v² × grade / gravity (24) gives a median launch grade of 0.057 (quartiles 0.034-0.068); refitted with gravity 25 and airDrag the same flights need 6 % more (decision 191). At 250 km/h and more nearly every run flies (about 50 m at 400 km/h, 130 m at 550). Road to platform is a gentle drop, no launch"
+        "ref": "decision 105, 191, 212",
+        "note": "leaving through the road end (platform to road) the car takes off: 91 flights in the replays, flight length = 2 v² × grade / gravity (24) gives a median launch grade of 0.057 (quartiles 0.034-0.068); refitted with gravity 25 and airDrag the same flights need 6 % more (decision 191). 0.075 since decision 212: heights of 78 full-throttle flights measured from the block's edge, where the car is already 0.8 m up as it lifts off inside the block; 0.06 flew 1-4 m too low, 0.075 is within 0.7 m (median) up to 600 km/h and lands within about 7 m. At 250 km/h and more nearly every run flies (about 50 m at 400 km/h, 130 m at 550). Road to platform is a gentle drop, no launch"
       }
     },
     "platform-to-road2": {
