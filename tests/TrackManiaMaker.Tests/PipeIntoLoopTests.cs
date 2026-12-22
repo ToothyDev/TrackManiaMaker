@@ -158,8 +158,8 @@ public class PipeIntoLoopTests
     public void GeneratedTrack_GetsPipesIntoLoops(string prefab)
     {
         // (from the road it needs a fast run-up: a launch off the platform takes most of the road before it, decision 212)
-        var type = prefab == FromRoad ? GeneratedTracks.Fullspeed.With((prefab, 400), ("road-turbo", 100)) : GeneratedTracks.Fullspeed.With((prefab, 60));
-        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), type);
+        var type = prefab == FromRoad ? GeneratedTracks.Fullspeed.With((prefab, 400), ("road-turbo", 200)) : GeneratedTracks.Fullspeed.With((prefab, 60));
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), type, budget: 20);
 
         AssertValid(ValidateWithPhysics(spec, prefabs: Prefabs));
     }
