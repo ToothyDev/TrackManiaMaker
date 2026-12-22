@@ -175,7 +175,7 @@ public static partial class SpeedSimulation
         // there the nearest curve's own limit applies, so a banked corner's measured top speed
         // reaches onto its neighbours instead of the flat grip formula (task 7.9: in the replays
         // drivers are as fast on the block before a banked corner as in it).
-        // It only ever raises the limit there (decision 210): where the line barely bends yet, the grip formula allows more
+        // It only ever raises the limit there (decision 211): where the line barely bends yet, the grip formula allows more
         // than the curve itself, and a launch before a curve must not count as braked for it.
         var (before, after) = (run.Before, run.After);
         for (int i = keptLimits, lastCurve = lastCurve0; i < n; i++)

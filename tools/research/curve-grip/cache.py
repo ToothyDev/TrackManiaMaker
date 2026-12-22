@@ -1,4 +1,4 @@
-# One row per replay sample of the dump (tools/research/dump, run beside its json/ folder), cached to samples.npz for the other scripts here (decision 210)
+# One row per replay sample of the dump (tools/research/dump, run beside its json/ folder), cached to samples.npz for the other scripts here (decision 211)
 import json,glob,math,numpy as np
 from multiprocessing import Pool
 def one(a):

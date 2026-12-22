@@ -502,4 +502,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Issue #35 — fast curves: racing line and drift (2026-12-22)
 
-- [210](210.md) Road GT curves 2–5 get a measured `maxSpeed` (242–478 km/h; the racing line is wider than their centre line); from 500 km/h the car drifts, so `cornerGrip` levels off at ~108 (bigger floor turns); a measured curve speed only ever raises the limit of the road beside it
+- [211](211.md) Road GT curves 2–5 get a measured `maxSpeed` (242–478 km/h; the racing line is wider than their centre line); from 500 km/h the car drifts, so `cornerGrip` levels off at ~108 (bigger floor turns); a measured curve speed only ever raises the limit of the road beside it

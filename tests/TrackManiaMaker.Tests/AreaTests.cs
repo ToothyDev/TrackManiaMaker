@@ -361,7 +361,7 @@ public class AreaTests
         var pieces = result.Profile!.Pieces;
         Assert.True(pieces[launch].MinKmh >= pieces[launch].EntryKmh - SpeedSimulation.ToleranceKmh, "no braking on the launching block");
         var flight = result.Profile.Flights.First(f => f.TakeoffPiece == launch);
-        // (launch-test takes off at ~570 since the platform turn before it is taken without drifting, decision 210)
+        // (launch-test takes off at ~570 since the platform turn before it is taken without drifting, decision 211)
         Assert.True(flight.SpeedKmh > 550, $"{flight.SpeedKmh} km/h");
     }
 

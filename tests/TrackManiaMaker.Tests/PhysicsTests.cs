@@ -132,7 +132,7 @@ public class PhysicsTests
     [InlineData("road-corner", 16)]
     public void WithoutSmoothing_CurvesTurnOnTheirCentreLine(string curve, double radius)
     {
-        // (without the measured speeds of the GT curves, decision 210, which replace the formula)
+        // (without the measured speeds of the GT curves, decision 211, which replace the formula)
         var table = PhysicsTestData.Table with
         {
             LineSmoothing = new PhysicsValue(0, "estimate"),
@@ -147,7 +147,7 @@ public class PhysicsTests
         Assert.True(profile.Pieces[4].MinKmh <= limit + SpeedSimulation.ToleranceKmh);
     }
 
-    /// <summary>Decision 210: on a racing line the GT curves go faster than the grip formula on their centre line says.</summary>
+    /// <summary>Decision 211: on a racing line the GT curves go faster than the grip formula on their centre line says.</summary>
     [Theory]
     [InlineData("road-curve-gt2")]
     [InlineData("road-curve-gt3")]
@@ -168,7 +168,7 @@ public class PhysicsTests
         Assert.All(limits.Zip(before), p => Assert.True(p.First.LimitKmh >= p.Second.LimitKmh - 0.1, $"piece {p.First.PieceIndex}"));
     }
 
-    /// <summary>Decision 210: from 500 km/h the car drifts, so grip stops growing; the speed limit still grows with the radius.</summary>
+    /// <summary>Decision 211: from 500 km/h the car drifts, so grip stops growing; the speed limit still grows with the radius.</summary>
     [Fact]
     public void Grip_StopsGrowingWhereTheCarDrifts()
     {

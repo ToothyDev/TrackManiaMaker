@@ -205,21 +205,21 @@
         "speed": 460,
         "value": 107,
         "source": "measured",
-        "ref": "decision 210",
+        "ref": "decision 211",
         "note": "90th percentile, as below; the last speed at which the car holds full steering without sliding"
       },
       {
         "speed": 510,
         "value": 108,
         "source": "measured",
-        "ref": "decision 210",
+        "ref": "decision 211",
         "note": "full steering held 0.35 s or longer, median; from 500 km/h the car slides (4 of 5 samples, all of them from 525)"
       },
       {
         "speed": 610,
         "value": 104,
         "source": "measured",
-        "ref": "decision 210",
+        "ref": "decision 211",
         "note": "the same; the drift gets wide here (12 m/s sideways). In between the car holds up to 122, left out on purpose: it speeds up past 600 within the turn"
       }
     ]
@@ -1362,7 +1362,7 @@
       "maxSpeed": {
         "value": 242,
         "source": "measured",
-        "ref": "decision 210",
+        "ref": "decision 211",
         "note": "slowest point of a clean run on a racing line (no braking, no wall hit), 90th percentile of 45 runs in 31 replays"
       }
     },
@@ -1370,7 +1370,7 @@
       "maxSpeed": {
         "value": 328,
         "source": "measured",
-        "ref": "decision 210",
+        "ref": "decision 211",
         "note": "slowest point of a clean run on a racing line (no braking, no wall hit), 90th percentile of 68 runs in 37 replays"
       }
     },
@@ -1378,7 +1378,7 @@
       "maxSpeed": {
         "value": 404,
         "source": "measured",
-        "ref": "decision 210",
+        "ref": "decision 211",
         "note": "slowest point of a clean run on a racing line (no braking, no wall hit), 90th percentile of 60 runs in 36 replays"
       }
     },
@@ -1386,7 +1386,7 @@
       "maxSpeed": {
         "value": 478,
         "source": "measured",
-        "ref": "decision 210",
+        "ref": "decision 211",
         "note": "slowest point of a clean run on a racing line (no braking, no wall hit), 90th percentile of 146 runs in 70 replays"
       }
     }
