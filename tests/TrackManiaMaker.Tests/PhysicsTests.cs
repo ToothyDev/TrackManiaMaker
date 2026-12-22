@@ -132,7 +132,12 @@ public class PhysicsTests
     [InlineData("road-corner", 16)]
     public void WithoutSmoothing_CurvesTurnOnTheirCentreLine(string curve, double radius)
     {
-        var table = PhysicsTestData.Table with { LineSmoothing = new PhysicsValue(0, "estimate") };
+        // (without the measured speeds of the GT curves, decision 210, which replace the formula)
+        var table = PhysicsTestData.Table with
+        {
+            LineSmoothing = new PhysicsValue(0, "estimate"),
+            Blocks = PhysicsTestData.Table.Blocks.Where(b => b.Key != curve).ToDictionary(),
+        };
         var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(3), (curve, 0), .. PhysicsTestData.Straights(3), Finish]);
 
         var profile = PhysicsTestData.Simulate(spec, table);
@@ -140,6 +145,39 @@ public class PhysicsTests
         var limit = table.Margins.CurveSpeed * SpeedSimulation.CurveSpeed(table.CornerGrip, radius) * 3.6;
         Assert.Equal(limit, profile.Pieces[4].LimitKmh, 0);
         Assert.True(profile.Pieces[4].MinKmh <= limit + SpeedSimulation.ToleranceKmh);
+    }
+
+    /// <summary>Decision 210: on a racing line the GT curves go faster than the grip formula on their centre line says.</summary>
+    [Theory]
+    [InlineData("road-curve-gt2")]
+    [InlineData("road-curve-gt3")]
+    [InlineData("road-curve-gt4")]
+    [InlineData("road-curve-gt5")]
+    public void GtCurves_AreTakenAtTheirMeasuredSpeed(string curve)
+    {
+        var table = PhysicsTestData.Table;
+        var formula = table with { Blocks = table.Blocks.Where(b => b.Key != curve).ToDictionary() };
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(3), (curve, 0), .. PhysicsTestData.Straights(3), Finish]);
+
+        var limits = PhysicsTestData.Simulate(spec).Pieces;
+        var before = PhysicsTestData.Simulate(spec, formula).Pieces;
+
+        Assert.Equal(table.Margins.CurveSpeed * table.Blocks[curve].MaxSpeed!.Value, limits[4].LimitKmh, 1);
+        Assert.True(limits[4].LimitKmh > before[4].LimitKmh + 20, $"{limits[4].LimitKmh}, formula {before[4].LimitKmh}");
+        // The road around it is never slower for it.
+        Assert.All(limits.Zip(before), p => Assert.True(p.First.LimitKmh >= p.Second.LimitKmh - 0.1, $"piece {p.First.PieceIndex}"));
+    }
+
+    /// <summary>Decision 210: from 500 km/h the car drifts, so grip stops growing; the speed limit still grows with the radius.</summary>
+    [Fact]
+    public void Grip_StopsGrowingWhereTheCarDrifts()
+    {
+        var grip = PhysicsTestData.Table.CornerGrip;
+
+        Assert.True(grip.At(500) <= 110 && grip.At(650) <= grip.At(500) && grip.At(900) <= grip.At(500));
+        var speeds = Enumerable.Range(1, 80).Select(r => (Radius: r * 10.0, V: SpeedSimulation.CurveSpeed(grip, r * 10.0))).ToList();
+        Assert.All(speeds, s => Assert.Equal(s.V * s.V / s.Radius, grip.At(s.V * 3.6), 2));
+        Assert.All(speeds.Zip(speeds.Skip(1)), p => Assert.True(p.Second.V > p.First.V));
     }
 
     [Fact]

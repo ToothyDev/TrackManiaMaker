@@ -149,14 +149,21 @@ public class PipeIntoLoopTests
     }
 
     /// <summary>60 s untyped tracks get them, entered fast enough (the tracks are valid). Rare in a single track, so searched with them weighed 500.</summary>
-    [Theory]
-    [InlineData(FromRoad)]
-    [InlineData(FromPlatform)]
-    public void UntypedTrack_GetsPipesIntoLoops(string prefab)
+    [Fact]
+    public void UntypedTrack_GetsPipesIntoLoops()
     {
-        var prefabs = GeneratedTracks.Boost(prefab);
-        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), prefabs: prefabs, seconds: 60, budget: 20);
+        var prefabs = GeneratedTracks.Boost(FromRoad);
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == FromRoad), prefabs: prefabs, seconds: 60, budget: 20);
 
         AssertValid(ValidateWithPhysics(spec, prefabs: prefabs));
+    }
+
+    /// <summary>The one from a platform, on a fullspeed type that weighs it: untyped tracks are seldom on a platform fast enough (1 in 40, even weighed 500).</summary>
+    [Fact]
+    public void TrackOnPlatforms_GetsPipesIntoLoopsFromThem()
+    {
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == FromPlatform), GeneratedTracks.Fullspeed.With((FromPlatform, 500)));
+
+        AssertValid(ValidateWithPhysics(spec, prefabs: Prefabs));
     }
 }

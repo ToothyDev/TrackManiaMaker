@@ -499,3 +499,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #27 — flat ring checkpoint, not planned (2026-12-22)
 
 - [209](209.md) The tube-road ring checkpoint (`StadiumCheckpointRingHRoad`) is left out for now: it lies flat and is dropped or climbed through, too hard to make work (the user); how the real maps use it, for a later try
+
+## Issue #35 — fast curves: racing line and drift (2026-12-22)
+
+- [210](210.md) Road GT curves 2–5 get a measured `maxSpeed` (242–478 km/h; the racing line is wider than their centre line); from 500 km/h the car drifts, so `cornerGrip` levels off at ~108 (bigger floor turns); a measured curve speed only ever raises the limit of the road beside it

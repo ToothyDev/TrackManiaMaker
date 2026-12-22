@@ -109,7 +109,7 @@ Every value is an object `{ "value": <number>, "source": ..., "ref": ..., "note"
 | `maxSpeed` | km/h | The game's speed cap. |
 | `acceleration` | km/h → m/s² | Full-throttle acceleration on flat road, by speed (see below). Negative = the car slows down (air drag above its flat top speed). |
 | `braking` | km/h → m/s² | Full-brake deceleration on flat road, by speed (a curve, see below). |
-| `cornerGrip` | km/h → m/s² | The largest sideways acceleration in a curve, by speed (it grows with speed: downforce). A curve's speed limit v solves v² = grip(v) × radius on the racing line. |
+| `cornerGrip` | km/h → m/s² | The largest sideways acceleration in a curve, by speed (it grows with speed: downforce, until the car drifts: Stadium levels off at ~460 km/h, decision 210). A curve's speed limit v solves v² = grip(v) × radius on the racing line. |
 | `lineSmoothing` | m | How much the racing line smooths the centre line (half-width of a moving average, applied 4 times). Bigger = drivers cut corners more. |
 | `lineOffset` | m | The racing line never strays further than this from the road's centre line. |
 | `startRun` | m | Road between where the car starts and the start block's exit. |
@@ -142,7 +142,7 @@ low speeds are measured and high speeds are guessed.
 | Field | Unit | Meaning |
 |---|---|---|
 | `minEntrySpeed` | km/h | The car must enter the block at least this fast (loops, wallrides), times the `minSpeed` margin. A prefab piece uses the value of the block its entry road end is on (a loop: its first loop half; a wallride: the road-to-platform block; decision 91). |
-| `maxSpeed` | km/h | A measured top speed through the block; always replaces the grip formula there (decision 90), e.g. for a banked curve, which the grip formula badly underestimates. |
+| `maxSpeed` | km/h | A measured top speed through the block; always replaces the grip formula there (decision 90), e.g. for a banked curve, which the grip formula badly underestimates, or a road GT curve, driven on a wider line than its centre (decision 210). The plain road beside it may be driven at least as fast. |
 | `turbo` | factor | This block is a turbo: how strong, `1` = a normal turbo (the table's `turbo`, below), higher = stronger (the roulette measures about `1.1`). Needs the table to have `turbo`. |
 | `freeWheel` | m/s² | This block turns the engine off: on flat road the car just coasts, losing speed at this rate, until the next checkpoint. Turbos still work while coasting. |
 | `launch` | rise per metre | Leaving this block through its upper road end (the one whose surface is higher than where the car came in) the car takes off at this grade, e.g. `platform-to-road`: the road sits a step above the platform (decision 105). Left the other way, nothing happens. |
@@ -271,5 +271,7 @@ starts) may come before that (`physics.landing`); a diagonal only within `landin
   generated (user, decision 133).
 - **Steering in the air** over a gap: the model assumes the car can't, so a jump only
   lands straight ahead of its takeoff (task 9.5).
-- **Braking in the air** (the game allows it) and **drifting**: ignored; the simulated
+- **Braking in the air** (the game allows it): ignored; the simulated
   driver is careful, not a speedrunner.
+- **Drifting** as a way to drive: the model only turns wider at high speed (`cornerGrip`, decision 210). A slope
+  entered while turning at 500 km/h or more loses more grip than it knows (too few replays to measure).

@@ -202,16 +202,25 @@
         "ref": "decision 78"
       },
       {
-        "speed": 510,
-        "value": 116,
+        "speed": 460,
+        "value": 107,
         "source": "measured",
-        "ref": "decision 78"
+        "ref": "decision 210",
+        "note": "90th percentile, as below; the last speed at which the car holds full steering without sliding"
       },
       {
-        "speed": 590,
-        "value": 131,
+        "speed": 510,
+        "value": 108,
         "source": "measured",
-        "ref": "decision 78"
+        "ref": "decision 210",
+        "note": "full steering held 0.35 s or longer, median; from 500 km/h the car slides (4 of 5 samples, all of them from 525)"
+      },
+      {
+        "speed": 610,
+        "value": 104,
+        "source": "measured",
+        "ref": "decision 210",
+        "note": "the same; the drift gets wide here (12 m/s sideways). In between the car holds up to 122, left out on purpose: it speeds up past 600 within the turn"
       }
     ]
   },
@@ -624,7 +633,7 @@
         "note": "gap loop up (the area's quarter pipe hit head-on, a gap in its column over a dead-end road, the exit pipe on a road one cell back over the entry lane): the slowest of the user's 44 replay runs through one (33 maps) that made it, The Great Space Coaster; next 378, 401, then 455; median 572"
       },
       "wallExit": {
-        "value": 0.80,
+        "value": 0.8,
         "source": "measured",
         "ref": "decision 157",
         "note": "gap loop up: the typical (median) share of its entry speed the car keeps from entering the cell under the exit pipe to reaching the floor past the front pipe, the same 44 runs (p10 0.76, p90 0.84; 0.83 a second later)"
@@ -1347,6 +1356,38 @@
         "source": "measured",
         "ref": "decision 183",
         "note": "taking off from or onto a tilt transition (the road twisting away under the car): spin p75 of 39 takeoffs (median 0.12, p90 0.74; the user's Random fullspeed 21 launch over two transitions spun 0.26 and landed 14.6 deg sideways at a loop's foot)"
+      }
+    },
+    "road-curve-gt2": {
+      "maxSpeed": {
+        "value": 242,
+        "source": "measured",
+        "ref": "decision 210",
+        "note": "slowest point of a clean run on a racing line (no braking, no wall hit), 90th percentile of 45 runs in 31 replays"
+      }
+    },
+    "road-curve-gt3": {
+      "maxSpeed": {
+        "value": 328,
+        "source": "measured",
+        "ref": "decision 210",
+        "note": "slowest point of a clean run on a racing line (no braking, no wall hit), 90th percentile of 68 runs in 37 replays"
+      }
+    },
+    "road-curve-gt4": {
+      "maxSpeed": {
+        "value": 404,
+        "source": "measured",
+        "ref": "decision 210",
+        "note": "slowest point of a clean run on a racing line (no braking, no wall hit), 90th percentile of 60 runs in 36 replays"
+      }
+    },
+    "road-curve-gt5": {
+      "maxSpeed": {
+        "value": 478,
+        "source": "measured",
+        "ref": "decision 210",
+        "note": "slowest point of a clean run on a racing line (no braking, no wall hit), 90th percentile of 146 runs in 70 replays"
       }
     }
   },

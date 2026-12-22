@@ -361,7 +361,8 @@ public class AreaTests
         var pieces = result.Profile!.Pieces;
         Assert.True(pieces[launch].MinKmh >= pieces[launch].EntryKmh - SpeedSimulation.ToleranceKmh, "no braking on the launching block");
         var flight = result.Profile.Flights.First(f => f.TakeoffPiece == launch);
-        Assert.True(flight.SpeedKmh > 600, $"{flight.SpeedKmh} km/h");
+        // (launch-test takes off at ~570 since the platform turn before it is taken without drifting, decision 210)
+        Assert.True(flight.SpeedKmh > 550, $"{flight.SpeedKmh} km/h");
     }
 
     /// <summary>Too slow to fly, the car on the same track brakes before the platform-to-road as for any road (task 8.14): no landing problems.</summary>

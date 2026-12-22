@@ -1,5 +1,6 @@
 using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
@@ -207,10 +208,13 @@ public class BankGateDemoTests
         Assert.Single(blocks, b => b.Name == "StadiumPlatformCheckpointLeft");
         Assert.Single(blocks, b => b.Name == "StadiumCircuitTurboRight");
         BuiltBlocks.AssertNoOverlap(blocks, Stadium);
-        // The turbo's boost shows in the run: without it the same track is slower.
+        // The turbo's boost shows in the run: without it the same track is slower. (With grip to spare: at the real grip the
+        // hairpin, not the engine, sets the speed there, decision 210.)
+        var grippy = PhysicsTestData.Table with { CornerGrip = new PhysicsCurve([new CurvePoint(0, 150, "estimate")]) };
         var area = spec.Pieces[2];
         var bare = spec with { Pieces = [.. spec.Pieces.Select(p => p == area ? p with { Path = [.. area.Path!.Select(s => s with { Floor = null })] } : p)] };
-        Assert.True(ValidateWithPhysics(bare, prefabs: FixedWallridePrefabs).Profile!.Seconds > result.Profile!.Seconds + 0.1);
+        double Seconds(TrackSpec track) => ValidateWithPhysics(track, grippy, FixedWallridePrefabs).Profile!.Seconds;
+        Assert.True(Seconds(bare) > Seconds(spec) + 0.1);
     }
 }
 
