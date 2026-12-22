@@ -202,6 +202,49 @@ public class JumpTests
         Assert.Equal(14, problem.Flight.Blocked!.Value.Z);
     }
 
+    /// <summary>
+    /// Issue #74 (decision 212): a crest flight, not a gap jump, off a platform-to-road comes down where an earlier platform area
+    /// crosses the road. With the area far enough on, the car passes below it with room.
+    /// </summary>
+    [Fact]
+    public void CrestFlight_BelowACrossingPlatform_IsValid()
+    {
+        var result = ValidateWithPhysics(PlatformOverJump(closer: 0, turbo: false), prefabs: Prefabs);
+
+        Assert.Empty(result.Errors);
+        Assert.False(Assert.Single(result.Profile!.Flights, f => f.TakeoffPiece == 7).Jump);
+    }
+
+    /// <summary>
+    /// The area closer by some cells, so the flight ends in its floor or its border wall. The last case is the first demo: the
+    /// user hit the platform's edge there at full throttle, and only got below it by letting off before and during the flight.
+    /// </summary>
+    [Theory]
+    [InlineData(4, true, false)]
+    [InlineData(3, false, true)]
+    [InlineData(2, true, true)]
+    public void CrestFlight_IntoACrossingPlatform_IsBlocked(int closer, bool turbo, bool borderWall)
+    {
+        var result = ValidateWithPhysics(PlatformOverJump(closer, turbo), prefabs: Prefabs);
+
+        Assert.Contains(result.Errors, e => (e.CheckId, e.PieceIndex) == ("physics.jump-blocked", 7));
+        var flight = Assert.Single(result.Profile!.Flights, f => f.TakeoffPiece == 7);
+        Assert.Equal((5, borderWall), (flight.BlockedPiece, flight.BlockedByWall));
+    }
+
+    /// <summary>The demo with its crossing area <paramref name="closer"/> cells nearer to the takeoff, and with the turbo strip the generated track had on it.</summary>
+    private static TrackSpec PlatformOverJump(int closer, bool turbo)
+    {
+        var spec = ReadSpec("platform-over-jump-demo.spec.json");
+        var pieces = spec.Pieces.ToList();
+        pieces[4] = Shorter(pieces[4]);
+        pieces[5] = pieces[5] with { X = pieces[5].X - closer, Path = [.. pieces[5].Path!.Select((s, i) => i == 3 && turbo ? s with { Floor = "circuit-turbo" } : s)] };
+        pieces[6] = Shorter(pieces[6]);
+        return spec with { Pieces = pieces };
+
+        SpecPiece Shorter(SpecPiece p) => p with { Path = [p.Path![0] with { Cells = p.Path[0].Cells - closer }, .. p.Path.Skip(1)] };
+    }
+
     [Theory]
     [InlineData(0, 0.4, 0, 0, 0)]          // no distance, no drop: any speed
     [InlineData(0, 0.4, 0, 1, double.PositiveInfinity)] // a wall right ahead

@@ -35,8 +35,8 @@ public sealed record PieceSpeed(
 /// <see cref="JumpSpeed"/> of its takeoff speed it would fall short of that piece's road (or it does
 /// even at full speed); <see cref="NeededKmh"/> = the takeoff speed that would do (infinite = none).
 /// <see cref="LandingAngle"/>: after a gap, how steeply (degrees) the car meets the road it lands on.
-/// <see cref="Blocked"/>: over a gap, the first grid cell the car would fly into that another piece
-/// fills, and <see cref="BlockedPiece"/> that piece (−1 = unknown); or, anywhere on a jump's flight,
+/// <see cref="Blocked"/>: the first grid cell on the flight the car would fly into that another piece
+/// fills, and <see cref="BlockedPiece"/> that piece (−1 = unknown); or
 /// a cell an area's border wall can stand in (<see cref="BlockedByWall"/>, <see cref="BlockedPiece"/> = the area).
 /// <see cref="RingMissed"/>: the first ring (task 9.17) the car doesn't fly through the opening of, at its
 /// speed or at the <c>jumpSpeed</c> share of it; <see cref="RingOffset"/> = how far (m) it passes above

@@ -41,9 +41,10 @@ public sealed record CurvePoint(double SpeedKmh, double Value, string Source, st
 /// Safety margins (decision 9): how much of a limit the checks allow. <see cref="LandingAngle"/>
 /// (degrees): the steepest a jump over a gap may meet the landing road at; <see cref="JumpSpeed"/>
 /// (factor): a jump over a gap must still reach the landing road at this share of its takeoff
-/// speed (task 9.5, decision 124).
+/// speed (task 9.5, decision 124); <see cref="Headroom"/> (m, optional): this much above the road the car's wheels
+/// would touch must be free on a flight (the car's height and how far real flights stray, decision 212).
 /// </summary>
-public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpeed, PhysicsValue LandingClearance, PhysicsValue LandingAngle, PhysicsValue JumpSpeed);
+public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpeed, PhysicsValue LandingClearance, PhysicsValue LandingAngle, PhysicsValue JumpSpeed, PhysicsValue? Headroom = null);
 
 /// <summary>
 /// Physics facts about one catalog block beyond its shape: a minimum entry speed (loops), a

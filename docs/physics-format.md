@@ -63,9 +63,9 @@ In short (details in decisions 74–76):
    (`physics.area-takeoff`, decision 105; a jump taking off at an area's exit is not
    one); a jump over a gap must reach the road after the gap even with only `jumpSpeed`
    of its takeoff speed (`physics.jump-short`, which says the takeoff speed it would need), must not meet
-   that road steeper than `landingAngle` (`physics.jump-landing`) and must not fly into a
-   cell another piece fills or, anywhere on its flight, into an area's border wall
-   (`physics.jump-blocked`, decision 125), all reported on the takeoff piece; a ring on a
+   that road steeper than `landingAngle` (`physics.jump-landing`); no flight, over a gap or
+   not, may go into a cell another piece fills or into an area's border wall, from its height at `jumpSpeed` of the
+   takeoff speed up to `headroom` above its height at full speed (`physics.jump-blocked`, decisions 125 and 212), all reported on the takeoff piece; a ring on a
    jump (task 9.17) must be flown through its opening at the takeoff speed and at `jumpSpeed`
    of it (`physics.jump-ring`, reported on the ring piece, decision 132);
    and the landing rules (curves, landing speed, gates) judge it like any flight; the car
@@ -136,6 +136,7 @@ low speeds are measured and high speeds are guessed.
 | `landingClearance` | m | Road needed between a landing and the next curve. |
 | `landingAngle` | degrees | The steepest angle a jump over a gap may meet the road after it at (task 9.5). Stadium: 10, measured. |
 | `jumpSpeed` | factor (0–1] | A jump over a gap must still reach the road after it at this share of its takeoff speed (0.9 = 90 %), so it doesn't only work at exactly one speed (task 9.5). Stadium: estimate. |
+| `headroom` | m | Optional. This much above the car's wheels must be free on a flight: the car's height and how far real flights stray upwards (decision 212). None = 0. Stadium: 3, estimate. |
 
 `blocks` maps a catalog block id to:
 

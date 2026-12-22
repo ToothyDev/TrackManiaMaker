@@ -66,30 +66,38 @@ public static partial class SpeedSimulation
             cells.Add((wall, cell, owner));
             return owner;
         }
+        // No flight goes into a border wall (task 9.5) or another piece, over a gap or not (decision 212): the cells from the car
+        // at the jumpSpeed share of its speed (as low as the road) up to the headroom above it at full speed must be free. The
+        // pieces it follows, from the one before its takeoff (it may just have left that) to the one after the point, are judged
+        // by the rules below; over a gap only the next piece is.
+        var slower = path.Scaled(physics.Margins.JumpSpeed.Value);
+        var headroom = physics.Margins.Headroom?.Value ?? 0;
+        void CheckWay(int j, double z)
+        {
+            var road = pts[j].Height;
+            if (blocked is not null || (z <= road && !pts[j].Gap))
+                return;
+            var low = CellAt(j, Math.Min(z, Math.Max(road, start.Height + slower.Height(pts[j].S - start.S))));
+            var high = CellAt(j, z + headroom);
+            for (var cell = low; cell.Y <= high.Y && blocked is null; cell = cell with { Y = cell.Y + 1 })
+            {
+                if (walls is not null && Look(true, walls, cell) is >= 0 and var area)
+                    (blocked, blockedPiece, blockedByWall) = (cell, area, true);
+                else if (solid is not null && (!pts[j].Gap || pts[j - 1].Gap) && Look(false, solid, cell) is >= 0 and var other
+                    && (pts[j].Gap ? other != pts[j].Piece : other < (launch?.Piece ?? start.Piece) - 1 || other > pts[j].Piece + 1))
+                    (blocked, blockedPiece) = (cell, other);
+            }
+        }
         for (var j = from + 1; j < n; j++)
         {
             var z = start.Height + path.Height(pts[j].S - start.S);
-            // A jump flies into no border wall, over the gap or the pieces on either side of it (task 9.5).
             read = j;
-            if (jump && walls is not null && blocked is null)
-            {
-                var cell = CellAt(j, z);
-                var area = Look(true, walls, cell);
-                if (area >= 0)
-                    (blocked, blockedPiece, blockedByWall) = (cell, area, true);
-            }
+            CheckWay(j, z);
             if (pts[j].Gap)
             {
                 // No road to land on (task 9.5); nothing else may be in the way.
                 overGap = true;
                 highest = Math.Max(highest, z - pts[j].Height);
-                if (solid is not null && blocked is null && pts[j - 1].Gap)
-                {
-                    var cell = CellAt(j, z);
-                    var other = Look(false, solid, cell);
-                    if (other >= 0 && other != pts[j].Piece)
-                        (blocked, blockedPiece) = (cell, other);
-                }
                 continue;
             }
             if (pts[j - 1].Gap && shortPiece is null)
@@ -114,7 +122,7 @@ public static partial class SpeedSimulation
         }
         if (landing < 0)
             read = n;
-        lookups = overGap ? new FlightLookups(solid is null, walls is null, cells.Count == 0 ? [] : cells.ToArray()) : null;
+        lookups = overGap || cells.Count > 0 ? new FlightLookups(solid is null, walls is null, cells.Count == 0 ? [] : cells.ToArray()) : null;
         if (highest <= physics.BumpHeight && !overGap)
             return null;
 

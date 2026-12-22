@@ -256,7 +256,8 @@ margin, or at all; the message says the takeoff speed it would need),
 `physics.jump-landing` (it meets the road after the gap too steeply) or
 `physics.jump-blocked` (it flies into a cell another piece fills, or into an area's border
 wall; where the car jumps into or out of an area, the end-row cell it crosses and its two
-neighbours get no border pieces, decision 125). A ring checkpoint the flight misses is
+neighbours get no border pieces, decision 125; reported for every flight, not only over
+gaps, decision 212). A ring checkpoint the flight misses is
 `physics.jump-ring`, on the ring's piece (task 9.17, decision 132): the message says how far
 above or below its opening the car passes.
 
