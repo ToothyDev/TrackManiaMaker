@@ -810,6 +810,107 @@
           "note": "decision 207: the build in the user's maps (11 on platform floors 3 levels down, 1 a level down, 1 climbing 2); 4 replay rides in all (Race to Big Apple, HandOver_v2, RIO DE JANEIRO, Country the Wheels); weights 2 × builds, 1 for a climb not seen"
         }
       ]
+    },
+    {
+      "id": "loop-onto-pipe",
+      "description": "Road loop onto a pipe (issue #26, decision 210): the car goes up a road loop half, over the loop ends of a row of two pipe columns right behind its open top and down a quarter pipe, and comes out over the road-to-pipe piece on the road heading on, 3 lanes to the side (left = +X, right = -X), climb levels up. The loop ends' top lies 11 levels over the loop half's road, so the wall under them is 3 - climb high. Built by the road-loop-onto-pipe layout rule.",
+      "weight": 30,
+      "layout": {
+        "kind": "road-loop-onto-pipe",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "top": "platform-loop-end",
+        "toRoad": "road-to-pipe",
+        "left": "road-loop-left-half",
+        "right": "road-loop-right-half"
+      },
+      "params": [
+        {
+          "name": "side",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "climb",
+          "options": [
+            1,
+            2,
+            3
+          ],
+          "weights": [
+            2,
+            2,
+            6
+          ],
+          "default": 3
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions/",
+          "note": "decision 210: replay rides onto a road by climb: +1 1 (Gaining Speed), +2 1 (HandOver_v2), +3 3 (qanturah, Full Speed LoL, 4our); weights 2 × rides"
+        }
+      ]
+    },
+    {
+      "id": "loop-onto-pipe-to-platform",
+      "description": "Road loop onto a pipe (issue #26, decision 210): the car goes up a road loop half, over the loop ends of a row of two pipe columns right behind its open top and down a quarter pipe, and comes out on the platform's floor heading on, 3 lanes to the side (left = +X, right = -X), climb levels up. The loop ends' top lies 11 levels over the loop half's road, so the wall under them is 3 - climb high. Built by the road-loop-onto-pipe layout rule.",
+      "weight": 50,
+      "layout": {
+        "kind": "road-loop-onto-pipe",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "top": "platform-loop-end",
+        "toRoad": "road-to-pipe",
+        "left": "road-loop-left-half",
+        "right": "road-loop-right-half",
+        "platformPipe": "circuit-quarter-pipe",
+        "landing": "circuit-base",
+        "platform": "exit"
+      },
+      "params": [
+        {
+          "name": "side",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "climb",
+          "options": [
+            1,
+            2,
+            3
+          ],
+          "weights": [
+            2,
+            1,
+            16
+          ],
+          "default": 3
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions/",
+          "note": "decision 210: replay rides onto a platform by climb: +1 1 (Do you have the Speed), +3 8 (Deep #1, Otaman rw, SPEEDfun Jones, Nitro_GO_45 easyer, ...); weights 2 × rides, 1 for a climb not seen"
+        }
+      ]
     }
   ]
 }

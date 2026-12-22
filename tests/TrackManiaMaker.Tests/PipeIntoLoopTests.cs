@@ -148,21 +148,17 @@ public class PipeIntoLoopTests
         Assert.Contains(result.ErrorsOf("physics.min-speed"), e => e.PieceIndex == 10 && e.Message.Contains("459.8", StringComparison.Ordinal));
     }
 
-    /// <summary>60 s untyped tracks get them, entered fast enough (the tracks are valid). Rare in a single track, so searched with them weighed 500.</summary>
-    [Fact]
-    public void UntypedTrack_GetsPipesIntoLoops()
+    /// <summary>
+    /// The generator lays them, entered fast enough (the tracks are valid). Untyped tracks are rarely that fast, so searched in a
+    /// test-only fullspeed type that weighs them.
+    /// </summary>
+    [Theory]
+    [InlineData(FromRoad)]
+    [InlineData(FromPlatform)]
+    public void GeneratedTrack_GetsPipesIntoLoops(string prefab)
     {
-        var prefabs = GeneratedTracks.Boost(FromRoad);
-        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == FromRoad), prefabs: prefabs, seconds: 60, budget: 20);
-
-        AssertValid(ValidateWithPhysics(spec, prefabs: prefabs));
-    }
-
-    /// <summary>The one from a platform, on a fullspeed type that weighs it: untyped tracks are seldom on a platform fast enough (1 in 40, even weighed 500).</summary>
-    [Fact]
-    public void TrackOnPlatforms_GetsPipesIntoLoopsFromThem()
-    {
-        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == FromPlatform), GeneratedTracks.Fullspeed.With((FromPlatform, 500)));
+        var type = GeneratedTracks.Fullspeed.With((prefab, 60));
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), type);
 
         AssertValid(ValidateWithPhysics(spec, prefabs: Prefabs));
     }
