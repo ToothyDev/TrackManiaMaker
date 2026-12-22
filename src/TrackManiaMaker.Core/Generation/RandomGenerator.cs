@@ -34,7 +34,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.68.0";
+    public const string Version = "0.69.0";
 
     public const int MinSeconds = 1;
 
@@ -82,6 +82,12 @@ public static partial class RandomGenerator
 
     /// <summary>Share of the wanted time during which a type's minimum share steers the search order (decision 107).</summary>
     private const double ShareLeadFraction = 0.5;
+
+    /// <summary>
+    /// The share of the wanted time from which a growing track must keep its type's minimum share: later for a start spot that
+    /// drives some road first (<see cref="TrackType.StartRoad"/>, decision 206), which would lose it before the surface makes up for it.
+    /// </summary>
+    private const double ShareCheckedFrom = 0.25, ShareCheckedFromAfterRoad = 0.4;
 
     /// <summary>
     /// How short of the wanted time (s) the run may be when it makes a last transition that leads
@@ -205,7 +211,7 @@ public static partial class RandomGenerator
                     var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
                     var walk = new Walk(catalog, physics, random, rings, arrows, middle, finishParts, seconds, type, laidOut, room,
                         abandoned: () => Volatile.Read(ref best) < spot || cancel.IsCancellationRequested, cuts: spot < QuickSpots ? 0 : PatientCuts);
-                    if (!walk.TryFrom(PickStart(catalog, random, starts, type?.StartHeight ?? 0)))
+                    if (!walk.TryFrom(PickStart(catalog, random, starts, type is null ? 0 : Draw(random, type.StartHeights))))
                         continue;
                     found[spot] = walk;
                 }
@@ -249,6 +255,10 @@ public static partial class RandomGenerator
         }
         throw new GenerationException($"No {seconds} s {(type is null ? "" : type.Id + " ")}track found for seed {seed}; try a shorter time.");
     }
+
+    /// <summary>One of <paramref name="values"/>, each as likely; 0 for none. A single one draws no random number.</summary>
+    private static int Draw(SeededRandom random, IReadOnlyList<int> values) =>
+        values.Count switch { 0 => 0, 1 => values[0], _ => values[random.Next(values.Count)] };
 
     private static Candidate PickStart(BlockCatalog catalog, SeededRandom random, List<CatalogBlock> starts, int height)
     {
@@ -327,6 +337,8 @@ public static partial class RandomGenerator
         // longest it has been, what that was at the last cut, and the cuts since it last got longer.
         private readonly bool patient = cuts > 0;
         private readonly double leaveAt = cuts > 0 && type?.MaxTransitions is { LastIntoFinish: true } ? DrawLeave(random, seconds) : 0;
+        // How far (m) this spot drives before it heads for the surface its type wants a share of (decision 206).
+        private readonly int startRoad = type is null ? 0 : Draw(random, type.StartRoad);
         private int cutsLeft = cuts, cutTo = -1, longest, longestAtCut, fruitlessCuts;
         // Each shape's smallest turned x and z per direction (by reference: an area's shape is its own block).
         private readonly Dictionary<(CatalogBlock, Direction), (int, int)> turnedMin = new(ShapeComparer.Instance);
@@ -782,7 +794,8 @@ public static partial class RandomGenerator
         /// Which parts to try first (decision 107) for a type with a minimum share on a surface it
         /// may only go onto and off a few times (fullspeed: one stint on the platform must carry
         /// the share), while the run is shorter than <see cref="ShareLeadFraction"/> of the wanted
-        /// time: before the track has reached the counted surface, the parts that lead onto it;
+        /// time: before the track has reached the counted surface, the parts that lead onto it (until it has driven
+        /// <see cref="startRoad"/>, those that don't);
         /// while on it, those that stay on it (all road ends counted, e.g. an area). The rest follow
         /// in their random order, so the search can still use them. Null = no preference (no such
         /// type, the run long enough, or the track has left the surface).
@@ -792,12 +805,13 @@ public static partial class RandomGenerator
             if (type?.MinShare is not { } share || type.MaxTransitions is not { } limit || !limit.ConnectorTypes.Intersect(share.ConnectorTypes).Any()
                 || times[^1] >= seconds * ShareLeadFraction)
                 return null;
-            var counted = share.ConnectorTypes;
+            var types = share.ConnectorTypes;
+            bool LeadsOnto(Part p) => p.Area is { } a ? types.Contains(a.ConnectorType) : p.Shapes.Any(s => share.Counts(s.Shape));
             if (!path.Skip(1).Any(c => share.Counts(c.Block)))
-                return p => p.Area is { } a ? counted.Contains(a.ConnectorType) : p.Shapes.Any(s => share.Counts(s.Shape));
-            if (exits.Any(e => counted.Contains(e.Type)))
-                return p => p.Area is { } a ? counted.Contains(a.ConnectorType)
-                    : p.Shapes.Count > 0 && p.Shapes.All(s => s.Shape.Connectors.All(c => counted.Contains(c.Type)));
+                return counted[^1].Total < startRoad ? p => !LeadsOnto(p) : LeadsOnto;
+            if (exits.Any(e => types.Contains(e.Type)))
+                return p => p.Area is { } a ? types.Contains(a.ConnectorType)
+                    : p.Shapes.Count > 0 && p.Shapes.All(s => s.Shape.Connectors.All(c => types.Contains(c.Type)));
             return null;
         }
 
@@ -876,6 +890,9 @@ public static partial class RandomGenerator
         /// <summary>How many pieces so far go onto or off the surface <paramref name="limit"/> counts.</summary>
         private int TransitionsMade(SurfaceTransitions limit) => path.Count(p => limit.IsTransition(p.Block));
 
+        /// <summary>The run time (s) from which a growing track must keep the minimum share.</summary>
+        private double ShareCheckedAt => seconds * (startRoad > 0 ? ShareCheckedFromAfterRoad : ShareCheckedFrom);
+
         /// <summary>
         /// The track type's minimum share of a surface (dirt tracks, decision 93), by driven
         /// distance.
@@ -885,7 +902,7 @@ public static partial class RandomGenerator
             if (type?.MinShare is not { } share)
                 return true;
             // While the track grows the share is checked only once it is a quarter of the wanted
-            // time long (a platform track must climb before it gets onto the platform) and without
+            // time long, longer after a road start (a platform track must climb before it gets onto the platform) and without
             // the start (there is no dirt start); the finished track must have it over its whole length.
             var finished = path[^1].Block.Role == BlockRole.Finish;
             double total = 0, on = 0;
@@ -898,7 +915,7 @@ public static partial class RandomGenerator
                     on += p.Metres;
             }
             counted[^1] = (on, total);
-            return !finished && profile.Seconds < seconds / 4.0 || total <= 0 || on * 100 >= share.Percent * total;
+            return !finished && profile.Seconds < ShareCheckedAt || total <= 0 || on * 100 >= share.Percent * total;
         }
 
         /// <summary>
@@ -1060,7 +1077,7 @@ public static partial class RandomGenerator
         /// </summary>
         private bool ShareLost(Candidate c, double length)
         {
-            if (type?.MinShare is not { } share || times[^1] < seconds / 4.0 + ShareSlackSeconds || share.Counts(c.Block))
+            if (type?.MinShare is not { } share || times[^1] < ShareCheckedAt + ShareSlackSeconds || share.Counts(c.Block))
                 return false;
             return (counted[^1].On + ShareSlackMetres) * 100 < share.Percent * (counted[^1].Total + length - ShareSlackMetres);
         }

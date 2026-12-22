@@ -23,7 +23,12 @@ code changes.
      type (road ↔ platform). With `lastIntoFinish`, the last of them is followed by the
      finish right away (task 8.14: full-speed maps leave the platform by launching into the
      finish); the generator makes it once the run is nearly long enough.
-   - `startHeight`: levels above the ground the start is placed at (default 0).
+   - `startHeight`: levels above the ground the start is placed at (default 0), or several of
+     which each start spot draws one.
+   - `startRoad` (decision 206): how far (m) the track drives before it heads for the surface of
+     `minShare` (default 0 = straight there), or several of which each start spot draws one. Only a
+     search order, and only for a type that also has `maxTransitions` on that surface. After a start
+     road the growing track's `minShare` is checked from 40 % of the wanted time instead of a quarter.
    - `gaps` (task 9.5, decision 124): how many **jumps over a gap** off a plain road end
      (not a ramp) the type has per 1000 cells driven, as real maps of that style do
      (default 0 = none). After each piece the generator rolls with a chance of
@@ -82,14 +87,15 @@ diagonals, road turbos, banked straights and wide banked curves, road loops (`lo
 measured in the user's full-speed replays). **minSpeed 180 km/h**, and **maxTransitions 4** on `platform-surface` with
 `lastIntoFinish` (onto the platform and off it at most twice each; the last time off it,
 `platform-to-road` launches straight into the finish, decision 108). For the first half of
-the run the search tries pieces leading onto the platform first, then areas that stay on it, so the platform
-starts right after the start block. A 30 s track takes ~14 s to generate (median; all of seeds 0–47 find one,
+the run the search tries pieces leading onto the platform first, then areas that stay on it. How much road comes
+before that is drawn per start spot (`startRoad`, 0–500 m), so tracks open differently: about a third go
+straight onto the platform, as in the user's replays (decision 206). A 30 s track takes ~14 s to generate (median; all of seeds 0–47 find one,
 decision 188); longer tracks take a second, more patient search (decisions 204 and 205). Stunts on the areas come from
 the weights of their parts (below).
 
 **Platform areas** (task 8.5, decision 94): fullspeed lays the platform as wide areas
 (`platform-area`, weight 30) instead of single platform cells (`circuit-base` and the
-border pieces are out). It starts 2 levels up (`startHeight`), so it can drop onto the
+border pieces are out). It starts 2–13 levels up (`startHeight`), so it can drop onto the
 platform right away, and at least **65 %** of the driven distance is on the platform (`minShare` on `platform-surface` and the
 bank ends; the user: "65 % platform, quarter pipes, wallrides, similar — just not too much road"). Typical result:
 a short road start, 3–6 areas at 300–650 km/h with checkpoints between them, then road to the finish. Areas are ringed by circuit border walls (decisions 95, 96). **Turbos** come
@@ -150,7 +156,8 @@ and connector types not in the catalog are errors.
 | `types.<id>.minSpeed` | Optional, km/h. |
 | `types.<id>.minShare` | Optional: `connectorTypes` (catalog connector types), `percent` (above 0, at most 100), `parts` (optional: block, prefab or area ids that count too). |
 | `types.<id>.maxTransitions` | Optional: `connectorTypes`, `count` (0 or more), `lastIntoFinish` (optional, true/false; default false). |
-| `types.<id>.startHeight` | Optional: levels above the ground the start is placed at, 0 or more (default 0). |
+| `types.<id>.startHeight` | Optional: levels above the ground the start is placed at, 0 or more (default 0), or an array of such numbers: one is drawn per start spot, each as likely (repeat one to make it likelier). |
+| `types.<id>.startRoad` | Optional: metres driven before the track heads for the `minShare` surface, 0 or more, or an array of such numbers, drawn like `startHeight` (default 0; decision 206). |
 | `types.<id>.gaps` | Optional: jumps over a gap off a plain road end per 1000 cells driven, a number from 0 to 1000 (default 0; task 9.5, decision 124). |
 | `types.<id>.rings` | Optional: the percentage of jumps that fly through a ring checkpoint, 0 to 100 (default 0; task 9.17, decision 132). |
 

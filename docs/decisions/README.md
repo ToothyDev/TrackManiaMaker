@@ -483,3 +483,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 - [204](204.md) Every seed gives a track: seeds fail by length, not by seed (each start spot an independent try); after the 200 quick spots, 600 patient ones cut the track back at a dead end and go on (tracks found before unchanged); fullspeed from ~75 s still failed → 205
 - [205](205.md) Long fullspeed tracks (to 120 s): runs stranded themselves off the platform (transitions used, share running out) and got too fast to turn, the map was > 90 % free; patient spots plan when to leave the platform, size flat turns for 250 km/h (the driver brakes) and draw areas 4 times: p per spot 0 → ~0.5 at 120 s, average speed as at 30 s
+
+## Issue #44 — fullspeed openings (2026-12-22)
+
+- [206](206.md) Fullspeed tracks opened alike because the search always went onto the platform first (107): each start spot now draws how much road comes first (`startRoad`, 0–500 m) and its start height (2–13), from the user's real maps; a third go straight on, same speed, all of seeds 0–47 found

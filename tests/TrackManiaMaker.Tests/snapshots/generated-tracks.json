@@ -1,12 +1,12 @@
 {
-  "generatorVersion": "0.68.0",
+  "generatorVersion": "0.69.0",
   "tracks": {
-    "dirt 30 s seed 0": "63eb43240c4d26b5 (47 pieces)",
-    "fullspeed 30 s seed 0": "05688726eb9a9f7e (13 pieces)",
-    "fullspeed 30 s seed 1": "3c3572479e9659fe (17 pieces)",
-    "tech 30 s seed 0": "cbbc63b5d56fd654 (40 pieces)",
-    "tech 30 s seed 1": "1821621573f314d5 (43 pieces)",
-    "untyped 30 s seed 0": "c07cddfd4842bfef (47 pieces)",
-    "untyped 30 s seed 1": "4501874878a98a8e (46 pieces)"
+    "dirt 30 s seed 0": "7d246a84c2538a50 (47 pieces)",
+    "fullspeed 30 s seed 0": "ebd2c43fbfae55a8 (28 pieces)",
+    "fullspeed 30 s seed 1": "e9eca770fff4ae8f (13 pieces)",
+    "tech 30 s seed 0": "90753194d2906198 (40 pieces)",
+    "tech 30 s seed 1": "25cc8709756c7746 (43 pieces)",
+    "untyped 30 s seed 0": "9615091da75ea658 (47 pieces)",
+    "untyped 30 s seed 1": "1b80b0c9f4ca68ca (46 pieces)"
   }
 }

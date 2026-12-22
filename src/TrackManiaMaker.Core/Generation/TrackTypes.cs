@@ -19,14 +19,20 @@ public sealed class TrackTypeFormatException(string checkId, string path, string
 /// a surface (<see cref="MinShare"/>), and how often the track may go onto or off a surface
 /// (<see cref="MaxTransitions"/>).
 /// </summary>
-/// <see cref="StartHeight"/>: levels above the ground the start is placed at (e.g. fullspeed
-/// starts high and drops onto the platform, decision 94).
+/// <see cref="StartHeights"/>: levels above the ground the start is placed at (e.g. fullspeed
+/// starts high and drops onto the platform, decision 94), one of them drawn per start spot; none = on the ground.
+/// <see cref="StartRoad"/>: how far (m) the track drives before it heads for the surface of <see cref="MinShare"/>, one of
+/// them drawn per start spot (decision 206); none = straight there.
 /// <see cref="Gaps"/>: how many jumps over a gap off a plain road end (not a ramp) real maps of the
 /// type have per 1000 cells driven (task 9.5, decision 124); 0 = the generator lays none.
 /// <see cref="Rings"/>: the percentage of jumps that fly through a ring checkpoint (task 9.17, decision 132); 0 = none.
 public sealed record TrackType(string Id, string Description, IReadOnlyDictionary<string, int> Weights, double? MaxSpeedKmh, double? MinSpeedKmh,
-    SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null, int StartHeight = 0, double Gaps = 0, double Rings = 0)
+    SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null, double Gaps = 0, double Rings = 0)
 {
+    public IReadOnlyList<int> StartHeights { get; init; } = [];
+
+    public IReadOnlyList<int> StartRoad { get; init; } = [];
+
     public int Weight(string partId) => Weights.TryGetValue(partId, out var w) ? w : 0;
 }
 
@@ -72,7 +78,7 @@ public static class TrackTypeJson
     public const int MaxWeight = 1000;
 
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "types"];
-    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "gaps", "rings", "weights"];
+    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "startRoad", "gaps", "rings", "weights"];
     private static readonly string[] ShareFields = ["connectorTypes", "percent", "parts"];
     private static readonly string[] TransitionFields = ["connectorTypes", "count", "lastIntoFinish"];
 
@@ -165,7 +171,11 @@ public static class TrackTypeJson
             types[id] = new TrackType(id, Text(Required(tf, "description", path), path + "/description"), weights, maxSpeed, minSpeed,
                 tf.TryGetValue("minShare", out var share) ? Share(share, path + "/minShare") : null,
                 tf.TryGetValue("maxTransitions", out var transitions) ? Transitions(transitions, path + "/maxTransitions") : null,
-                StartHeight(tf, path), Bounded(tf, "gaps", path, 1000, "per 1000 cells"), Bounded(tf, "rings", path, 100, "percent of jumps"));
+                Bounded(tf, "gaps", path, 1000, "per 1000 cells"), Bounded(tf, "rings", path, 100, "percent of jumps"))
+            {
+                StartHeights = Choices(tf, "startHeight", path),
+                StartRoad = Choices(tf, "startRoad", path),
+            };
         }
         if (types.Count == 0)
             throw new TrackTypeFormatException("track-type.invalid-value", "/types", "There are no track types.");
@@ -189,12 +199,23 @@ public static class TrackTypeJson
         return new SurfaceShare(types, percent, parts);
     }
 
-    private static int StartHeight(Dictionary<string, JsonElement> f, string path)
+    /// <summary>An optional integer or non-empty array of integers (one is drawn, repeats make one likelier), none negative; empty when missing.</summary>
+    private static IReadOnlyList<int> Choices(Dictionary<string, JsonElement> f, string name, string path)
     {
-        if (!f.TryGetValue("startHeight", out var element))
-            return 0;
-        var height = Integer(element, path + "/startHeight");
-        return height >= 0 ? height : throw new TrackTypeFormatException("track-type.invalid-value", path + "/startHeight", $"startHeight must not be negative, not {height}.");
+        if (!f.TryGetValue(name, out var element))
+            return [];
+        path += "/" + name;
+        if (element.ValueKind != JsonValueKind.Array)
+            return [NotNegative(element, path)];
+        if (element.GetArrayLength() == 0)
+            throw new TrackTypeFormatException("track-type.invalid-value", path, $"{name} must not be an empty array.");
+        return [.. element.EnumerateArray().Select((e, i) => NotNegative(e, $"{path}/{i}"))];
+
+        int NotNegative(JsonElement e, string at)
+        {
+            var value = Integer(e, at);
+            return value >= 0 ? value : throw new TrackTypeFormatException("track-type.invalid-value", at, $"{name} must not be negative, not {value}.");
+        }
     }
 
     private static SurfaceTransitions Transitions(JsonElement element, string path)
