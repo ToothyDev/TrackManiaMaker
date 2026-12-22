@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
@@ -46,7 +47,9 @@ public class TrackTypeTests
         Assert.Equal(180, Types.Find("fullspeed")!.MinSpeedKmh);
         Assert.Equal(0, Types.Find("fullspeed")!.Weight("road-corner"));
         Assert.True(Types.Find("fullspeed")!.Weight("platform-area") > 0);
-        Assert.Equal(2, Types.Find("fullspeed")!.StartHeight);
+        Assert.True(Types.Find("fullspeed")!.StartHeights.Count > 1);
+        Assert.True(Types.Find("fullspeed")!.StartRoad.Count > 1);
+        Assert.Empty(Types.Find("tech")!.StartHeights);
         Assert.Null(Types.Find("fullspeed")!.MinShare!.Parts); // walled turns are part of the areas (task 10.5)
     }
 
@@ -339,7 +342,7 @@ public class TrackTypeTests
     public void Fullspeed_LaysGapLoopsDown()
     {
         static bool Down(AreaStep s) => s.Loop == AreaLoop.Gap && s.Climb < 0;
-        var spec = GeneratedTracks.Find(t => Steps(t).Any(Down), GapLoops with { StartHeight = 8 });
+        var spec = GeneratedTracks.Find(t => Steps(t).Any(Down), GapLoops with { StartHeights = [8] });
 
         Assert.All(spec.Pieces.Where(p => p.Path?.Any(Down) == true), piece =>
         {
@@ -396,6 +399,38 @@ public class TrackTypeTests
         AssertValid(spec);
     }
 
+    [Fact]
+    public void Reader_TakesOneStartChoice_OrSeveral()
+    {
+        var type = TrackTypeJson.Read("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","startHeight":3,"startRoad":[0,0,120],"weights":{"road-straight":1}}}}"""u8.ToArray()).Find("t")!;
+        Assert.Equal([3], type.StartHeights);
+        Assert.Equal([0, 0, 120], type.StartRoad);
+    }
+
+    /// <summary>Fullspeed tracks don't all open alike (issue #44, decision 206): some drive road before the platform, from several heights.</summary>
+    [Fact]
+    public void FullspeedTracks_OpenDifferently()
+    {
+        var tracks = GeneratedTracks.First(8, GeneratedTracks.Fullspeed).Select(t => t.Spec.Pieces).ToList();
+        static string Id(SpecPiece p) => p.Prefab ?? p.Block ?? p.Area!;
+        Assert.True(tracks.Select(p => string.Join(" ", p.Skip(1).Take(3).Select(Id))).Distinct().Count() >= 4);
+        Assert.True(tracks.Select(p => p[0].Y).Distinct().Count() >= 2);
+    }
+
+    /// <summary>With no start road every spot goes for the platform first; with some, it drives road before it.</summary>
+    [Fact]
+    public void StartRoad_ComesBeforeThePlatform()
+    {
+        var share = GeneratedTracks.Fullspeed.MinShare!;
+        double RoadFirst(TrackSpec spec) => Profile(spec).Pieces.Skip(1)
+            .TakeWhile(p => !share.Counts(ShapeOf(spec.Pieces[p.PieceIndex]))).Sum(p => p.Metres);
+        CatalogBlock ShapeOf(SpecPiece p) => Stadium.Blocks.FirstOrDefault(b => b.Id == p.Block) ?? Stadium.Blocks.First(b => b.Id == "platform-to-road");
+
+        var straightOn = GeneratedTracks.First(1, GeneratedTracks.Fullspeed with { StartRoad = [] })[0].Spec;
+        Assert.Equal(0, RoadFirst(straightOn));
+        GeneratedTracks.Find(t => RoadFirst(t) >= 160, GeneratedTracks.Fullspeed with { StartRoad = [160] });
+    }
+
     [Theory]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"extra":1}}}""", "track-type.unknown-field")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":-1}}}}""", "track-type.invalid-value")]
@@ -411,6 +446,9 @@ public class TrackTypeTests
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":["a"]},"weights":{"road-straight":1}}}}""", "track-type.missing-field")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","maxTransitions":{"connectorTypes":["a"],"count":-1},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","startHeight":-1,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","startHeight":[2,-1],"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","startHeight":[],"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","startRoad":-1,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":["a"],"percent":50,"parts":[]},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     public void Reader_RejectsBadFiles(string json, string checkId) =>
         Assert.Equal(checkId, Assert.Throws<TrackTypeFormatException>(() => TrackTypeJson.Read(json)).CheckId);
