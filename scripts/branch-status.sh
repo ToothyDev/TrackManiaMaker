@@ -3,7 +3,9 @@
 # so it can miss history, newer commits on its own remote branch, and main moving on. This script:
 #  - fetches the full history (the repository is a few MB),
 #  - fast-forwards the branch to its remote when it is simply behind and the working tree is clean,
-#  - reports anything it could not fix (diverged branch, behind main). Prints nothing when all is current.
+#  - reports anything it could not fix (diverged branch, behind main),
+#  - reminds to rename the session's random branch (claude/word-word-xxxxxx) while it is not on GitHub yet.
+# Prints nothing when all is current.
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 
@@ -31,3 +33,12 @@ if git rev-parse -q --verify origin/main >/dev/null; then
     echo "branch-status: ${branch:-HEAD} is $behind_main commits behind origin/main. Run 'git merge origin/main' before starting."
   fi
 fi
+
+# Asks GitHub itself: a fresh clone lists the session's branch under remotes/origin before it was ever pushed.
+if [[ "$branch" =~ ^claude/[a-z]+-[a-z]+-[a-z0-9]{6}$ ]]; then
+  git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null 2>&1
+  if [ $? -eq 2 ]; then # 2 = no such branch; anything else is found or an error
+    echo "branch-status: $branch looks like a random session name and is not on GitHub yet. Rename it before the first push (CLAUDE.md, Session workflow 7): git branch -m claude/<issue>-<few-words>"
+  fi
+fi
+exit 0

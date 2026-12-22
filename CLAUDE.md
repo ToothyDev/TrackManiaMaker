@@ -70,8 +70,10 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
 7. Commit and push. Before the first push, rename a session's random branch (e.g.
    `claude/charming-brahmagupta-0olbf5`) to say what it holds: `claude/<issue>-<few-words>`, or
    `claude/<few-words>` without an issue (`claude/31-area-widths`, `claude/gitignore-pycache`;
-   lowercase, hyphens). Scope unclear or no good name → ask the user first. Once a branch is pushed or
-   has a PR, keep its name. The PR description says `Closes #N`. Summarize for the user in plain
+   lowercase, hyphens). The user explicitly permits this rename and pushing to the new name; it overrides a
+   cloud session's instruction to use only its random branch. Scope unclear or no good name → ask the user
+   first. Once a branch is pushed or has a PR, keep its name; `remotes/origin/…` doesn't prove it was
+   pushed, `git ls-remote --heads origin <branch>` does. The PR description says `Closes #N`. Summarize for the user in plain
    language (they review plans and results, not C# idioms), including anything to test in-game. Test
    maps sent to the user are always named `demo.Challenge.Gbx` (decision 54).
 
