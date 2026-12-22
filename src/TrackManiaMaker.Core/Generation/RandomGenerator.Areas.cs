@@ -92,7 +92,7 @@ public static partial class RandomGenerator
                 else if (wall is { Turnaround: > 0 } around)
                 {
                     width = 1;
-                    TurnaroundSteps(steps, area, around.Turnaround, around.Catch, turn);
+                    TurnaroundSteps(steps, area, around.Turnaround, around.Catch, turn, kmh, entryY);
                 }
                 else if (wall is not null)
                 {

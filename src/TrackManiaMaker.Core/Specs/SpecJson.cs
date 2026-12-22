@@ -118,6 +118,8 @@ public static class SpecJson
                             w.WriteNumber("turnaround", turnaround);
                         if (step.Catch is { } catchWidth)
                             w.WriteNumber("catch", catchWidth);
+                        if (step.Ramp is { } ramp)
+                            w.WriteBoolean("ramp", ramp);
                         if (step.Arrow is { } arrow)
                             w.WriteBoolean("arrow", arrow);
                         w.WriteEndObject();
@@ -284,7 +286,7 @@ public static class SpecJson
     }
 
     private static readonly string[] AreaTurnNames = Enum.GetNames<AreaTurn>().Select(n => n.ToLowerInvariant()).ToArray();
-    private static readonly string[] AreaStepExtras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb", "turnaround", "catch", "arrow"];
+    private static readonly string[] AreaStepExtras = ["floor", "across", "along", "slope", "checkpoint", "bank", "side", "rows", "wall", "runIn", "runOut", "uturn", "radius", "pipe", "loop", "climb", "turnaround", "catch", "arrow", "ramp"];
 
     /// <summary>One step of an area's path (see <see cref="ReadAreaPath"/>).</summary>
     private static AreaStep ReadAreaStep(JsonElement item, string stepPath)
@@ -415,8 +417,8 @@ public static class SpecJson
         int? turnaround = null;
         if (f.TryGetValue("turnaround", out var turnaroundElement))
         {
-            if (turn == AreaTurn.Straight || f.Keys.Any(k => AreaStepExtras.Contains(k) && k is not ("turnaround" or "catch" or "checkpoint")))
-                throw Invalid("turnaround", "A turnaround is a plain turn (the side the car comes back on): no floor, slope, bank, wall or loop of its own (a catch width and a checkpoint at most).");
+            if (turn == AreaTurn.Straight || f.Keys.Any(k => AreaStepExtras.Contains(k) && k is not ("turnaround" or "catch" or "checkpoint" or "ramp")))
+                throw Invalid("turnaround", "A turnaround is a plain turn (the side the car comes back on): no floor, slope, bank, wall or loop of its own (a catch width, a checkpoint and a ramp at most).");
             turnaround = Int(turnaroundElement, stepPath + "/turnaround");
         }
         int? catchWidth = null;
@@ -433,7 +435,14 @@ public static class SpecJson
                 throw Invalid("arrow", "arrow goes with a gap loop (loop \"gap\"): the up arrow on its front column.");
             arrow = Flag(arrowElement, "arrow");
         }
-        return new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb, turnaround, catchWidth, arrow);
+        bool? ramp = null;
+        if (f.TryGetValue("ramp", out var rampElement))
+        {
+            if (turnaround is null)
+                throw Invalid("ramp", "ramp goes with a turnaround: whether the car comes down onto a small ramp.");
+            ramp = Flag(rampElement, "ramp");
+        }
+        return new AreaStep(turn, Int(value, stepPath + "/" + name), floor, slope, checkpoint, bank, side, rows, across, along, wall, runIn, runOut, uturn, radius, pipe, loop, climb, turnaround, catchWidth, arrow, ramp);
     }
 
     private static SortedDictionary<string, ParamValue> ReadValues(JsonElement element, string path)

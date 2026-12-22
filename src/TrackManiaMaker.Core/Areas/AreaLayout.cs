@@ -194,6 +194,16 @@ public static partial class AreaLayouts
     public const int TurnaroundGate = 3;
 
     /// <summary>
+    /// The fewest cells a 2-wide catch's lane back has with a ramp (issue #25, decision 208): the ramp at the checkpoint (or the
+    /// ring after it) and the two cells the car lands on (the user's runs off a small ramp: in the air for 0.8–2.2 cells).
+    /// </summary>
+    public const int TurnaroundRampRoom = TurnaroundGate + 2;
+
+    /// <summary>Whether a turnaround's checkpoint is the ring the car hops through off its ramp (issue #25), not one of the area's checkpoints.</summary>
+    internal static bool HopRing(CatalogArea area, AreaStep step) =>
+        step is { Turnaround: not null, Ramp: true, Checkpoint: { } id } && area.Stunt?.Hop?.Ring.Id == id;
+
+    /// <summary>
     /// How the car drives a turnaround (decision 169; the user's 38 replay runs, cells from the lanes' end and across from the
     /// entry lane's middle towards the exit lane): it leaves its lane TurnaroundOff cells before the end, is over the row
     /// (TurnaroundOnRow past its middle) TurnaroundBlend cells later, reaches TurnaroundReach into the catch and comes down onto the exit
@@ -486,9 +496,9 @@ public static partial class AreaLayouts
     /// <summary>
     /// A turnaround being laid out (task 10.10): where it starts (<c>X</c>, <c>Z</c>, the middle of the entry lane's end), the
     /// heading it starts with, the side it comes back on (<c>Ox</c>, <c>Oz</c>), its row's quarter pipes, its catch's width, its
-    /// checkpoint, its floor's level and its line points.
+    /// checkpoint, its floor's level, its line points, and whether it has a ramp and its checkpoint is a ring (issue #25).
     /// </summary>
-    private sealed record Turnaround(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Row, int Catch, string? Gate, int Level, int From, int To)
+    private sealed record Turnaround(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Row, int Catch, string? Gate, int Level, int From, int To, bool Ramp, bool Ring)
     {
         /// <summary>The row's column (c, towards the lane back): beside the lane in for a 2-wide catch, beside the lane back for a 1-wide one.</summary>
         public int RowColumn => Catch == 2 ? -1 : 2;

@@ -62,7 +62,7 @@ Each item names where its details live; the reasons behind the rules are in [`do
   **wallrides** (walled turns: quarter pipes with walls on them along the outside of a corner, the curved corner wall at
   radius 2 or 3, a smooth 180° `uturn`), **rows of quarter pipes** beside a straight, **lane-swap pipe loops** and **gap
   loops** (up or down several levels, a gap loop up may show the game's up arrow) and **turnarounds** (up a row of pipes and
-  back on the lane beside). Fullspeed tracks lay them where the car's speed and the room ask for them.
+  back on the lane beside, now and then down onto a small ramp, or over a ramp through a ring checkpoint). Fullspeed tracks lay them where the car's speed and the room ask for them.
 - ✅ **Road stunts** (the prefabs above): `loop`, `road-wallride` (radius 3), `-r2` and `-uturn`, `road-lane-swap-loop` and
   `road-gap-loop` with their `-from-platform` / `-to-platform` variants, `pipe-into-loop` and `-from-platform` (up a pipe,
   down half a road loop). Tracks without a type lay them about as often as

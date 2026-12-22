@@ -95,6 +95,82 @@ public class TurnaroundTests
         Assert.Contains("1 cell wide", Error(2, new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8), new(AreaTurn.Straight, 5)));
     }
 
+    /// <summary>
+    /// A ramp with an ordinary checkpoint (issue #25, decision 208): the small ramp in the checkpoint's own cell, facing the catch (its
+    /// lip away from it), the rest of the turnaround as without it, at either catch width.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 12)]
+    [InlineData(2, 10)]
+    public void Ramp_StandsInTheCheckpointsCell(int catchWidth, int z)
+    {
+        AreaStep[] Path(bool? ramp) => [new(AreaTurn.Straight, 13), Around(AreaTurn.Right, 7, catchWidth) with { Ramp = ramp }, new(AreaTurn.Straight, 8)];
+        var layout = Lay(Path(true));
+
+        Assert.Equal([(-1, 0, z, Direction.South)], Placed(layout, "platform-checkpoint"));
+        Assert.Equal([(-1, 0, z, Direction.North)], Placed(layout, "circuit-ramp-small-1x1"));
+        var plain = Lay(Path(null));
+        Assert.Equal(plain.Shape.Cells, layout.Shape.Cells);
+        Assert.Equal(plain.Variant.Blocks.Count + 1, layout.Variant.Blocks.Count);
+        Assert.Equal(plain.Variant.LineWalls, layout.Variant.LineWalls);
+    }
+
+    /// <summary>
+    /// A ring checkpoint (issue #25, decision 208): the ring in the lane back in place of the floor, a level below it, the higher
+    /// small ramp one cell nearer the catch (at a 1-wide catch's foot); no floor at either; its own physics, the ring the gate.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 11)]
+    [InlineData(2, 10)]
+    public void Ring_StandsInAHoleAfterTheRamp(int catchWidth, int z)
+    {
+        var layout = Lay(new(AreaTurn.Straight, 13), Around(AreaTurn.Right, 7, catchWidth, "checkpoint-ring") with { Ramp = true }, new(AreaTurn.Straight, 8));
+
+        Assert.Equal([(-1, -1, z, Direction.South)], Placed(layout, "checkpoint-ring"));
+        Assert.Equal([(-1, 0, z + 1, Direction.North)], Placed(layout, "circuit-ramp-small-1x05"));
+        Assert.DoesNotContain(layout.Variant.Blocks, b => b.Block.Id == "circuit-base" && b.X == -1 && (b.Z == z || b.Z == z + 1));
+        Assert.All(Enumerable.Range(-1, 4), y => Assert.Contains(new GridCell(-1, y, z), layout.Shape.Cells));
+        Assert.Equal(layout.Shape.Cells.Count, layout.Shape.Cells.Distinct().Count());
+        Assert.Contains(layout.Variant.LineWalls!, w => w.Block == "circuit-quarter-pipe" + BlockPhysics.TurnaroundRingSuffix);
+        Assert.Equal("checkpoint-ring", Assert.Single(layout.Variant.LineGates!).Block);
+    }
+
+    [Fact]
+    public void BadRamps_AreRefused()
+    {
+        Assert.Contains("ramp", Error(1, new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8) with { Ramp = true }, new(AreaTurn.Straight, 4)));
+        Assert.Contains("not a checkpoint", Error(1, new(AreaTurn.Straight, 10), Around(AreaTurn.Left, 8, gate: "checkpoint-ring"), new(AreaTurn.Straight, 5)));
+    }
+
+    /// <summary>
+    /// The ramp demo (issue #25): a ring turnaround and one with the ramp in the checkpoint, valid; on the ground the ring has no room
+    /// below the floor; without its turbos the car is too slow for the ring's turnaround (500 km/h × 1.1).
+    /// </summary>
+    [Fact]
+    public void RampDemo_IsValid()
+    {
+        var spec = ReadSpec("turnaround-ramp-demo.spec.json");
+        Assert.Equal(SpecJson.WriteString(spec), SpecJson.WriteString(SpecJson.Read(System.Text.Encoding.UTF8.GetBytes(SpecJson.WriteString(spec)))));
+        AssertValid(ValidateWithPhysics(spec, prefabs: Prefabs));
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, Prefabs);
+        var ring = Assert.Single(blocks, b => b.Name == "StadiumCheckpointRingV");
+        Assert.DoesNotContain(blocks, b => b.Name == "StadiumCircuitBase" && (b.X, b.Z) == (ring.X, ring.Z));
+        var ramp = Assert.Single(blocks, b => b.Name == "StadiumCircuitRampSmall1x1");
+        Assert.Contains(blocks, b => b.Name == "StadiumPlatformCheckpoint" && (b.X, b.Y, b.Z) == (ramp.X, ramp.Y, ramp.Z));
+
+        Assert.Contains(ValidateWithPhysics(spec.WithoutTurbos(), prefabs: Prefabs).Errors, e => e.CheckId == "physics.min-speed" && e.Message.Contains("550"));
+        var low = spec with { Pieces = [.. spec.Pieces.Select(p => p with { Y = p.Y - 1 })] };
+        Assert.False(ValidateWithPhysics(low, prefabs: Prefabs).Valid);
+    }
+
+    /// <summary>Fullspeed drops some turnarounds onto a ramp (issue #25), its lane back long enough to land on. Rare, so the pipe is weighed up.</summary>
+    [Fact]
+    public void Fullspeed_LaysRamps()
+    {
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Path?.Any(s => s.Ramp == true) == true), GeneratedTracks.Fullspeed.With(("circuit-quarter-pipe", 60)), budget: 80);
+        AssertValid(ValidateWithPhysics(spec, prefabs: Prefabs));
+    }
+
     /// <summary>The spec fields: read and written, refused where they don't belong.</summary>
     [Fact]
     public void Spec_ReadsAndWritesTurnarounds()
@@ -109,6 +185,7 @@ public class TurnaroundTests
         Assert.Contains("catch goes with a turnaround", Bad("""{"left": 1, "catch": 1}"""));
         Assert.Contains("plain turn", Bad("""{"straight": 1, "turnaround": 8}"""));
         Assert.Contains("plain turn", Bad("""{"left": 1, "turnaround": 8, "wall": 4}"""));
+        Assert.Contains("ramp goes with a turnaround", Bad("""{"straight": 1, "ramp": true}"""));
     }
 
     [Fact]

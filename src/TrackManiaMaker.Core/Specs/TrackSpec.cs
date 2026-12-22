@@ -100,12 +100,13 @@ public sealed record SpecPiece
 /// loop ends beside the straight before it, a 2-wide catch of the same columns across the lanes' end facing back, and the
 /// line coming back on the lane right beside the one it came in on (the turn's side). Its <see cref="Catch"/> is 2 wide (the
 /// default) or 1 wide (the row then stands beside the lane back, the catch across that lane only), and it may lay a
-/// <see cref="Checkpoint"/> in the lane back where the user's maps put it.
+/// <see cref="Checkpoint"/> in the lane back where the user's maps put it. With a <see cref="Ramp"/> (issue #25, decision 208) the
+/// car comes down onto a small ramp there: in the checkpoint's cell, or in front of a ring checkpoint it hops through.
 /// </summary>
 public sealed record AreaStep(AreaTurn Turn, int Cells, string? Floor = null, AreaSlopeWay? Slope = null, string? Checkpoint = null,
     int? Bank = null, AreaSide? Side = null, int? Rows = null, int? Across = null, int? Along = null,
     int? Wall = null, int? RunIn = null, int? RunOut = null, bool? UTurn = null, int? Radius = null, AreaSide? Pipe = null,
-    AreaLoop? Loop = null, int? Climb = null, int? Turnaround = null, int? Catch = null, bool? Arrow = null);
+    AreaLoop? Loop = null, int? Climb = null, int? Turnaround = null, int? Catch = null, bool? Arrow = null, bool? Ramp = null);
 
 /// <summary>
 /// A pipe loop on an area's straight: a lane-swap loop to the lane on the left or right (task 10.7a, decision 156), or a gap

@@ -80,7 +80,9 @@ public static partial class AreaLayouts
             var toLeft = step.Turn == AreaTurn.Left ? 1 : -1;
             if (step.Turnaround is not null || step.UTurn == true)
             {
-                // Back on the lane beside the one it came in on.
+                // Back on the lane beside the one it came in on; a ring there stands under the floor (issue #25).
+                if (HopRing(area, step))
+                    Levels(level - area.Stunt!.Hop!.RingBelow, level);
                 On(0, toLeft * (step.Turnaround is not null ? 1 : 2 * (toLeft > 0 ? left : right) + 1));
                 (hx, hz) = (-hx, -hz);
                 continue;

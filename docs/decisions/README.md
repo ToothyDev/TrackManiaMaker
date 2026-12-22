@@ -491,3 +491,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #24 — pipe down into a road loop (2026-12-22)
 
 - [207](207.md) A pipe into a road loop is the road loop with its climbing half replaced by a pipe column hit head-on (loop end's top always 11 levels over the loop half's road); prefabs `pipe-into-loop`, `-from-platform`; the turnaround-row build is a task of its own
+
+## Issue #25 — pipe U-turn onto a ramp (2026-12-22)
+
+- [208](208.md) The combo is a turnaround with a ramp on its lane back (46 of 181 driven): turnaround step `ramp`, the small ramp in the checkpoint's own cell or before a ring checkpoint in a hole of the floor (`checkpoint-ring`, entry 500 km/h); one generated turnaround in 4

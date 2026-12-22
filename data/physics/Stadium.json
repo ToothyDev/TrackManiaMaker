@@ -554,6 +554,26 @@
           "ref": "decision 169",
           "note": "turnaround: the car's path (m, onto the row, up it to the loop ends, round the catch and back down onto the lane) from 7 cells before the catch going in to 7 cells before it coming back; median of the same 38 runs (p10 590, p90 649; 3.9 s)"
         }
+      },
+      "turnaroundRing": {
+        "minEntrySpeed": {
+          "value": 500,
+          "source": "measured",
+          "ref": "decision 208",
+          "note": "turnaround onto a small ramp and through a ring checkpoint standing in a hole of the lane: the slowest of the user's 4 replay runs on a platform through one that made it, Line-Up..!; next 542, 574, 663. The car must fly over the hole (32 m): off the ramp at 471 km/h it flew ~50 m"
+        },
+        "wallExit": {
+          "value": 0.94,
+          "source": "measured",
+          "ref": "decision 208",
+          "note": "turnaround onto a ramp: the typical turnaround's (decision 169); the 4 runs had kept 0.94, 0.92, 0.93 and 0.87 at the ramp"
+        },
+        "wallPath": {
+          "value": 606,
+          "source": "measured",
+          "ref": "decision 208",
+          "note": "turnaround onto a ramp: the typical turnaround's (decision 169), whose runs include those with a ramp"
+        }
       }
     },
     "platform-loop-end": {
