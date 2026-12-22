@@ -499,3 +499,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #27 — flat ring checkpoint, not planned (2026-12-22)
 
 - [209](209.md) The tube-road ring checkpoint (`StadiumCheckpointRingHRoad`) is left out for now: it lies flat and is dropped or climbed through, too hard to make work (the user); how the real maps use it, for a later try
+
+## Issue #26 — road loop onto a pipe (2026-12-22)
+
+- [210](210.md) A road loop onto a pipe is decision 207's build driven the other way, with a row of two pipes and the exit in the outer one (typical drift), 1 to 3 levels up; prefabs `loop-onto-pipe`, `-to-platform` (entry 467 km/h, weights 30 and 50 as few plain tracks are that fast)

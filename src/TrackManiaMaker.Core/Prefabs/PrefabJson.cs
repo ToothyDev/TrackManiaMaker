@@ -197,7 +197,7 @@ public static partial class PrefabJson
     {
         var f = Open(element, path, LayoutFields, id);
         var kind = f.RequiredText("kind");
-        string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind, RoadPipeLoops.IntoLoopKind, RoadLoops.Kind];
+        string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind, RoadPipeLoops.IntoLoopKind, RoadPipeLoops.OntoPipeKind, RoadLoops.Kind];
         if (!kinds.Contains(kind))
             throw new PrefabFormatException("prefab.invalid-value", path + "/kind", $"Unknown layout kind '{kind}'. Known: {string.Join(", ", kinds)}.", id);
         CatalogBlock Lookup(JsonElement value, string partPath)

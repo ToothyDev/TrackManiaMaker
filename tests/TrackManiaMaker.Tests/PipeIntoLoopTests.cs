@@ -148,15 +148,18 @@ public class PipeIntoLoopTests
         Assert.Contains(result.ErrorsOf("physics.min-speed"), e => e.PieceIndex == 10 && e.Message.Contains("459.8", StringComparison.Ordinal));
     }
 
-    /// <summary>60 s untyped tracks get them, entered fast enough (the tracks are valid). Rare in a single track, so searched with them weighed 500.</summary>
+    /// <summary>
+    /// The generator lays them, entered fast enough (the tracks are valid). Untyped tracks are rarely that fast, so searched in a
+    /// test-only fullspeed type that weighs them.
+    /// </summary>
     [Theory]
     [InlineData(FromRoad)]
     [InlineData(FromPlatform)]
-    public void UntypedTrack_GetsPipesIntoLoops(string prefab)
+    public void GeneratedTrack_GetsPipesIntoLoops(string prefab)
     {
-        var prefabs = GeneratedTracks.Boost(prefab);
-        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), prefabs: prefabs, seconds: 60, budget: 20);
+        var type = GeneratedTracks.Fullspeed.With((prefab, 60));
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), type);
 
-        AssertValid(ValidateWithPhysics(spec, prefabs: prefabs));
+        AssertValid(ValidateWithPhysics(spec, prefabs: Prefabs));
     }
 }
