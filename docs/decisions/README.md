@@ -495,3 +495,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #25 — pipe U-turn onto a ramp (2026-12-22)
 
 - [208](208.md) The combo is a turnaround with a ramp on its lane back (46 of 181 driven): turnaround step `ramp`, the small ramp in the checkpoint's own cell or before a ring checkpoint in a hole of the floor (`checkpoint-ring`, entry 500 km/h); one generated turnaround in 4
+
+## Issue #27 — flat ring checkpoint, not planned (2026-12-22)
+
+- [209](209.md) The tube-road ring checkpoint (`StadiumCheckpointRingHRoad`) is left out for now: it lies flat and is dropped or climbed through, too hard to make work (the user); how the real maps use it, for a later try

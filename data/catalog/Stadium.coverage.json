@@ -6,6 +6,7 @@
     {"gameName": "PylonStadium", "reason": "no-model", "note": "the Stadium pylon (pillar type), no cells or model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
     {"gameName": "StadiumAirship", "reason": "decoration", "note": "scenery around the track, not a road piece; placed 465 times in 110 maps, driven through in 4 of the user's replays"},
     {"gameName": "StadiumCarterRoadClip", "reason": "no-model", "note": "a clip piece: the game's invisible joint between two blocks' road ends or terrain edges, no model of its own; in none of the user's maps, shows nothing when placed (session 40, decision 136)"},
+    {"gameName": "StadiumCheckpointRingHRoad", "reason": "user", "note": "a ring checkpoint lying flat, gone through vertically (dropped through or climbed through); the user (2026-12-22, decision 209) judged it too hard to make work for now, issue #27 closed as not planned; if ever, only as part of a prefab; placed 25 times in 10 maps, driven through in 4 of the user's replays"},
     {"gameName": "StadiumCircuitBumpUp", "reason": "user", "note": "a round hump in the platform floor, ~2.0 m high across the cell (the user's bump-test replay, session 38); the user (session 39): in real maps mostly decoration or a \"do not drive here\" block, never generated (decision 133); placed 279 times in 52 maps, driven through in 3 of the user's replays"},
     {"gameName": "StadiumCircuitBumpUp2", "reason": "user", "note": "a hump ~1.4 m high, ~32 m long, centred between its 2 cells (the user's bump-test replay, session 38); the user (session 39): in real maps mostly decoration or a \"do not drive here\" block, never generated (decision 133); placed 96 times in 36 maps, driven through in 4 of the user's replays"},
     {"gameName": "StadiumCircuitHole", "reason": "user", "note": "a platform piece with a square hole in the middle: the user (session 36) doesn't want it, it would be destructive if placed randomly; placed 543 times in 61 maps, driven through in 12 of the user's replays"},
@@ -101,7 +102,6 @@
     {"gameName": "StadiumWaterClip", "reason": "terrain", "note": "the map's ground (dirt, grass, water) or its edge, not a track piece; driving on terrain is not modelled; placed 315 times in 63 maps, driven through in 24 of the user's replays"}
   ],
   "pending": [
-    {"gameName": "StadiumCheckpointRingHRoad", "task": "#27", "note": "a ring checkpoint on tube road, drivable (the user, session 57); the tube road itself is decoration; only ever part of a prefab, never generated on its own (the user, 2026-10-08; issue #27); placed 25 times in 10 maps, driven through in 4 of the user's replays"}
   ],
   "unusedVariants": [
     {"gameName": "StadiumRoadMain", "variants": [0], "note": "variant 0 (no road ends: a lone piece on the grass) is only for routes that leave the road and drive on grass; Later: \"Grass-driven routes\" (user, session 40, decision 136). Variant 1 (the dead end) is catalogued for gap loops (task 10.7b, decision 157)"},
