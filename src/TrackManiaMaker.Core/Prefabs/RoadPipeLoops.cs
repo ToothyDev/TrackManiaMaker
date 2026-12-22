@@ -18,7 +18,7 @@ namespace TrackManiaMaker.Core.Prefabs;
 /// the <see cref="Ramp"/> the car takes off from) or "exit" (onto a platform: up as <see cref="Landing"/> alone does; driven
 /// down, <see cref="PlatformPipe"/>, <see cref="Landing"/> as the floor it comes out on and <see cref="Road"/>).
 /// A pipe into a road loop (issue #24, decision 207): <see cref="Left"/> and <see cref="Right"/>, the loop half of each side.
-/// A road loop onto a pipe (issue #26, decision 209): the same halves; <see cref="PlatformSide"/> "exit" for one onto a platform.
+/// A road loop onto a pipe (issue #26, decision 210): the same halves; <see cref="PlatformSide"/> "exit" for one onto a platform.
 /// </summary>
 public sealed record RoadPipeLoopParts(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock Top, CatalogBlock ToRoad, CatalogBlock? Road,
     CatalogBlock? Landing = null, CatalogBlock? PlatformPipe = null, string? PlatformSide = null, CatalogBlock? Ramp = null,
@@ -30,7 +30,7 @@ public sealed record RoadPipeLoopParts(CatalogBlock Pipe, IReadOnlyList<CatalogB
 /// A lane-swap loop (<see cref="SwapKind"/>) swaps to the lane beside, climbing or dropping <c>climb</c> levels; a gap
 /// loop (<see cref="GapKind"/>) goes on in the same lane <c>climb</c> levels up, or driven down (negative) as many down.
 /// A pipe into a road loop (<see cref="IntoLoopKind"/>, decision 207) goes up a pipe and comes down a road loop's half.
-/// A road loop onto a pipe (<see cref="OntoPipeKind"/>, decision 209) goes up a road loop's half and comes down a pipe.
+/// A road loop onto a pipe (<see cref="OntoPipeKind"/>, decision 210) goes up a road loop's half and comes down a pipe.
 /// </summary>
 public static class RoadPipeLoops
 {
@@ -48,7 +48,7 @@ public static class RoadPipeLoops
 
     /// <summary>
     /// The levels from a loop half's road up to its open top, where the loop end of a pipe into a road loop (or of a road loop
-    /// onto a pipe) ends: the same in all the user's builds (decisions 207, 209).
+    /// onto a pipe) ends: the same in all the user's builds (decisions 207, 210).
     /// </summary>
     public const int LoopTop = 11;
 
@@ -57,13 +57,13 @@ public static class RoadPipeLoops
 
     /// <summary>
     /// The lanes from the entry to the exit of a road loop onto a pipe: one past the loop half, where the user's replay runs
-    /// typically leave the pipe (decision 209); the row of pipes reaches from behind the half's open top to that lane.
+    /// typically leave the pipe (decision 210); the row of pipes reaches from behind the half's open top to that lane.
     /// </summary>
     private const int OntoPipeLanes = IntoLoopLanes + 1;
 
     /// <summary>
     /// How far (cells) the car runs into the pipe's cell, and back past its near edge through the loop half, seen from above:
-    /// the user's four replay runs, all alike (decision 207), as those the other way (decision 209).
+    /// the user's four replay runs, all alike (decision 207), as those the other way (decision 210).
     /// </summary>
     private const double IntoPipe = 0.96, BackThroughLoop = RoadLoops.Radius;
 
@@ -243,7 +243,7 @@ public static class RoadPipeLoops
         }
         else if (kind == OntoPipeKind)
         {
-            // A road loop onto a pipe (issue #26, decision 209): the build above driven the other way, as the user's maps have it
+            // A road loop onto a pipe (issue #26, decision 210): the build above driven the other way, as the user's maps have it
             // (Deep #1, Otaman rw, SPEEDfun Jones onto a platform, qanturah onto a road): the loop half facing on, right behind
             // its open top a row of two pipe columns facing on, the second one lane past the half, where the car comes down; it
             // drives out under the half's side, over the platform's floor, or the road-to-pipe piece in the exit lane alone.

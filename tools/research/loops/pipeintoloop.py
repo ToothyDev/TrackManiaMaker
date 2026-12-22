@@ -58,7 +58,7 @@ for f,d in maps(replays_only=True):
                     print(f[5:9],cl(d['name']),f"t{L(i0,u0,0):.1f} in{vi:.0f} low{min(m):.0f} out{vo:.0f} keep{vo/vi:.2f} path{D:.0f} T{T:.2f} even{D/((vi+vo)/7.2):.2f} lev{(P[-1][1]-P[0][1])/8:+.2f} fwd{(hi-near)*up:.2f} back{(near-lo)*up:.2f} topY{max(q[1] for q in P)/8-b['y']:.1f}")
                     i=i1+1; continue
             i+=1
-# The other way (issue #26, decision 209): in at the half's road end, up it, over the top and down the column, out over the floor in front of it.
+# The other way (issue #26, decision 210): in at the half's road end, up it, over the top and down the column, out over the floor in front of it.
 print('-- road loop onto a pipe'); hit=collections.Counter(); R=[]
 for f,d in maps(replays_only=True):
     if d['file'].rsplit('/',1)[-1] in seen: continue

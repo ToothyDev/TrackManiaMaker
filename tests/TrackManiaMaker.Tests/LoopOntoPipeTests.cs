@@ -9,7 +9,7 @@ using static TrackManiaMaker.Tests.ValidatorTestData;
 
 namespace TrackManiaMaker.Tests;
 
-/// <summary>A road loop onto a pipe (issue #26, decision 209): up a road loop half, down a quarter pipe of a row behind its open top.</summary>
+/// <summary>A road loop onto a pipe (issue #26, decision 210): up a road loop half, down a quarter pipe of a row behind its open top.</summary>
 public class LoopOntoPipeTests
 {
     private const string ToRoad = "loop-onto-pipe", ToPlatform = "loop-onto-pipe-to-platform";

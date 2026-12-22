@@ -884,25 +884,25 @@
         "minEntrySpeed": {
           "value": 425,
           "source": "measured",
-          "ref": "decision 209",
+          "ref": "decision 210",
           "note": "road loop onto a pipe (up a road loop half, over the loop ends right behind its open top, down a quarter pipe): the slowest of the user's 13 replay runs through one (13 maps), Gaining Speed (341 km/h at the top); the next 459, 467, 484, the median 494"
         },
         "wallExit": {
           "value": 0.85,
           "source": "measured",
-          "ref": "decision 209",
+          "ref": "decision 210",
           "note": "road loop onto a pipe (up a road loop half, over the loop ends right behind its open top, down a quarter pipe): the typical (median) share of its entry speed the car keeps from the loop half's road end to a cell past the pipe, the user's 7 replay runs (7 maps) that come down within 2 lanes of the loop half's open top (0.77 to 0.94; all 13: 0.86)"
         },
         "wallPath": {
           "value": 282,
           "source": "measured",
-          "ref": "decision 209",
+          "ref": "decision 210",
           "note": "road loop onto a pipe (up a road loop half, over the loop ends right behind its open top, down a quarter pipe): the car's path (m) over the same stretch, the same 7 runs (274 to 290; the further to the side the longer)"
         },
         "wallTime": {
           "value": 1.08,
           "source": "measured",
-          "ref": "decision 209",
+          "ref": "decision 210",
           "note": "road loop onto a pipe (up a road loop half, over the loop ends right behind its open top, down a quarter pipe): the typical (median) time over the time its speed lost evenly along its path gives, the same 7 runs (1.05 to 1.10)"
         }
       }
@@ -962,25 +962,25 @@
         "minEntrySpeed": {
           "value": 425,
           "source": "measured",
-          "ref": "decision 209",
+          "ref": "decision 210",
           "note": "road loop onto a pipe (up a road loop half, over the loop ends right behind its open top, down a quarter pipe): the slowest of the user's 13 replay runs through one (13 maps), Gaining Speed (341 km/h at the top); the next 459, 467, 484, the median 494"
         },
         "wallExit": {
           "value": 0.85,
           "source": "measured",
-          "ref": "decision 209",
+          "ref": "decision 210",
           "note": "road loop onto a pipe (up a road loop half, over the loop ends right behind its open top, down a quarter pipe): the typical (median) share of its entry speed the car keeps from the loop half's road end to a cell past the pipe, the user's 7 replay runs (7 maps) that come down within 2 lanes of the loop half's open top (0.77 to 0.94; all 13: 0.86)"
         },
         "wallPath": {
           "value": 282,
           "source": "measured",
-          "ref": "decision 209",
+          "ref": "decision 210",
           "note": "road loop onto a pipe (up a road loop half, over the loop ends right behind its open top, down a quarter pipe): the car's path (m) over the same stretch, the same 7 runs (274 to 290; the further to the side the longer)"
         },
         "wallTime": {
           "value": 1.08,
           "source": "measured",
-          "ref": "decision 209",
+          "ref": "decision 210",
           "note": "road loop onto a pipe (up a road loop half, over the loop ends right behind its open top, down a quarter pipe): the typical (median) time over the time its speed lost evenly along its path gives, the same 7 runs (1.05 to 1.10)"
         }
       }

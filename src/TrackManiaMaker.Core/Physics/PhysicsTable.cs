@@ -113,7 +113,7 @@ public sealed record BlockPhysics(
     public const string PipeSuffix = "/pipe";
 
     /// <summary>
-    /// A block's <c>ontoPipe</c> values (issue #26, decision 209: a road loop onto a pipe, keyed by the loop half it goes up) are
+    /// A block's <c>ontoPipe</c> values (issue #26, decision 210: a road loop onto a pipe, keyed by the loop half it goes up) are
     /// kept in the table under the block's id with this suffix.
     /// </summary>
     public const string OntoPipeSuffix = "/onto-pipe";

@@ -156,7 +156,7 @@ low speeds are measured and high speeds are guessed.
 | `exitSlip`, `exitImpact` | degrees, m/s | Both or neither. A ride on this block ends in the air (decision 183: a gap loop up, `platform-quarter-pipe`): the car comes down on the road after it this far turned against its path and this fast into the road along its up axis (6.2°, 9 m/s: p75 of 68 pipe exits), and needs road to settle as after a flight (`physics.ride-landing`). |
 | `turnaroundRing` | object | On an area's quarter pipe (issue #25, decision 208): `minEntrySpeed`, `wallExit` and `wallPath` of a turnaround that drops the car onto a ramp and through a ring checkpoint, kept under the block's id + `/turnaround-ring`. `circuit-quarter-pipe`: 500 km/h (4 replay runs), 0.94 and 606 m as every turnaround. |
 | `pipe` | object | On a road loop half (issue #24, decision 207): `minEntrySpeed`, `wallExit`, `wallPath` and `wallTime` of a pipe into a road loop that comes down it, kept under the block's id + `/pipe`. `road-loop-left-half` / `-right-half`: 418 km/h, 0.88, 280 m, 1.08 (4 replay runs). |
-| `ontoPipe` | object | On a road loop half (issue #26, decision 209): the same fields for a road loop onto a pipe that goes up it, kept under the block's id + `/onto-pipe`. `road-loop-left-half` / `-right-half`: 425 km/h, 0.85, 282 m, 1.08 (7 of 13 replay runs). |
+| `ontoPipe` | object | On a road loop half (issue #26, decision 210): the same fields for a road loop onto a pipe that goes up it, kept under the block's id + `/onto-pipe`. `road-loop-left-half` / `-right-half`: 425 km/h, 0.85, 282 m, 1.08 (7 of 13 replay runs). |
 
 A block id that isn't in the catalog is an error.
 
