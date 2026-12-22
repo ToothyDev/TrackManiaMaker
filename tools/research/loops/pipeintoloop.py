@@ -58,3 +58,42 @@ for f,d in maps(replays_only=True):
                     print(f[5:9],cl(d['name']),f"t{L(i0,u0,0):.1f} in{vi:.0f} low{min(m):.0f} out{vo:.0f} keep{vo/vi:.2f} path{D:.0f} T{T:.2f} even{D/((vi+vo)/7.2):.2f} lev{(P[-1][1]-P[0][1])/8:+.2f} fwd{(hi-near)*up:.2f} back{(near-lo)*up:.2f} topY{max(q[1] for q in P)/8-b['y']:.1f}")
                     i=i1+1; continue
             i+=1
+# The other way (issue #26, decision 209): in at the half's road end, up it, over the top and down the column, out over the floor in front of it.
+print('-- road loop onto a pipe'); hit=collections.Counter(); R=[]
+for f,d in maps(replays_only=True):
+    if d['file'].rsplit('/',1)[-1] in seen: continue
+    seen.add(d['file'].rsplit('/',1)[-1]); done=set()
+    cell=collections.defaultdict(list)
+    for b in d['blocks']:
+        for q in b['c']: cell[tuple(q)].append(b)
+    for b,c,(fx,fz),s in halves(d):
+        S=d['s']; ax=1 if fx else 3; up=-(fx or fz); foot=(c['x'],c['z'])
+        near=(c['x'] if fx else c['z'])+(0 if up>0 else 1); e0=near-up; side=0 if fz else 2
+        t='road' if c['parts'][0]=='StadiumPlatformLoopStart' else 'plat' if c['parts'][0]=='StadiumCircuitLoopStart' else '?'
+        r=c['y']-b['y']; climb=r if t=='road' else r+1 if t=='plat' else None
+        for i in range(len(S)-1):
+            p=S[i]
+            if not((math.floor(p[1]/32),math.floor(p[3]/32))==foot and c['y']-1<=p[2]/8<c['top']+1) or round(p[0]) in done: continue
+            a=None
+            for j in range(i,max(i-45,0),-1):
+                u=cross(S,ax,near,-up,j,j+1)
+                if u and abs(S[j][2]/8-b['y'])<1.6: a=u; break
+            z=cross(S,ax,e0,-up,i,min(i+25,len(S)-1))
+            if not(a and z): continue
+            (i0,u0),(i1,u1)=a,z; L=lambda i,u,k:S[i][k]+(S[i+1][k]-S[i][k])*u
+            v=lambda i,u: sp(S[i])*(1-u)+sp(S[i+1])*u
+            P=[[L(i0,u0,k) for k in(1,2,3)]]+[S[k][1:4] for k in range(i0+1,i1+1)]+[[L(i1,u1,k) for k in(1,2,3)]]
+            D=sum(math.dist(p,q) for p,q in zip(P,P[1:])); T=L(i1,u1,0)-L(i0,u0,0)
+            vi,vo=v(i0,u0),v(i1,u1); pos=[q[ax-1]/32 for q in P]
+            lat=[abs(q[side]/32-P[0][side]/32) for q in P]; top=max(range(len(P)),key=lambda k:P[k][1])
+            done|={round(p[0])+k for k in range(-3,4)}; hit[(t,climb)]+=1
+            fr=[q['n'][7:] for q in cell[(c['x']+fx,c['y'],c['z']+fz)]]; R.append((t,climb,vi,vo/vi,D,T/(D/((vi+vo)/7.2))))
+            sk=[(q['s'] or '-')[-14:] for q in d['blocks'] if (q['x'],q['z'])==(c['x'],c['z']) and 'WallPub' in q['n']]
+            print(f[5:9],cl(d['name']),t,climb,b['n'][11:],f"t{L(i0,u0,0):.1f} in{vi:.0f} low{min(sp(q) for q in S[i0:i1+1]):.0f} out{vo:.0f} keep{vo/vi:.2f} path{D:.0f} T{T:.2f} x{R[-1][5]:.2f} fwd{max((near-q)*up for q in pos):.2f} pipe{max((q-near)*up for q in pos):.2f} lat@top{lat[top]:.2f} end{lat[-1]:.2f}",*fr[:1],*sk)
+            break
+print('ridden climbs',sorted(hit.items()))
+med=lambda L: sorted(L)[len(L)//2] if L else None
+for t in('road','plat'):
+    for k in sorted({r[1] for r in R if r[0]==t}):
+        Q=[r for r in R if r[:2]==(t,k)]; print(t,k,len(Q),*[f"{med([r[m] for r in Q]):.2f}" for m in range(2,6)])
+print('all: min in',min(r[2] for r in R),'med',*[f"{med([r[m] for r in R]):.2f}" for m in range(2,6)])

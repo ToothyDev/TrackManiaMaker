@@ -495,3 +495,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #25 — pipe U-turn onto a ramp (2026-12-22)
 
 - [208](208.md) The combo is a turnaround with a ramp on its lane back (46 of 181 driven): turnaround step `ramp`, the small ramp in the checkpoint's own cell or before a ring checkpoint in a hole of the floor (`checkpoint-ring`, entry 500 km/h); one generated turnaround in 4
+
+## Issue #26 — road loop onto a pipe (2026-12-22)
+
+- [209](209.md) A road loop onto a pipe is decision 207's build driven the other way, with a row of two pipes and the exit in the outer one (typical drift), 1 to 3 levels up; prefabs `loop-onto-pipe`, `-to-platform` (entry 467 km/h, weights 30 and 50 as few plain tracks are that fast)
