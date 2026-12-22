@@ -197,7 +197,7 @@ public static partial class PrefabJson
     {
         var f = Open(element, path, LayoutFields, id);
         var kind = f.RequiredText("kind");
-        string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind, RoadLoops.Kind];
+        string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind, RoadPipeLoops.IntoLoopKind, RoadLoops.Kind];
         if (!kinds.Contains(kind))
             throw new PrefabFormatException("prefab.invalid-value", path + "/kind", $"Unknown layout kind '{kind}'. Known: {string.Join(", ", kinds)}.", id);
         CatalogBlock Lookup(JsonElement value, string partPath)
@@ -240,8 +240,9 @@ public static partial class PrefabJson
             var toRoad = Part("toRoad");
             OneRoadEnd(toRoad, "toRoad");
             var loopParts = new RoadPipeLoopParts(Part("pipe"), Parts("walls"), Part("top"), toRoad, OptionalPart("road"), OptionalPart("landing"),
-                OptionalPart("platformPipe"), f.OptionalText("platform"), OptionalPart("ramp"), f.Optional("signs") is not null ? Parts("signs") : []);
-            Takes(kind == RoadPipeLoops.SwapKind ? RoadPipeLoops.SwapParams : RoadPipeLoops.GapParams);
+                OptionalPart("platformPipe"), f.OptionalText("platform"), OptionalPart("ramp"), f.Optional("signs") is not null ? Parts("signs") : [],
+                OptionalPart("left"), OptionalPart("right"));
+            Takes(kind == RoadPipeLoops.GapKind ? RoadPipeLoops.GapParams : RoadPipeLoops.SwapParams);
             build = when => RoadPipeLoops.Build(id, kind, loopParts, when);
         }
         else

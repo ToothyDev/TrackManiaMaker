@@ -64,7 +64,8 @@ Each item names where its details live; the reasons behind the rules are in [`do
   loops** (up or down several levels, a gap loop up may show the game's up arrow) and **turnarounds** (up a row of pipes and
   back on the lane beside). Fullspeed tracks lay them where the car's speed and the room ask for them.
 - ✅ **Road stunts** (the prefabs above): `loop`, `road-wallride` (radius 3), `-r2` and `-uturn`, `road-lane-swap-loop` and
-  `road-gap-loop` with their `-from-platform` / `-to-platform` variants. Tracks without a type lay them about as often as
+  `road-gap-loop` with their `-from-platform` / `-to-platform` variants, `pipe-into-loop` and `-from-platform` (up a pipe,
+  down half a road loop). Tracks without a type lay them about as often as
   the user's replays have them; fullspeed lays only the road loop, tech and dirt none.
 - ✅ **Ramps, jumps, rings and bumps**: road and platform ramps throw the car into the air, and a track can jump over a gap
   onto road further on, as often as the user's replays of that style do; about one jump in ten flies through a ring

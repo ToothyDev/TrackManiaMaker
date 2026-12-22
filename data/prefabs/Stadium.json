@@ -691,6 +691,125 @@
           "note": "decision 161 (task 10.7h): 36 replay rides from a road onto a platform (`variants.py`): −6 1, −2 6, −1 3, 0 11, +1 5, +2 5, +3 1, +4 3, +5 1; weights 2 × rides, 1 for a climb not seen, −10 to +10"
         }
       ]
+    },
+    {
+      "id": "pipe-into-loop",
+      "description": "Pipe into a road loop (issue #24, decision 207): the road-to-pipe piece in front of a road-level quarter pipe, hit head-on; the car goes up it, over the loop end on top and down a road loop half that stands over the entry, and comes out on the road heading on, 2 lanes to the side (left = +X, right = -X), climb levels up or (mostly) down. The loop end's top lies 11 levels over the loop half's road, so the wall under it is climb + 3 high; where it is tall enough it shows an arrow to the side. Built by the road-pipe-into-loop layout rule.",
+      "weight": 2,
+      "layout": {
+        "kind": "road-pipe-into-loop",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "signs": [
+          "platform-wall-pub-h2"
+        ],
+        "top": "platform-loop-end",
+        "toRoad": "road-to-pipe",
+        "left": "road-loop-left-half",
+        "right": "road-loop-right-half"
+      },
+      "params": [
+        {
+          "name": "side",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "climb",
+          "options": [
+            -3,
+            -2,
+            -1,
+            0,
+            1,
+            2
+          ],
+          "weights": [
+            12,
+            2,
+            6,
+            1,
+            2,
+            1
+          ],
+          "default": -3
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions/",
+          "note": "decision 207: the build in the user's maps (6 from road level 3 levels down, 1 two, 3 one, 1 climbing 1); 4 replay rides in all (Race to Big Apple, HandOver_v2, RIO DE JANEIRO, Country the Wheels); weights 2 × builds, 1 for a climb not seen"
+        }
+      ]
+    },
+    {
+      "id": "pipe-into-loop-from-platform",
+      "description": "Pipe into a road loop (issue #24, decision 207): a platform floor cell in front of the platform's quarter pipe, hit head-on; the car goes up it, over the loop end on top and down a road loop half that stands over the entry, and comes out on the road heading on, 2 lanes to the side (left = +X, right = -X), climb levels up or (mostly) down. The loop end's top lies 11 levels over the loop half's road, so the wall under it is climb + 3 high; where it is tall enough it shows an arrow to the side. Built by the road-pipe-into-loop layout rule.",
+      "weight": 2,
+      "layout": {
+        "kind": "road-pipe-into-loop",
+        "pipe": "platform-quarter-pipe",
+        "walls": [
+          "platform-wall-h1",
+          "platform-wall-h2",
+          "platform-wall-h4"
+        ],
+        "signs": [
+          "platform-wall-pub-h2"
+        ],
+        "top": "platform-loop-end",
+        "toRoad": "road-to-pipe",
+        "left": "road-loop-left-half",
+        "right": "road-loop-right-half",
+        "platformPipe": "circuit-quarter-pipe",
+        "landing": "circuit-base",
+        "platform": "entry"
+      },
+      "params": [
+        {
+          "name": "side",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "climb",
+          "options": [
+            -3,
+            -2,
+            -1,
+            0,
+            1,
+            2
+          ],
+          "weights": [
+            22,
+            1,
+            2,
+            1,
+            1,
+            2
+          ],
+          "default": -3
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions/",
+          "note": "decision 207: the build in the user's maps (11 on platform floors 3 levels down, 1 a level down, 1 climbing 2); 4 replay rides in all (Race to Big Apple, HandOver_v2, RIO DE JANEIRO, Country the Wheels); weights 2 × builds, 1 for a climb not seen"
+        }
+      ]
     }
   ]
 }

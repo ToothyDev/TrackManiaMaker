@@ -833,6 +833,32 @@
         "source": "measured",
         "ref": "decision 166",
         "note": "road loop: the typical (median) time through it over the time its speed lost evenly along its path gives (the car slows at the top and gains it back coming down), the same 61 runs (p10 1.05, p90 1.10; 1.10 below 450 km/h entry, 1.06 above 550); the user's demo run 1.10"
+      },
+      "pipe": {
+        "minEntrySpeed": {
+          "value": 418,
+          "source": "measured",
+          "ref": "decision 207",
+          "note": "pipe into a road loop (a quarter pipe column hit head-on, its loop end leading into the top of a road loop half): the slowest of the user's 4 replay runs through one (4 maps) that made it, Race to Big Apple (305 km/h at the top); the others 479, 481, 563"
+        },
+        "wallExit": {
+          "value": 0.88,
+          "source": "measured",
+          "ref": "decision 207",
+          "note": "pipe into a road loop (a quarter pipe column hit head-on, its loop end leading into the top of a road loop half): the typical (median) share of its entry speed the car keeps from entering the cell before the pipe to leaving the loop half's road end, the same 4 runs (0.82, 0.86, 0.90, 0.93)"
+        },
+        "wallPath": {
+          "value": 280,
+          "source": "measured",
+          "ref": "decision 207",
+          "note": "pipe into a road loop (a quarter pipe column hit head-on, its loop end leading into the top of a road loop half): the car's path (m, up the pipe, over the top and down the loop half) over the same stretch: 272 dropping 3 levels, 288 dropping 1, 305 climbing 1, 311 climbing 2 (~8 m per level); 280 leans to the drops, the climbs drawn most"
+        },
+        "wallTime": {
+          "value": 1.08,
+          "source": "measured",
+          "ref": "decision 207",
+          "note": "pipe into a road loop (a quarter pipe column hit head-on, its loop end leading into the top of a road loop half): the typical (median) time over the time its speed lost evenly along its path gives, the same 4 runs (1.04, 1.08, 1.09, 1.12)"
+        }
       }
     },
     "road-loop-right-half": {
@@ -859,6 +885,32 @@
         "source": "measured",
         "ref": "decision 166",
         "note": "road loop: the typical (median) time through it over the time its speed lost evenly along its path gives (the car slows at the top and gains it back coming down), the same 61 runs (p10 1.05, p90 1.10; 1.10 below 450 km/h entry, 1.06 above 550); the user's demo run 1.10"
+      },
+      "pipe": {
+        "minEntrySpeed": {
+          "value": 418,
+          "source": "measured",
+          "ref": "decision 207",
+          "note": "pipe into a road loop (a quarter pipe column hit head-on, its loop end leading into the top of a road loop half): the slowest of the user's 4 replay runs through one (4 maps) that made it, Race to Big Apple (305 km/h at the top); the others 479, 481, 563"
+        },
+        "wallExit": {
+          "value": 0.88,
+          "source": "measured",
+          "ref": "decision 207",
+          "note": "pipe into a road loop (a quarter pipe column hit head-on, its loop end leading into the top of a road loop half): the typical (median) share of its entry speed the car keeps from entering the cell before the pipe to leaving the loop half's road end, the same 4 runs (0.82, 0.86, 0.90, 0.93)"
+        },
+        "wallPath": {
+          "value": 280,
+          "source": "measured",
+          "ref": "decision 207",
+          "note": "pipe into a road loop (a quarter pipe column hit head-on, its loop end leading into the top of a road loop half): the car's path (m, up the pipe, over the top and down the loop half) over the same stretch: 272 dropping 3 levels, 288 dropping 1, 305 climbing 1, 311 climbing 2 (~8 m per level); 280 leans to the drops, the climbs drawn most"
+        },
+        "wallTime": {
+          "value": 1.08,
+          "source": "measured",
+          "ref": "decision 207",
+          "note": "pipe into a road loop (a quarter pipe column hit head-on, its loop end leading into the top of a road loop half): the typical (median) time over the time its speed lost evenly along its path gives, the same 4 runs (1.04, 1.08, 1.09, 1.12)"
+        }
       }
     },
     "road-turbo": {
