@@ -29,8 +29,9 @@ public static partial class CatalogJson
     private static readonly string[] BorderCurveFields = ["block", "floor", "open"];
     private static readonly string[] CurveCellFields = ["x", "z"];
     private static readonly string[] AreaFields = ["id", "floor", "connectorType", "clearance", "border", "strips", "checkpoints", "slope", "stunt", "widthWeights", "description", "sources"];
-    private static readonly string[] StuntFields = ["pipe", "walls", "top", "corners", "signs", "gap"];
+    private static readonly string[] StuntFields = ["pipe", "walls", "top", "corners", "signs", "gap", "hop"];
     private static readonly string[] StuntGapFields = ["pipe", "road", "ramp"];
+    private static readonly string[] StuntHopFields = ["ramp", "ring", "ringRamp"];
     private static readonly string[] SlopeFields = ["start", "straight", "end", "border", "bank"];
     private static readonly string[] SlopeBankFields = ["straight", "turbos", "checkpoints"];
     private static readonly string[] SlopeBorderFields = ["startLeft", "startRight", "straightLeft", "straightRight", "endLeft", "endRight", "top", "topLeft", "topRight", "steps", "curves"];
@@ -333,7 +334,30 @@ public static partial class CatalogJson
                     $"A gap loop's ramp is entered on its North side at its first cell; '{ramp.Id}' is not.");
             gap = new StuntGap(gapPipe, road, ramp);
         }
-        return new AreaStunt(pipe, walls, top, corners, signs, gap);
+        StuntHop? hop = null;
+        if (f.Optional("hop") is { } hopElement)
+        {
+            // A turnaround's ramps and ring (issue #25, decision 208): blocks of the lane, one cell across.
+            var hopPath = path + "/hop";
+            if (top is null)
+                throw new CatalogFormatException("catalog.invalid-value", hopPath, "A turnaround needs the loop end (top) on its pipes.");
+            var hf = Open(hopElement, hopPath, StuntHopFields);
+            CatalogBlock Ramp(string field)
+            {
+                var block = hf.Block(field, blocks);
+                if (block.Role != BlockRole.Normal || block.Cells.Any(c => (c.X, c.Z) != (0, 0)) || !block.Connectors.Any(c => c.Side == Direction.North && c.Cell == new GridCell(0, 0, 0)))
+                    throw new CatalogFormatException("catalog.invalid-value", hopPath + "/" + field,
+                        $"A turnaround's ramp is one cell across, entered on its North side at its first cell; '{block.Id}' is not.");
+                return block;
+            }
+            var ring = hf.Block("ring", blocks);
+            if (ring.Role != BlockRole.Checkpoint || ring.Cells.Any(c => (c.X, c.Z) != (0, 0)) || ring.Connectors.Count == 0
+                || ring.Connectors.Any(c => c.Cell.Y != ring.Connectors[0].Cell.Y || c.Cell.Y < 1))
+                throw new CatalogFormatException("catalog.invalid-value", hopPath + "/ring",
+                    $"A turnaround's ring is a checkpoint one cell across with its opening above its first cell; '{ring.Id}' is not.");
+            hop = new StuntHop(Ramp("ramp"), ring, Ramp("ringRamp"));
+        }
+        return new AreaStunt(pipe, walls, top, corners, signs, gap, hop);
     }
 
     /// <summary>

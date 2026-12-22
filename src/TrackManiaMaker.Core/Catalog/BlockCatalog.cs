@@ -169,9 +169,10 @@ public sealed record SlopeBank(CatalogBlock Straight, IReadOnlyList<CatalogBlock
 /// walls stacked like the others that show a direction arrow, not laid as a plain wall. No two walls,
 /// and no two corners of the same <see cref="Radius"/> (task 10.5f), are the same height, so a stack of a
 /// given height has one make-up. None has road ends. <see cref="Gap"/> (optional, task 10.7b): a gap loop's own parts.
+/// <see cref="Hop"/> (optional, issue #25): the ramps and the ring a turnaround may drop the car onto.
 /// </summary>
 public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock? Top, IReadOnlyList<CatalogBlock> Corners, IReadOnlyList<CatalogBlock> Signs,
-    StuntGap? Gap = null)
+    StuntGap? Gap = null, StuntHop? Hop = null)
 {
     /// <summary>How many levels a stunt part stands tall (its cells' levels, from 0).</summary>
     public static int Height(CatalogBlock block) => block.Cells.Max(c => c.Y) + 1;
@@ -237,6 +238,18 @@ public sealed record AreaStunt(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Wa
 /// front column, over the wall's top through the gap.
 /// </summary>
 public sealed record StuntGap(CatalogBlock Pipe, CatalogBlock Road, CatalogBlock? Ramp = null);
+
+/// <summary>
+/// What a turnaround's lane back may have right after the catch (issue #25, decision 208), as the user's maps build it:
+/// <see cref="Ramp"/>, a small ramp (entered on its North side) standing in the checkpoint's own cell, or
+/// <see cref="RingRamp"/>, the ramp in front of <see cref="Ring"/>, a ring checkpoint that stands in the lane in place of the
+/// floor, so the car hops over the hole through it.
+/// </summary>
+public sealed record StuntHop(CatalogBlock Ramp, CatalogBlock Ring, CatalogBlock RingRamp)
+{
+    /// <summary>How many levels under the lane's floor the ring stands: the car on the lane is in the cell above the floor's, the ring's opening.</summary>
+    public int RingBelow => Ring.Connectors[0].Cell.Y - 1;
+}
 
 /// <summary>
 /// The border pieces beside a slope (decision 101): the one on the left or right of each slope

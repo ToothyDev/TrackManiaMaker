@@ -135,7 +135,7 @@ fixed prefab used are rare in the ones people drive (~5 %).
 
 | Kind (table above) | Built as |
 |---|---|
-| Wall U-turn / 90° turn | A walled turn of an area (`wall`, `runIn`, `runOut`, `radius`, `uturn`; tasks 10.5–10.5g, decisions 142–154). On road: the `road-wallride`, `-r2`, `-uturn` prefabs (10.5c, 10.5e, decisions 151, 152). The turnaround (10.10, decisions 169, 170). |
+| Wall U-turn / 90° turn | A walled turn of an area (`wall`, `runIn`, `runOut`, `radius`, `uturn`; tasks 10.5–10.5g, decisions 142–154). On road: the `road-wallride`, `-r2`, `-uturn` prefabs (10.5c, 10.5e, decisions 151, 152). The turnaround (10.10, decisions 169, 170), with a ramp or a ramp and a ring where it comes down (#25, decision 208). |
 | Along a quarter pipe | A `pipe` row on a straight step (10.6, decision 155). |
 | Pipe to pipe | Lane-swap and gap loops on areas (10.7a–c, e, h, j; decisions 156–163) and from roads (10.7d, decision 159). |
 | Road loop | The `loop` prefab, driven as the replays do (10.3, decisions 165, 166). |

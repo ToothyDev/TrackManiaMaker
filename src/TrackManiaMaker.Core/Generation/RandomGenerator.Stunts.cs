@@ -41,6 +41,13 @@ public static partial class RandomGenerator
     private static readonly (int Pipes, int Weight)[] TurnaroundRows = [(5, 2), (6, 3), (7, 9), (8, 9), (9, 5), (10, 6), (11, 1)];
 
     /// <summary>
+    /// One turnaround in <see cref="TurnaroundRampRarity"/> drops the car onto a small ramp (issue #25, decision 208; 46 of the user's 181
+    /// driven ones), and of those one in <see cref="TurnaroundRingRarity"/> (catch 1, 2 wide) has a ring checkpoint after it (4 of 16, 1 of 30).
+    /// </summary>
+    private const int TurnaroundRampRarity = 4;
+    private static readonly int[] TurnaroundRingRarity = [4, 30];
+
+    /// <summary>
     /// The wall on a straight's row of quarter pipes (task 10.6, decision 155), weighted by the user's free rows of circuit
     /// pipes (no corner wall at their ends, no loop top): 100 bare, 24 with a 4-high wall (the other tops are border walls,
     /// signs and decoration, not the area's walls).
@@ -253,14 +260,22 @@ public static partial class RandomGenerator
         /// the row (a 1-wide catch's) or the checkpoint and one more cell. The area ends there, its lane back shorter than its lane
         /// in, so the next piece starts beside the lane in and the track leads away from there (as the user's maps: a drop, a jump,
         /// another wall; a turn away on the floor inside the area at full speed made it too big to fit, decision 172).
+        /// Now and then a small ramp at the checkpoint (issue #25, decision 208), or in front of a ring checkpoint where the car is
+        /// fast enough for it (<paramref name="kmh"/>) and the ring stands off the ground (the area is entered at <paramref name="entryY"/>).
         /// </summary>
-        private void TurnaroundSteps(List<AreaStep> steps, CatalogArea area, int row, int catchWidth, AreaTurn turn)
+        private void TurnaroundSteps(List<AreaStep> steps, CatalogArea area, int row, int catchWidth, AreaTurn turn, double kmh, int entryY)
         {
             var back = catchWidth == 2 ? Areas.AreaLayouts.TurnaroundGate + 1 + random.Next(4) : row + 1 + random.Next(3);
             var lead = (int)Math.Ceiling(catchWidth == 2 ? Areas.AreaLayouts.TurnaroundLeave : Areas.AreaLayouts.TurnaroundLeaveFar);
+            var hop = area.Stunt!.Hop;
+            var ramp = hop is not null && random.Next(TurnaroundRampRarity) == 0;
+            var ring = ramp && random.Next(TurnaroundRingRarity[catchWidth - 1]) == 0
+                && entryY - hop!.RingBelow > catalog.Grid.GroundY && FastEnough(area.Stunt.Pipe.Id + BlockPhysics.TurnaroundRingSuffix, kmh);
+            if (ramp && catchWidth == 2)
+                back = Math.Max(back, Areas.AreaLayouts.TurnaroundRampRoom);
             steps.Add(new AreaStep(AreaTurn.Straight, Math.Max(Math.Max(row, lead), back + 2) + random.Next(3)));
-            steps.Add(new AreaStep(turn, Areas.AreaLayouts.TurnaroundSize, Checkpoint: area.Checkpoints.FirstOrDefault(b => WeightOf(b.Id) > 0)?.Id ?? area.Checkpoints.FirstOrDefault()?.Id,
-                Turnaround: row, Catch: catchWidth == 2 ? null : catchWidth));
+            steps.Add(new AreaStep(turn, Areas.AreaLayouts.TurnaroundSize, Checkpoint: ring ? hop!.Ring.Id : area.Checkpoints.FirstOrDefault(b => WeightOf(b.Id) > 0)?.Id ?? area.Checkpoints.FirstOrDefault()?.Id,
+                Turnaround: row, Catch: catchWidth == 2 ? null : catchWidth, Ramp: ramp ? true : null));
             steps.Add(new AreaStep(AreaTurn.Straight, back));
         }
 

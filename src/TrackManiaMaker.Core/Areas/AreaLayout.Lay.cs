@@ -19,7 +19,7 @@ public static partial class AreaLayouts
                 $"(strips: {(area.Strips.Count == 0 ? "none" : string.Join(", ", area.Strips.Select(b => b.Id)))}).";
         if (step.Bank is null && step.Across is { } stripAcross && (step.Floor is null || stripAcross < 1 || stripAcross > left + right + 1))
             return $"a straight step's floor is 1 to {left + right + 1} cells across (the band's width), not {stripAcross}.";
-        if (step.Bank is null && step.Checkpoint is { } checkpointId && !area.Checkpoints.Any(b => b.Id == checkpointId))
+        if (step.Bank is null && step.Checkpoint is { } checkpointId && !HopRing(area, step) && !area.Checkpoints.Any(b => b.Id == checkpointId))
             return $"'{checkpointId}' is not a checkpoint block of area '{area.Id}' " +
                 $"(checkpoints: {(area.Checkpoints.Count == 0 ? "none" : string.Join(", ", area.Checkpoints.Select(b => b.Id)))}).";
         if (step.Bank is null && step.Turnaround is null && step.Checkpoint is not null && (step.Turn != AreaTurn.Straight || step.Floor is not null || step.Slope is not null))
@@ -194,12 +194,14 @@ public static partial class AreaLayouts
                 return $"a turnaround's row has at least {MinTurnaroundRow} quarter pipes (the car rides up it from ~6 cells before the catch), not {rowPipes}.";
             // A 2-wide catch's row stands beside the lane in, a 1-wide's beside the lane back; a 2-wide catch's checkpoint lies
             // TurnaroundGate cells back in the lane back.
-            var (needIn, needOut) = catchWidth == 2 ? (rowPipes, step.Checkpoint is null ? 1 : TurnaroundGate) : (1, rowPipes);
+            if (step.Ramp == true && area.Stunt.Hop is null)
+                return $"area '{area.Id}' has no ramps (stunt hop) for a turnaround.";
+            var (needIn, needOut) = catchWidth == 2 ? (rowPipes, step.Ramp == true ? TurnaroundRampRoom : step.Checkpoint is null ? 1 : TurnaroundGate) : (1, rowPipes);
             if (i == 0 || path[i - 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null } before || before.Cells < needIn)
                 return $"a turnaround needs a flat straight step of at least {needIn} cell(s) before it{(catchWidth == 2 ? " (its row of quarter pipes)" : "")}.";
             if (i + 1 >= path.Count || path[i + 1] is not { Turn: AreaTurn.Straight, Slope: null, Side: null, Loop: null } after || after.Cells < needOut)
                 return $"a turnaround needs a flat straight step of at least {needOut} cell(s) after it (the lane the car comes back on" +
-                    $"{(catchWidth == 1 ? ", its row of quarter pipes beside it" : step.Checkpoint is null ? "" : ", its checkpoint")}).";
+                    $"{(catchWidth == 1 ? ", its row of quarter pipes beside it" : step.Ramp == true ? ", its ramp and the floor the car lands on" : step.Checkpoint is null ? "" : ", its checkpoint")}).";
         }
         else if (step.Turn != AreaTurn.Straight && inside > step.Cells - 2)
             return $"a {step.Turn.ToString().ToLowerInvariant()} turn of size {step.Cells} is too tight for " +
@@ -239,6 +241,8 @@ public static partial class AreaLayouts
         var effects = new List<(int Point, string Block)>();
         // Checkpoints (decision 104): the one cell of a step's first row the line passes, and the line's points through it.
         var gates = new Dictionary<(int X, int Z), (CatalogBlock Block, Direction Direction)>(CellComparer.Instance);
+        // A ring checkpoint in the lane (issue #25) stands this many levels under the floor it takes the place of.
+        var sunk = new Dictionary<(int X, int Z), int>(CellComparer.Instance);
         var gatePoints = new List<(int From, int To, string Block)>();
         var perCellPoints = (int)Math.Round(1 / Step);
         // Slopes (decision 101): their rows' blocks, the borders beside them and the line's levels at the row boundaries.
@@ -401,7 +405,7 @@ public static partial class AreaLayouts
                 // A turnaround (task 10.10, decision 169): the line comes back on the lane right beside the one it came in on,
                 // round a half circle into the catch's row (it only carries the layout over the turn: the car's line rides the
                 // row and the catch, RideLine). Its ends lie on the lanes' end: banded, they would mark the catch's row.
-                turnarounds.Add(new Turnaround(px, pz, hx, hz, sx, sz, rowPipes, step.Catch ?? 2, step.Checkpoint, level, points.Count - 1, 0));
+                turnarounds.Add(new Turnaround(px, pz, hx, hz, sx, sz, rowPipes, step.Catch ?? 2, step.Checkpoint, level, points.Count - 1, 0, step.Ramp == true, HopRing(area, step)));
                 HalfEllipse(sx, sz, 0.5, 1, (int)Math.Ceiling(Math.PI * 0.5 / Step));
                 turnarounds[^1] = turnarounds[^1] with { To = points.Count - 1 };
                 continue;
@@ -1302,13 +1306,31 @@ public static partial class AreaLayouts
             for (var a = end - 1; levels.ContainsKey(t.Cell(a, 0)); a--)
                 if (!levels.ContainsKey(t.Cell(a, 1)) && !stuntColumns.ContainsKey(t.Cell(a, 1)))
                     empty.Add(t.Cell(a, 1));
-            if (t.Gate is not { } gateId)
+            if (t.Gate is null && !t.Ramp)
                 return null;
-            var gateA = t.Catch == 2 ? -TurnaroundGate : -1;
+            // A ramp (issue #25, decision 208): in the checkpoint's own cell, as most of the user's maps with one lay it; a ring
+            // checkpoint stands in the lane in place of the floor, its ramp one cell nearer the catch (at a 1-wide catch's foot).
+            var gateA = t.Catch == 2 ? -TurnaroundGate : t.Ring ? -2 : -1;
             var gate = t.Cell(gateA, 1);
             if (!levels.TryGetValue(gate, out var gateLevel) || gateLevel != t.Level || strips.ContainsKey(gate) || gates.ContainsKey(gate))
                 return $"A turnaround's checkpoint at ({gate.X}, {gate.Z}) needs plain floor in the lane back.";
-            gates[gate] = (area.Checkpoints.First(b => b.Id == gateId), back);
+            if (t.Ramp)
+            {
+                var hop = stunt.Hop!;
+                var ramp = t.Ring ? t.Cell(gateA + 1, 1) : gate;
+                if (!levels.TryGetValue(ramp, out var rampLevel) || rampLevel != t.Level || strips.ContainsKey(ramp) || gates.ContainsKey(ramp))
+                    return $"A turnaround's ramp at ({ramp.X}, {ramp.Z}) needs plain floor in the lane back.";
+                // Entered on its North side, so it faces the catch.
+                if (t.Ring || t.Gate is null)
+                    gates[ramp] = (t.Ring ? hop.RingRamp : hop.Ramp, on);
+                else
+                    stuntBlocks.Add(new PrefabBlock(hop.Ramp, ramp.X, rampLevel, ramp.Z, on));
+            }
+            if (t.Gate is not { } gateId)
+                return null;
+            gates[gate] = (t.Ring ? stunt.Hop!.Ring : area.Checkpoints.First(b => b.Id == gateId), back);
+            if (t.Ring)
+                sunk[gate] = stunt.Hop!.RingBelow;
             var through = Enumerable.Range(t.To, points.Count - t.To).Where(i => CellOf(i) == gate).ToList();
             gatePoints.Add((through[0], through[^1], gateId));
             if (t.Catch == 1)
@@ -1770,7 +1792,7 @@ public static partial class AreaLayouts
                     if (Frame(i).A >= -TurnaroundSpan)
                         wallLast = i;
                 }
-                wallPoints.Add((wallFirst, wallLast, area.Stunt!.Pipe.Id + Physics.BlockPhysics.TurnaroundSuffix));
+                wallPoints.Add((wallFirst, wallLast, area.Stunt!.Pipe.Id + (t.Ring ? Physics.BlockPhysics.TurnaroundRingSuffix : Physics.BlockPhysics.TurnaroundSuffix)));
                 ridePoints.Add((Math.Max(0, rideFirst - 1), Math.Min(points.Count - 1, rideLast + 1)));
             }
             // Overlapping walled turns ride one wall.
@@ -1798,7 +1820,7 @@ public static partial class AreaLayouts
         foreach (var c in ordered)
             columns.Add(slopes.TryGetValue(c, out var b)
                 ? (c, b.Y, b.Y + Rise(b.Block) + area.Clearance)
-                : (c, levels[c], levels[c] + Math.Max(area.Clearance, gates.TryGetValue(c, out var gate) ? Rise(gate.Block) : 0)));
+                : (c, levels[c] - sunk.GetValueOrDefault(c), levels[c] + Math.Max(area.Clearance, gates.TryGetValue(c, out var gate) ? Rise(gate.Block) - sunk.GetValueOrDefault(c) : 0)));
         foreach (var c in ring)
             columns.Add(((c.X, c.Z), c.Y, c.Y + area.Clearance));
         foreach (var r in slopeBorders)
@@ -1831,7 +1853,7 @@ public static partial class AreaLayouts
         var blocks = new List<PrefabBlock>(ordered.Count + slopeBorders.Count + stuntBlocks.Count);
         foreach (var c in ordered)
             blocks.Add(slopes.TryGetValue(c, out var slopeBlock) ? slopeBlock
-                : gates.TryGetValue(c, out var gate) ? new PrefabBlock(gate.Block, c.X, levels[c], c.Z, gate.Direction)
+                : gates.TryGetValue(c, out var gate) ? new PrefabBlock(gate.Block, c.X, levels[c] - sunk.GetValueOrDefault(c), c.Z, gate.Direction)
                 : strips.TryGetValue(c, out var strip) ? new PrefabBlock(strip.Block, c.X, levels[c], c.Z, strip.Direction)
                 : new PrefabBlock(area.Floor, c.X, levels[c], c.Z, Direction.North));
         blocks.AddRange(slopeBorders.Select(r => r.Value.Border).Distinct()); // a curved step piece stands in three cells
