@@ -202,6 +202,39 @@ public class JumpTests
         Assert.Equal(14, problem.Flight.Blocked!.Value.Z);
     }
 
+    /// <summary>
+    /// Issue #74 (decision 212): a crest flight, not a gap jump, off a platform-to-road at 520 km/h comes down where an earlier
+    /// platform area crosses the road. With the area two cells further on the car passes below it; there or one cell on, it hits
+    /// the area's floor or its border wall.
+    /// </summary>
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void CrestFlight_IntoACrossingPlatform_IsBlocked(int closer, bool? borderWall)
+    {
+        var spec = ReadSpec("platform-over-jump-demo.spec.json");
+        var pieces = spec.Pieces.ToList();
+        pieces[4] = Shorter(pieces[4]);
+        pieces[5] = pieces[5] with { X = pieces[5].X - closer };
+        pieces[6] = Shorter(pieces[6]);
+
+        var result = ValidateWithPhysics(spec with { Pieces = pieces }, prefabs: Prefabs);
+
+        var flight = Assert.Single(result.Profile!.Flights, f => f.TakeoffPiece == 7);
+        Assert.False(flight.Jump);
+        if (borderWall is null)
+        {
+            Assert.Empty(result.Errors);
+            return;
+        }
+        var error = Assert.Single(result.Errors);
+        Assert.Equal(("physics.jump-blocked", 7), (error.CheckId, error.PieceIndex));
+        Assert.Equal((5, borderWall), (flight.BlockedPiece, flight.BlockedByWall));
+
+        SpecPiece Shorter(SpecPiece p) => p with { Path = [p.Path![0] with { Cells = p.Path[0].Cells - closer }, .. p.Path.Skip(1)] };
+    }
+
     [Theory]
     [InlineData(0, 0.4, 0, 0, 0)]          // no distance, no drop: any speed
     [InlineData(0, 0.4, 0, 1, double.PositiveInfinity)] // a wall right ahead

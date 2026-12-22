@@ -34,7 +34,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.73.0";
+    public const string Version = "0.74.0";
 
     public const int MinSeconds = 1;
 
@@ -570,17 +570,15 @@ public static partial class RandomGenerator
             ends.Clear();
             blocks.Clear();
             variants.Clear();
-            var jumps = false;
             for (var k = 0; k < path.Count; k++)
             {
                 var c = path[k];
                 ends.Add((c.Entry, c.Block.Role == BlockRole.Finish ? null : ExitTo(c, k + 1 < path.Count ? path[k + 1] : null)));
                 blocks.Add(c.Block);
                 variants.Add(c.Variant);
-                jumps |= c.Jump;
             }
             var profile = TrackPhysics.Simulate(blocks, ends, physics, variants: variants,
-                solid: jumps ? solid : null, walls: jumps ? Walls() : null);
+                solid: solid, walls: Walls());
             if (profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile))
                 return null;
             flying[^1] = profile.Flights.Any(f => f.LandingPiece is null);

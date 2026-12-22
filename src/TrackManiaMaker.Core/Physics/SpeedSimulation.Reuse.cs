@@ -25,7 +25,7 @@ public static partial class SpeedSimulation
     private readonly record struct ForwardState(double Time, double BoostUntil, double Boost, double? Coast, int Piece0, int Effect0, int Gate0,
         (double V0, double S0, double S1, double Keep)? OnWall, int StuckAt, int Flights, int Problems, int Grounded, int TooFast);
 
-    /// <summary>What a flight over a gap found in the grid (the pieces' cells, the area walls): a later run reuses it only if the grid still says so.</summary>
+    /// <summary>What a flight found in the grid (the pieces' cells, the area walls): a later run reuses it only if the grid still says so.</summary>
     private sealed record FlightLookups(bool NoSolid, bool NoWalls, (bool Wall, GridCell Cell, int Found)[] Cells)
     {
         public bool Holds(IReadOnlyDictionary<GridCell, int>? solid, IReadOnlyDictionary<GridCell, int>? walls)

@@ -169,9 +169,9 @@ public static class PhysicsCheck
                 var f = p.Flight!;
                 var cell = f.Blocked!.Value;
                 return new ValidationIssue("physics.jump-blocked",
-                    $"Piece {p.PieceIndex} ('{id}'): the car jumps here at {R(f.SpeedKmh)} km/h and flies into cell ({cell.X}, {cell.Y}, {cell.Z}), " +
+                    $"Piece {p.PieceIndex} ('{id}'): the car takes off here at {R(f.SpeedKmh)} km/h and flies into cell ({cell.X}, {cell.Y}, {cell.Z}), " +
                     (f.BlockedByWall ? $"where the border wall of area piece {f.BlockedPiece} stands. " : $"which piece {f.BlockedPiece} fills. ") +
-                    "Keep the air over a gap free.",
+                    "Keep the car's way through the air free.",
                     p.PieceIndex, path,
                     Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["blockedPiece"] = f.BlockedPiece, ["borderWall"] = f.BlockedByWall, ["cell"] = new JsonObject { ["x"] = cell.X, ["y"] = cell.Y, ["z"] = cell.Z } });
             }

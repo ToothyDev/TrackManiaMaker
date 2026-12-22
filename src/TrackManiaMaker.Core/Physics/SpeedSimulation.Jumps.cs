@@ -69,14 +69,22 @@ public static partial class SpeedSimulation
         for (var j = from + 1; j < n; j++)
         {
             var z = start.Height + path.Height(pts[j].S - start.S);
-            // A jump flies into no border wall, over the gap or the pieces on either side of it (task 9.5).
+            // No flight goes into a border wall (task 9.5) or another piece, over a gap or not (decision 212). The pieces it
+            // follows, from the one before its takeoff (it may just have left that) to the one after the point, are judged by the rules below.
             read = j;
-            if (jump && walls is not null && blocked is null)
+            if (walls is not null && blocked is null)
             {
                 var cell = CellAt(j, z);
                 var area = Look(true, walls, cell);
                 if (area >= 0)
                     (blocked, blockedPiece, blockedByWall) = (cell, area, true);
+            }
+            if (!pts[j].Gap && solid is not null && blocked is null && z > pts[j].Height)
+            {
+                var cell = CellAt(j, z);
+                var other = Look(false, solid, cell);
+                if (other >= 0 && (other < (launch?.Piece ?? start.Piece) - 1 || other > pts[j].Piece + 1))
+                    (blocked, blockedPiece) = (cell, other);
             }
             if (pts[j].Gap)
             {
@@ -114,7 +122,7 @@ public static partial class SpeedSimulation
         }
         if (landing < 0)
             read = n;
-        lookups = overGap ? new FlightLookups(solid is null, walls is null, cells.Count == 0 ? [] : cells.ToArray()) : null;
+        lookups = overGap || cells.Count > 0 ? new FlightLookups(solid is null, walls is null, cells.Count == 0 ? [] : cells.ToArray()) : null;
         if (highest <= physics.BumpHeight && !overGap)
             return null;
 

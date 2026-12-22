@@ -507,3 +507,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #35 — fast curves: racing line and drift (2026-12-22)
 
 - [211](211.md) Road GT curves 2–5 get a measured `maxSpeed` (242–478 km/h; the racing line is wider than their centre line); from 500 km/h the car drifts, so `cornerGrip` levels off at ~108 (bigger floor turns); a measured curve speed only ever raises the limit of the road beside it
+
+## Issue #74 — jump into a crossing platform (2026-12-22)
+
+- [212](212.md) Every flight (crest flights too, not only gap jumps) must keep clear of other pieces and border walls along its whole way (`physics.jump-blocked`); whole cells, no car height (generator 0.74.0)

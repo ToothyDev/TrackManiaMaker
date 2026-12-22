@@ -74,7 +74,7 @@ public static class TrackPhysics
         return walls;
     }
 
-    /// <summary>Which piece fills each grid cell (the first, where pieces overlap): jumps must not fly into them (task 9.5).</summary>
+    /// <summary>Which piece fills each grid cell (the first, where pieces overlap): flights must not go into them (task 9.5).</summary>
     public static Dictionary<GridCell, int> Solid(IReadOnlyList<PlacedBlock?> placed)
     {
         var solid = new Dictionary<GridCell, int>();
@@ -89,7 +89,7 @@ public static class TrackPhysics
     /// the start, exit null = the finish). Used by the generator on unfinished tracks: the
     /// run then ends at the last piece's exit, and flights beyond it aren't judged yet.
     /// </summary>
-    /// <param name="solid">Which piece fills each grid cell (<see cref="Solid"/>); null = jumps aren't checked for pieces in their way.</param>
+    /// <param name="solid">Which piece fills each grid cell (<see cref="Solid"/>); null = flights aren't checked for pieces in their way.</param>
     public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0, IReadOnlyList<PrefabVariant?>? variants = null,
         IReadOnlyDictionary<GridCell, int>? solid = null, IReadOnlyDictionary<GridCell, int>? walls = null) =>
         Simulate(blocks, ends, physics, startKmh, variants, solid, walls, lists ??= new VariantLists());
