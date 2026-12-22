@@ -17,16 +17,18 @@ namespace TrackManiaMaker.Core.Prefabs;
 /// up, <see cref="PlatformPipe"/> and <see cref="Landing"/> as the entry floor; driven down, <see cref="PlatformPipe"/> and
 /// the <see cref="Ramp"/> the car takes off from) or "exit" (onto a platform: up as <see cref="Landing"/> alone does; driven
 /// down, <see cref="PlatformPipe"/>, <see cref="Landing"/> as the floor it comes out on and <see cref="Road"/>).
+/// A pipe into a road loop (issue #24, decision 207): <see cref="Left"/> and <see cref="Right"/>, the loop half of each side.
 /// </summary>
 public sealed record RoadPipeLoopParts(CatalogBlock Pipe, IReadOnlyList<CatalogBlock> Walls, CatalogBlock Top, CatalogBlock ToRoad, CatalogBlock? Road,
     CatalogBlock? Landing = null, CatalogBlock? PlatformPipe = null, string? PlatformSide = null, CatalogBlock? Ramp = null,
-    IReadOnlyList<CatalogBlock>? Signs = null);
+    IReadOnlyList<CatalogBlock>? Signs = null, CatalogBlock? Left = null, CatalogBlock? Right = null);
 
 /// <summary>
 /// Road pipe loops (task 10.7d, decision 159): the platform areas' pipe loops (decisions 156–158) as the user's maps
 /// build them from roads, entered and left over the road-to-platform piece in front of a road-level quarter pipe.
 /// A lane-swap loop (<see cref="SwapKind"/>) swaps to the lane beside, climbing or dropping <c>climb</c> levels; a gap
 /// loop (<see cref="GapKind"/>) goes on in the same lane <c>climb</c> levels up, or driven down (negative) as many down.
+/// A pipe into a road loop (<see cref="IntoLoopKind"/>, decision 207) goes up a pipe and comes down a road loop's half.
 /// </summary>
 public static class RoadPipeLoops
 {
@@ -36,8 +38,29 @@ public static class RoadPipeLoops
     /// <summary>The prefab layout kind of a gap loop.</summary>
     public const string GapKind = "road-gap-loop";
 
-    /// <summary>The parameters a lane-swap loop prefab must have: the lane it swaps to and its climb.</summary>
+    /// <summary>The prefab layout kind of a pipe column whose loop end leads into the top of a road loop half.</summary>
+    public const string IntoLoopKind = "road-pipe-into-loop";
+
+    /// <summary>
+    /// The levels from a loop half's road up to its open top, where the loop end of a pipe into a road loop ends: the same in
+    /// all the user's builds (decision 207).
+    /// </summary>
+    public const int LoopTop = 11;
+
+    /// <summary>The lanes from the entry to the exit of a pipe into a road loop (the loop half's width less one).</summary>
+    private const int IntoLoopLanes = 2;
+
+    /// <summary>
+    /// How far (cells) the car runs into the pipe's cell, and back past its near edge through the loop half, seen from above:
+    /// the user's four replay runs, all alike (decision 207).
+    /// </summary>
+    private const double IntoPipe = 0.96, BackThroughLoop = RoadLoops.Radius;
+
+    /// <summary>The parameters a lane-swap loop (or a pipe into a road loop) prefab must have: the side it comes out on and its climb.</summary>
     public static readonly string[] SwapParams = ["side", "climb"];
+
+    /// <summary>How many steps the line of a pipe into a road loop has.</summary>
+    private const int IntoLoopPoints = 80;
 
     /// <summary>The parameters a gap loop prefab must have: its climb (negative: driven down).</summary>
     public static readonly string[] GapParams = ["climb"];
@@ -162,6 +185,53 @@ public static class RoadPipeLoops
                 line.Add((0.5 + x * RoadLayout.Smooth(a / 2), a));
             }
             wall = (0, count, Areas.AreaLayouts.LoopPhysicsBlock(parts.Top.Id, climb));
+        }
+        else if (kind == IntoLoopKind)
+        {
+            // A pipe into a road loop (issue #24, decision 207): the road loop with its climbing half replaced by a pipe column hit
+            // head-on, as the user's maps build it (Race to Big Apple, HandOver_v2, RIO DE JANEIRO, Country the Wheels): the
+            // floor piece, the pipe facing back at it, walls and the loop end up to the top of the loop half, which stands right
+            // in front of the column over the entry, facing back; its road end comes out beside the entry piece, two lanes over.
+            var left = when["side"].Text switch
+            {
+                "left" => true,
+                "right" => false,
+                _ => (bool?)null,
+            };
+            if (left is null)
+                return (null, "A pipe into a road loop's side is \"left\" or \"right\".");
+            if ((left.Value ? parts.Left : parts.Right) is not { } half || half.Connectors.Count != 1)
+                return (null, "A pipe into a road loop needs a loop half with one road end for each side (layout left, right).");
+            if (parts.PlatformSide is not (null or "entry") || (parts.PlatformSide is not null && (parts.PlatformPipe is null || parts.Landing is null)))
+                return (null, "A pipe into a road loop's platform side is \"entry\", with its pipe and floor (layout platformPipe, landing).");
+            // A platform floor lies a level below a road at the same height; the climb is the car's.
+            var platform = parts.PlatformSide is not null;
+            var (entryPipe, entryFloor, bottom) = platform ? (parts.PlatformPipe!, parts.Landing!, -1) : (parts.Pipe, parts.ToRoad, 0);
+            var high = climb + LoopTop - AreaStunt.Height(parts.Top) - AreaStunt.Height(entryPipe) - bottom;
+            if (high < 0 || Walls(high) is not { } pipeWalls)
+                return (null, $"The walls don't stack to {high} levels between the pipe and the loop end for a climb of {climb}.");
+            Put(entryFloor, 0, bottom, 0, Direction.South);
+            Laid(0, bottom, 1, Direction.South, [(entryPipe, null), .. Signed(pipeWalls, left.Value ? "left" : "right"), (parts.Top, null)]);
+            var halfX = left.Value ? 0 : -IntoLoopLanes;
+            exitBlock = Put(half, halfX, climb, -1, Direction.South);
+            var exit = Placement.Place(half, halfX, climb, -1, Direction.South).Connectors[0];
+            // The air over the entry, up to the loop half.
+            var over = blocks[exitBlock].Cells.Where(c => (c.X, c.Z) == (0, 0)).Min(c => c.Y);
+            Air(0, 0, bottom + 1, over - 1);
+            (entryCell, exitCell) = (new GridCell(0, bottom, 0), exit.Cell);
+            (entryClip, exitClip) = (entryFloor.Connectors[0].Type, exit.Type);
+            // Seen from above: up the pipe, back over the top and through the loop half, out of its road end; the car stays in
+            // its lane on the pipe and moves across on the way over and down.
+            var lanes = exitCell.X;
+            for (var k = 0; k <= IntoLoopPoints; k++)
+            {
+                var t = (double)k / IntoLoopPoints;
+                var z = t < 0.35 ? (1 + IntoPipe) * Math.Sin(Math.PI / 2 * t / 0.35)
+                    : t < 0.8 ? 1 + IntoPipe - (IntoPipe + BackThroughLoop) * (1 - Math.Cos(Math.PI * (t - 0.35) / 0.45)) / 2
+                    : 1 - BackThroughLoop + BackThroughLoop * (1 - Math.Cos(Math.PI / 2 * (t - 0.8) / 0.2));
+                line.Add((0.5 + lanes * RoadLayout.Smooth((t - 0.35) / 0.65), z));
+            }
+            wall = (0, IntoLoopPoints, half.Id + BlockPhysics.PipeSuffix);
         }
         else
         {

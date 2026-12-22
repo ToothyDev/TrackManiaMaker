@@ -487,3 +487,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #44 — fullspeed openings (2026-12-22)
 
 - [206](206.md) Fullspeed tracks opened alike because the search always went onto the platform first (107): each start spot now draws how much road comes first (`startRoad`, 0–500 m) and its start height (2–13), from the user's real maps; a third go straight on, same speed, all of seeds 0–47 found
+
+## Issue #24 — pipe down into a road loop (2026-12-22)
+
+- [207](207.md) A pipe into a road loop is the road loop with its climbing half replaced by a pipe column hit head-on (loop end's top always 11 levels over the loop half's road); prefabs `pipe-into-loop`, `-from-platform`; the turnaround-row build is a task of its own

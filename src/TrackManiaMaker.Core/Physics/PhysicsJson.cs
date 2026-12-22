@@ -28,8 +28,8 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "takeoffSpin", "exitSlip", "exitImpact", "down", "climb", "turnaround"];
-    private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "takeoffSpin", "exitSlip", "exitImpact", "down", "climb", "turnaround", "pipe"];
+    private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath", "wallTime"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] LandingFields = ["roadSpin", "curveSpin", "diagonalSpin", "settlePerDegree", "maxSlip", "settlePerImpact", "hitShare"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
@@ -127,7 +127,7 @@ public static class PhysicsJson
                     throw new PhysicsFormatException("physics.missing-field", "/turbo", $"Block '{id}' has a turbo, so the table needs 'turbo'.");
                 blocks[id] = block;
                 // A gap loop driven down (task 10.7c, decision 158), a lane-swap loop climbing high (task 10.7e, decision 160) and a
-                // turnaround (task 10.10, keyed by the area's quarter pipe):
+                // turnaround (task 10.10, keyed by the area's quarter pipe) and a pipe into a road loop (decision 207, keyed by its loop half):
                 // the same wall values for that ride, kept under the block's id + DownSuffix or ClimbSuffix. A ride without its own
                 // path takes the block's (and its growth with the climb, task 10.7j).
                 foreach (var (field, suffix) in BlockPhysics.Variants)
@@ -141,7 +141,8 @@ public static class PhysicsJson
                         MinEntrySpeed: OptionalValue(vf, "minEntrySpeed", variantPath, Positive),
                         WallExit: OptionalValue(vf, "wallExit", variantPath, WallShare),
                         WallPath: variantWallPath ?? block.WallPath,
-                        WallClimb: variantWallPath is null ? block.WallClimb : null);
+                        WallClimb: variantWallPath is null ? block.WallClimb : null,
+                        WallTime: OptionalValue(vf, "wallTime", variantPath, Positive));
                 }
             }
         }
