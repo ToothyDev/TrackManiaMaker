@@ -511,3 +511,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #74 — jump into a crossing platform (2026-12-22)
 
 - [212](212.md) Every flight (crest flights too) must keep clear of other pieces and border walls (`physics.jump-blocked`), from its height at 95 % speed to 3 m `headroom` above it; `platform-to-road` launches at 0.075, not 0.06 (measured heights); `pipe-into-loop` rarer for it (generator 0.74.0)
+
+## Issue #31 — smooth area widths (2026-12-24)
+
+- [213](213.md) An area's width is drawn within 1 cell of the area before it (or back up to the usual 3); no stunt right after an area wider than 4, unless the car must turn back at the map's edge; the first area draws freely (generator 0.75.0)

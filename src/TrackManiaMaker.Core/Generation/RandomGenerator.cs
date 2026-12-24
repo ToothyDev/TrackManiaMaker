@@ -34,7 +34,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.74.0";
+    public const string Version = "0.75.0";
 
     public const int MinSeconds = 1;
 
@@ -106,6 +106,9 @@ public static partial class RandomGenerator
 
     /// <summary>The largest quarter turn (cells) an area gets; a car faster than it fits isn't given a turn.</summary>
     private const int MaxTurnCells = 24;
+
+    /// <summary>Cells an area may be wider or narrower than the area before it (decision 213).</summary>
+    private const int WidthStep = 1;
 
     /// <summary>Cells an area's turn is made wider than the tightest the car can take without braking, drawn at random.</summary>
     private static readonly int[] TurnWidening = [0, 1, 2, 3];

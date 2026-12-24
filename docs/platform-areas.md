@@ -32,6 +32,9 @@ floor cells in a row across the driving direction, through the car:
 |---|---|---|---|---|---|---|---|
 | Share | 13 % | 20 % | 24 % | 16 % | 10 % | 6 % | 10 % |
 
+(These shares count the border pieces beside the floor, which an area's `width` does not; without them real floors are
+narrower, decision 213.)
+
 So the platform is usually **2–4 cells wide** (median 3). That matches what the user
 said: "2–3+ wide platform areas".
 
@@ -68,7 +71,7 @@ wall 5 %, the rest mixed (slopes, pillars, ramps).
 
 - A third piece kind, `area`: `width`, `shift` and a `path` of straight / quarter-turn steps; the floor cells are
   derived from them, not listed (decision 94; the draft's `cells` / `entry` / `exit` / `line` fields were dropped).
-- Widths drawn by the catalog's `widthWeights` (point 2 above; weighted towards 3).
+- Widths drawn by the catalog's `widthWeights` (point 2 above; weighted towards 3), at most a cell from the area before (decision 213).
 - A turn's size comes from the car's speed and the grip curve (point 3): no new physics numbers.
 - The validator judges the one planned line; drivers choose their own in a wide area (decision 94).
 - Point 5's wallrides, quarter pipes and slopes became steps on an area's path ([dynamic-prefabs.md](dynamic-prefabs.md)).
