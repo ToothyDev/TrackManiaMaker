@@ -32,6 +32,9 @@ floor cells in a row across the driving direction, through the car:
 |---|---|---|---|---|---|---|---|
 | Share | 13 % | 20 % | 24 % | 16 % | 10 % | 6 % | 10 % |
 
+(These shares count the border pieces beside the floor, which an area's `width` does not; without them real floors are
+narrower, decision 213.)
+
 So the platform is usually **2–4 cells wide** (median 3). That matches what the user
 said: "2–3+ wide platform areas".
 
