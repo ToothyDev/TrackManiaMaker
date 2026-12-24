@@ -288,7 +288,7 @@ public static partial class SpeedSimulation
 
     /// <summary>
     /// The fastest speed (m/s, in steps of 2 % down from <paramref name="speed"/>) at which the car, taking off from the crest at
-    /// point <paramref name="from"/>, meets the road at <paramref name="steepest"/> degrees or less (decision 215); at the least
+    /// point <paramref name="from"/>, meets the road at <paramref name="steepest"/> degrees or less (decision 216); at the least
     /// the speed that keeps it on the road there. <paramref name="read"/> = the furthest point looked at (the line's end: its length).
     /// </summary>
     private static double FlatEnough(DrivingLine line, PhysicsTable physics, int from, double speed, double steepest, out int read)

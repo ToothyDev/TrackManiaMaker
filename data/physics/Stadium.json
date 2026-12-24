@@ -294,7 +294,7 @@
     "flightLandingAngle": {
       "value": 30,
       "source": "user",
-      "ref": "decision 215",
+      "ref": "decision 216",
       "note": "steepest landing after a crest or launch (deg), looser than over gaps: 95 % of the user's clean landings not over a gap (1364) meet the road at 28.9 or less; trouble rises from ~20 without a clear edge (user's choice)"
     }
   },

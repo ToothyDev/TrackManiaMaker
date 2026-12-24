@@ -234,7 +234,7 @@ public static partial class SpeedSimulation
         // reached road too fast; the driver then brakes before the takeoff instead, task 8.14).
         var noBrake = run.NoBrake;
         Array.Clear(noBrake, 0, n);
-        // The fastest the driver goes over a crest that would make the car land too steeply (decision 215).
+        // The fastest the driver goes over a crest that would make the car land too steeply (decision 216).
         var crestMax = run.CrestMax;
         Array.Fill(crestMax, double.PositiveInfinity, 0, n);
         var sameInputs = run.SameLimits(prior, samePoints, keptLimits);
@@ -452,7 +452,7 @@ public static partial class SpeedSimulation
                             problems.Add(Broken("jump-short", f, f.NeededKmh));
                         else if (f.Gap && f.LandingPiece is not null && f.LandingAngle > physics.Margins.LandingAngle.Value + 1e-9)
                             problems.Add(Broken("jump-landing", f));
-                        // Off a crest or a launch (decision 215): a crest is braked for in the next round, a launch isn't.
+                        // Off a crest or a launch (decision 216): a crest is braked for in the next round, a launch isn't.
                         else if (!f.Gap && f.LandingPiece is not null && physics.Margins.FlightLandingAngle is { } steepest && f.LandingAngle > steepest.Value + 1e-9)
                         {
                             problems.Add(Broken("landing-angle", f));

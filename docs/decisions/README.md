@@ -520,6 +520,10 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 - [214](214.md) Banked hairpins sized for the speed the car reaches in them (entry + 100 km/h, no braking, patient spots too), floor centred on the line, a bank's turbo or checkpoint always on the 1st slope straight; measured on 112 real banks and 29 clean passes (generator 0.76.0)
 
+## Issue #81 — tapered banks (2026-12-24)
+
+- [215](215.md) A bank's slope straight rows are only as long as the band in them (fill 0.76 of the rectangle, real banks 0.75); steps closed with the diagonal pair and the top wall between, also at 2+ cells, unlike sloped turns (115); the slope start stays as long as the floor below it (generator 0.77.0)
+
 ## Issue #42 — landing angle for every flight (2026-12-25)
 
-- [215](215.md) A crest or launch may meet the road at 30° at most (`flightLandingAngle`, `physics.landing-angle`; gaps keep 10°): p95 of the clean landings; crests are braked for, launches refused (generator 0.77.0)
+- [216](216.md) A crest or launch may meet the road at 30° at most (`flightLandingAngle`, `physics.landing-angle`; gaps keep 10°): p95 of the clean landings; crests are braked for, launches refused (generator 0.78.0)

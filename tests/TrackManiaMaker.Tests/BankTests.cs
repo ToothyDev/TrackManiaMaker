@@ -18,8 +18,9 @@ public class BankTests
     /// <summary>
     /// A hairpin (two left quarter turns of size 9) banked with 3 rows: where the turns meet, the
     /// band's outer edge and the two rows inside it are a slope start and two slope straights
-    /// rising outwards (North), as wide as the floor below reaches; the top wall beyond; the
-    /// slope's side borders at the rows' ends, their low ends against the flat ring.
+    /// rising outwards (North); the start as wide as the floor below reaches, the straights as wide
+    /// as the band in them (decision 215); the top wall beyond; the start's side borders at its ends,
+    /// their low ends against the flat ring; the diagonal pairs at the straights' ends.
     /// </summary>
     [Fact]
     public void BankedHairpin_IsARowOfSlopesAcrossItsEnd()
@@ -34,17 +35,23 @@ public class BankTests
         // As wide as the floor in the row below: both legs and the hairpin's end between them.
         var floorBelow = layout.Variant.Blocks.Where(b => b.Z == 7 && b.Block.Id == "circuit-base").Select(b => b.X).ToList();
         Assert.Equal((floorBelow.Min(), floorBelow.Max()), (start.Min(b => b.X), start.Max(b => b.X)));
-        Assert.All(new[] { 9, 10 }, z => Assert.Equal(start.Select(b => b.X).Order(), straight.Where(b => b.Z == z).Select(b => b.X).Order()));
-        // The top wall beyond the top row, 2 levels above it; the rows' side borders, Left on the left looking uphill (+X).
-        var wall = Blocks(layout, "circuit-border-slope-straight-top");
-        Assert.Equal(start.Count, wall.Count);
-        Assert.All(wall, b => Assert.Equal((11, 5, Direction.North), (b.Z, b.Y, b.Direction)));
         var (minX, maxX) = (start.Min(b => b.X), start.Max(b => b.X));
-        Assert.Equal([(minX - 1, "circuit-border-slope-start-right"), (maxX + 1, "circuit-border-slope-start-left")],
+        Assert.Equal((1, 16), (minX, maxX));
+        (int Min, int Max) Row(int z) => (straight.Where(b => b.Z == z).Min(b => b.X), straight.Where(b => b.Z == z).Max(b => b.X));
+        Assert.Equal(((3, 14), (4, 13)), (Row(9), Row(10)));
+        Assert.All(new[] { 9, 10 }, z => Assert.Equal(Row(z).Max - Row(z).Min + 1, straight.Count(b => b.Z == z)));
+        // The start's side borders, Left on the left looking uphill (+X).
+        Assert.Equal([(0, "circuit-border-slope-start-right"), (17, "circuit-border-slope-start-left")],
             layout.Variant.Blocks.Where(b => b.Z == 8 && b.Block.Id.StartsWith("circuit-border-slope", StringComparison.Ordinal)).Select(b => (b.X, b.Block.Id)).Order());
-        // The top wall's ends: the diagonal corners beside them (task 8.17), at its level, Left on the left.
-        Assert.Equal([(minX - 1, 11, 5, Direction.North, "circuit-border-slope-diag-out-right-top"), (maxX + 1, 11, 5, Direction.North, "circuit-border-slope-diag-out-left-top")],
-            layout.Variant.Blocks.Where(b => b.Block.Id.StartsWith("circuit-border-slope-diag", StringComparison.Ordinal)).Select(b => (b.X, b.Z, b.Y, b.Direction, b.Block.Id)).Order());
+        // Each straight's ends at its own level: the diagonal pair, with the top wall along the row below between them where
+        // that is 2 cells longer; the top wall beyond the top row, 2 levels above it, ending in the diagonal corners.
+        const string wall = "circuit-border-slope-straight-top", rightIn = "circuit-border-slope-diag-in-right-top", leftIn = "circuit-border-slope-diag-in-left-top",
+            rightOut = "circuit-border-slope-diag-out-right-top", leftOut = "circuit-border-slope-diag-out-left-top";
+        List<(int, int, string)> Border(int z) => [.. layout.Variant.Blocks.Where(b => b.Z == z && b.Block.Id.Contains("border", StringComparison.Ordinal)).OrderBy(b => b.X).Select(b => (b.X, b.Y, b.Block.Id))];
+        Assert.Equal([(0, 1, rightOut), (1, 1, wall), (2, 1, rightIn), (15, 1, leftIn), (16, 1, wall), (17, 1, leftOut)], Border(9));
+        Assert.Equal([(2, 3, rightOut), (3, 3, rightIn), (14, 3, leftIn), (15, 3, leftOut)], Border(10));
+        Assert.Equal([(3, 5, rightOut), .. Enumerable.Range(4, 10).Select(x => (x, 5, wall)), (14, 5, leftOut)], Border(11));
+        Assert.All(layout.Variant.Blocks.Where(b => b.Z >= 8 && b.Block.Id.StartsWith("circuit-border-slope", StringComparison.Ordinal)), b => Assert.Equal(Direction.North, b.Direction));
         // Below the side borders' low ends: the flat ring; none beside the bank's rows or its top wall.
         Assert.Contains(new GridCell(minX - 1, 0, 7), layout.Ring);
         Assert.Contains(new GridCell(maxX + 1, 0, 7), layout.Ring);
@@ -74,6 +81,33 @@ public class BankTests
         // At the apex (the line's point farthest North) the line runs along the straight's middle.
         var apex = Enumerable.Range(0, line.Count).MaxBy(i => line[i].Z);
         Assert.Equal((1, 0.5, 0.0), (rows[apex].Level0, Math.Round(rows[apex].T, 2), Math.Round(rows[apex].Rate, 2)));
+    }
+
+    /// <summary>
+    /// Whatever the size, width and rows, either way round (decision 215): no row of a bank is longer than the one below it,
+    /// the line stays on the bank's rows while it is out there, and no slope cell has a side open to nothing.
+    /// </summary>
+    [Fact]
+    public void Banks_TaperToTheTop_WithoutGaps()
+    {
+        var laid = 0;
+        foreach (var turn in new[] { AreaTurn.Left, AreaTurn.Right })
+            foreach (var (size, width, rows) in from size in new[] { 6, 9, 14, 20, 27 } from width in new[] { 2, 3, 4, 5 } from rows in new[] { 2, 3, 4, 5 } select (size, width, rows))
+            {
+                if (AreaLayouts.Lay(Platform, width, [new AreaStep(AreaTurn.Straight, 1), new AreaStep(turn, size, Bank: rows), new AreaStep(turn, size), new AreaStep(AreaTurn.Straight, 1)]).Layout is not { } layout)
+                    continue;
+                laid++;
+                var bank = Blocks(layout, "circuit-slope-start").Concat(Blocks(layout, "circuit-slope-straight")).ToList();
+                var byRow = bank.GroupBy(b => b.Z).OrderBy(g => g.Key).Select(g => (Z: g.Key, Min: g.Min(b => b.X), Max: g.Max(b => b.X), Count: g.Count())).ToList();
+                Assert.Equal(rows, byRow.Count);
+                Assert.All(byRow, r => Assert.Equal(r.Max - r.Min + 1, r.Count));
+                Assert.All(byRow.Zip(byRow.Skip(1)), p => Assert.True(p.Second.Min >= p.First.Min && p.Second.Max <= p.First.Max));
+                var cells = bank.Select(b => (b.X, b.Z)).ToHashSet();
+                Assert.All(layout.Variant.Line!.Where(p => p.Z >= byRow[0].Z && p.Z < byRow[^1].Z + 1), p => Assert.Contains(((int)Math.Floor(p.X), (int)Math.Floor(p.Z)), cells));
+                var taken = layout.Variant.Blocks.Select(b => (b.X, b.Z)).Concat(layout.Ring.Select(c => (c.X, c.Z))).ToHashSet();
+                Assert.All(cells, c => Assert.All(new[] { (c.X + 1, c.Z), (c.X - 1, c.Z), (c.X, c.Z + 1), (c.X, c.Z - 1) }, n => Assert.Contains(n, taken)));
+            }
+        Assert.True(laid > 100, $"only {laid} of 160 banks laid");
     }
 
     [Theory]

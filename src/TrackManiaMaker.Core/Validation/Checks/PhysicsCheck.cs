@@ -26,7 +26,7 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// <item><c>physics.jump-short</c> — a jump over a gap (task 9.5) doesn't reach the road beyond it
 ///   with margin (at the <c>jumpSpeed</c> share of its takeoff speed), or not at all;</item>
 /// <item><c>physics.landing-angle</c> — off a crest it can't brake for in time, or off a launch, the car meets the road steeper than
-///   <c>flightLandingAngle</c> (decision 215);</item>
+///   <c>flightLandingAngle</c> (decision 216);</item>
 /// <item><c>physics.jump-landing</c> — after a gap the car meets the road steeper than
 ///   <c>landingAngle</c>: a rough landing;</item>
 /// <item><c>physics.jump-blocked</c> — over a gap the car flies into a cell another piece fills, or anywhere on a jump's flight into an area's border wall.</item>
