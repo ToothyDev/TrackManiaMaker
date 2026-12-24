@@ -110,9 +110,9 @@ pieces. `platform-slope-start` and `circuit-turbo-up` (one-cell necks that only 
 single slope pieces) are out. Three drawn slopes in four are laid **sideways** (decision 110:
 a lane change over the rows beside the band, as long as the car's speed needs); the rest go
 straight up or down. **Banked hairpins** (decision 110): the bank's top wall
-`circuit-border-slope-straight-top` 8 against the area's 30 says how often a drawn area turn
-gets a bank; it then becomes a hairpin whose end is banked, sized like the user's maps build them:
-2–3 rows, sometimes 4, and hardly wider than the speed needs (decision 214).
+`circuit-border-slope-straight-top` 11 against the area's 30 says how often a drawn area turn
+gets a bank; it then becomes a hairpin whose end is banked, wide enough to drive
+without braking, the line, and a turbo or checkpoint, low on the bank (decision 214).
 **Stunts on areas** (Phase 10): `circuit-quarter-pipe` 10 says how often a drawn turn is walled (a wallride; also
 turnarounds and rows of pipes beside a straight), `platform-loop-end` 4 how often a straight area gets a lane-swap
 pipe loop and `platform-quarter-pipe` 1 a gap loop.

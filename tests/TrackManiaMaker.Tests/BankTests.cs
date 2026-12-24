@@ -88,25 +88,27 @@ public class BankTests
         Assert.Contains("must not lie on a bank", AreaLayouts.Lay(Platform, 3, [new AreaStep(AreaTurn.Left, 9, Bank: 3), new AreaStep(AreaTurn.Straight, 2)]).Error);
 
     /// <summary>
-    /// Generated banked hairpins are as small as real ones (decision 214): both quarter turns the same size, the line on
-    /// the first or second slope straight, at most one row above it; what the bank carries lies in the line's row.
+    /// Generated banked hairpins as drivers take them (decision 214): both quarter turns the same size, the band centred on
+    /// the line, a turbo or checkpoint on the first slope straight, and no braking for the turn.
     /// </summary>
     [Fact]
-    public void GeneratedBanks_AreLowAndSmall()
+    public void GeneratedBanks_AreLowAndDrivenWithoutBraking()
     {
         var type = GeneratedTracks.Fullspeed.With(("circuit-border-slope-straight-top", 30), ("circuit-turbo-left", 5), ("circuit-turbo-right", 5),
             ("platform-checkpoint-left", 5), ("platform-checkpoint-right", 5));
-        var banked = GeneratedTracks.First(5, type).SelectMany(t => t.Spec.Pieces).Where(p => p.Path?.Any(s => s.Bank is not null) == true).ToList();
+        var banked = GeneratedTracks.First(8, type).SelectMany(t => t.Spec.Pieces.Select((p, i) => (Piece: p, Index: i, t.Spec))
+            .Where(x => x.Piece.Path?.Any(s => s.Bank is not null) == true)).ToList();
 
         Assert.NotEmpty(banked);
-        Assert.All(banked, p =>
+        Assert.All(banked, x =>
         {
-            var turns = p.Path!.Where(s => s.Turn != AreaTurn.Straight).Take(2).ToList();
+            var turns = x.Piece.Path!.Where(s => s.Turn != AreaTurn.Straight).Take(2).ToList();
             Assert.Equal((turns[0].Turn, turns[0].Cells), (turns[1].Turn, turns[1].Cells));
-            var (min, max) = AreaLayouts.ShiftRange(p.Width!.Value, p.Path!);
-            var outside = turns[0].Turn == AreaTurn.Left ? max - (p.Shift ?? 0) : (p.Shift ?? 0) - min;
-            Assert.InRange(outside, 0, 1);
-            Assert.InRange(turns[0].Bank!.Value - 1 - outside, 1, 2);
+            Assert.Equal(0, x.Piece.Shift ?? 0);
+            // The line's row above the slope start: the bank's rows less the start and those of the band's outside.
+            Assert.InRange(turns[0].Bank!.Value - 1 - (x.Piece.Width!.Value - 1) / 2, 1, turns[0].Floor is null && turns[0].Checkpoint is null ? 2 : 1);
+            var speed = TrackValidator.Validate(x.Spec, Stadium, Prefabs, Table).Profile!.Pieces[x.Index];
+            Assert.True(speed.MinKmh >= speed.EntryKmh - 1, $"brakes from {speed.EntryKmh:0} to {speed.MinKmh:0} km/h");
         });
     }
 

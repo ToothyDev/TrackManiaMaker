@@ -117,12 +117,12 @@ public static partial class RandomGenerator
     private const int MinSlopeRows = 2, MaxSlopeRows = 4;
 
     /// <summary>
-    /// How a banked hairpin is sized (decision 214), as the user's maps build them and the replays drive them: the weights
-    /// of the slope straight the line runs along at its end (the 1st or 2nd above the slope start) and of 0 or 1 rows above
-    /// that one, and the speed (km/h) beyond the car's at its entry that it is sized for.
+    /// How a banked hairpin is sized (decision 214): the weights of the slope straight the line runs along at its end when
+    /// nothing lies on the bank (the 1st or 2nd above the slope start; a turbo or checkpoint is always on the 1st), the
+    /// speed (km/h) beyond the car's at the area's entry that it is sized for, and the cells it is made wider than that, drawn at random.
     /// </summary>
-    private static readonly int[] BankLineRows = [3, 1], BankRowsAboveLine = [3, 1];
-    private const double BankSpeedHeadroomKmh = 30;
+    private static readonly int[] BankLineRows = [3, 1], BankWidening = [0, 1];
+    private const double BankSpeedHeadroomKmh = 100;
 
     /// <summary>
     /// Sideways slopes (decision 110): their rows (2–4 levels), and how many more cells than the

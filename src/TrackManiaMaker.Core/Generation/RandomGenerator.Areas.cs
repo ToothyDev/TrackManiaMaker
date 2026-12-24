@@ -73,8 +73,7 @@ public static partial class RandomGenerator
             {
                 var width = PickWidth(area, widthBefore);
                 var steps = new List<AreaStep>();
-                // A banked turn's band cells beyond the line's own on its outside (they become the bank's rows above the line).
-                int? bankOutside = null;
+                var banked = false;
                 var turnBack = cramped && k % 2 == 0;
                 var kind = turnBack ? 1 + random.Next(2) : random.Next(3);
                 var turn = kind == 1 ? AreaTurn.Left : AreaTurn.Right;
@@ -122,17 +121,20 @@ public static partial class RandomGenerator
                     AddStraight(steps, random.Next(3));
                     var size = fit!.Value + TurnWidening[random.Next(TurnWidening.Length)];
                     // A banked turn (decision 110) is a hairpin: its outside banked where the two
-                    // quarter turns meet, the line crossing the bank as it turns. As small as real ones
-                    // (decision 214): hardly wider than the speed needs, few rows, the line low on the bank.
-                    var bank = PickBank(area);
+                    // quarter turns meet, the line crossing the bank as it turns. The line runs low on the bank,
+                    // a turbo or checkpoint on the first slope straight, the band centred on it (decision 214).
+                    // No braking for it, unlike a patient spot's flat turns: sized for the speed the car reaches in it.
+                    var bankFit = TurnFit(kmh + BankSpeedHeadroomKmh);
+                    banked = PickBank(area) && bankFit is not null;
+                    var bank = banked;
+                    var (turbo, gate) = bank ? PickOnBank(area, turn) : (null, null);
                     int? rows = null;
                     if (bank)
                     {
-                        size = TurnFit(kmh + BankSpeedHeadroomKmh) ?? fit.Value;
-                        bankOutside = Math.Min(width - 1, PickCount(BankRowsAboveLine) - 1);
-                        rows = PickCount(BankLineRows) + 1 + bankOutside.Value;
+                        size = bankFit!.Value + BankWidening[random.Next(BankWidening.Length)];
+                        rows = (turbo ?? gate) is null ? PickCount(BankLineRows) : 1;
+                        rows = Math.Min(Areas.AreaLayouts.MaxSideRows, rows.Value + 1 + (width - 1) / 2);
                     }
-                    var (turbo, gate) = bank ? PickOnBank(area, turn) : (null, null);
                     var (across, along) = turbo is null ? (null, null) : BankTurboShape(rows!.Value);
                     steps.Add(new AreaStep(turn, Math.Max(size, width + 1), Floor: turbo, Checkpoint: gate, Bank: rows, Across: across, Along: along));
                     AddStraight(steps, random.Next(3));
@@ -197,8 +199,8 @@ public static partial class RandomGenerator
                     continue;
                 // The band centred, or all on one side of the line: along a map edge only one of them fits.
                 var (min, max) = Areas.AreaLayouts.ShiftRange(width, steps);
-                // A banked turn's outside is as wide as its rows were drawn for.
-                foreach (var shift in bankOutside is { } outside ? [turn == AreaTurn.Left ? max - outside : min + outside] : new[] { 0, min, max }.Distinct())
+                // A banked turn's is centred: at the band's edge drivers would pass its turbo or checkpoint on the inside (decision 214).
+                foreach (var shift in banked ? [0] : new[] { 0, min, max }.Distinct())
                     wanted.Add((width, steps, shift));
             }
             return wanted;
