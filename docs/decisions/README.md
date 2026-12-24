@@ -515,3 +515,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #31 — smooth area widths (2026-12-24)
 
 - [213](213.md) An area's width is drawn within 1 cell of the area before it (or back up to the usual 3); no stunt right after an area wider than 4, unless the car must turn back at the map's edge; the first area draws freely (generator 0.75.0)
+
+## Issue #42 — landing angle for every flight (2026-12-25)
+
+- [214](214.md) A crest or launch may meet the road at 30° at most (`flightLandingAngle`, `physics.landing-angle`; gaps keep 10°): p95 of the clean landings; crests are braked for, launches refused (generator 0.76.0)

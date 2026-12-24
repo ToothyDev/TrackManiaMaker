@@ -46,8 +46,7 @@ public static class SpeedProfileJson
                 {
                     w.WriteNumber("landingPiece", landing);
                     w.WriteRounded("landingKmh", f.LandingKmh, 1);
-                    if (f.Gap)
-                        w.WriteRounded("landingDegrees", f.LandingAngle, 1);
+                    w.WriteRounded("landingDegrees", f.LandingAngle, 1);
                     w.WriteRounded("slipDegrees", f.Slip, 1);
                     w.WriteRounded("impactMs", f.Impact, 1);
                 }

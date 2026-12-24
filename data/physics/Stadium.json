@@ -290,6 +290,12 @@
       "source": "estimate",
       "ref": "decision 212",
       "note": "free height a flight needs above the car's wheels: the car itself (its centre rides 1.36 m above the road) and how far real flights stray upwards from the model (p90 0.5 m off platform-to-road, 1-2 m off the road ramps after 200 m)"
+    },
+    "flightLandingAngle": {
+      "value": 30,
+      "source": "user",
+      "ref": "decision 214",
+      "note": "steepest landing after a crest or launch (deg), looser than over gaps: 95 % of the user's clean landings not over a gap (1364) meet the road at 28.9 or less; trouble rises from ~20 without a clear edge (user's choice)"
     }
   },
   "surfaces": {

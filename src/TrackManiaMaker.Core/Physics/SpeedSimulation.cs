@@ -234,6 +234,9 @@ public static partial class SpeedSimulation
         // reached road too fast; the driver then brakes before the takeoff instead, task 8.14).
         var noBrake = run.NoBrake;
         Array.Clear(noBrake, 0, n);
+        // The fastest the driver goes over a crest that would make the car land too steeply (decision 214).
+        var crestMax = run.CrestMax;
+        Array.Fill(crestMax, double.PositiveInfinity, 0, n);
         var sameInputs = run.SameLimits(prior, samePoints, keptLimits);
 
         double[] back = [];
@@ -254,9 +257,10 @@ public static partial class SpeedSimulation
             for (var piece = 0; piece < blocks.Count; piece++)
                 rs.Barrier.Add(barriers[piece]);
             for (var i = 0; i < same; i++)
-                if (noBrake[i] != rs.NoBrake[i])
+                if (noBrake[i] != rs.NoBrake[i] || Bits(crestMax[i]) != Bits(rs.CrestMax[i]))
                     same = i;
             Array.Copy(noBrake, rs.NoBrake, n);
+            Array.Copy(crestMax, rs.CrestMax, n);
             rs.N = n;
 
             // Backward pass: the fastest speed at each point from which the car can still brake
@@ -284,12 +288,16 @@ public static partial class SpeedSimulation
                     barriers[grounded] = false;
                 continue;
             }
-            // A crest flight (not a launch) that reached road too fast: the driver brakes before it.
+            // A crest flight (not a launch) that reached road too fast or too steeply: the driver brakes before it.
             var more = false;
             if (round < MaxRounds)
-                foreach (var (from, to) in result.TooFast)
+                foreach (var (from, to, max) in result.TooFast)
+                {
                     for (var j = from + 1; j <= to; j++)
                         more |= !noBrake[j] && (noBrake[j] = true);
+                    if (max < crestMax[from])
+                        (crestMax[from], more) = (max, true);
+                }
             if (!more)
             {
                 (LastRun, SpareRun) = (run, prior);
@@ -307,17 +315,17 @@ public static partial class SpeedSimulation
                 // No braking in the air, and falling adds speed: the car must take off slower
                 // by what the drop gives it (task 7.9: a crest before a fast banked corner).
                 var drop = pts[i].Height - pts[i + 1].Height;
-                return Math.Min(limit[i], Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] - 2 * g * Math.Max(0, drop))));
+                return Math.Min(Math.Min(limit[i], crestMax[i]), Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] - 2 * g * Math.Max(0, drop))));
             }
             var (d, sin) = Step(pts[i], pts[i + 1]);
-            return Math.Min(limit[i], Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] + 2 * (Brake(back[i + 1]) + gs * sin) * d)));
+            return Math.Min(Math.Min(limit[i], crestMax[i]), Math.Sqrt(Math.Max(0, back[i + 1] * back[i + 1] + 2 * (Brake(back[i + 1]) + gs * sin) * d)));
         }
 
         // Forward pass: full throttle, braking only where the backward pass says so, flights at crests.
         // Grounded = the launching pieces the car left without flying.
         // TooFast = the points from takeoff to the end of the landing clearance of crest flights
-        // that reached road too fast.
-        (SpeedProfile Profile, List<int> Grounded, List<(int From, int To)> TooFast) Forward()
+        // that reached road too fast, and the fastest (m/s) to take off at (infinite unless they landed too steeply).
+        (SpeedProfile Profile, List<int> Grounded, List<(int From, int To, double Max)> TooFast) Forward()
         {
             var (grounded, tooFast, flights, problems) = (rs.Grounded, rs.TooFast, rs.Flights, rs.Problems);
             var v = rs.V;
@@ -433,7 +441,7 @@ public static partial class SpeedSimulation
                                 while (settled + 1 < n && pts[settled + 1].S < clear)
                                     settled++;
                                 read = Math.Max(read, settled + 1);
-                                tooFast.Add((i0, settled));
+                                tooFast.Add((i0, settled, double.PositiveInfinity));
                             }
                         }
                         if (f.GateMissed is not null)
@@ -444,6 +452,20 @@ public static partial class SpeedSimulation
                             problems.Add(Broken("jump-short", f, f.NeededKmh));
                         else if (f.Gap && f.LandingPiece is not null && f.LandingAngle > physics.Margins.LandingAngle.Value + 1e-9)
                             problems.Add(Broken("jump-landing", f));
+                        // Off a crest or a launch (decision 214): a crest is braked for in the next round, a launch isn't.
+                        else if (!f.Gap && f.LandingPiece is not null && physics.Margins.FlightLandingAngle is { } steepest && f.LandingAngle > steepest.Value + 1e-9)
+                        {
+                            problems.Add(Broken("landing-angle", f));
+                            if (launch is null)
+                                // (all of the crest at once: held back at one point only, the car takes off at the next)
+                                for (var j = i0; j < n - 1 && pts[j] is { Curvature: < 0, Gap: false, Wall: null }; j++)
+                                {
+                                    var max = FlatEnough(line, physics, j, speed, steepest.Value, out var looked);
+                                    read = Math.Max(read, looked);
+                                    if (max < speed)
+                                        tooFast.Add((j, j, max));
+                                }
+                        }
                         if (f.Blocked is not null)
                             problems.Add(Broken("jump-blocked", f));
                         if (f.RingMissed is { } ring)
