@@ -1010,9 +1010,10 @@ public static partial class AreaLayouts
                 return (null, bankError);
 
         // A banked turn (decision 110): at the turn's end the band's outer edge and the rows inside
-        // it become a bank — a slope start and slope straights rising outwards, as wide as the flat
-        // floor next to them reaches (so no floor runs into the rows' side borders), the top wall
-        // beyond; the line crosses the rows as it turns, its heights from the rows it is on.
+        // it become a bank — a slope start as wide as the flat floor next to it reaches (so no floor
+        // runs into its side borders) and slope straights rising outwards, each as wide as the band
+        // reaches in it (decision 215), the top wall beyond; the line crosses the rows as it turns,
+        // its heights from the rows it is on.
         string? Bank(BankedTurn b)
         {
             sideways = true;
@@ -1043,7 +1044,22 @@ public static partial class AreaLayouts
             var (aMin, aMax) = (under.Min(c => b.Frame(c).A), under.Max(c => b.Frame(c).A));
             var uphill = Side(b.Ox, b.Oz);
 
-            // The rows: a slope start, then slope straights, as wide as the floor reaches; their side borders; the top wall.
+            // The rows: a slope start as wide as the floor reaches, then slope straights as wide as the band in them, never
+            // wider than the row below (decision 215; without the step pieces all as wide as the start); the top wall.
+            var steps = slope.Border.Steps;
+            var (lo, hi) = (new int[b.Rows], new int[b.Rows]);
+            Array.Fill(lo, aMin);
+            Array.Fill(hi, aMax);
+            if (steps is not null)
+                for (var i = b.Rows - 1; i > 0; i--)
+                {
+                    var inRow = near.Select(b.Frame).Where(f => f.U == first + i).Select(f => f.A).ToList();
+                    if (inRow.Count == 0)
+                        return "A banked turn's band misses one of the bank's rows.";
+                    (lo[i], hi[i]) = (inRow.Min(), inRow.Max());
+                    if (i + 1 < b.Rows)
+                        (lo[i], hi[i]) = (Math.Min(lo[i], lo[i + 1]), Math.Max(hi[i], hi[i + 1]));
+                }
             var rowSurface = new LineRow[b.Rows];
             var current = levels[under[0]];
             var y = 0;
@@ -1052,7 +1068,7 @@ public static partial class AreaLayouts
             {
                 var (block, bl, br) = SlopeRow(i == 0, false);
                 (y, rowSurface[i]) = RowAcross(block, current, false);
-                for (var a = aMin; a <= aMax; a++)
+                for (var a = lo[i]; a <= hi[i]; a++)
                 {
                     var cell = b.Cell(a, first + i);
                     if (OnSlope(cell))
@@ -1061,15 +1077,34 @@ public static partial class AreaLayouts
                     bankCells.Add(cell);
                     PutSlope(cell, block, y, uphill, rowSurface[i]);
                 }
-                borders.Add(b.Cell(aMin - 1, first + i));
-                borders.Add(b.Cell(aMax + 1, first + i));
-                PutSideBorder(borders[^2], block, bl, br, y, uphill, (-b.Hx, -b.Hz));
-                PutSideBorder(borders[^1], block, bl, br, y, uphill, (b.Hx, b.Hz));
+                foreach (var sign in new[] { -1, 1 })
+                {
+                    var end = sign < 0 ? lo[i] : hi[i];
+                    var step = i == 0 ? 0 : sign * ((sign < 0 ? lo[i - 1] : hi[i - 1]) - end);
+                    var towards = (sign * b.Hx, sign * b.Hz);
+                    if (step == 0)
+                    {
+                        borders.Add(b.Cell(end + sign, first + i));
+                        PutSideBorder(borders[^1], block, bl, br, y, uphill, towards);
+                        continue;
+                    }
+                    // A row that ends before the one below it: the diagonal pair, the top wall along the row below between them.
+                    var left = (b.Oz, -b.Ox) == towards;
+                    for (var k = 1; k <= step + 1; k++)
+                    {
+                        var cell = b.Cell(end + sign * k, first + i);
+                        if (OnSlope(cell) || levels.ContainsKey(cell) || empty.Contains(cell))
+                            return $"A bank's border runs into the area at ({cell.X}, {cell.Z}).";
+                        var piece = k == 1 ? steps!.Piece(SlopeStepKind.DiagIn, left, true) : k <= step ? slope.Border.Top! : steps!.Piece(SlopeStepKind.DiagOut, left, true);
+                        PutBorder(cell, piece, y, uphill, k == 1 ? BorderTop(block, y, piece, y) : null);
+                        borders.Add(cell);
+                    }
+                }
                 current = rowSurface[i].Level1;
             }
             var wall = slope.Border.Top!;
             var wallY = y + slope.Straight.Connectors.Single(k => k.Side == Direction.North).Cell.Y;
-            for (var a = aMin; a <= aMax; a++)
+            for (var a = lo[^1]; a <= hi[^1]; a++)
             {
                 var cell = b.Cell(a, top + 1);
                 if (OnSlope(cell))
@@ -1077,7 +1112,7 @@ public static partial class AreaLayouts
                 PutBorder(cell, wall, wallY, uphill);
             }
             // The wall's two ends: closed by the corner pieces (task 8.17, decision 114), else left empty.
-            foreach (var (cell, towards) in new[] { (b.Cell(aMin - 1, top + 1), (-b.Hx, -b.Hz)), (b.Cell(aMax + 1, top + 1), (b.Hx, b.Hz)) })
+            foreach (var (cell, towards) in new[] { (b.Cell(lo[^1] - 1, top + 1), (-b.Hx, -b.Hz)), (b.Cell(hi[^1] + 1, top + 1), (b.Hx, b.Hz)) })
             {
                 var corner = (b.Oz, -b.Ox) == towards ? slope.Border.TopLeft : slope.Border.TopRight;
                 if (corner is null)
@@ -1094,7 +1129,7 @@ public static partial class AreaLayouts
             for (var i = 1; i + 1 < points.Count; i++)
             {
                 var (a, u) = b.Frame(CellOf(i));
-                if (u < first || u > top || a < aMin || a > aMax)
+                if (u < first || u > top || a < lo[u - first] || a > hi[u - first])
                     continue;
                 var outwards = (points[i].X - b.X) * b.Ox + (points[i].Z - b.Z) * b.Oz;
                 surfaces[i] = rowSurface[u - first] with { T = Math.Clamp(outwards - (u - 0.5), 0, 1), Rate = RateAlong(i, b.Ox, b.Oz) };
