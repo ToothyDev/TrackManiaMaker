@@ -515,3 +515,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #31 — smooth area widths (2026-12-24)
 
 - [213](213.md) An area's width is drawn within 1 cell of the area before it (or back up to the usual 3); no stunt right after an area wider than 4, unless the car must turn back at the map's edge; the first area draws freely (generator 0.75.0)
+
+## Issue #33 — lower banked hairpins (2026-12-24)
+
+- [214](214.md) Banked hairpins sized for the speed the car reaches in them (entry + 100 km/h, no braking, patient spots too), floor centred on the line, a bank's turbo or checkpoint always on the 1st slope straight; measured on 112 real banks and 29 clean passes (generator 0.76.0)
