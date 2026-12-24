@@ -669,4 +669,31 @@ public class AreaTests
         Assert.Contains(TrackValidator.Validate(spec, Stadium, FixedWallridePrefabs).Errors,
             e => e.CheckId == "track.checkpoint-unreachable" && e.PieceIndex == 5);
     }
+
+    /// <summary>
+    /// Areas following each other keep about the same width (decision 213): a floor area at most a cell off the one before
+    /// it, or back up to the usual width; a stunt's narrow lanes not right after a wide area, unless the car turns back.
+    /// </summary>
+    [Fact]
+    public void GeneratedAreas_ChangeWidthGradually()
+    {
+        var usual = Platform.WidthWeights.MaxBy(w => w.Value).Key;
+        var compared = 0;
+        foreach (var (seed, spec) in GeneratedTracks.First(5, GeneratedTracks.Fullspeed))
+        {
+            var areas = spec.Pieces.Where(p => p.Area is not null).ToList();
+            foreach (var (before, area) in areas.Zip(areas.Skip(1)))
+            {
+                int from = before.Width!.Value, to = area.Width!.Value;
+                var where = $"seed {seed}: {from} → {to} cells wide";
+                var stunt = area.Path!.Any(s => s.Loop is not null || s.Turnaround is not null || (s.Wall is not null && s.Pipe is null));
+                if (!stunt)
+                    Assert.True(to >= from - 1 && to <= Math.Max(from + 1, usual), where);
+                else if (!area.Path!.Any(s => s.UTurn == true || s.Turnaround is not null))
+                    Assert.True(from <= usual + 1, where);
+                compared++;
+            }
+        }
+        Assert.True(compared >= 5, $"only {compared} areas follow another");
+    }
 }

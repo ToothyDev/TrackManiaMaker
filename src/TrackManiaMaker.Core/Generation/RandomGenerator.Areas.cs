@@ -65,20 +65,23 @@ public static partial class RandomGenerator
         {
             var fit = TurnFit((patient ? Math.Min(kmh, PatientTurnKmh) : kmh) + AreaSpeedHeadroomKmh);
             var cramped = ahead < (fit ?? MaxTurnCells) + Areas.AreaLayouts.WalledRoom;
+            var widthBefore = WidthBefore();
+            // A stunt's lanes are 1–2 cells wide: none right after a wide area, unless the car must turn back (decision 213).
+            var wide = widthBefore > UsualWidth(area) + WidthStep;
             var wanted = new List<(int Width, List<AreaStep> Steps, int Shift)>();
             for (var k = 0; k < AreaLayoutsPerPick; k++)
             {
-                var width = PickWidth(area);
+                var width = PickWidth(area, widthBefore);
                 var steps = new List<AreaStep>();
                 var turnBack = cramped && k % 2 == 0;
                 var kind = turnBack ? 1 + random.Next(2) : random.Next(3);
                 var turn = kind == 1 ? AreaTurn.Left : AreaTurn.Right;
                 // A walled turn (task 10.5): a corner ridden on the wall, or a U-turn of two; no grip
                 // limit there, so also when the car is too fast for a turn on the floor.
-                var wall = kind != 0 ? PickWall(area, kmh, turnAway: fit is not null, turnBack) : null;
+                var wall = kind != 0 && (!wide || turnBack) ? PickWall(area, kmh, turnAway: fit is not null, turnBack) : null;
                 var straightArea = wall is null && (kind == 0 || fit is null);
                 // A pipe loop (lane-swap, task 10.7a, or gap, task 10.7b) in a straight area: its lanes are 1 cell wide.
-                var loop = straightArea ? PickLoop(area, kmh, entryY) : null;
+                var loop = straightArea && !wide ? PickLoop(area, kmh, entryY) : null;
                 // A turnaround's area ends with its lane back, shorter than its lane in: nothing is added after it (task 10.10).
                 var turnaround = wall is { Turnaround: > 0 };
                 if (loop is { } pipeLoop)
@@ -413,8 +416,24 @@ public static partial class RandomGenerator
             return null;
         }
 
-        /// <summary>A width drawn by the area's weights.</summary>
-        private int PickWidth(CatalogArea area) => PickWeighted(area.WidthWeights, w => w.Value).Key;
+        /// <summary>
+        /// A width drawn by the area's weights, at most <see cref="WidthStep"/> from the area before it
+        /// (<paramref name="before"/>; null = the track's first, any width); from a narrower one (a stunt's lanes) also
+        /// straight back up to the usual width (decision 213).
+        /// </summary>
+        private int PickWidth(CatalogArea area, int? before)
+        {
+            if (before is not { } width)
+                return PickWeighted(area.WidthWeights, w => w.Value).Key;
+            var most = Math.Max(width + WidthStep, UsualWidth(area));
+            return PickWeighted(area.WidthWeights.Where(w => w.Key >= width - WidthStep && w.Key <= most), w => w.Value).Key;
+        }
+
+        /// <summary>The width of the last area on the track so far, whatever lies after it; null = none yet.</summary>
+        private int? WidthBefore() => path.FindLast(c => c.Layout is not null)?.Layout!.Width;
+
+        /// <summary>The width <paramref name="area"/> is drawn at most often.</summary>
+        private static int UsualWidth(CatalogArea area) => area.WidthWeights.MaxBy(w => w.Value).Key;
 
         /// <summary>The track type's weight of a block, prefab or area (0: the type doesn't list it, or there is no type).</summary>
         private int WeightOf(string id) => type?.Weight(id) ?? 0;
