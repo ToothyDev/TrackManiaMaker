@@ -34,7 +34,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.76.0";
+    public const string Version = "0.77.0";
 
     public const int MinSeconds = 1;
 
@@ -117,12 +117,18 @@ public static partial class RandomGenerator
     private const int MinSlopeRows = 2, MaxSlopeRows = 4;
 
     /// <summary>
-    /// Banks and sideways slopes (decision 110): rows a bank reaches in from the band's outer
-    /// half (2–3; with the outer half, a slope start and 1–4 straights in all, as in real maps), rows
-    /// of a sideways slope (2–4 levels), and how many more cells than the tightest lane change a
-    /// sideways slope may get.
+    /// How a banked hairpin is sized (decision 214): the weights of the slope straight the line runs along at its end when
+    /// nothing lies on the bank (the 1st or 2nd above the slope start; a turbo or checkpoint is always on the 1st), the
+    /// speed (km/h) beyond the car's at the area's entry that it is sized for, and the cells it is made wider than that, drawn at random.
     /// </summary>
-    private const int MinBankRows = 2, MaxBankRows = 4, MinSidewaysRows = 2, MaxSidewaysRows = 3, SidewaysWidening = 5;
+    private static readonly int[] BankLineRows = [3, 1], BankWidening = [0, 1];
+    private const double BankSpeedHeadroomKmh = 100;
+
+    /// <summary>
+    /// Sideways slopes (decision 110): their rows (2–4 levels), and how many more cells than the
+    /// tightest lane change one may get.
+    /// </summary>
+    private const int MinSidewaysRows = 2, MaxSidewaysRows = 3, SidewaysWidening = 5;
 
     /// <summary>
     /// How a flat turbo strip is shaped (task 8.18, decision 122), as the user's fast maps lay

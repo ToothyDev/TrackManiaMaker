@@ -80,7 +80,7 @@
       "gaps": 1.8,
       "rings": 10,
       "weights": {
-        "circuit-border-slope-straight-top": 8,
+        "circuit-border-slope-straight-top": 11,
         "circuit-quarter-pipe": 10,
         "circuit-ramp-big": 1,
         "circuit-ramp-small-1x05": 1,

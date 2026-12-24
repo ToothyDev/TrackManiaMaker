@@ -218,7 +218,7 @@ public class PhysicsTests
         Assert.Empty(profile.Problems);
     }
 
-    /// <summary>Decision 214: a crest the car would fly off so far that it lands too steeply is braked for, no more than needed.</summary>
+    /// <summary>Decision 215: a crest the car would fly off so far that it lands too steeply is braked for, no more than needed.</summary>
     [Fact]
     public void Crest_TheCarWouldLandTooSteeplyAfter_IsBrakedFor()
     {
@@ -234,7 +234,7 @@ public class PhysicsTests
         Assert.InRange(crest, steep.SpeedKmh / 2, steep.SpeedKmh - 1);
     }
 
-    /// <summary>Decision 214: a launch is taken at full speed (decision 108), so one that lands too steeply (here on the foot of a climb) is an error.</summary>
+    /// <summary>Decision 215: a launch is taken at full speed (decision 108), so one that lands too steeply (here on the foot of a climb) is an error.</summary>
     [Fact]
     public void LaunchOntoAClimb_LandsTooSteeply()
     {
