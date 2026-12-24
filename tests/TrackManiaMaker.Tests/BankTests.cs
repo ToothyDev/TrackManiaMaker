@@ -2,6 +2,7 @@ using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Validation;
 using TrackManiaMaker.Core.Catalog;
+using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using static TrackManiaMaker.Tests.AreaTestData;
@@ -85,6 +86,29 @@ public class BankTests
     [Fact]
     public void Bank_MustNotCoverTheExit() =>
         Assert.Contains("must not lie on a bank", AreaLayouts.Lay(Platform, 3, [new AreaStep(AreaTurn.Left, 9, Bank: 3), new AreaStep(AreaTurn.Straight, 2)]).Error);
+
+    /// <summary>
+    /// Generated banked hairpins are as small as real ones (decision 214): both quarter turns the same size, the line on
+    /// the first or second slope straight, at most one row above it; what the bank carries lies in the line's row.
+    /// </summary>
+    [Fact]
+    public void GeneratedBanks_AreLowAndSmall()
+    {
+        var type = GeneratedTracks.Fullspeed.With(("circuit-border-slope-straight-top", 30), ("circuit-turbo-left", 5), ("circuit-turbo-right", 5),
+            ("platform-checkpoint-left", 5), ("platform-checkpoint-right", 5));
+        var banked = GeneratedTracks.First(5, type).SelectMany(t => t.Spec.Pieces).Where(p => p.Path?.Any(s => s.Bank is not null) == true).ToList();
+
+        Assert.NotEmpty(banked);
+        Assert.All(banked, p =>
+        {
+            var turns = p.Path!.Where(s => s.Turn != AreaTurn.Straight).Take(2).ToList();
+            Assert.Equal((turns[0].Turn, turns[0].Cells), (turns[1].Turn, turns[1].Cells));
+            var (min, max) = AreaLayouts.ShiftRange(p.Width!.Value, p.Path!);
+            var outside = turns[0].Turn == AreaTurn.Left ? max - (p.Shift ?? 0) : (p.Shift ?? 0) - min;
+            Assert.InRange(outside, 0, 1);
+            Assert.InRange(turns[0].Bank!.Value - 1 - outside, 1, 2);
+        });
+    }
 
     /// <summary>
     /// A slope down to the right, laid sideways (2 rows): the band and a shoulder at the entry's
