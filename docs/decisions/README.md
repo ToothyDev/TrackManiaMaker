@@ -519,3 +519,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #33 — lower banked hairpins (2026-12-24)
 
 - [214](214.md) Banked hairpins sized for the speed the car reaches in them (entry + 100 km/h, no braking, patient spots too), floor centred on the line, a bank's turbo or checkpoint always on the 1st slope straight; measured on 112 real banks and 29 clean passes (generator 0.76.0)
+
+## Issue #81 — tapered banks (2026-12-24)
+
+- [215](215.md) A bank's slope straight rows are only as long as the band in them (fill 0.76 of the rectangle, real banks 0.75); steps closed with the diagonal pair and the top wall between, also at 2+ cells, unlike sloped turns (115); the slope start stays as long as the floor below it (generator 0.77.0)
