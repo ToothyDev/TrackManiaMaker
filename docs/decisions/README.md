@@ -559,4 +559,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Issue #41 — the track crosses itself (2026-12-25)
 
-- [225](225.md) A crossing is two pieces on the same cells (same crossing block twice, a bridge's two roads, two straight area stretches at a right angle), no spec field; a level one needs a checkpoint between the visits; the generator turns an old straight into the X and aims for crossings by the type's `crossings` and `bridges` shares, as rare as in real maps; a bridge only where both its roads are driven (generator 0.84.0)
+- [225](225.md) A crossing is two pieces on the same cells (same crossing block twice, a bridge's two roads, two straight area stretches at a right angle), no spec field; a level one needs a checkpoint between the visits; the generator turns an old straight into the X and aims for crossings by the type's `crossings` and `bridges` shares, as rare as in real maps; a bridge only where both its roads are driven (generator 0.85.0)

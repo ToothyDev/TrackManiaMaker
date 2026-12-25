@@ -47,11 +47,10 @@ public sealed class SeededRandom
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxExclusive);
         var bound = (ulong)maxExclusive;
-        // Reject the top partial range so every value is equally likely.
-        var limit = ulong.MaxValue - ulong.MaxValue % bound;
+        // Reject the top partial range so every value is equally likely (it is shorter than the bound: only a value that high needs a look).
         ulong value;
         do value = NextUInt64();
-        while (value >= limit);
+        while (value > ulong.MaxValue - bound && value >= ulong.MaxValue - ulong.MaxValue % bound);
         return (int)(value % bound);
     }
 

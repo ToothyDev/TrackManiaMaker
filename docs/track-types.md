@@ -48,7 +48,7 @@ code changes.
      Stadium types use 10 (24 of the user's 251 replayed jumps over gaps went through a ring).
    - `crossings` (issue #41, decision 225): the percentage of start spots whose track **may cross itself on one level**
      and aims to (default 0 = none): it looks for a short way back to a plain straight it has already driven (which
-     becomes the crossing block), or across an earlier platform area. At most once per track. Not every try works
+     becomes the crossing block), or across an earlier platform area (for a type that lays areas, only that). At most once per track. Not every try works
      out, so fewer tracks than this cross themselves.
    - `bridges` (decision 225): the percentage of start spots that aim for a **bridge**, one road over the other in the
      same way (default 0 = only by chance). A bridge block can't have a weight: it is only laid where the track

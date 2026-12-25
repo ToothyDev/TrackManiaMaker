@@ -101,9 +101,8 @@ public static partial class RandomGenerator
         /// </summary>
         private List<Candidate>? WayToCrossing(Candidate last, List<WorldConnector> exits)
         {
-            // (on an area the way is an area, AreasToCrossing)
-            if (!path.Skip(1).Any(c => straights.Contains(c.Block.Id))
-                || exits.Any(e => middle.Any(p => p.Area is { } a && catalog.Fits(e.Type, a.ConnectorType))))
+            // (a type that lays areas crosses there, AreasToCrossing: looking on its few roads too made it a seventh slower for no crossing in 48 tracks)
+            if (middle.Any(p => p.Area is not null) || !path.Skip(1).Any(c => straights.Contains(c.Block.Id)))
                 return null;
             // Each look prefers the blocks in another weighted order, so ways differ.
             var order = moves.Values.SelectMany(l => l).Select(m => m.Part).Distinct().OrderBy(p => p.Id, StringComparer.Ordinal).ToList();
