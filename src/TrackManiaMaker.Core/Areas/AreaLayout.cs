@@ -27,6 +27,10 @@ public sealed record AreaLayout(CatalogArea Area, int Width, int Shift, IReadOnl
     /// <summary>Both end rows.</summary>
     public IEnumerable<GridCell> Ends => EntryEnd.Concat(ExitEnd);
 
+    /// <summary>The cells another area may cross, and whether this one runs North–South there (issue #41, decision 225); worked out when first asked for.</summary>
+    public IReadOnlyList<(GridCell Cell, bool NorthSouth)> Straights => straights ??= AreaLayouts.Straights(this);
+    private IReadOnlyList<(GridCell Cell, bool NorthSouth)>? straights;
+
     /// <summary>Whether the line turns at all (then it counts as a curve for the physics).</summary>
     public bool Turns => Path.Any(s => s.Turn != AreaTurn.Straight);
 }

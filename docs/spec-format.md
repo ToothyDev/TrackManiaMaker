@@ -85,6 +85,18 @@ Rules:
   [physics-format.md](physics-format.md#how-the-physics-model-works)). Jumps only exist
   when the validator has a physics table (the CLI always has one); without one a gap is a
   `geometry.connector` error.
+- **Crossings** (issue #41, decision 225) have no field either: the track crosses itself where two pieces share
+  cells in one of these ways. Anything else that shares cells is a `geometry.overlap` error.
+  - *A road crossing driven twice:* the same crossing block (`road-crossing`, `dirt-crossing`,
+    `dirt-high-crossing`) listed twice at the same position, once per visit, the two visits at a right angle.
+  - *A bridge driven over and under:* `dirt-high-bridge-high` and `dirt-high-bridge-low` at the same position and
+    direction: the same game block, once along its upper and once along its lower road.
+  - *Two wide areas on one level at a right angle:* they may share the plain floor and border beside a **straight**
+    stretch of each line, not turns, slopes, turbos or checkpoints. The floor is laid once and the border
+    goes around both.
+
+  The builder writes a shared block once. On one level the player can turn off at the crossing, so with no
+  checkpoint piece between the two visits the validator warns (`track.crossing-shortcut`); not at a bridge.
 - **Ring checkpoints** (task 9.17, decision 132): a ring hung in the air (`checkpoint-ring`) is a
   checkpoint piece between a jump's takeoff and its landing. Its road ends lead into the air, so
   it is jumped to (straight ahead of the takeoff, as above) and jumped from (the landing straight

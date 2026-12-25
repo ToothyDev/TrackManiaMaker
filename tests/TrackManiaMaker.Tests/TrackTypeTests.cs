@@ -65,9 +65,10 @@ public class TrackTypeTests
 
             var result = ValidateWithPhysics(spec, prefabs: Prefabs);
             ValidatorTestData.AssertValid(result, noWarnings: true, context: $"seed {seed}: ");
-            // Ring checkpoints come with the type's share of jumps (decision 132), not its weights.
+            // Ring checkpoints come with the type's share of jumps (decision 132), crossings from the straight they replace (225), not from its weights.
             Assert.All(spec.Pieces.Skip(1).SkipLast(1), p => Assert.True(type.Weight(p.Block ?? p.Prefab ?? p.Area!) > 0
-                || p.Block is { } b && Stadium.IsRing(Stadium.Find(b)!) && type.Rings > 0, p.Block ?? p.Prefab ?? p.Area));
+                || p.Block is { } b && Stadium.IsRing(Stadium.Find(b)!) && type.Rings > 0
+                || p.Block == "road-crossing" && spec.Pieces.Count(o => (o.Block, o.X, o.Y, o.Z) == (p.Block, p.X, p.Y, p.Z)) == 2, p.Block ?? p.Prefab ?? p.Area));
             Assert.Equal(id, spec.Generator!.Options!["type"].Text);
         }
     }
@@ -451,6 +452,7 @@ public class TrackTypeTests
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","startHeight":[],"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","startRoad":-1,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":["a"],"percent":50,"parts":[]},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","crossings":101,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     public void Reader_RejectsBadFiles(string json, string checkId) =>
         Assert.Equal(checkId, Assert.Throws<TrackTypeFormatException>(() => TrackTypeJson.Read(json)).CheckId);
 

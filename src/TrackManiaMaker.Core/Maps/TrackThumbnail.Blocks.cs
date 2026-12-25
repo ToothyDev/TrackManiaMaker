@@ -75,6 +75,22 @@ internal static class Blocks
                 ends = [.. ends.Where(e => Joined(e.World, e.Side))];
             if (b.Family is Family.Road or Family.Dirt && ends.Count is 1 or 2)
                 roads[k] = RoadPath(b.Units, ends, at, cell);
+            // A crossing or a bridge: the two roads straight across it, as one shape.
+            else if (b.Family is Family.Road or Family.Dirt && ends.Count == 4)
+            {
+                var across = ends.Where(e => e.Side < 2).Select(e => ends.Where(o => o.Side == e.Side + 2 && o.World.Y == e.World.Y
+                    && (e.Side == 0 ? o.World.X == e.World.X : o.World.Z == e.World.Z)).Prepend(e).ToList()).ToList();
+                if (across.Count == 2 && across.All(a => a.Count == 2))
+                {
+                    using var both = new SKPathBuilder();
+                    foreach (var a in across)
+                    {
+                        using var one = RoadPath(b.Units, a, at, cell);
+                        both.AddPath(one);
+                    }
+                    roads[k] = both.Detach();
+                }
+            }
         }
 
         // Shadows first, under everything.

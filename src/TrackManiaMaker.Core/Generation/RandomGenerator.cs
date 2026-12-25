@@ -35,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.82.0";
+    public const string Version = "0.83.0";
 
     public const int MinSeconds = 1;
 
@@ -195,6 +195,7 @@ public static partial class RandomGenerator
         if (starts.Count == 0 || finishes.Count == 0)
             throw new GenerationException($"The {catalog.Environment} catalog needs a start and a finish block.");
 
+        var crossings = (Kinds: CrossingKinds(catalog), Straights: PlainStraights(catalog), Moves: type?.Crossings > 0 ? Moves(catalog, middle) : []);
         var laidOut = new System.Collections.Concurrent.ConcurrentDictionary<LayoutKey, AreaLayout?>();
         // The start spots are searched side by side on the machine's cores. Each spot has its own random
         // streams (from the seed and the spot's number) and the track of the first spot (by number) that
@@ -216,10 +217,12 @@ public static partial class RandomGenerator
                     var rings = new SeededRandom(seed + SpotStream * spot + RingStream);
                     // So do gap loop arrows (task L2): a track is laid out as before, only its gap loops driven up may show one.
                     var arrows = new SeededRandom(seed + SpotStream * spot + ArrowStream);
+                    // And the aiming for a crossing (issue #41).
+                    var aims = new SeededRandom(seed + SpotStream * spot + AimStream);
                     // The room the track needs ahead to go on: to the finish (before a piece is simulated), or past it (after, task 11.6).
                     // (Each remembers what it worked out, so every spot has its own.)
                     var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
-                    var walk = new Walk(catalog, physics, random, rings, arrows, middle, finishParts, seconds, type, laidOut, room,
+                    var walk = new Walk(catalog, physics, random, rings, arrows, aims, middle, finishParts, seconds, type, laidOut, room, crossings.Kinds, crossings.Straights, crossings.Moves,
                         abandoned: () => Volatile.Read(ref best) < spot || cancel.IsCancellationRequested, cuts: spot < QuickSpots ? 0 : PatientCuts);
                     if (!walk.TryFrom(PickStart(catalog, random, starts, type is null ? 0 : Draw(random, type.StartHeights))))
                         continue;
@@ -297,9 +300,11 @@ public static partial class RandomGenerator
 
     /// <summary>
     /// A block or prefab variant placed at a spot, and the connector it is entered by (null for the
-    /// start); <see cref="Jump"/>: the car jumps onto it over a gap (task 9.5).
+    /// start); <see cref="Jump"/>: the car jumps onto it over a gap (task 9.5); <see cref="Crosses"/>: it goes through the block of an
+    /// earlier piece, which becomes a crossing (issue #41).
     /// </summary>
-    private sealed record Candidate(CatalogBlock Block, PrefabVariant? Variant, SpecPiece Piece, PlacedBlock Placed, WorldConnector? Entry, bool Jump = false, AreaLayout? Layout = null);
+    private sealed record Candidate(CatalogBlock Block, PrefabVariant? Variant, SpecPiece Piece, PlacedBlock Placed, WorldConnector? Entry, bool Jump = false, AreaLayout? Layout = null,
+        (int At, Candidate Old, Candidate New)? Crosses = null);
 
     /// <summary>Whether a block can be entered by <paramref name="entry"/>: it takes cars in, and is the entry the block intends (if it has one).</summary>
     private static bool Enterable(CatalogBlock block, WorldConnector entry) =>
@@ -324,9 +329,10 @@ public static partial class RandomGenerator
     /// <param name="laidOut">Area layouts already made in this run, by <see cref="LayoutKey"/> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
     /// <param name="cuts">How often the search may cut the track back when its budget is spent (0 = a quick spot, decision 204).</param>
-    private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
+    private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, SeededRandom aims, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
         System.Collections.Concurrent.ConcurrentDictionary<LayoutKey, AreaLayout?> laidOut,
-        (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room, Func<bool> abandoned, int cuts)
+        (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room,
+        List<CrossingKind> crossings, HashSet<string> straights, Dictionary<(string Type, Incline Incline, Direction Side), List<Move>> moves, Func<bool> abandoned, int cuts)
     {
         private readonly List<Candidate> path = [];
         private readonly List<double> times = [];
@@ -438,7 +444,7 @@ public static partial class RandomGenerator
             // A ramp's lip leads into the air: only a jump can follow. Off a plain road end a jump is
             // tried first as often as the type's real maps have one per cell driven (task 9.5).
             var lip = exits.Count > 0 && exits.All(e => catalog.IntoAir(e.Type));
-            var gap = !lip && !flying[^1] && type?.Gaps > 0 && path.Count > 1
+            var gap = !lip && !flying[^1] && type?.Gaps > 0 && path.Count > 1 && !EndsInCrossing(last)
                 && random.Next(GapChances) < type.Gaps / 1000 * metres[^1] / physics.CellWidth * GapChances;
             bool Viable(Candidate c) =>
                 Fits(c) && LeadsOn(c) && (!flying[^1] || Straight(c)) && Approached(c) && Departed(c) && TransitionsLeft(c) && (longEnough || KeepsPlan(c));
@@ -448,7 +454,7 @@ public static partial class RandomGenerator
             var jumps = lip || gap
                 ? (ring ? RingOptions(last).Where(Viable).Take(MaxJumpTries) : []).Concat(JumpOptions(last, parts).Where(Viable).Take(MaxJumpTries))
                 : [];
-            var options = lip ? jumps : gap ? jumps.Concat(Options(last, parts)) : Options(last, parts);
+            var options = lip ? jumps : (gap ? jumps : []).Concat(isLast || leaving ? [] : CrossingOptions(exits).Concat(Planned(last, exits))).Concat(Options(last, parts));
             foreach (var candidate in options)
             {
                 // An earlier start spot found a track (this one's is not needed), or the track is being cut back.
@@ -717,7 +723,7 @@ public static partial class RandomGenerator
                 for (var y = 0; y <= area.Clearance; y++)
                 {
                     var cell = new GridCell(target.X + turned.X, target.Y + y, target.Z + turned.Z);
-                    if (!InMap(cell) || solid.ContainsKey(cell))
+                    if (!InMap(cell) || solid.TryGetValue(cell, out var at) && path[at].Layout?.Area.Id != area.Id)
                         return false;
                 }
             }
@@ -955,12 +961,13 @@ public static partial class RandomGenerator
         private void WeightedShuffle(List<Part> parts) => WeightedShuffle(parts, [.. parts.Select(p => p.Weight)]);
 
         /// <summary>Shuffles <paramref name="items"/> so that heavier ones (<paramref name="weights"/>, alongside) tend to come first.</summary>
-        private void WeightedShuffle<T>(List<T> items, List<int> weights)
+        private void WeightedShuffle<T>(List<T> items, List<int> weights, SeededRandom? from = null)
         {
+            from ??= random;
             var total = weights.Sum();
             for (var i = 0; i < items.Count - 1; i++)
             {
-                var pick = random.Next(total);
+                var pick = from.Next(total);
                 var j = i;
                 while (pick >= weights[j])
                     pick -= weights[j++];
@@ -980,9 +987,10 @@ public static partial class RandomGenerator
         /// <summary>The same rules the validator checks per piece: inside the map, ground/air (each block of a prefab), no overlap.</summary>
         private bool Fits(Candidate c)
         {
+            Dictionary<(int X, int Z), Crossings.Column>? columns = null;
             foreach (var cell in c.Placed.Cells)
             {
-                if (!InMap(cell) || solid.ContainsKey(cell))
+                if (!InMap(cell) || solid.TryGetValue(cell, out var at) && !CrossesIn(c, cell, at, ref columns))
                     return false;
             }
             if (c.Variant is null)
@@ -1047,7 +1055,8 @@ public static partial class RandomGenerator
         {
             var next = exit.Target;
             return InMap(next) && (catalog.IntoAir(exit.Type)
-                || !solid.ContainsKey(next) && room.ToEnd((exit.Type, exit.Incline)) is { } needed && ToEdge(exit) >= needed);
+                || (!solid.TryGetValue(next, out var at) || CrossingAt(exit) is not null || catalog.Areas.Any(a => catalog.Fits(exit.Type, a.ConnectorType) && MayCross(a, next, exit.Side, at)))
+                && room.ToEnd((exit.Type, exit.Incline)) is { } needed && ToEdge(exit) >= needed);
         }
 
         /// <summary>
@@ -1190,8 +1199,11 @@ public static partial class RandomGenerator
 
         private bool Push(Candidate c)
         {
+            if (c.Crosses is { } crosses)
+                Swap(crosses.At, crosses.Old, crosses.New);
             path.Add(c);
             footprints.Add(null);
+            crossable.Add(null);
             grounded += NeedsGround(c) ? 1 : 0;
             ground = null;
             times.Add(0);
@@ -1200,7 +1212,8 @@ public static partial class RandomGenerator
             metres.Add(0);
             counted.Add((0, 0));
             foreach (var cell in c.Placed.Cells)
-                solid.TryAdd(cell, path.Count - 1);
+                if (!solid.TryAdd(cell, path.Count - 1))
+                    shared.Add(cell);
             var e = Edges(c);
             edges.Add(e);
             foreach (var f in e.Floor)
@@ -1213,6 +1226,18 @@ public static partial class RandomGenerator
             return true;
         }
 
+        /// <summary>Puts another block in place of path piece <paramref name="at"/> (a straight that becomes a crossing, issue #41).</summary>
+        private void Swap(int at, Candidate from, Candidate to)
+        {
+            grounded += (NeedsGround(to) ? 1 : 0) - (NeedsGround(from) ? 1 : 0);
+            footprints[at] = null;
+            foreach (var cell in from.Placed.Cells)
+                solid.Remove(cell);
+            foreach (var cell in to.Placed.Cells)
+                solid[cell] = at;
+            path[at] = to;
+        }
+
         private bool Pop()
         {
             footprints.RemoveAt(footprints.Count - 1);
@@ -1221,12 +1246,18 @@ public static partial class RandomGenerator
             foreach (var cell in path[^1].Placed.Cells)
                 if (solid.TryGetValue(cell, out var owner) && owner == path.Count - 1)
                     solid.Remove(cell);
+                else
+                    shared.Remove(cell);
+            var crosses = path[^1].Crosses;
             var e = edges[^1];
             edges.RemoveAt(edges.Count - 1);
             foreach (var f in e.Floor)
                 floorAt[(f.X, f.Z)].Remove(f.Y);
             walls.RemoveRange(walls.Count - e.Walls.Count, e.Walls.Count);
             path.RemoveAt(path.Count - 1);
+            crossable.RemoveAt(crossable.Count - 1);
+            if (crosses is { } undo)
+                Swap(undo.At, undo.New, undo.Old);
             times.RemoveAt(times.Count - 1);
             exitKmh.RemoveAt(exitKmh.Count - 1);
             flying.RemoveAt(flying.Count - 1);
