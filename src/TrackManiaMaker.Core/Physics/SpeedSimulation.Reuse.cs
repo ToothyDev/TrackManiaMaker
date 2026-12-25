@@ -19,7 +19,16 @@ namespace TrackManiaMaker.Core.Physics;
 public static partial class SpeedSimulation
 {
     /// <summary>The last run on this thread, and the one before it, whose storage the next run fills.</summary>
-    [ThreadStatic] private static RunState? LastRun, SpareRun;
+    private sealed class KeptRuns
+    {
+        public RunState? Last, Spare;
+
+        /// <summary>Nothing of the last run may be reused (its line's points are written over), only its storage.</summary>
+        public void Forget() => (Last, Spare) = (null, Spare ?? Last);
+    }
+
+    /// <summary>The kept runs per <see cref="BoostCase"/> (the cases differ in their speeds, so each reuses its own last run).</summary>
+    [ThreadStatic] private static KeptRuns[]? Kept;
 
     /// <summary>What the forward pass carries from one step to the next, as it was at a step's start.</summary>
     private readonly record struct ForwardState(double Time, double BoostUntil, double Boost, double? Coast, int Piece0, int Effect0, int Gate0,

@@ -39,7 +39,8 @@ Each item names where its details live; the reasons behind the rules are in [`do
   wallride entered fast enough, every climb made. **Jumps over gaps** (a piece straight ahead of the previous one, further
   on, higher or lower) must reach the road beyond with speed to spare and land cleanly, and no flight, over a gap or
   off a crest, may pass through or too close below another piece or a border wall; a **ring
-  checkpoint** hung in the air may sit on a jump's flight, and the car must fly through its opening.
+  checkpoint** hung in the air may sit on a jump's flight, and the car must fly through its opening. A track with **turbo
+  roulettes** must pass with them at their weakest and at their strongest boost.
 - ✅ **Estimate driving time and speeds** (`simulate`): speed on every piece, where the car flies and how far, and the time. The
   numbers come from a physics table measured from the user's replays ([docs/physics-format.md](docs/physics-format.md),
   `data/physics/Stadium.json`). On "TrackMaster's 014" the estimate is 23.7 s; the user drove it in 23.64 s, the author in 22.92 s.

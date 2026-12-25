@@ -21,6 +21,9 @@ public class SpeedReuseTests
     public void Simulate_ReusingLastRuns_SameAsAfresh()
     {
         var tracks = Enumerable.Range(0, 4).Select(seed => RandomGenerator.Generate(Stadium, Physics, seed, 30)).ToList();
+        // The same with roulettes, which are run three times (decision 220): in turn with the others, so they start and stop.
+        tracks.AddRange(tracks.Select(t => t with { Pieces = [.. t.Pieces.Select((p, i) => p.Block == "road-straight" && i % 3 == 0 ? p with { Block = "road-turbo-roulette" } : p)] }).ToList());
+        Assert.Contains(tracks, t => t.Pieces.Any(p => p.Block == "road-turbo-roulette"));
         var order = new List<TrackSpec>();
         foreach (var track in tracks)
             for (var k = 2; k <= track.Pieces.Count; k++)
