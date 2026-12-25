@@ -1,4 +1,6 @@
 using TrackManiaMaker.Cli;
+using TrackManiaMaker.Core;
+using TrackManiaMaker.Core.Generation;
 using static TrackManiaMaker.Tests.TestData;
 
 namespace TrackManiaMaker.Tests;
@@ -14,6 +16,16 @@ public class CliTests
         Assert.Contains("generate", output);
         Assert.Contains("validate", output);
         Assert.Contains("build", output);
+    }
+
+    [Fact]
+    public void Version_ShowsTheProgramsAndTheGenerators()
+    {
+        var (exitCode, output, _) = RunCli("--version");
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal([$"TrackManiaMaker {AppInfo.Version}", $"Generator {RandomGenerator.Version}"],
+            output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
     }
 
     [Theory]

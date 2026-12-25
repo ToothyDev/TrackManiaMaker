@@ -16,7 +16,7 @@ cd "$dir"/TrackManiaMaker-*
 
 cli="./trackmaniamaker$exe"
 shown=$("$cli" --version | tr -d '\r')
-[ "${shown%%+*}" = "$version" ] || { echo "trackmaniamaker --version says '$shown', not $version" >&2; exit 1; }
+[ "${shown%%$'\n'*}" = "TrackManiaMaker $version" ] || { echo "trackmaniamaker --version says '$shown', not $version" >&2; exit 1; }
 # Seeds of short tracks without a type nearly always find one; a few tries keep generator changes from failing this.
 for seed in 1 2 3 4 5; do
   if "$cli" generate --environment Stadium --seed "$seed" --output track.spec.json; then break; fi

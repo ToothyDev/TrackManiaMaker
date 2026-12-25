@@ -4,7 +4,9 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using TrackManiaMaker.Core;
 using TrackManiaMaker.Core.Building;
+using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Core.Maps;
 using TrackManiaMaker.Gui;
 using TrackManiaMaker.Gui.Pages;
@@ -40,6 +42,8 @@ public sealed class GuiWindowTests : IDisposable
             var window = new MainWindow(new TrackWorkshop(DataFolder.FromResources(typeof(App).Assembly)), storage);
             window.Show();
             Shot(window, "home-empty");
+            Assert.Equal($"TrackManiaMaker {AppInfo.Version}", window.Title);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == $"Generator {RandomGenerator.Version}");
 
             Click(window, "New Track");
             Shot(window, "new-track");
