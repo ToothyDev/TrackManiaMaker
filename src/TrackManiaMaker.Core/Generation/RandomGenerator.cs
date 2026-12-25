@@ -35,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.83.0";
+    public const string Version = "0.84.0";
 
     public const int MinSeconds = 1;
 
@@ -184,7 +184,7 @@ public static partial class RandomGenerator
             .Concat(laid.SelectMany(a => a.Slope?.Bank is { } bank ? bank.Turbos.Concat(bank.Checkpoints) : []))
             .Concat(laid.Where(a => a.Slope is not null).SelectMany(a => new[] { a.Slope!.Start, a.Slope.Straight, a.Slope.End }))
             .Select(b => b.Id).ToHashSet();
-        var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2 && !strips.Contains(b.Id))
+        var middle = catalog.Blocks.Where(b => b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2 && !strips.Contains(b.Id) && !Crossings.IsHalfBridge(catalog, b))
             .Select(b => new Part(b.Id, [(b, null)], type?.Weight(b.Id) ?? b.Weight))
             .Concat((prefabs?.Prefabs ?? []).Select(p => new Part(p.Id, [.. p.Variants.Select(v => (v.Shape, (PrefabVariant?)v))], type?.Weight(p.Id) ?? p.Weight, p)))
             // Areas only where a track type asks for them: untyped tracks stay as they were.
@@ -195,7 +195,7 @@ public static partial class RandomGenerator
         if (starts.Count == 0 || finishes.Count == 0)
             throw new GenerationException($"The {catalog.Environment} catalog needs a start and a finish block.");
 
-        var crossings = (Kinds: CrossingKinds(catalog), Straights: PlainStraights(catalog), Moves: type?.Crossings > 0 ? Moves(catalog, middle) : []);
+        var crossings = (Kinds: CrossingKinds(catalog), Straights: PlainStraights(catalog), Moves: type?.Crossings > 0 || type?.Bridges > 0 ? Moves(catalog, middle) : []);
         var laidOut = new System.Collections.Concurrent.ConcurrentDictionary<LayoutKey, AreaLayout?>();
         // The start spots are searched side by side on the machine's cores. Each spot has its own random
         // streams (from the seed and the spot's number) and the track of the first spot (by number) that

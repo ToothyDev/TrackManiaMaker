@@ -7,8 +7,8 @@ using TrackManiaMaker.Core.Validation;
 namespace TrackManiaMaker.Core.Generation;
 
 /// <summary>
-/// The track crossing itself (issue #41, decision 225): a plain straight already laid becomes a crossing block, or a bridge,
-/// when the track comes back at it from the side, and drives straight through it a second time; platform areas cross on one level.
+/// The track crossing itself (issue #41, decision 225): a plain straight already laid becomes a crossing block, or a bridge
+/// (never laid for anything else: with one road driven the other is cut off), when the track comes back at it from the side, and drives straight through it a second time; platform areas cross on one level.
 /// </summary>
 public static partial class RandomGenerator
 {
@@ -20,7 +20,7 @@ public static partial class RandomGenerator
 
     /// <summary>
     /// The catalog's crossings: every two flat straight roads at a right angle through one game block (one catalog block with
-    /// four ends, or two that are the same game block), the most used first (a bridge before a crossing on one level nobody builds).
+    /// four ends, or two that are the same game block: a bridge; the user's maps have no such pair on one level), the most used first.
     /// </summary>
     private static List<CrossingKind> CrossingKinds(BlockCatalog catalog)
     {
@@ -28,7 +28,7 @@ public static partial class RandomGenerator
         return [.. (from a in roads
             from b in roads
             where a.Block.GameName == b.Block.GameName && a.Block.Variant == b.Block.Variant && a.Block.Cells.SequenceEqual(b.Block.Cells)
-                && a.Road.Connectors[0].Side != b.Road.Connectors[0].Side && a.Road.Connectors[0].Side != b.Road.Connectors[1].Side
+                && (a.Block.Id == b.Block.Id || Crossings.IsBridge(a.Road, b.Road)) && a.Road.Connectors[0].Side != b.Road.Connectors[0].Side && a.Road.Connectors[0].Side != b.Road.Connectors[1].Side
             select new CrossingKind(a.Road, b.Road, Crossings.IsBridge(a.Road, b.Road), a.Block.Weight + b.Block.Weight)).OrderByDescending(k => k.Weight)];
     }
 
@@ -60,27 +60,24 @@ public static partial class RandomGenerator
         private readonly List<(bool ExitJump, Dictionary<(int X, int Z), Crossings.Column> Columns)?> crossable = [];
 
         /// <summary>
-        /// The plain straight (or half used bridge) the road end <paramref name="exit"/> runs into from the side, turned into a crossing, and the road
+        /// The plain straight the road end <paramref name="exit"/> runs into from the side, turned into a crossing, and the road
         /// through it; null when there is none, or the crossing needs a checkpoint between its two visits and has none
-        /// (<paramref name="gate"/>: one is on the way there).
+        /// (<paramref name="gate"/>: one is on the way there). <paramref name="aimed"/>: only of the kinds this track aims for.
         /// </summary>
-        private (int At, Candidate First, Candidate Second)? CrossingAt(WorldConnector exit, bool gate = false)
+        private (int At, Candidate First, Candidate Second)? CrossingAt(WorldConnector exit, bool gate = false, bool aimed = false)
         {
             if (exit.Incline != Incline.Flat || !solid.TryGetValue(exit.Target, out var at) || at == 0 || at >= path.Count - 1 || shared.Contains(exit.Target))
                 return null;
             var old = path[at];
-            if (old.Variant is not null || old.Jump || path[at + 1].Jump || (int)old.Entry!.Side % 2 == (int)exit.Side % 2)
+            if (!straights.Contains(old.Block.Id) || old.Variant is not null || old.Jump || path[at + 1].Jump || (int)old.Entry!.Side % 2 == (int)exit.Side % 2)
                 return null;
-            var plain = straights.Contains(old.Block.Id);
             foreach (var kind in crossings)
             {
-                if (!plain && !(kind.Bridge && kind.First.Id == old.Block.Id))
+                if (kind.Bridge ? aimed && !aimsBridge : !mayLevel || path.Any(c => c.Crosses is { } x && !Crossings.IsBridge(x.New.Block, c.Block)))
                     continue;
                 foreach (var direction in kind.First.Directions)
                 {
                     var (x, y, z) = (old.Piece.X, old.Piece.Y, old.Piece.Z);
-                    if (!plain && direction != old.Piece.Direction)
-                        continue;
                     var first = Place(kind.First, x, y, z, direction);
                     var entry = first.Connectors.FirstOrDefault(c => c.Side == old.Entry.Side);
                     if (entry is null || entry.Cell != old.Entry.Cell || entry.Type != old.Entry.Type)
@@ -127,7 +124,7 @@ public static partial class RandomGenerator
 
         /// <summary>Whether an area of kind <paramref name="area"/> driven towards <paramref name="heading"/> may cross the track in <paramref name="cell"/>, which piece <paramref name="at"/> fills.</summary>
         private bool MayCross(CatalogArea area, GridCell cell, Direction heading, int at) =>
-            path[at].Layout is { } layout && layout.Area.Id == area.Id && !shared.Contains(cell) && (bringsGate || CheckpointSince(at))
+            MayCrossAreas && path[at].Layout is { } layout && layout.Area.Id == area.Id && !shared.Contains(cell) && (bringsGate || CheckpointSince(at))
             && Crossable(at, null).TryGetValue((cell.X, cell.Z), out var column) && column.Y == cell.Y && column.NorthSouth != ((int)heading % 2 == 0);
 
         /// <summary>
@@ -138,11 +135,14 @@ public static partial class RandomGenerator
         {
             if (c.Crosses is { } crosses)
                 return crosses.At == at;
-            if (c.Layout is not { } layout || path[at].Layout is not { } other || other.Area.Id != layout.Area.Id || shared.Contains(cell) || !bringsGate && !CheckpointSince(at))
+            if (!MayCrossAreas || c.Layout is not { } layout || path[at].Layout is not { } other || other.Area.Id != layout.Area.Id || shared.Contains(cell) || !bringsGate && !CheckpointSince(at))
                 return false;
             own ??= Crossings.Columns(layout, c.Piece, c.Jump, exitJump: false);
             return Crossings.Cross(Crossable(at, c), own, cell);
         }
+
+        /// <summary>This track may cross itself on one level, and hasn't yet (or is in the middle of it).</summary>
+        private bool MayCrossAreas => mayLevel && (shared.Count == 0 || EndsInCrossing(path[^1]));
 
         /// <summary>The track so far ends in the middle of a crossing with an earlier area: it goes straight on through it, never off it by a jump.</summary>
         private bool EndsInCrossing(Candidate last) =>

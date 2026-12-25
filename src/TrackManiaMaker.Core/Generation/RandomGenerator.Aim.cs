@@ -8,7 +8,7 @@ namespace TrackManiaMaker.Core.Generation;
 
 /// <summary>
 /// Aiming for a crossing (issue #41, decision 225): by chance a track hardly ever comes back at a straight it could cross, so a
-/// share of the tracks (<see cref="TrackType.Crossings"/>) looks for a short way there and drives it before anything else.
+/// share of the tracks (<see cref="TrackType.Crossings"/>, <see cref="TrackType.Bridges"/>) looks for a short way there and drives it before anything else.
 /// </summary>
 public static partial class RandomGenerator
 {
@@ -55,8 +55,11 @@ public static partial class RandomGenerator
 
     private sealed partial class Walk
     {
-        // Whether and from when (s) this spot aims for a crossing, the looks left, and the way it follows: its pieces, the first one's index in the path.
-        private readonly double aimAt = type?.Crossings > 0 && aims.Next(100) < type.Crossings ? seconds * (EarliestAim + aims.Next(LatestAim - EarliestAim)) / 100.0 : double.PositiveInfinity;
+        // Whether this spot's track may cross itself on one level (players can lose their way there, so as rarely as in real maps), and whether it aims for a bridge.
+        private readonly bool mayLevel = type is null || aims.Next(100) < type.Crossings, aimsBridge = type is not null && aims.Next(100) < type.Bridges;
+        // From when (s) this spot aims for a crossing (never if for none), the looks left, and the way it follows: its pieces, the first one's index in the path.
+        private double AimAt => type is not null && (mayLevel || aimsBridge) ? aimFrom : double.PositiveInfinity;
+        private readonly double aimFrom = seconds * (EarliestAim + aims.Next(LatestAim - EarliestAim)) / 100.0;
         private int aimsLeft = AimTries;
         private (int Start, List<Candidate> Pieces)? plan;
 
@@ -66,7 +69,7 @@ public static partial class RandomGenerator
         /// <summary>The next piece of the way to a crossing, when the track aims for one and is on it (or has just found one).</summary>
         private IEnumerable<Candidate> Planned(Candidate last, List<WorldConnector> exits)
         {
-            if (times[^1] < aimAt || path.Any(c => c.Crosses is not null) || shared.Count > 0 || flying[^1])
+            if (times[^1] < AimAt || path.Any(c => c.Crosses is not null) || shared.Count > 0 || flying[^1])
                 yield break;
             if (plan is { } old && !(path.Count >= old.Start && path.Count < old.Start + old.Pieces.Count
                 && Enumerable.Range(old.Start, path.Count - old.Start).All(k => ReferenceEquals(path[k].Piece, old.Pieces[k - old.Start].Piece))))
@@ -99,7 +102,7 @@ public static partial class RandomGenerator
         private List<Candidate>? WayToCrossing(Candidate last, List<WorldConnector> exits)
         {
             // (on an area the way is an area, AreasToCrossing)
-            if (!path.Skip(1).Any(c => straights.Contains(c.Block.Id) || crossings.Any(k => k.Bridge && k.First.Id == c.Block.Id))
+            if (!path.Skip(1).Any(c => straights.Contains(c.Block.Id))
                 || exits.Any(e => middle.Any(p => p.Area is { } a && catalog.Fits(e.Type, a.ConnectorType))))
                 return null;
             // Each look prefers the blocks in another weighted order, so ways differ.
@@ -139,7 +142,7 @@ public static partial class RandomGenerator
                     var piece = new Reached(at, Shaped(move.Block, null, null, PieceOf(move.Part, move.Block, null, null, x, y, z, move.Direction), placed, placed.Connectors[move.Entry]),
                         exit, at.Depth + 1, gate);
                     // It must run straight on past the crossing.
-                    if (CrossingAt(exit, gate) is var (_, first, second) && !first.Placed.Cells.Any(c => OnWay(piece, c))
+                    if (CrossingAt(exit, gate, aimed: true) is var (_, first, second) && !first.Placed.Cells.Any(c => OnWay(piece, c))
                         && LeadsOn(second) && !TrackPath.Exits(second.Placed, second.Entry).Any(e => OnWay(piece, e.Target)))
                         return [.. Way(piece)];
                     if (piece.Depth < AimPieces && !solid.ContainsKey(exit.Target))

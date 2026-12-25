@@ -30,6 +30,15 @@ public static class Crossings
     public static bool IsBridge(CatalogBlock a, CatalogBlock b) =>
         a.Cells.Select(c => c.Y).Distinct().Count() > 1 && !a.Connectors.Any(c => b.Connectors.Any(d => d.Type == c.Type));
 
+    /// <summary>
+    /// Whether <paramref name="block"/> is one of the two roads of a bridge. Alone it leaves the other road without its ends (a
+    /// tunnel under a road that starts and stops in the air), so a track lays it only where it drives both.
+    /// </summary>
+    public static bool IsHalfBridge(BlockCatalog catalog, CatalogBlock block) =>
+        catalog.Blocks.Any(b => b.Id != block.Id && b.GameName == block.GameName && b.Variant == block.Variant && b.Cells.SequenceEqual(block.Cells) && IsBridge(block, b)
+            // (level roads: a platform slope driven along or across is one floor)
+            && block.Connectors.Concat(b.Connectors).All(c => c.Incline == Incline.Flat));
+
     /// <summary>Pieces <paramref name="i"/> and <paramref name="j"/>, the same block, are each driven through two road ends, four in all.</summary>
     public static bool EndsApart(TrackPath path, int i, int j)
     {

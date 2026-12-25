@@ -76,8 +76,9 @@ Each item names where its details live; the reasons behind the rules are in [`do
   checkpoint. Street bumps (flat, sloped, banked) dip the road about 1.8 m, so at speed the car hops out of them; tracks
   without a type use them now and then, tech and fullspeed tracks rarely, as real maps do. Platform bumps are never generated.
 - ✅ **Crossings**: a track can cross itself: an X crossing on road or dirt road (a straight driven earlier turns into the
-  crossing), a dirt bridge driven both over and under, or two wide platform areas crossing on one level. On one level there is
-  always a checkpoint between the two visits, so turning off there is no shortcut.
+  crossing), a dirt bridge driven both over and under, or two wide platform areas crossing on one level. As rare
+  as in real maps on one level (they can confuse the driver), at most once per track, and always with a checkpoint between the
+  two visits, so turning off there is no shortcut.
 - ✅ **Tools around it**: read block data from the game files (`extract-blocks`; 308 blocks of TMNF's `Stadium.pak`), count how
   real maps and replays use blocks and measure road surfaces (`survey`, results in `data/raw/`), measure physics numbers
   (`analyze-replay`) and turn a real map into a track description (`import`, also following a replay's route; used to test the

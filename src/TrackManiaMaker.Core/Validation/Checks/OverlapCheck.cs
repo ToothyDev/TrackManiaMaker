@@ -7,7 +7,8 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// runs into itself or a road under a start gate, unless the track crosses itself there (<see cref="Crossings"/>, issue #41).
 /// Reported once per pair of pieces, on the later piece. The catalog defines no clearance rules yet, so only the cells count.
 /// A crossing on one level without a checkpoint piece between the two visits is a warning (<c>track.crossing-shortcut</c>):
-/// the player can turn off there and leave out everything between them.
+/// the player can turn off there and leave out everything between them. So is a bridge block with only one of its two roads
+/// driven (<c>track.half-bridge</c>): the other road's ends lead nowhere.
 /// </summary>
 public static class OverlapCheck
 {
@@ -15,6 +16,7 @@ public static class OverlapCheck
     {
         var owners = new Dictionary<GridCell, List<int>>();
         var columns = new Dictionary<int, Dictionary<(int X, int Z), Crossings.Column>>();
+        var bridged = new HashSet<int>();
         for (var i = 0; i < context.Placed.Count; i++)
         {
             if (context.Placed[i] is not { } placed)
@@ -36,6 +38,8 @@ public static class OverlapCheck
                             Actual: new() { ["x"] = cell.X, ["y"] = cell.Y, ["z"] = cell.Z, ["pieceIndex"] = other }));
                 here.Add(i);
             }
+            if (crossed.Count > 0)
+                bridged.UnionWith([i, .. crossed]);
             foreach (var other in crossed)
                 if (!reported.Contains(other) && !Crossings.IsBridge(context.Blocks[other]!, context.Blocks[i]!)
                     && !Enumerable.Range(other + 1, i - other - 1).Any(k => IsCheckpoint(context, k)))
@@ -45,6 +49,13 @@ public static class OverlapCheck
                         Expected: new() { ["checkpointBetween"] = true },
                         Actual: new() { ["checkpointBetween"] = false, ["pieceIndex"] = other }));
         }
+        for (var i = 0; i < context.Placed.Count; i++)
+            if (context.Spec.Pieces[i].Block is not null && context.Blocks[i] is { } block && !bridged.Contains(i) && Crossings.IsHalfBridge(context.Catalog, block))
+                context.Warnings.Add(new ValidationIssue("track.half-bridge",
+                    $"Piece {i} ('{block.Id}') is one road of a bridge whose other road the track never drives: that road is cut off at both ends.",
+                    i, ValidationContext.PiecePath(i),
+                    Expected: new() { ["roadsDriven"] = 2 },
+                    Actual: new() { ["roadsDriven"] = 1 }));
     }
 
     private static bool IsCheckpoint(ValidationContext context, int piece) =>

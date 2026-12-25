@@ -68,7 +68,7 @@ public class TrackTypeTests
             // Ring checkpoints come with the type's share of jumps (decision 132), crossings from the straight they replace (225), not from its weights.
             Assert.All(spec.Pieces.Skip(1).SkipLast(1), p => Assert.True(type.Weight(p.Block ?? p.Prefab ?? p.Area!) > 0
                 || p.Block is { } b && Stadium.IsRing(Stadium.Find(b)!) && type.Rings > 0
-                || p.Block == "road-crossing" && spec.Pieces.Count(o => (o.Block, o.X, o.Y, o.Z) == (p.Block, p.X, p.Y, p.Z)) == 2, p.Block ?? p.Prefab ?? p.Area));
+                || p.Block is not null && spec.Pieces.Count(o => o.Block is not null && (o.X, o.Y, o.Z) == (p.X, p.Y, p.Z)) == 2, p.Block ?? p.Prefab ?? p.Area));
             Assert.Equal(id, spec.Generator!.Options!["type"].Text);
         }
     }
@@ -458,6 +458,7 @@ public class TrackTypeTests
 
     [Theory]
     [InlineData("road-start")] // start and finish are always used, never weighed
+    [InlineData("dirt-high-bridge-low")] // half a bridge: only laid where the track crosses itself (decision 225)
     [InlineData("platform-to-road2")] // one road end: only used inside prefabs
     [InlineData("no-such-block")]
     public void UnusablePart_IsRejected(string id)

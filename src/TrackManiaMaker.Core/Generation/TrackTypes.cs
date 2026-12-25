@@ -26,9 +26,10 @@ public sealed class TrackTypeFormatException(string checkId, string path, string
 /// <see cref="Gaps"/>: how many jumps over a gap off a plain road end (not a ramp) real maps of the
 /// type have per 1000 cells driven (task 9.5, decision 124); 0 = the generator lays none.
 /// <see cref="Rings"/>: the percentage of jumps that fly through a ring checkpoint (task 9.17, decision 132); 0 = none.
-/// <see cref="Crossings"/>: the percentage of tracks that aim for a crossing with themselves (issue #41, decision 225); 0 = only by chance.
+/// <see cref="Crossings"/>: the percentage of start spots whose track may cross itself on one level, and aims to (issue #41, decision 225); 0 = none.
+/// <see cref="Bridges"/>: the percentage that aims to cross itself at a bridge block; 0 = only by chance.
 public sealed record TrackType(string Id, string Description, IReadOnlyDictionary<string, int> Weights, double? MaxSpeedKmh, double? MinSpeedKmh,
-    SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null, double Gaps = 0, double Rings = 0, double Crossings = 0)
+    SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null, double Gaps = 0, double Rings = 0, double Crossings = 0, double Bridges = 0)
 {
     public IReadOnlyList<int> StartHeights { get; init; } = [];
 
@@ -79,7 +80,7 @@ public static class TrackTypeJson
     public const int MaxWeight = 10000;
 
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "types"];
-    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "startRoad", "gaps", "rings", "crossings", "weights"];
+    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "startRoad", "gaps", "rings", "crossings", "bridges", "weights"];
     private static readonly string[] ShareFields = ["connectorTypes", "percent", "parts"];
     private static readonly string[] TransitionFields = ["connectorTypes", "count", "lastIntoFinish"];
 
@@ -121,7 +122,7 @@ public static class TrackTypeJson
     /// <summary>A part the generator can place in the middle of a track: such a block, a prefab or an area.</summary>
     private static bool Usable(string id, BlockCatalog catalog, PrefabLibrary prefabs) =>
         catalog.Find(id) is { } b
-            ? b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2
+            ? b.Role is BlockRole.Normal or BlockRole.Checkpoint && b.Connectors.Count >= 2 && !Validation.Crossings.IsHalfBridge(catalog, b)
                 // An area's bank top wall: its weight says how often the area gets a bank (decision 110).
                 || catalog.Areas.Any(a => a.Slope?.Border.Top?.Id == id)
                 // An area's quarter pipe: its weight says how often the area's turns are walled (task 10.5).
@@ -172,7 +173,8 @@ public static class TrackTypeJson
             types[id] = new TrackType(id, Text(Required(tf, "description", path), path + "/description"), weights, maxSpeed, minSpeed,
                 tf.TryGetValue("minShare", out var share) ? Share(share, path + "/minShare") : null,
                 tf.TryGetValue("maxTransitions", out var transitions) ? Transitions(transitions, path + "/maxTransitions") : null,
-                Bounded(tf, "gaps", path, 1000, "per 1000 cells"), Bounded(tf, "rings", path, 100, "percent of jumps"), Bounded(tf, "crossings", path, 100, "percent of tracks"))
+                Bounded(tf, "gaps", path, 1000, "per 1000 cells"), Bounded(tf, "rings", path, 100, "percent of jumps"), Bounded(tf, "crossings", path, 100, "percent of tracks"),
+                Bounded(tf, "bridges", path, 100, "percent of tracks"))
             {
                 StartHeights = Choices(tf, "startHeight", path),
                 StartRoad = Choices(tf, "startRoad", path),

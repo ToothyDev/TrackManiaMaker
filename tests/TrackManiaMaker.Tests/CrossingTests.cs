@@ -86,6 +86,16 @@ public class CrossingTests
         Assert.Single(TrackBuilder.ToBlocks(spec, Stadium), b => b.Name == "StadiumRoadDirtToRoadDirtHighBridge");
     }
 
+    [Theory]
+    [InlineData("dirt-high-straight", "dirt-high-bridge-high")]
+    [InlineData("dirt-straight", "dirt-high-bridge-low")]
+    public void ABridgeWithOneRoadDriven_IsAWarning(string road, string bridge)
+    {
+        var warning = Assert.Single(Validate(Drive(16, 1, 10, road, bridge, road)).Warnings, w => w.CheckId == "track.half-bridge");
+
+        Assert.Equal(1, warning.PieceIndex);
+    }
+
     private static AreaStep Go(int cells) => new(AreaTurn.Straight, cells);
     private static AreaStep Left(int cells) => new(AreaTurn.Left, cells);
 
@@ -153,7 +163,7 @@ public class CrossingTests
         return [.. shapes.SelectMany((s, i) => s.Cells.Where(c => !first.TryAdd(c, i)).Select(c => (first[c], i))).Distinct()];
     }
 
-    private static TrackType Aiming(string type) => TestData.Types.Find(type)! with { Crossings = 100 };
+    private static TrackType Aiming(string type) => TestData.Types.Find(type)! with { Crossings = 100, Bridges = type == "dirt" ? 100 : 0 };
 
     [Theory]
     [InlineData("tech", "road-crossing")]
@@ -173,5 +183,18 @@ public class CrossingTests
                 var ends = placed[k]!.Connectors.Select(c => c.Side).ToList();
                 Assert.Contains(ends, s => placed[k - 1] is not { } b || b.Connectors.Any(c => c.Target == placed[k]!.Cells[0] && c.Side == Placement.Opposite(s)));
             }
+    }
+
+    /// <summary>A bridge is only laid where the track drives both its roads, and players meet at most one crossing they could turn off at.</summary>
+    [Fact]
+    public void GeneratedTracks_LayNoHalfBridge_AndCrossOnOneLevelOnce()
+    {
+        var specs = GeneratedTracks.First(8, TestData.Types.Find("dirt")!).Concat(GeneratedTracks.First(6, Aiming("dirt"))).Select(t => t.Spec).ToList();
+        Assert.Contains(specs, s => s.Pieces.Any(p => p.Block?.Contains("dirt-high-bridge") == true));
+        Assert.All(specs, spec =>
+        {
+            Assert.DoesNotContain(TrackValidator.Validate(spec, Stadium, TestData.Prefabs, PhysicsTestData.Table).Warnings, w => w.CheckId is "track.half-bridge" or "track.crossing-shortcut");
+            Assert.True(Shared(spec).Count(p => !Crossings.IsBridge(Stadium.Find(spec.Pieces[p.First].Block!)!, Stadium.Find(spec.Pieces[p.Second].Block!)!)) <= 1);
+        });
     }
 }

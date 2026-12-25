@@ -97,6 +97,7 @@ Rules:
 
   The builder writes a shared block once. On one level the player can turn off at the crossing, so with no
   checkpoint piece between the two visits the validator warns (`track.crossing-shortcut`); not at a bridge.
+  It also warns about a bridge with only one of its roads driven (`track.half-bridge`): the other road is cut off at both ends.
 - **Ring checkpoints** (task 9.17, decision 132): a ring hung in the air (`checkpoint-ring`) is a
   checkpoint piece between a jump's takeoff and its landing. Its road ends lead into the air, so
   it is jumped to (straight ahead of the takeoff, as above) and jumped from (the landing straight
