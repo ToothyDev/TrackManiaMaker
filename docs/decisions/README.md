@@ -539,3 +539,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #34 — finer track type weights (2026-12-25)
 
 - [219](219.md) Track type weights ×100 (old 1 = 100, at most 10000); street bumps in tech (1 each) and fullspeed (1–5) at about the replays' rate; in tech a bump can't get rarer by weight alone, the walk takes it where all else fails (generator 0.79.0)
+
+## Issue #37 — dirt terrain (2026-12-25)
+
+- [220](220.md) How dirt terrain is built (`StadiumDirt`, `StadiumDirtBorder`, `StadiumDirtHill`): tile variant from the 8 neighbours, one step (2) per cell, which terrain each dirt and hill block stands on, entry only by `StadiumRoadDirtToRoadGrass`; laying it under finished tracks fits 5 of 48

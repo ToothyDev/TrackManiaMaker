@@ -1,0 +1,4 @@
+using System.Text.Json; using TrackManiaMaker.Core.Maps;
+var b = JsonDocument.Parse(File.ReadAllText(args[0])).RootElement.EnumerateArray().Select(e => new MapBlock(e.GetProperty("n").GetString()!, e.GetProperty("x").GetInt32(), e.GetProperty("y").GetInt32(), e.GetProperty("z").GetInt32(), e.GetProperty("d").GetString()!, e.GetProperty("g").GetBoolean(), (byte)e.GetProperty("v").GetInt32(), (byte)e.GetProperty("sv").GetInt32())).ToList();
+using (var f = File.Create(args[1])) MapWriter.Write("/home/user/TrackManiaMaker/data/templates/Stadium.Challenge.Gbx", f, "Dirt terrain test", b, 370001);
+var r = MapReader.Read(args[1]); Console.WriteLine($"{r.Blocks.Count} blocks, same: {r.Blocks.SequenceEqual(b)}, {r.Name}, by-type: {string.Join(" ", b.GroupBy(x => x.Name).OrderByDescending(g => g.Count()).Take(4).Select(g => g.Key + "=" + g.Count()))}");
