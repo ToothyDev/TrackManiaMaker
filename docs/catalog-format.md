@@ -83,7 +83,8 @@ A block with a `terrain` may be placed at every height the ground can have, what
 | `id` | yes | string | Our id, used in specs: lowercase letters, digits and `-`, e.g. `road-straight`. |
 | `gameName` | yes | string | The block name as the game stores it, e.g. `StadiumRoadMain`. Copied from game data or a reference map, never made up. |
 | `role` | yes | `"start"`, `"finish"`, `"checkpoint"`, `"normal"` | What the block means for a race. The start/finish check (task 4.2) and checkpoint check (task 4.6) use it. |
-| `variant` | no | integer | The variant number the builder writes (straight road = 3, decision 33). Default `0`. Sub-variants are chosen by the builder from the neighbours (issue #46), so they are not here. |
+| `variant` | no | integer | The variant number the builder writes (straight road = 3, decision 33). Default `0`. |
+| `groundLooks` | no | integer ≥ 1 | How many looks (sub-variants 0, 1, …) the block has when it stands on the ground (decision 224). They only look different; the builder picks one by cell. Off the ground it is always 0. Default `1`. |
 | `directions` | no | array | The rotations the block may be placed in. Default: all four. |
 | `placement` | no | `"any"`, `"ground"`, `"air"` | Where the block works: `ground` = only at `grid.groundY` (e.g. scenery), `air` = never at `groundY` (e.g. the airship). Default `"any"`. Checked by the validator. |
 | `intendedEntry` | no | integer | For blocks that can be driven both ways but have an intended orientation with small visual differences (checkpoints): index in `connectors` of the connector meant as the entry. The generator places the block that way; the validator doesn't complain about the other way. |
@@ -331,8 +332,7 @@ confirmed (decision 38).
 
 - **Prefabs** (several blocks with parameters) — their own format ([prefab-format.md](prefab-format.md)).
 - **Physics** (speed, grip per surface) — the physics table ([physics-format.md](physics-format.md)).
-- **Sub-variant rules, pillars, scenery** — the builder's job, from reference maps or
-  game data (issue #46).
+- **Pillars, scenery** — the builder's job, from reference maps or game data.
 - **Clearance** (empty space a block needs above it, e.g. for a jump) — added when a
   check needs it (task 4.5 or Phase 7).
 - **Blocks that aren't in the catalog**: `data/catalog/Stadium.coverage.json` lists every game block missing

@@ -33,6 +33,12 @@ public static class TerrainLayer
         return pieces.Any(p => p.Needs.Count > 0) ? new TerrainSolver(catalog.Grid, terrain, pieces) : null;
     }
 
+    /// <summary>
+    /// Which of a block's <paramref name="looks"/> (sub-variants that only look different) it gets in a cell. The editor picks at
+    /// random; this varies from cell to cell and is always the same for a cell (decisions 221, 224).
+    /// </summary>
+    public static byte Look(int x, int z, int looks) => (byte)((x * 7 + z * 13) % looks);
+
     /// <summary>The ground blocks, one per cell that has any, row by row. Their looks vary with the cell.</summary>
     public static List<MapBlock> Blocks(TerrainSolver ground, CatalogTerrain terrain, CatalogGrid grid)
     {
@@ -50,7 +56,7 @@ public static class TerrainLayer
                 var tile = terrain.Tiles[low];
                 var border = y < grid.GroundY;
                 blocks.Add(new MapBlock(border ? terrain.Border : terrain.Hill, x, y, z, tile.Direction.ToString(), IsGround: true,
-                    Variant: (byte)tile.Variant, SubVariant: (byte)((x * 7 + z * 13) % (border ? tile.BorderLooks : tile.HillLooks))));
+                    Variant: (byte)tile.Variant, SubVariant: Look(x, z, border ? tile.BorderLooks : tile.HillLooks)));
             }
         return blocks;
     }

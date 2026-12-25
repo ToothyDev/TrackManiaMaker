@@ -52,6 +52,7 @@
       "gameName": "StadiumRoadMain",
       "role": "normal",
       "variant": 3,
+      "groundLooks": 4,
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
@@ -3308,6 +3309,7 @@
       "gameName": "StadiumRoadDirtHigh",
       "role": "normal",
       "variant": 3,
+      "groundLooks": 4,
       "placement": "ground",
       "cells": [
         {"x": 0, "y": 0, "z": 0}

@@ -27,12 +27,6 @@ public sealed class BuildException(string checkId, string message, int? pieceInd
 /// </summary>
 public static class TrackBuilder
 {
-    /// <summary>Sub-variant of a variant block at either end of a run of the same block (decision 35).</summary>
-    public const byte SubVariantRunEnd = 2;
-
-    /// <summary>Sub-variant of a variant block with the same block before and after it (decision 35).</summary>
-    public const byte SubVariantRunMiddle = 0;
-
     /// <param name="prefabs">The environment's prefabs; null = none (tracks of blocks only).</param>
     public static IReadOnlyList<MapBlock> ToBlocks(TrackSpec spec, BlockCatalog catalog, PrefabLibrary? prefabs = null)
     {
@@ -41,14 +35,13 @@ public static class TrackBuilder
         var path = TrackPath.Follow(placed, catalog.IntoAir, jumps: true);
         var occupied = placed.SelectMany(p => p.Cells).ToHashSet();
         var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path).Concat(AreaBorders.Place(areas, occupied, catalog.Grid, path)).ToList();
-        var blocks = expanded.Select(b => b.Block).ToArray();
         var ground = TerrainLayer.Solve(spec, catalog, shapes, variants, placed);
-        return [.. expanded.Select((b, i) => new MapBlock(
-            b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString(),
-            IsGround: b.Y == catalog.Grid.GroundY || b.Block.Terrain is not null || ground is not null && OnGround(ground, b.X, b.Y, b.Z, catalog.Grid),
-            Variant: (byte)b.Block.Variant,
-            SubVariant: SubVariant(blocks, i),
-            Skin: b.Skin)),
+        return [.. expanded.Select(b =>
+            {
+                var isGround = b.Y == catalog.Grid.GroundY || b.Block.Terrain is not null || ground is not null && OnGround(ground, b.X, b.Y, b.Z, catalog.Grid);
+                return new MapBlock(b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString(), isGround, Variant: (byte)b.Block.Variant,
+                    SubVariant: isGround ? TerrainLayer.Look(b.X, b.Z, b.Block.GroundLooks) : (byte)0, Skin: b.Skin);
+            }),
             .. OpenEndClips(expanded, catalog, ground),
             .. ground is null ? [] : TerrainLayer.Blocks(ground, catalog.Terrain!, catalog.Grid)];
     }
@@ -168,22 +161,6 @@ public static class TrackBuilder
             (shapes[i], variants[i]) = (variant.Shape, variant);
         }
         return (shapes, variants, areas);
-    }
-
-    /// <summary>
-    /// The editor stores a sub-variant for "smart" road blocks (those with a variant) that
-    /// only changes their textures slightly. Observed (decision 35): 2 next to a different
-    /// block, 0 between two of the same. Other cases are unknown (issue #46); this rule
-    /// reproduces the user's hand-built straight exactly and the curve map but for one block.
-    /// Blocks without a variant always get 0, as in both reference maps.
-    /// </summary>
-    private static byte SubVariant(CatalogBlock[] blocks, int i)
-    {
-        if (blocks[i].Variant == 0)
-            return 0;
-        var sameBefore = i > 0 && blocks[i - 1].Id == blocks[i].Id;
-        var sameAfter = i < blocks.Length - 1 && blocks[i + 1].Id == blocks[i].Id;
-        return sameBefore && sameAfter ? SubVariantRunMiddle : SubVariantRunEnd;
     }
 
     /// <summary>A map UID seed that is the same for the same spec (FNV-1a over the spec's stable JSON).</summary>

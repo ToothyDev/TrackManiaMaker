@@ -59,7 +59,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Session 4c — in-game test 2, README (2026-09-24)
 
-- [35](035.md) Straight road sub-variants follow the editor's choice
+- [35](035.md) Straight road sub-variants follow the editor's choice — replaced by 224
 - [36](036.md) Coppers (map price) are not recalculated yet (replaced by 199)
 - [37](037.md) LICENSE is the verbatim GPL-3.0 text
 
@@ -552,3 +552,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #38 — dirt surface physics (2026-12-25)
 
 - [223](223.md) Dirt gets its own acceleration (0.9 of road) and grip (~0.75), and loses acceleration while cornering (it slides), physics table `materials` by block; replays record the material under each wheel (block names mislead); braking stays the road's (generator 0.82.0)
+
+## Issue #46 — road sub-variants (2026-12-25)
+
+- [224](224.md) A straight road's sub-variant is a random look, not a rule about its neighbours: 0–3 on the ground, always 0 off it; catalog `groundLooks`, the builder picks by cell

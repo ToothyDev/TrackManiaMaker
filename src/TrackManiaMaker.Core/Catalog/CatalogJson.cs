@@ -48,7 +48,7 @@ public static partial class CatalogJson
     /// <summary>The skins layouts ask a block for (task 10.7f): a stunt sign's arrows (up: a gap loop's, task L2).</summary>
     public static readonly string[] SkinNames = ["left", "right", "up"];
     private static readonly string[] BlockFields =
-        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "terrain", "connectors", "cost", "weight", "skins", "description", "sources", "unconfirmed"];
+        ["id", "gameName", "role", "variant", "groundLooks", "directions", "placement", "intendedEntry", "cells", "terrain", "connectors", "cost", "weight", "skins", "description", "sources", "unconfirmed"];
     private static readonly string[] CellFields = ["x", "y", "z"];
     private static readonly string[] ConnectorFields = ["x", "y", "z", "side", "type", "flow", "incline"];
     private static readonly string[] SourceFields = ["type", "ref", "note"];
@@ -577,6 +577,7 @@ public static partial class CatalogJson
             GameName = f.RequiredText("gameName"),
             Role = f.Enum<BlockRole>("role"),
             Variant = f.OptionalInt("variant") ?? 0,
+            GroundLooks = Looks(f, "groundLooks"),
             Directions = directions,
             Placement = f.OptionalEnum("placement", BlockPlacement.Any),
             IntendedEntry = intendedEntry,
@@ -617,10 +618,11 @@ public static partial class CatalogJson
                     $"No tile for ground with these neighbours lower: {string.Join(", ", TerrainShape.Names.Where((_, i) => (TerrainShape.Reduce(shape) & 1 << i) != 0))}.");
         return new CatalogTerrain(f.RequiredText("flat"), f.RequiredText("border"), f.RequiredText("hill"), step, f.RequiredText("clip"),
             ConnectorTypeList(f.Required("clipConnectorTypes"), f.At("clipConnectorTypes"), connectorTypes), tiles);
-
-        static int Looks(Reader t, string name) => t.OptionalInt(name) is not { } n ? 1
-            : n > 0 ? n : throw new CatalogFormatException("catalog.invalid-value", t.At(name), $"{name} must be positive.");
     }
+
+    /// <summary>How many looks (sub-variants) there are of something: 1 unless the field says more.</summary>
+    private static int Looks(Reader f, string name) => f.OptionalInt(name) is not { } n ? 1
+        : n > 0 ? n : throw new CatalogFormatException("catalog.invalid-value", f.At(name), $"{name} must be positive.");
 
     private static BlockTerrain ReadBlockTerrain(JsonElement element, string path, string id, List<GridCell> cells)
     {
