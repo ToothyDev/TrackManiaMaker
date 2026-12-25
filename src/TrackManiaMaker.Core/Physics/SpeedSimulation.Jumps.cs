@@ -272,17 +272,46 @@ public static partial class SpeedSimulation
             }
         }
 
-        // How steeply the car meets the road it lands on after a gap (task 9.5): its path's angle
-        // below the horizontal, less the road's.
-        var angle = landing >= 0 && overGap
-            ? (Math.Atan2(-vzEnd, vhEnd) + Math.Atan(pts[landing].Grade)) * 180 / Math.PI
-            : 0;
+        // How steeply the car meets the road it lands on (task 9.5).
+        var angle = landing >= 0 ? LandingDegrees(vhEnd, vzEnd, pts[landing].Grade) : 0;
 
         var kmh = PhysicsTable.KmhPerMs;
         var flight = new Flight(launch?.Piece ?? start.Piece, speed * kmh, pts[end].S - start.S, highest,
             landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, room, slip, impact, stunt, gate, gateHeight, speedHit, hitKmh, hitLimit,
             jump, overGap, shortPiece, neededSpeed * kmh, angle, blocked, blockedPiece, blockedByWall, ringMissed, ringOffset);
         return (flight, end);
+    }
+
+    /// <summary>The angle (degrees) between the car's path as it lands and the road: the path's below the horizontal, less the road's.</summary>
+    private static double LandingDegrees(double horizontal, double vertical, double grade) =>
+        (PortableMath.Atan2(-vertical, horizontal) + PortableMath.Atan(grade)) * 180 / Math.PI;
+
+    /// <summary>
+    /// The fastest speed (m/s, in steps of 2 % down from <paramref name="speed"/>) at which the car, taking off from the crest at
+    /// point <paramref name="from"/>, meets the road at <paramref name="steepest"/> degrees or less (decision 216); at the least
+    /// the speed that keeps it on the road there. <paramref name="read"/> = the furthest point looked at (the line's end: its length).
+    /// </summary>
+    private static double FlatEnough(DrivingLine line, PhysicsTable physics, int from, double speed, double steepest, out int read)
+    {
+        var pts = line.PointArray;
+        read = from + 1;
+        ref readonly var start = ref pts[from];
+        var cos = 1 / Math.Sqrt(1 + start.Grade * start.Grade);
+        var grounded = Math.Sqrt(physics.Gravity * cos / -start.Curvature);
+        for (var at = speed; at > grounded; at *= 0.98)
+        {
+            var path = new AirPath(at * cos, at * start.Grade * cos, physics.Gravity, physics.AirDrag?.Value ?? 0);
+            var j = from + 1;
+            while (j < line.PointCount && start.Height + path.Height(pts[j].S - start.S) > pts[j].Height)
+                j++;
+            read = Math.Max(read, j);
+            if (j == line.PointCount)
+                return at;
+            var d = pts[j].S - start.S;
+            if (LandingDegrees(path.HorizontalSpeed(d), path.VerticalSpeed(d), pts[j].Grade) <= steepest)
+                return at;
+        }
+        return grounded;
     }
 
     /// <summary>

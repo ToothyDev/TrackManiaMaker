@@ -390,7 +390,7 @@ public static partial class AreaLayouts
             for (var k = 1; k < m; k++)
             {
                 var a = Math.PI / 2 * k / m;
-                Add(cx - radius * sx * Math.Cos(a) + radius * hx * Math.Sin(a), cz - radius * sz * Math.Cos(a) + radius * hz * Math.Sin(a));
+                Add(cx - radius * sx * PortableMath.Cos(a) + radius * hx * PortableMath.Sin(a), cz - radius * sz * PortableMath.Cos(a) + radius * hz * PortableMath.Sin(a));
             }
             (px, pz, hx, hz) = (cx + radius * hx, cz + radius * hz, sx, sz);
         }

@@ -218,6 +218,42 @@ public class PhysicsTests
         Assert.Empty(profile.Problems);
     }
 
+    /// <summary>Decision 216: a crest the car would fly off so far that it lands too steeply is braked for, no more than needed.</summary>
+    [Fact]
+    public void Crest_TheCarWouldLandTooSteeplyAfter_IsBrakedFor()
+    {
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(12), .. Hill, .. PhysicsTestData.Straights(8), Finish]);
+        var steep = Assert.Single(PhysicsTestData.Simulate(spec, WithSteepest(null)).Flights);
+        var limit = steep.LandingAngle - 3;
+
+        var profile = PhysicsTestData.Simulate(spec, WithSteepest(limit));
+
+        Assert.Empty(profile.Problems);
+        Assert.All(profile.Flights, f => Assert.InRange(f.LandingAngle, 0, limit));
+        var crest = profile.Pieces[steep.TakeoffPiece].MinKmh;
+        Assert.InRange(crest, steep.SpeedKmh / 2, steep.SpeedKmh - 1);
+    }
+
+    /// <summary>Decision 216: a launch is taken at full speed (decision 108), so one that lands too steeply (here on the foot of a climb) is an error.</summary>
+    [Fact]
+    public void LaunchOntoAClimb_LandsTooSteeply()
+    {
+        var spec = PlatformRun(8, [.. PhysicsTestData.Straights(1), .. Hill, .. PhysicsTestData.Straights(3)]);
+        var flight = Assert.Single(PhysicsTestData.Simulate(spec, WithSteepest(null)).Flights, f => f.TakeoffPiece == 14);
+
+        var result = PhysicsTestData.ValidateWithPhysics(spec, WithSteepest(flight.LandingAngle - 1));
+
+        var error = Assert.Single(result.Errors, e => e.CheckId == "physics.landing-angle");
+        Assert.Equal(14, error.PieceIndex);
+        Assert.Equal(1, error.Delta!["degrees"]!.GetValue<double>(), 0.11);
+        Assert.DoesNotContain(PhysicsTestData.ValidateWithPhysics(spec, WithSteepest(flight.LandingAngle + 1)).Errors, e => e.CheckId == "physics.landing-angle");
+    }
+
+    private static PhysicsTable WithSteepest(double? degrees) => PhysicsTestData.Table with
+    {
+        Margins = PhysicsTestData.Table.Margins with { FlightLandingAngle = degrees is { } d ? new PhysicsValue(d, "estimate") : null },
+    };
+
     [Fact]
     public void SlowCrest_IsNoFlight()
     {

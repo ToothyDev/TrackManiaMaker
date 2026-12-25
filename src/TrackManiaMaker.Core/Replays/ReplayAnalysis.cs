@@ -69,7 +69,7 @@ public static class ReplayAnalysis
         if (f.Horizontal < 0.1)
             return 0;
         var v = s.Velocity;
-        return Math.Abs(Math.Atan2(f.X * v.Z - f.Z * v.X, f.X * v.X + f.Z * v.Z)) * 180 / Math.PI;
+        return Math.Abs(PortableMath.Atan2(f.X * v.Z - f.Z * v.X, f.X * v.X + f.Z * v.Z)) * 180 / Math.PI;
     }
 
     private const double Median = 0.5;
@@ -111,7 +111,7 @@ public static class ReplayAnalysis
             vertical[i] = (b.Velocity.Y - a.Velocity.Y) / dt;
             var cross = a.Velocity.X * b.Velocity.Z - a.Velocity.Z * b.Velocity.X;
             var dot = a.Velocity.X * b.Velocity.X + a.Velocity.Z * b.Velocity.Z;
-            turn[i] = Math.Abs(Math.Atan2(cross, dot)) / dt * samples[i].Velocity.Horizontal;
+            turn[i] = Math.Abs(PortableMath.Atan2(cross, dot)) / dt * samples[i].Velocity.Horizontal;
         }
 
         var falling = new List<double>();

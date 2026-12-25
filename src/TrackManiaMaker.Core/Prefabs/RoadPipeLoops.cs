@@ -463,7 +463,7 @@ public static class RoadPipeLoops
 
     /// <summary>How far ahead (cells) of its entry edge the car of a pipe into a road loop is, seen from above, a share <paramref name="t"/> along its line.</summary>
     private static double IntoLoopAhead(double t) =>
-        t < 0.35 ? (1 + IntoPipe) * Math.Sin(Math.PI / 2 * t / 0.35)
-        : t < 0.8 ? 1 + IntoPipe - (IntoPipe + BackThroughLoop) * (1 - Math.Cos(Math.PI * (t - 0.35) / 0.45)) / 2
-        : 1 - BackThroughLoop + BackThroughLoop * (1 - Math.Cos(Math.PI / 2 * (t - 0.8) / 0.2));
+        t < 0.35 ? (1 + IntoPipe) * PortableMath.Sin(Math.PI / 2 * t / 0.35)
+        : t < 0.8 ? 1 + IntoPipe - (IntoPipe + BackThroughLoop) * (1 - PortableMath.Cos(Math.PI * (t - 0.35) / 0.45)) / 2
+        : 1 - BackThroughLoop + BackThroughLoop * (1 - PortableMath.Cos(Math.PI / 2 * (t - 0.8) / 0.2));
 }

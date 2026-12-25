@@ -523,3 +523,11 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #81 — tapered banks (2026-12-24)
 
 - [215](215.md) A bank's slope straight rows are only as long as the band in them (fill 0.76 of the rectangle, real banks 0.75); steps closed with the diagonal pair and the top wall between, also at 2+ cells, unlike sloped turns (115); the slope start stays as long as the floor below it (generator 0.77.0)
+
+## Issue #42 — landing angle for every flight (2026-12-25)
+
+- [216](216.md) A crest or launch may meet the road at 30° at most (`flightLandingAngle`, `physics.landing-angle`; gaps keep 10°): p95 of the clean landings; crests are braked for, launches refused (generator 0.78.0)
+
+## Issue #86 — the same track on every system (2026-12-25)
+
+- [217](217.md) `PortableMath` instead of the system's sine, cosine, arctangent, logarithm and power in `Core`: Windows and Linux differ in the last digit, which gave another track for the same seed (generator 0.78.0)

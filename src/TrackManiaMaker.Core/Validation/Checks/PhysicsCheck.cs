@@ -25,6 +25,8 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// <item><c>physics.stuck</c> — the car can't climb a piece;</item>
 /// <item><c>physics.jump-short</c> — a jump over a gap (task 9.5) doesn't reach the road beyond it
 ///   with margin (at the <c>jumpSpeed</c> share of its takeoff speed), or not at all;</item>
+/// <item><c>physics.landing-angle</c> — off a crest it can't brake for in time, or off a launch, the car meets the road steeper than
+///   <c>flightLandingAngle</c> (decision 216);</item>
 /// <item><c>physics.jump-landing</c> — after a gap the car meets the road steeper than
 ///   <c>landingAngle</c>: a rough landing;</item>
 /// <item><c>physics.jump-blocked</c> — over a gap the car flies into a cell another piece fills, or anywhere on a jump's flight into an area's border wall.</item>
@@ -106,6 +108,18 @@ public static class PhysicsCheck
                     Expected: new() { ["maxKmh"] = R(p.LimitKmh) },
                     Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["flightMetres"] = R(f.Metres), ["kmh"] = R(p.ActualKmh), ["limitPiece"] = f.SpeedHit },
                     Delta: new() { ["kmh"] = R(p.ActualKmh - p.LimitKmh) });
+            }
+            case "landing-angle":
+            {
+                var f = p.Flight!;
+                var max = physics.Margins.FlightLandingAngle!.Value;
+                return new ValidationIssue("physics.landing-angle",
+                    $"Piece {p.PieceIndex} ('{id}'): the car takes off here at {R(f.SpeedKmh)} km/h and meets the road of piece {f.LandingPiece} at {R(f.LandingAngle)}°, " +
+                    $"steeper than a flight may land ({R(max)}° at most). Drop less, land on road that falls away (a slope down), or make the car slower here.",
+                    p.PieceIndex, path,
+                    Expected: new() { ["maxLandingDegrees"] = R(max) },
+                    Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["landingPiece"] = f.LandingPiece, ["landingDegrees"] = R(f.LandingAngle) },
+                    Delta: new() { ["degrees"] = R(f.LandingAngle - max) });
             }
             case "gate-overflight":
             {

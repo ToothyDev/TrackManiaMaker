@@ -59,6 +59,7 @@ public static partial class SpeedSimulation
         public (LinePoint[]? From, int Count) SameAs;
         public double[] Limit = [], Stretch = [], Slower = [];
         /// <summary>Scratch of one run (nothing the next run reads).</summary>
+        public double[] CrestMax = [];
         public bool[] NearWall = [], NoBrake = [];
         public int[] Before = [], After = [];
         public List<PieceInput> Pieces = [];
@@ -73,7 +74,7 @@ public static partial class SpeedSimulation
             if (Limit.Length >= n)
                 return;
             var size = Math.Max(n, Limit.Length * 2);
-            (Limit, Stretch, Slower) = (new double[size], new double[size], new double[size]);
+            (Limit, Stretch, Slower, CrestMax) = (new double[size], new double[size], new double[size], new double[size]);
             (NearWall, NoBrake, Before, After) = (new bool[size], new bool[size], new int[size], new int[size]);
         }
 
@@ -146,7 +147,7 @@ public static partial class SpeedSimulation
         public int N;
         public List<bool> Barrier = [];
         public bool[] NoBrake = [];
-        public double[] Back = [], V = [];
+        public double[] CrestMax = [], Back = [], V = [];
         public bool[] BoostOver = [], Airborne = [];
         public int Steps;
         /// <summary>Per step: the point it starts at, the furthest point the steps before it read, and the state it starts with.</summary>
@@ -158,7 +159,7 @@ public static partial class SpeedSimulation
         public List<FlightLookups?> Lookups = [];
         public List<PhysicsProblem> Problems = [];
         public List<int> Grounded = [];
-        public List<(int, int)> TooFast = [];
+        public List<(int, int, double)> TooFast = [];
         /// <summary>The rule checks per piece: its speeds, the driving time, length and rule breaks up to and with it, and whether a flight hits it.</summary>
         public List<PieceSpeed> PieceSpeeds = [];
         public List<(double Seconds, double Metres, int Problems)> PieceTotals = [];
@@ -172,6 +173,7 @@ public static partial class SpeedSimulation
                 return;
             var size = Math.Max(n, Back.Length * 2);
             Array.Resize(ref NoBrake, size);
+            Array.Resize(ref CrestMax, size);
             Array.Resize(ref Back, size);
             Array.Resize(ref V, size);
             Array.Resize(ref BoostOver, size);
