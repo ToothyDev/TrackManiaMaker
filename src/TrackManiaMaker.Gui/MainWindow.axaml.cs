@@ -5,6 +5,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using TrackManiaMaker.Core;
+using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Gui.Controls;
 using TrackManiaMaker.Gui.Pages;
 using TrackManiaMaker.Gui.Services;
@@ -31,6 +33,8 @@ public sealed partial class MainWindow : Window
         (Workshop, this.storage, Settings) = (workshop, storage, storage.LoadSettings());
         Library = new TrackLibrary(storage.TracksFolder);
         InitializeComponent();
+        Title = $"{AppInfo.Name} {AppInfo.Version}";
+        GeneratorVersion.Text = $"Generator {RandomGenerator.Version}";
         // Soft letters in their true shape, as a game draws them: not snapped to the pixel grid, no coloured edges.
         TextOptions.SetTextOptions(this, new TextOptions
         {

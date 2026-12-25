@@ -34,6 +34,8 @@
           </Border>
           <ContentControl x:Name="PageHost" Grid.Column="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
         </Grid>
+        <!-- In the strip every page leaves free below its panels. -->
+        <TextBlock x:Name="GeneratorVersion" Classes="faint" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,26,4" IsHitTestVisible="False" />
         <Border x:Name="Overlay" Background="#73000000" IsVisible="False">
           <Border Classes="panel" Background="#F2343C37" Width="600" HorizontalAlignment="Center" VerticalAlignment="Center">
             <DockPanel>

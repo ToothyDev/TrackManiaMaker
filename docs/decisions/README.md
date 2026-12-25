@@ -531,3 +531,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #86 — the same track on every system (2026-12-25)
 
 - [217](217.md) `PortableMath` instead of the system's sine, cosine, arctangent, logarithm and power in `Core`: Windows and Linux differ in the last digit, which gave another track for the same seed (generator 0.78.0)
+
+## Issue #87 — versions in the app and the command line (2026-12-25)
+
+- [218](218.md) Program and generator version shown: window title and bottom right corner, `--version` in the command line; a build that isn't a release is `0.0.0-dev`

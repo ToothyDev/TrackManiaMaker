@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
+    <!-- Only a release has a real version, from the workflow's input (-p:Version, decisions 203 and 218). -->
+    <Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
     <!-- Runs are short: the runtime's profile-guided recompiling costs a run a third more CPU than it gains (decision 200). -->
     <TieredPGO>false</TieredPGO>
   </PropertyGroup>
