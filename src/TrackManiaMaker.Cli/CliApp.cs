@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.CommandLine.Invocation;
 using TrackManiaMaker.Core;
 using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Catalog;
@@ -32,6 +33,9 @@ public static class CliApp
     public static RootCommand BuildRootCommand()
     {
         var root = new RootCommand($"{AppInfo.Name}: procedural track generator for TrackMania Nations Forever.");
+        var version = root.Options.OfType<VersionOption>().Single();
+        version.Description = "Show the program's and the generator's version.";
+        version.Action = new ShowVersions();
         root.Subcommands.Add(BuildGenerateCommand());
         root.Subcommands.Add(BuildValidateCommand());
         root.Subcommands.Add(BuildBuildCommand());
@@ -41,6 +45,17 @@ public static class CliApp
         root.Subcommands.Add(BuildAnalyzeReplayCommand());
         root.Subcommands.Add(BuildSurveyCommand());
         return root;
+    }
+
+    private sealed class ShowVersions : SynchronousCommandLineAction
+    {
+        public override int Invoke(ParseResult parseResult)
+        {
+            var output = parseResult.InvocationConfiguration.Output;
+            output.WriteLine($"{AppInfo.Name} {AppInfo.Version}");
+            output.WriteLine($"Generator {RandomGenerator.Version}");
+            return 0;
+        }
     }
 
     private static Command BuildExtractBlocksCommand()

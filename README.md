@@ -98,6 +98,9 @@ with its medal times, and send it to the game.
 - **Send to Game** saves the map in the folder `TrackManiaMaker` of the game's track list. The app looks for the game's
   folder itself; if yours is elsewhere, set it in **Settings**.
 
+The window's title shows the program's version, the bottom right corner the generator's: the same style, length and seed give the
+same track only with the same generator version. A build that isn't a release calls itself `0.0.0-dev`.
+
 Make the portable Windows version (needs the .NET SDK once; the result runs without it):
 
 ```
@@ -144,7 +147,7 @@ Run commands with:
 dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 ```
 
-`--help` works on its own and after any command, e.g. `build --help`.
+`--help` works on its own and after any command, e.g. `build --help`. `--version` shows the program's and the generator's version.
 
 ### `build` – write a map file
 

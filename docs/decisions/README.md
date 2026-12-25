@@ -532,6 +532,10 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 - [217](217.md) `PortableMath` instead of the system's sine, cosine, arctangent, logarithm and power in `Core`: Windows and Linux differ in the last digit, which gave another track for the same seed (generator 0.78.0)
 
+## Issue #87 — versions in the app and the command line (2026-12-25)
+
+- [218](218.md) Program and generator version shown: window title and bottom right corner, `--version` in the command line; a build that isn't a release is `0.0.0-dev`
+
 ## Issue #34 — finer track type weights (2026-12-25)
 
 - [219](219.md) Track type weights ×100 (old 1 = 100, at most 10000); street bumps in tech (1 each) and fullspeed (1–5) at about the replays' rate; in tech a bump can't get rarer by weight alone, the walk takes it where all else fails (generator 0.79.0)
