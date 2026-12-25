@@ -1,4 +1,4 @@
-# Decision 220: solves the terrain heights under a block list (rules in the decision). Prototype; run from this folder.
+# Decision 221: solves the terrain heights under a block list (rules in the decision). Prototype; run from this folder.
 import json
 R=json.load(open('/home/user/TrackManiaMaker/data/raw/tmnf-blocks.json'))['blocks']
 U={b['name']:b['groundUnits'] for b in R}; A={b['name']:b['airUnits'] for b in R}

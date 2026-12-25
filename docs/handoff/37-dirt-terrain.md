@@ -7,7 +7,7 @@ Generated dirt tracks stand on valid dirt terrain: patches with borders, hills u
 (waves, hill wave, `StadiumRoadDirtToRoadGrass`) in use.
 
 ## Read first (only these)
-- issue #37; decisions 220 (all terrain rules), 135, 189
+- issue #37; decisions 221 (all terrain rules), 135, 189
 - `tools/research/terrain/terrain.py`: `solve` (prototype to port to C#)
 - `src/TrackManiaMaker.Core/Building/TrackBuilder.cs`: `ToBlocks`, `OpenEndClips`; `Validation/Checks/BoundsCheck.cs`
 

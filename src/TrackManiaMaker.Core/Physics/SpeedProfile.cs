@@ -75,11 +75,15 @@ public sealed record Flight(
 /// A place where the simulated run breaks a physics rule. <see cref="Kind"/>: <c>landing</c>,
 /// <c>landing-speed</c>, <c>landing-angle</c>, <c>gate-overflight</c>, <c>area-takeoff</c>, <c>curve-speed</c>, <c>min-speed</c>, <c>stuck</c>,
 /// or for jumps over gaps (task 9.5) <c>jump-short</c>, <c>jump-landing</c>, <c>jump-blocked</c> or
-/// (on the ring's piece, task 9.17) <c>jump-ring</c>.
+/// (on the ring's piece, task 9.17) <c>jump-ring</c>. <see cref="Boost"/>: how strong the turbos that vary (roulettes) boosted in
+/// the run that breaks it (issue #36, decision 220); not typical = the typical run doesn't break it.
 /// </summary>
-public sealed record PhysicsProblem(string Kind, int PieceIndex, double ActualKmh, double LimitKmh, Flight? Flight = null);
+public sealed record PhysicsProblem(string Kind, int PieceIndex, double ActualKmh, double LimitKmh, Flight? Flight = null, BoostCase Boost = BoostCase.Typical);
 
-/// <summary>The simulated run of a track: per piece, flights, rule breaks and the estimated driving time.</summary>
+/// <summary>
+/// The simulated run of a track: per piece, flights, rule breaks and the estimated driving time. With turbos that vary
+/// (roulettes) it is the typical run; the rule breaks are also those of the weakest and strongest run (decision 220).
+/// </summary>
 public sealed record SpeedProfile(
     IReadOnlyList<PieceSpeed> Pieces,
     IReadOnlyList<Flight> Flights,

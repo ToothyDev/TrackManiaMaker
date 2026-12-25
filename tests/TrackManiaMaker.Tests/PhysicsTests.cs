@@ -345,8 +345,58 @@ public class PhysicsTests
             result.Errors.Where(e => !e.CheckId.StartsWith("physics.")).Select(e => (e.CheckId, e.PieceIndex)));
         Assert.True(result.Profile!.Pieces[18].ExitKmh > turbo.Profile!.Pieces[18].ExitKmh,
             $"{result.Profile.Pieces[18].ExitKmh} vs {turbo.Profile.Pieces[18].ExitKmh}");
-        Assert.Equal(1.1, physics.Blocks["road-turbo-roulette-right"].Turbo!.Value);
-        Assert.Equal(1.1, physics.Blocks["road-turbo-roulette-left"].Turbo!.Value);
+        foreach (var id in (string[])["road-turbo-roulette-right", "road-turbo-roulette-left"])
+            foreach (var boost in Enum.GetValues<BoostCase>())
+                Assert.Equal(physics.Blocks["road-turbo-roulette"].TurboAt(boost), physics.Blocks[id].TurboAt(boost));
+    }
+
+    /// <summary>The table with every roulette always boosting as in one case (so it doesn't vary).</summary>
+    private static PhysicsTable RoulettesAt(BoostCase boost, PhysicsTable table) => table with
+    {
+        Blocks = table.Blocks.ToDictionary(b => b.Key, b => b.Value.TurboWeakest is null ? b.Value
+            : b.Value with { Turbo = new PhysicsValue(b.Value.TurboAt(boost)!.Value, "estimate"), TurboWeakest = null, TurboStrongest = null }),
+    };
+
+    private static PhysicsTable With(PhysicsTable table, string id, BlockPhysics block) =>
+        table with { Blocks = table.Blocks.Where(b => b.Key != id).Append(new(id, block)).ToDictionary() };
+
+    /// <summary>Issue #36, decision 220: what must be reached must be reached with the roulette at its weakest; the speeds and the time stay the typical run's.</summary>
+    [Fact]
+    public void Roulette_AtItsWeakest_MustStillReachAMinimumSpeed()
+    {
+        var spec = Chain([.. Straights(3), ("road-turbo-roulette", 0), .. Straights(2), ("road-checkpoint", 0), .. Straights(3), Finish]);
+        double Entry(BoostCase boost) => PhysicsTestData.Simulate(spec, RoulettesAt(boost, Table)).Pieces[7].EntryKmh;
+        var (weakest, typical) = (Entry(BoostCase.Weakest), Entry(BoostCase.Typical));
+        Assert.True(weakest < typical - 5 && typical < Entry(BoostCase.Strongest) - 5);
+        PhysicsTable Needing(double kmh) => With(Table, "road-checkpoint", new BlockPhysics(MinEntrySpeed: new PhysicsValue(kmh / Table.Margins.MinSpeed, "estimate")));
+
+        var result = ValidateWithPhysics(spec, Needing((weakest + typical) / 2));
+
+        var error = Assert.Single(result.Errors);
+        Assert.Equal(("physics.min-speed", 7, "weakest"), (error.CheckId, error.PieceIndex, (string?)error.Actual!["boost"]));
+        Assert.Contains("weakest", error.Message);
+        Assert.Equal(typical, result.Profile!.Pieces[7].EntryKmh);
+        Assert.Empty(ValidateWithPhysics(spec, Needing(weakest - 2)).Errors);
+        // Too slow in every run: one error, the typical run's.
+        error = Assert.Single(ValidateWithPhysics(spec, Needing(typical + 200)).Errors);
+        Assert.Null(error.Actual!["boost"]);
+    }
+
+    /// <summary>Issue #36, decision 220: a corner must still be taken after the roulette at its strongest.</summary>
+    [Fact]
+    public void Roulette_AtItsStrongest_MustNotCarryTheCarIntoACornerTooFast()
+    {
+        var spec = Chain([S, ("road-turbo-roulette", 0), ("road-curve-gt2", 0), .. Straights(3), Finish]);
+        // (the slowest corner the car can still take after the roulette, km/h)
+        double Slowest(BoostCase boost) => Enumerable.Range(50, 400).First(kmh => PhysicsTestData.Simulate(spec, Corner(RoulettesAt(boost, Table), kmh)).Problems.Count == 0);
+        PhysicsTable Corner(PhysicsTable table, double kmh) => With(table, "road-curve-gt2", new BlockPhysics(MaxSpeed: new PhysicsValue(kmh, "estimate")));
+        var (typical, strongest) = (Slowest(BoostCase.Typical), Slowest(BoostCase.Strongest));
+        Assert.True(typical < strongest - 3, $"{typical} vs {strongest}");
+
+        var problem = Assert.Single(PhysicsTestData.Simulate(spec, Corner(Table, (typical + strongest) / 2)).Problems);
+
+        Assert.Equal(("curve-speed", 3, BoostCase.Strongest), (problem.Kind, problem.PieceIndex, problem.Boost));
+        Assert.Empty(PhysicsTestData.Simulate(spec, Corner(Table, strongest)).Problems);
     }
 
     /// <summary>

@@ -68,6 +68,8 @@ public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpe
 /// from this block (or onto it) it spins about its up axis at <see cref="TakeoffSpin"/> rad/s (a tilted road twisting away under
 /// it), instead of the table's <see cref="LandingPhysics"/> spin; and a ride on this block that ends in the air (a gap loop up)
 /// comes down on the road after it <see cref="ExitSlip"/> degrees sideways and <see cref="ExitImpact"/> m/s into it.
+/// A turbo whose strength varies from run to run (a roulette, issue #36, decision 220) also has its <see cref="TurboWeakest"/> and
+/// <see cref="TurboStrongest"/>; <see cref="Turbo"/> is then the typical one.
 /// </summary>
 public sealed record BlockPhysics(
     PhysicsValue? MinEntrySpeed = null,
@@ -84,8 +86,18 @@ public sealed record BlockPhysics(
     PhysicsValue? WallTime = null,
     PhysicsValue? TakeoffSpin = null,
     PhysicsValue? ExitSlip = null,
-    PhysicsValue? ExitImpact = null)
+    PhysicsValue? ExitImpact = null,
+    PhysicsValue? TurboWeakest = null,
+    PhysicsValue? TurboStrongest = null)
 {
+    /// <summary>The turbo's strength in one <see cref="BoostCase"/> (null = not a turbo); the same in all of them where it doesn't vary.</summary>
+    public double? TurboAt(BoostCase boost) => (boost switch
+    {
+        BoostCase.Weakest => TurboWeakest ?? Turbo,
+        BoostCase.Strongest => TurboStrongest ?? Turbo,
+        _ => Turbo,
+    })?.Value;
+
     /// <summary>
     /// A block's <c>down</c> values (task 10.7c, decision 158: a gap loop driven down, keyed by its exit pipe) are kept in the
     /// table under the block's id with this suffix.
@@ -134,6 +146,9 @@ public sealed record BlockPhysics(
         return id;
     }
 }
+
+/// <summary>How strong the turbos that vary (roulettes) boost in a simulated run (issue #36, decision 220).</summary>
+public enum BoostCase { Typical, Weakest, Strongest }
 
 /// <summary>
 /// What a turbo does (decision 89): while boosted the car accelerates at

@@ -42,6 +42,9 @@ namespace TrackManiaMaker.Core.Physics;
 ///   (<c>jump-blocked</c>); the rules for flights above judge the rest. A ring checkpoint on the
 ///   flight (task 9.17) has no road: the car flies through it, and must pass through its opening
 ///   at its speed and at the <c>jumpSpeed</c> share of it (<c>jump-ring</c>).</item>
+/// <item>where the car drives onto a turbo whose strength varies (a roulette, issue #36, decision 220), the
+///   track is run three times, with all of them at their typical, weakest and strongest: the speeds and the
+///   time are the typical run's, but no run may break a rule.</item>
 /// </list>
 /// </summary>
 public static partial class SpeedSimulation
@@ -75,6 +78,51 @@ public static partial class SpeedSimulation
         IReadOnlyDictionary<GridCell, int>? walls = null,
         IReadOnlyList<bool>? prefabs = null)
     {
+        var kept = Kept ??= [new(), new(), new()];
+        var typical = Run(BoostCase.Typical, kept[(int)BoostCase.Typical], line, blocks, physics, startKmh, entryBlocks, solid, walls, prefabs);
+        if (!BoostVaries(line, blocks, physics))
+        {
+            // A kept run is only good for the very next line: its points may be written over after that.
+            kept[(int)BoostCase.Weakest].Forget();
+            kept[(int)BoostCase.Strongest].Forget();
+            return typical;
+        }
+        // Each rule break once: as the typical run breaks it, else the weakest, else the strongest.
+        var problems = typical.Problems.ToList();
+        foreach (var boost in (BoostCase[])[BoostCase.Weakest, BoostCase.Strongest])
+            foreach (var p in Run(boost, kept[(int)boost], line, blocks, physics, startKmh, entryBlocks, solid, walls, prefabs).Problems)
+                if (!problems.Any(q => q.Boost != boost && q.PieceIndex == p.PieceIndex && q.Kind == p.Kind))
+                    problems.Add(p with { Boost = boost });
+        return typical with { Problems = [.. problems.OrderBy(p => p.PieceIndex).ThenBy(p => p.Kind, StringComparer.Ordinal)] };
+    }
+
+    /// <summary>Whether the car drives onto a turbo whose strength varies (a roulette).</summary>
+    private static bool BoostVaries(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics)
+    {
+        bool Varies(string id) => physics.Blocks.TryGetValue(id, out var b) && b.TurboWeakest is not null;
+        for (var piece = 0; piece < blocks.Count; piece++)
+            if (Varies(blocks[piece].Id))
+                return true;
+        var pts = line.PointArray;
+        for (var i = 0; i < line.PointCount; i++)
+            if (pts[i].Effect is { } id && Varies(id))
+                return true;
+        return false;
+    }
+
+    /// <summary>One run, with the turbos that vary boosting as in <paramref name="boostCase"/>.</summary>
+    private static SpeedProfile Run(
+        BoostCase boostCase,
+        KeptRuns keptRuns,
+        DrivingLine line,
+        IReadOnlyList<CatalogBlock> blocks,
+        PhysicsTable physics,
+        double startKmh,
+        IReadOnlyList<string>? entryBlocks,
+        IReadOnlyDictionary<GridCell, int>? solid,
+        IReadOnlyDictionary<GridCell, int>? walls,
+        IReadOnlyList<bool>? prefabs)
+    {
         var pts = line.PointArray;
         var n = line.PointCount;
         double g = physics.Gravity;
@@ -85,8 +133,8 @@ public static partial class SpeedSimulation
         // A block's measured top speed (km/h) as the speed limit (m/s) of its points: with the curve-speed margin.
         double BlockLimit(double maxKmh) => Math.Min(vMax, margin * maxKmh / PhysicsTable.KmhPerMs);
         // This run's inputs and passes are kept for the next run on this thread, which reuses what comes out the same (task 11.5).
-        var (prior, run) = (LastRun, SpareRun ?? new RunState());
-        (LastRun, SpareRun) = (null, null); // (should this run fail, nothing half made is reused)
+        var (prior, run) = (keptRuns.Last, keptRuns.Spare ?? new RunState());
+        (keptRuns.Last, keptRuns.Spare) = (null, null); // (should this run fail, nothing half made is reused)
         run.Ensure(n);
         (run.Physics, run.StartKmh, run.N) = (physics, startKmh, n);
 
@@ -300,7 +348,7 @@ public static partial class SpeedSimulation
                 }
             if (!more)
             {
-                (LastRun, SpareRun) = (run, prior);
+                (keptRuns.Last, keptRuns.Spare) = (run, prior);
                 return result.Profile;
             }
         }
@@ -387,7 +435,7 @@ public static partial class SpeedSimulation
                         coast = null;
                     if (piece != p.Piece || !physics.Blocks.TryGetValue(blocks[piece].Id, out var effect))
                         continue;
-                    if (effect.Turbo is { } strength && physics.Turbo is { } turbo)
+                    if (effect.TurboAt(boostCase) is { } strength && physics.Turbo is { } turbo)
                         (boost, boostUntil) = (strength, time + turbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
                     if (effect.FreeWheel is { } fw)
                         coast = fw;
@@ -396,7 +444,7 @@ public static partial class SpeedSimulation
                 // A block along an area's line (a turbo strip, decision 97); a flight may have skipped some.
                 for (; effect0 <= i0; effect0++)
                     if (pts[effect0].Effect is { } id && physics.Blocks.TryGetValue(id, out var along)
-                        && along.Turbo is { } alongStrength && physics.Turbo is { } alongTurbo)
+                        && along.TurboAt(boostCase) is { } alongStrength && physics.Turbo is { } alongTurbo)
                         (boost, boostUntil) = (alongStrength, time + alongTurbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
                 // A checkpoint inside an area (decision 104) turns the engine back on too; a flight may have skipped it.
                 for (; gate0 < line.Gates.Count && line.Gates[gate0].First <= i0; gate0++)

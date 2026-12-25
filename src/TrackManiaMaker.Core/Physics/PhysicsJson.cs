@@ -28,7 +28,7 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed", "headroom", "flightLandingAngle"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "takeoffSpin", "exitSlip", "exitImpact", "down", "climb", "turnaround", "turnaroundRing", "pipe", "ontoPipe"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "takeoffSpin", "exitSlip", "exitImpact", "turboWeakest", "turboStrongest", "down", "climb", "turnaround", "turnaroundRing", "pipe", "ontoPipe"];
     private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath", "wallTime"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] LandingFields = ["roadSpin", "curveSpin", "diagonalSpin", "settlePerDegree", "maxSlip", "settlePerImpact", "hitShare"];
@@ -118,7 +118,13 @@ public static class PhysicsJson
                     OptionalValue(bf, "wallTime", path, Positive),
                     OptionalValue(bf, "takeoffSpin", path, NonNegative),
                     OptionalValue(bf, "exitSlip", path, new(v => v is >= 0 and < 90, "0 or more, below 90 (degrees)")),
-                    OptionalValue(bf, "exitImpact", path, NonNegative));
+                    OptionalValue(bf, "exitImpact", path, NonNegative),
+                    OptionalValue(bf, "turboWeakest", path, Positive),
+                    OptionalValue(bf, "turboStrongest", path, Positive));
+                if ((block.TurboWeakest is null) != (block.TurboStrongest is null) || (block.TurboWeakest is not null && block.Turbo is null))
+                    throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' needs 'turbo', 'turboWeakest' and 'turboStrongest' (a turbo that varies), or only 'turbo'.");
+                if (block.TurboWeakest is { } weakest && !(weakest.Value <= block.Turbo!.Value && block.Turbo.Value <= block.TurboStrongest!.Value))
+                    throw new PhysicsFormatException("physics.invalid-value", path, $"Block '{id}': 'turbo' must lie between 'turboWeakest' and 'turboStrongest'.");
                 if ((block.ExitSlip is null) != (block.ExitImpact is null))
                     throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' needs both 'exitSlip' and 'exitImpact' (how its ride lands), or neither.");
                 if (block.WallClimb is not null && block.WallPath is null)

@@ -33,6 +33,8 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// <item><c>physics.jump-ring</c> — a jump doesn't fly through the opening of a ring checkpoint (task 9.17), at its
 ///   takeoff speed or at the <c>jumpSpeed</c> share of it (on the ring's piece).</item>
 /// </list>
+/// A track with turbo roulettes must pass with them at their weakest and strongest too (decision 220); an error only
+/// such a run gives says so (<c>actual.boost</c>).
 /// Runs only with a physics table and only on tracks whose geometry is sound (every piece
 /// known and joined, start first, finish last); otherwise the geometry errors come first.
 /// </summary>
@@ -54,7 +56,18 @@ public static class PhysicsCheck
             return;
         context.Profile = profile;
         foreach (var problem in profile.Problems)
-            context.Errors.Add(Issue(problem, context, physics));
+            context.Errors.Add(WithBoost(Issue(problem, context, physics), problem.Boost));
+    }
+
+    /// <summary>Says so when only a run with the roulettes at their weakest or strongest breaks the rule (decision 220).</summary>
+    private static ValidationIssue WithBoost(ValidationIssue issue, BoostCase boost)
+    {
+        if (boost == BoostCase.Typical)
+            return issue;
+        var name = boost == BoostCase.Weakest ? "weakest" : "strongest";
+        var actual = issue.Actual ?? [];
+        actual["boost"] = name;
+        return issue with { Message = $"{issue.Message} This happens when the turbo roulettes before it boost at their {name}.", Actual = actual };
     }
 
     private static ValidationIssue Issue(PhysicsProblem p, ValidationContext context, PhysicsTable physics)

@@ -98,6 +98,20 @@ public class PhysicsJsonTests
     }
 
     [Fact]
+    public void TurboRange_NeedsAllThreeValues_InOrder()
+    {
+        // (issue #36, decision 220) a roulette's weakest, typical and strongest boost.
+        var roulette = PhysicsJson.Read(StadiumJson).Blocks["road-turbo-roulette"];
+        Assert.Equal((1.0, 1.25, 1.5), (roulette.TurboWeakest!.Value, roulette.Turbo!.Value, roulette.TurboStrongest!.Value));
+
+        foreach (var field in (string[])["turbo", "turboWeakest", "turboStrongest"])
+            Assert.Equal("physics.missing-field", Broken(j => j["blocks"]!["road-turbo-roulette"]!.AsObject().Remove(field)).CheckId);
+        var e = Broken(j => j["blocks"]!["road-turbo-roulette"]!["turboStrongest"]!["value"] = 1.2);
+
+        Assert.Equal(("physics.invalid-value", "/blocks/road-turbo-roulette"), (e.CheckId, e.Path));
+    }
+
+    [Fact]
     public void WallClimb_NeedsAWallPath()
     {
         // (task 10.7j) wallClimb grows a block's wallPath, so it needs one.

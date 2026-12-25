@@ -1,4 +1,4 @@
-# Decision 220: checks the tile table of terrain.py against real maps.
+# Decision 221: checks the tile table of terrain.py against real maps.
 # Usage: python3 check.py <folder of map JSONs>, dumped with tools/research/dump/ (each block also needs sv = SubVariant, cl = IsClip).
 import collections,glob,json,sys
 import terrain as T
