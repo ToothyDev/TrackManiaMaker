@@ -1,0 +1,261 @@
+{
+  "formatVersion": 1,
+  "name": "Random dirt 2116",
+  "environment": "Stadium",
+  "generator": {
+    "name": "random",
+    "version": "0.84.0",
+    "seed": 2116,
+    "options": {
+      "time": 30,
+      "type": "dirt"
+    }
+  },
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 9,
+      "y": 1,
+      "z": 7,
+      "direction": "East"
+    },
+    {
+      "block": "dirt-to-road",
+      "x": 8,
+      "y": 1,
+      "z": 7,
+      "direction": "East"
+    },
+    {
+      "block": "dirt-to-dirt-high",
+      "x": 7,
+      "y": 1,
+      "z": 7,
+      "direction": "East"
+    },
+    {
+      "block": "dirt-high-fence-straight",
+      "x": 6,
+      "y": 1,
+      "z": 7,
+      "direction": "East"
+    },
+    {
+      "block": "dirt-high-crossing",
+      "x": 5,
+      "y": 1,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-high-checkpoint",
+      "x": 4,
+      "y": 1,
+      "z": 7,
+      "direction": "East"
+    },
+    {
+      "block": "dirt-to-dirt-high2",
+      "x": 2,
+      "y": 1,
+      "z": 7,
+      "direction": "West"
+    },
+    {
+      "block": "dirt-fence-corner",
+      "x": 1,
+      "y": 1,
+      "z": 7,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-to-dirt-high",
+      "x": 1,
+      "y": 1,
+      "z": 6,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-high-corner",
+      "x": 1,
+      "y": 1,
+      "z": 5,
+      "direction": "West"
+    },
+    {
+      "block": "dirt-high-curve-gt3",
+      "x": 2,
+      "y": 1,
+      "z": 3,
+      "direction": "East"
+    },
+    {
+      "block": "dirt-high-corner",
+      "x": 4,
+      "y": 1,
+      "z": 2,
+      "direction": "West"
+    },
+    {
+      "block": "dirt-high-corner",
+      "x": 5,
+      "y": 1,
+      "z": 2,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-to-dirt-high2",
+      "x": 5,
+      "y": 1,
+      "z": 3,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-to-dirt-high2",
+      "x": 5,
+      "y": 1,
+      "z": 5,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-high-crossing",
+      "x": 5,
+      "y": 1,
+      "z": 7,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-to-dirt-high",
+      "x": 5,
+      "y": 1,
+      "z": 8,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-hill-slope",
+      "x": 5,
+      "y": 1,
+      "z": 9,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-hill-slope2",
+      "x": 5,
+      "y": 3,
+      "z": 10,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-straight",
+      "x": 5,
+      "y": 5,
+      "z": 12,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-straight",
+      "x": 5,
+      "y": 5,
+      "z": 13,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-turbo",
+      "x": 5,
+      "y": 5,
+      "z": 14,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-to-dirt-high2",
+      "x": 5,
+      "y": 5,
+      "z": 15,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-to-dirt-high2",
+      "x": 5,
+      "y": 5,
+      "z": 17,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-to-road",
+      "x": 5,
+      "y": 5,
+      "z": 19,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-to-road",
+      "x": 5,
+      "y": 5,
+      "z": 20,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-hill-slope2",
+      "x": 5,
+      "y": 3,
+      "z": 21,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-straight",
+      "x": 5,
+      "y": 3,
+      "z": 23,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-checkpoint",
+      "x": 5,
+      "y": 3,
+      "z": 24,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-to-dirt-high2",
+      "x": 5,
+      "y": 3,
+      "z": 25,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-high-fence-straight",
+      "x": 5,
+      "y": 3,
+      "z": 27,
+      "direction": "North"
+    },
+    {
+      "block": "dirt-high-fence-straight",
+      "x": 5,
+      "y": 3,
+      "z": 28,
+      "direction": "South"
+    },
+    {
+      "block": "dirt-high-fence-corner",
+      "x": 5,
+      "y": 3,
+      "z": 29,
+      "direction": "East"
+    },
+    {
+      "block": "dirt-high-to-road",
+      "x": 4,
+      "y": 3,
+      "z": 29,
+      "direction": "West"
+    },
+    {
+      "block": "road-finish",
+      "x": 3,
+      "y": 4,
+      "z": 29,
+      "direction": "East"
+    }
+  ]
+}

@@ -21,8 +21,8 @@ Each item names where its details live; the reasons behind the rules are in [`do
   174) and the editor's grate on road ends that join nothing (decision 189).
   `build --demo` makes a fixed demo: a straight Stadium road (start, 3 straights, finish), tested in TMNF 2.11.25.
 - ✅ **Block catalog** (`data/catalog/Stadium.json`, made by `scripts/stadium-catalog.py`; [docs/catalog-format.md](docs/catalog-format.md)):
-  the game blocks the tool may use, with their shape, connectors and how often real maps use them. Junctions and
-  crossings are in but never generated (driven straight through, their open branches confuse the driver). Quarter pipes and platform walls are only used by stunts. Every game block
+  the game blocks the tool may use, with their shape, connectors and how often real maps use them. Junctions
+  are in but never generated (driven straight through, their open branches confuse the driver); crossings only where the track crosses itself. Quarter pipes and platform walls are only used by stunts. Every game block
   that is not in, and why: `data/catalog/Stadium.coverage.json`.
 - ✅ **Dirt terrain** (decisions 221, 222): dirt blocks that need it (hills, banked hillside road, wavy road, fences, …) stand on dirt
   patches with a border and hills, laid automatically under the track; plain dirt road elsewhere stays on the grass.
@@ -75,6 +75,10 @@ Each item names where its details live; the reasons behind the rules are in [`do
   onto road further on, as often as the user's replays of that style do; about one jump in ten flies through a ring
   checkpoint. Street bumps (flat, sloped, banked) dip the road about 1.8 m, so at speed the car hops out of them; tracks
   without a type use them now and then, tech and fullspeed tracks rarely, as real maps do. Platform bumps are never generated.
+- ✅ **Crossings**: a track can cross itself: an X crossing on road or dirt road (a straight driven earlier turns into the
+  crossing), a dirt bridge driven both over and under, or two wide platform areas crossing on one level. As rare
+  as in real maps on one level (they can confuse the driver), at most once per track, and always with a checkpoint between the
+  two visits, so turning off there is no shortcut.
 - ✅ **Tools around it**: read block data from the game files (`extract-blocks`; 308 blocks of TMNF's `Stadium.pak`), count how
   real maps and replays use blocks and measure road surfaces (`survey`, results in `data/raw/`), measure physics numbers
   (`analyze-replay`) and turn a real map into a track description (`import`, also following a replay's route; used to test the
@@ -84,7 +88,6 @@ Demo maps for most of the above are in `demos/<name>/demo.Challenge.Gbx`.
 
 **Not yet** (planned, see the [open issues](https://github.com/ToothyDev/TrackManiaMaker/issues)):
 
-- ❌ Tracks that cross themselves (X crossings, [#41](https://github.com/ToothyDev/TrackManiaMaker/issues/41))
 - ❌ Scenery ([#29](https://github.com/ToothyDev/TrackManiaMaker/issues/29))
 - ❌ Multilap tracks ([#39](https://github.com/ToothyDev/TrackManiaMaker/issues/39)); the grass checkpoint ([#40](https://github.com/ToothyDev/TrackManiaMaker/issues/40))
 - ❌ AI mode: an agent writing track descriptions ([#28](https://github.com/ToothyDev/TrackManiaMaker/issues/28))

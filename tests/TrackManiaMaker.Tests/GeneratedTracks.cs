@@ -72,7 +72,7 @@ internal static class GeneratedTracks
 
     /// <summary>What a track depends on besides seed and time: a changed type or prefab weight is another track.</summary>
     private static string Key(TrackType? type, PrefabLibrary prefabs) =>
-        (type is null ? "untyped" : $"{type.Id}|{string.Join(",", type.StartHeights)}|{string.Join(",", type.StartRoad)}|{type.Gaps}|{type.Rings}|{type.MinSpeedKmh}|{type.MaxSpeedKmh}|"
+        (type is null ? "untyped" : $"{type.Id}|{string.Join(",", type.StartHeights)}|{string.Join(",", type.StartRoad)}|{type.Gaps}|{type.Rings}|{type.Crossings}|{type.Bridges}|{type.MinSpeedKmh}|{type.MaxSpeedKmh}|"
             + string.Join(",", type.Weights.OrderBy(w => w.Key, StringComparer.Ordinal).Select(w => $"{w.Key}={w.Value}")))
         + "|" + string.Join(",", prefabs.Prefabs.Select(p => $"{p.Id}={p.Weight}"));
 }

@@ -46,6 +46,13 @@ code changes.
      ring with this chance: a ring straight ahead of the takeoff, up to 10 cells on, at a level
      where the flight passes through its opening; the landing follows as the next piece. The
      Stadium types use 10 (24 of the user's 251 replayed jumps over gaps went through a ring).
+   - `crossings` (issue #41, decision 225): the percentage of start spots whose track **may cross itself on one level**
+     and aims to (default 0 = none): it looks for a short way back to a plain straight it has already driven (which
+     becomes the crossing block), or across an earlier platform area (for a type that lays areas, only that). At most once per track. Not every try works
+     out, so fewer tracks than this cross themselves.
+   - `bridges` (decision 225): the percentage of start spots that aim for a **bridge**, one road over the other in the
+     same way (default 0 = only by chance). A bridge block can't have a weight: it is only laid where the track
+     drives both its roads.
    - A weight for a catalog **area** (`platform-area`) makes the generator lay wide areas
      (decision 94): each time, a few random layouts — a width by the area's real-map
      weights, straight on or a quarter turn about as wide as the car's speed needs — and
@@ -64,8 +71,12 @@ about drivability.
 
 The weights are in `data/track-types/Stadium.json`; this is what they aim at (tasks 8.1,
 8.3, 8.4, decision 93). Only the dirt type has dirt parts (user: the other types never
-contain drivable dirt). T/Y junctions and crossings are left out of all three until
-dead-end branches are solved (task 9.10); the free-wheel block too.
+contain drivable dirt). T/Y junctions are left out of all three until
+dead-end branches are solved (task 9.10); the free-wheel block too. A crossing block has no weight: it is only laid
+where the track really crosses itself. **crossings:** tech 8, dirt 6, fullspeed 50; **bridges:** dirt 80 (decision 225). They give about what real maps
+have: one-level crossings on 7 of 256 (30 s) and 10 of 256 (45 s) tech tracks and 1 and 7 of 160 dirt
+tracks, 2 of 48 fullspeed tracks (45 s); bridges on 32
+and 51 of 160 dirt tracks (7 of the user's 21 dirt maps have one).
 
 ### tech — "many tricky turns, braking, ideal-line demands, small/medium curves, lower speeds"
 
@@ -170,6 +181,8 @@ and connector types not in the catalog are errors.
 | `types.<id>.startRoad` | Optional: metres driven before the track heads for the `minShare` surface, 0 or more, or an array of such numbers, drawn like `startHeight` (default 0; decision 206). |
 | `types.<id>.gaps` | Optional: jumps over a gap off a plain road end per 1000 cells driven, a number from 0 to 1000 (default 0; task 9.5, decision 124). |
 | `types.<id>.rings` | Optional: the percentage of jumps that fly through a ring checkpoint, 0 to 100 (default 0; task 9.17, decision 132). |
+| `types.<id>.crossings` | Optional: the percentage of start spots whose track may cross itself on one level, and aims to, 0 to 100 (default 0; issue #41, decision 225). |
+| `types.<id>.bridges` | Optional: the percentage of start spots from which the track aims for a bridge over or under itself, 0 to 100 (default 0; decision 225). |
 
 ## Questions for the user
 

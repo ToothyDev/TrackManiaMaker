@@ -15,6 +15,8 @@
       },
       "gaps": 0.3,
       "rings": 10,
+      "crossings": 6,
+      "bridges": 80,
       "weights": {
         "dirt-checkpoint": 300,
         "dirt-corner": 600,
@@ -24,8 +26,6 @@
         "dirt-diag-right": 200,
         "dirt-fence-corner": 200,
         "dirt-fence-straight": 800,
-        "dirt-high-bridge-high": 300,
-        "dirt-high-bridge-low": 300,
         "dirt-high-checkpoint": 300,
         "dirt-high-corner": 400,
         "dirt-high-curve-gt3": 300,
@@ -83,6 +83,7 @@
       "startRoad": [0, 70, 110, 160, 160, 250, 250, 350, 500],
       "gaps": 1.8,
       "rings": 10,
+      "crossings": 50,
       "weights": {
         "circuit-border-slope-straight-top": 1100,
         "circuit-quarter-pipe": 1000,
@@ -135,6 +136,7 @@
       "maxSpeed": 250,
       "gaps": 2.3,
       "rings": 10,
+      "crossings": 8,
       "weights": {
         "road-bump": 1,
         "road-bump-slope": 1,

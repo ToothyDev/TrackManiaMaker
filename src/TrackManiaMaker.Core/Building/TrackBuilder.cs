@@ -34,7 +34,8 @@ public static class TrackBuilder
         var placed = PlaceAll(spec, shapes);
         var path = TrackPath.Follow(placed, catalog.IntoAir, jumps: true);
         var occupied = placed.SelectMany(p => p.Cells).ToHashSet();
-        var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path).Concat(AreaBorders.Place(areas, occupied, catalog.Grid, path)).ToList();
+        // (what two pieces share where the track crosses itself is one block of the map, decision 225)
+        var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path).DistinctBy(b => (b.Block.GameName, b.Block.Variant, b.X, b.Y, b.Z)).Concat(AreaBorders.Place(areas, occupied, catalog.Grid, path)).ToList();
         var ground = TerrainLayer.Solve(spec, catalog, shapes, variants, placed);
         return [.. expanded.Select(b =>
             {
