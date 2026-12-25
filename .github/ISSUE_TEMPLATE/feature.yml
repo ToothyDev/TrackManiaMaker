@@ -1,6 +1,5 @@
 name: Feature idea
 description: A block, stunt, track kind or capability the generator should have.
-labels: [feature]
 type: Feature
 body:
   - type: textarea
