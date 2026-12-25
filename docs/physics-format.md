@@ -205,9 +205,10 @@ pass it (median 15.8 m, decision 132).
 | `blocks` | — | Catalog block ids (plain strings). A block can be in one material only. |
 | `acceleration` | km/h → m/s² | Full-throttle acceleration there, a curve like the table's `acceleration`. |
 | `cornerGrip` | km/h → m/s² | Grip there, a curve like the table's `cornerGrip`. A block's own `maxSpeed` still wins. |
+| `corneringLoss` | share → m/s² | How much of the acceleration a car at full throttle loses while cornering there, by the share of `cornerGrip` it uses (1 = the limit): on dirt it slides. Its points have `share` instead of `speed`. Not applied on blocks with a `maxSpeed` or during a boost. |
 
-At least one of the two curves; the other, and everything else (braking, boosts, …), is the table's. Stadium has `dirt`: 0.9 of
-the road's acceleration, about 0.75 of its grip.
+At least one of the three curves; the others, and everything else (braking, boosts, …), is the table's. Stadium has `dirt`: 0.9 of
+the road's acceleration, about 0.75 of its grip, and a loss from half the grip on.
 
 `turbo` (needed only if a block has one):
 
@@ -291,7 +292,7 @@ starts) may come before that (`physics.landing`); a diagonal only within `landin
 ## Not covered (yet)
 
 - **Dirt's own braking**, and dirt grip above 400 km/h: too few dirt replays, so braking is the
-  road's and the grip is held level (decision 223). Nor does the model know that a car steering fully on dirt slides and loses speed.
+  road's and the grip is held level (decision 223).
 - **Platform bumps** (`CircuitBumpUp`, `CircuitBumpUp2`): not in the catalog, never
   generated (user, decision 133).
 - **Steering in the air** over a gap: the model assumes the car can't, so a jump only

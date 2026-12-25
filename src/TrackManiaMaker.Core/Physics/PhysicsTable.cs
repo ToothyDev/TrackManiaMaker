@@ -169,9 +169,10 @@ public sealed record SurfacePhysics(PhysicsValue Height, PhysicsValue? SlopeGrad
 
 /// <summary>
 /// What the road is made of on some blocks (dirt, decision 223), where that changes how the car drives: its own
-/// full-throttle acceleration and cornering grip by speed (null = the table's, asphalt's).
+/// full-throttle acceleration and cornering grip by speed (null = the table's, asphalt's), and how much of the acceleration (m/s²) is
+/// lost while cornering, by the share of the grip used (null = none; the curve's "speeds" are shares here, 1 = the limit).
 /// </summary>
-public sealed record MaterialPhysics(string Name, PhysicsCurve? Acceleration, PhysicsCurve? CornerGrip);
+public sealed record MaterialPhysics(string Name, PhysicsCurve? Acceleration, PhysicsCurve? CornerGrip, PhysicsCurve? CorneringLoss = null);
 
 /// <summary>
 /// How a car lands and settles (decision 183). It keeps spinning in the air at the rate it took off with, so it touches down
@@ -274,6 +275,9 @@ public sealed record PhysicsTable
 
     /// <summary>Cornering grip on a block's road.</summary>
     public PhysicsCurve CornerGripOn(string blockId) => Materials.GetValueOrDefault(blockId)?.CornerGrip ?? CornerGrip;
+
+    /// <summary>Acceleration lost while cornering on a block's road, by the share of its grip used; null = none.</summary>
+    public PhysicsCurve? CorneringLossOn(string blockId) => Materials.GetValueOrDefault(blockId)?.CorneringLoss;
 
     /// <summary>What a turbo block does; needed when a block has a turbo.</summary>
     public TurboPhysics? Turbo { get; init; }

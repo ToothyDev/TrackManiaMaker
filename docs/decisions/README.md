@@ -551,4 +551,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Issue #38 — dirt surface physics (2026-12-25)
 
-- [223](223.md) Dirt gets its own acceleration (0.9 of road) and grip (~0.75), physics table `materials` by block; replays record the material under each wheel (block names mislead); braking stays the road's (generator 0.82.0)
+- [223](223.md) Dirt gets its own acceleration (0.9 of road) and grip (~0.75), and loses acceleration while cornering (it slides), physics table `materials` by block; replays record the material under each wheel (block names mislead); braking stays the road's (generator 0.82.0)

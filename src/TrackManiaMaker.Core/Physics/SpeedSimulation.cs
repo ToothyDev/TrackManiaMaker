@@ -164,8 +164,13 @@ public static partial class SpeedSimulation
         // Dirt has its own acceleration and grip (decision 223): each piece's, looked up once.
         var accelerations = new PhysicsCurve[blocks.Count];
         var grips = new PhysicsCurve[blocks.Count];
+        var losses = new PhysicsCurve?[blocks.Count];
         for (var k = 0; k < blocks.Count; k++)
+        {
             (accelerations[k], grips[k]) = (physics.AccelerationOn(blocks[k].Id), physics.CornerGripOn(blocks[k].Id));
+            // (not where a measured top speed replaces the grip formula: the share of the grip used isn't known there)
+            losses[k] = pieceMax[k] is null ? physics.CorneringLossOn(blocks[k].Id) : null;
+        }
         var (lastRadius, lastCurveSpeed, lastGrip) = (double.NaN, 0.0, physics.CornerGrip);
         // A walled turn (task 10.5): the wall holds the car, so no grip limit on it, nor where the
         // racing line bends into it and out of it on the same piece (the car rides the pipes' foot there), nor where
@@ -357,6 +362,12 @@ public static partial class SpeedSimulation
                 return result.Profile;
             }
         }
+
+        // What a car cornering on dirt loses of its acceleration: it slides (decision 223).
+        double CorneringLoss(in LinePoint p, double speed) =>
+            losses[p.Piece] is { } loss && p.TurnRadius > 0
+                ? loss.At(speed * speed / p.TurnRadius / grips[p.Piece].At(speed * PhysicsTable.KmhPerMs))
+                : 0;
 
         double BackAt(int i)
         {
@@ -560,7 +571,7 @@ public static partial class SpeedSimulation
                 var boosted = time < boostUntil ? boost * physics.Turbo!.Acceleration.At(speed * PhysicsTable.KmhPerMs) : 0;
                 var engine = time < boostUntil ? boosted
                     : coast is { } c ? -c
-                    : accelerations[p.Piece].At(speed * PhysicsTable.KmhPerMs);
+                    : accelerations[p.Piece].At(speed * PhysicsTable.KmhPerMs) - CorneringLoss(p, speed);
                 var accel = engine - gs * s;
                 var next = Math.Sqrt(Math.Max(0, speed * speed + 2 * accel * dist));
                 if (next > back[i0 + 1])

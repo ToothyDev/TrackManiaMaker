@@ -178,6 +178,23 @@ public class PhysicsTests
         Assert.True(dirt.Seconds > road.Seconds);
     }
 
+    /// <summary>Decision 223: a car cornering hard on dirt slides and loses speed: it leaves the curve slower, on a straight nothing changes.</summary>
+    [Fact]
+    public void DirtCurve_CostsAcceleration()
+    {
+        var dirt = PhysicsTestData.Table.Materials["dirt-straight"];
+        var table = PhysicsTestData.Table with { LineSmoothing = new PhysicsValue(0, "estimate") };
+        var noLoss = table with { Materials = table.Materials.ToDictionary(m => m.Key, _ => dirt with { CorneringLoss = null }) };
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(3), ("dirt-to-road", 0), ("dirt-straight", 0), ("dirt-curve-gt2", 0), ("dirt-to-road", 1), Finish]);
+
+        var (with, without) = (PhysicsTestData.Simulate(spec, table), PhysicsTestData.Simulate(spec, noLoss));
+
+        Assert.Equal(without.Pieces[5].ExitKmh, with.Pieces[5].ExitKmh, 6);
+        Assert.True(with.Seconds > without.Seconds);
+        Assert.Equal(0, dirt.CorneringLoss!.At(0.4));
+        Assert.True(dirt.CorneringLoss.At(0.9) > dirt.CorneringLoss.At(0.6));
+    }
+
     /// <summary>Decision 223: every dirt block has dirt's numbers, except the one whose road is nearly all asphalt.</summary>
     [Fact]
     public void EveryDirtBlock_HasDirtsNumbers() =>
