@@ -26,6 +26,7 @@ Each item names where its details live; the reasons behind the rules are in [`do
   that is not in, and why: `data/catalog/Stadium.coverage.json`.
 - ✅ **Dirt terrain** (decisions 221, 222): dirt blocks that need it (hills, banked hillside road, wavy road, fences, …) stand on dirt
   patches with a border and hills, laid automatically under the track; plain dirt road elsewhere stays on the grass.
+  The car drives on dirt as in the game: it speeds up less and corners slower than on road (measured from replays, decision 223).
 - ✅ **Prefabs** (`data/prefabs/Stadium.json`, [docs/prefab-format.md](docs/prefab-format.md)): elements made of several blocks that must
   sit exactly right, laid by rules from arrangements copied from maps built in the game: the **road loop**, **road
   wallrides** and **road pipe loops**. A prefab is one piece in a track description, picked by `generate` like a block.

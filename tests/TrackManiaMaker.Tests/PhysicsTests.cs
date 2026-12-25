@@ -147,6 +147,44 @@ public class PhysicsTests
         Assert.True(profile.Pieces[4].MinKmh <= limit + SpeedSimulation.ToleranceKmh);
     }
 
+    /// <summary>Decision 223: a dirt curve is judged by dirt's own grip, the road before and after it by the road's.</summary>
+    [Fact]
+    public void DirtCurve_IsTakenAtDirtGrip()
+    {
+        var table = PhysicsTestData.Table with { LineSmoothing = new PhysicsValue(0, "estimate") };
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(3), ("dirt-to-road", 0), ("dirt-curve-gt2", 0), ("dirt-to-road", 1), Finish]);
+
+        var profile = PhysicsTestData.Simulate(spec, table);
+
+        double Limit(PhysicsCurve grip) => table.Margins.CurveSpeed * SpeedSimulation.CurveSpeed(grip, 48) * 3.6;
+        var curve = profile.Pieces[5];
+        Assert.Equal(Limit(table.CornerGripOn("dirt-curve-gt2")), curve.LimitKmh, 0);
+        Assert.True(curve.LimitKmh < Limit(table.CornerGrip) - 10);
+        Assert.True(curve.MinKmh <= curve.LimitKmh + SpeedSimulation.ToleranceKmh);
+    }
+
+    /// <summary>Decision 223: the car speeds up less on dirt, and on nothing else.</summary>
+    [Fact]
+    public void Dirt_AcceleratesLessThanRoad()
+    {
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(2), ("dirt-to-road", 0), .. Enumerable.Repeat(("dirt-straight", 0), 5), ("dirt-to-road", 1), Finish]);
+        var asRoad = PhysicsTestData.Table with { Materials = new Dictionary<string, MaterialPhysics>() };
+
+        var (dirt, road) = (PhysicsTestData.Simulate(spec), PhysicsTestData.Simulate(spec, asRoad));
+
+        Assert.Equal(road.Pieces[2].ExitKmh, dirt.Pieces[2].ExitKmh, 6);
+        double Gain(SpeedProfile p) => Math.Pow(p.Pieces[8].ExitKmh, 2) - Math.Pow(p.Pieces[4].EntryKmh, 2);
+        Assert.InRange(Gain(dirt) / Gain(road), 0.85, 0.95);
+        Assert.True(dirt.Seconds > road.Seconds);
+    }
+
+    /// <summary>Decision 223: every dirt block has dirt's numbers, except the one whose road is nearly all asphalt.</summary>
+    [Fact]
+    public void EveryDirtBlock_HasDirtsNumbers() =>
+        Assert.Equal(
+            Stadium.Blocks.Where(b => b.GameName.StartsWith("StadiumRoadDirt", StringComparison.Ordinal) && b.Id != "dirt-high-to-road").Select(b => b.Id).Order(StringComparer.Ordinal),
+            PhysicsTestData.Table.Materials.Keys);
+
     /// <summary>Decision 211: on a racing line the GT curves go faster than the grip formula on their centre line says.</summary>
     [Theory]
     [InlineData("road-curve-gt2")]
