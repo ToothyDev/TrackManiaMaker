@@ -116,7 +116,7 @@ public static partial class RandomGenerator
                         var air = AirPath.Of(speed, g0, physics);
                         var x = Math.Max(air.Down(h1 - h0), d);
                         var slope = air.VerticalSpeed(x) / air.HorizontalSpeed(x);
-                        var angle = (Math.Atan(-slope) - Math.Atan(DrivingLine.EndGrade(entry, physics))) * 180 / Math.PI;
+                        var angle = (PortableMath.Atan(-slope) - PortableMath.Atan(DrivingLine.EndGrade(entry, physics))) * 180 / Math.PI;
                         return angle <= steepest;
                     }
 

@@ -284,7 +284,7 @@ public static partial class SpeedSimulation
 
     /// <summary>The angle (degrees) between the car's path as it lands and the road: the path's below the horizontal, less the road's.</summary>
     private static double LandingDegrees(double horizontal, double vertical, double grade) =>
-        (Math.Atan2(-vertical, horizontal) + Math.Atan(grade)) * 180 / Math.PI;
+        (PortableMath.Atan2(-vertical, horizontal) + PortableMath.Atan(grade)) * 180 / Math.PI;
 
     /// <summary>
     /// The fastest speed (m/s, in steps of 2 % down from <paramref name="speed"/>) at which the car, taking off from the crest at

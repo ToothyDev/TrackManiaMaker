@@ -29,7 +29,7 @@ public readonly record struct AirPath(double Vh, double Vz, double Gravity, doub
         if (Drag <= 0)
             return s / Vh;
         var left = 1 - Drag * s / Vh;
-        return left <= 0 ? double.PositiveInfinity : -Math.Log(left) / Drag;
+        return left <= 0 ? double.PositiveInfinity : -PortableMath.Log(left) / Drag;
     }
 
     /// <summary>Height above the takeoff <paramref name="s"/> metres on (−∞ where it never gets).</summary>
@@ -56,7 +56,11 @@ public readonly record struct AirPath(double Vh, double Vz, double Gravity, doub
     }
 
     /// <summary>Speed <paramref name="s"/> metres on.</summary>
-    public double Speed(double s) => Math.Sqrt(Math.Pow(HorizontalSpeed(s), 2) + Math.Pow(VerticalSpeed(s), 2));
+    public double Speed(double s)
+    {
+        var (vh, vz) = (HorizontalSpeed(s), VerticalSpeed(s));
+        return Math.Sqrt(vh * vh + vz * vz);
+    }
 
     /// <summary>The same takeoff at <paramref name="share"/> of the speed.</summary>
     public AirPath Scaled(double share) => this with { Vh = Vh * share, Vz = Vz * share };

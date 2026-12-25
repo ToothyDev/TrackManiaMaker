@@ -527,3 +527,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #42 — landing angle for every flight (2026-12-25)
 
 - [216](216.md) A crest or launch may meet the road at 30° at most (`flightLandingAngle`, `physics.landing-angle`; gaps keep 10°): p95 of the clean landings; crests are braked for, launches refused (generator 0.78.0)
+
+## Issue #86 — the same track on every system (2026-12-25)
+
+- [217](217.md) `PortableMath` instead of the system's sine, cosine, arctangent, logarithm and power in `Core`: Windows and Linux differ in the last digit, which gave another track for the same seed (generator 0.78.0)

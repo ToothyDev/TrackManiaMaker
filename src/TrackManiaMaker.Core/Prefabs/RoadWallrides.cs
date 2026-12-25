@@ -151,9 +151,9 @@ public static class RoadWallrides
                 return (2 - d, a + s);
             var angle = Math.Min(s, quarter) / size;
             var r = size - d;
-            var (x, z) = (2 - size + r * Math.Cos(angle), a + r * Math.Sin(angle));
+            var (x, z) = (2 - size + r * PortableMath.Cos(angle), a + r * PortableMath.Sin(angle));
             var on = Math.Max(0, s - quarter);
-            return (x - on * Math.Sin(span), z + on * Math.Cos(span));
+            return (x - on * PortableMath.Sin(span), z + on * PortableMath.Cos(span));
         }
         var (from, to) = (-(double)a, quarter + b);
         var count = (int)Math.Ceiling((to - from) / RoadLayout.Step);

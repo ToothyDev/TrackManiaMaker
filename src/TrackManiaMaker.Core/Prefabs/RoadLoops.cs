@@ -62,7 +62,7 @@ public static class RoadLoops
         for (var k = 0; k < Points; k++)
         {
             var t = (double)k / (Points - 1);
-            line.Add((x0 + (x1 - x0) * t * t * (3 - 2 * t), z0 + Radius * Math.Sin(2 * Math.PI * t)));
+            line.Add((x0 + (x1 - x0) * t * t * (3 - 2 * t), z0 + Radius * PortableMath.Sin(2 * Math.PI * t)));
         }
         return (new PrefabVariant
         {

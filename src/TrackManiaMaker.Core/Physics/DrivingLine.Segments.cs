@@ -26,9 +26,9 @@ public sealed partial class DrivingLine
             if (Dip > 0)
             {
                 var w = 2 * Math.PI / Length;
-                h -= Dip / 2 * (1 - Math.Cos(w * t * Length));
-                dh -= Dip / 2 * w * Math.Sin(w * t * Length);
-                ddh -= Dip / 2 * w * w * Math.Cos(w * t * Length);
+                h -= Dip / 2 * (1 - PortableMath.Cos(w * t * Length));
+                dh -= Dip / 2 * w * PortableMath.Sin(w * t * Length);
+                ddh -= Dip / 2 * w * w * PortableMath.Cos(w * t * Length);
             }
 
             double x, z;
@@ -41,8 +41,8 @@ public sealed partial class DrivingLine
                 // Quarter circle turning from HeadingIn towards HeadingOut; its centre lies Radius towards HeadingOut.
                 var angle = t * Math.PI / 2;
                 var (cx, cz) = (Start.X + HeadingOut.X * Radius, Start.Z + HeadingOut.Z * Radius);
-                x = cx - Radius * HeadingOut.X * Math.Cos(angle) + Radius * HeadingIn.X * Math.Sin(angle);
-                z = cz - Radius * HeadingOut.Z * Math.Cos(angle) + Radius * HeadingIn.Z * Math.Sin(angle);
+                x = cx - Radius * HeadingOut.X * PortableMath.Cos(angle) + Radius * HeadingIn.X * PortableMath.Sin(angle);
+                z = cz - Radius * HeadingOut.Z * PortableMath.Cos(angle) + Radius * HeadingIn.Z * PortableMath.Sin(angle);
             }
             return new CentrePoint(piece, x, z, h, dh, ddh);
         }
@@ -125,8 +125,8 @@ public sealed partial class DrivingLine
             double sum = 0;
             for (var i = 2; i < points.Length; i++)
             {
-                var a = Math.Atan2(points[i - 1].Z - points[i - 2].Z, points[i - 1].X - points[i - 2].X);
-                var b = Math.Atan2(points[i].Z - points[i - 1].Z, points[i].X - points[i - 1].X);
+                var a = PortableMath.Atan2(points[i - 1].Z - points[i - 2].Z, points[i - 1].X - points[i - 2].X);
+                var b = PortableMath.Atan2(points[i].Z - points[i - 1].Z, points[i].X - points[i - 1].X);
                 sum += Math.Abs(Math.IEEERemainder(b - a, 2 * Math.PI));
             }
             return sum;

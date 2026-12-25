@@ -299,7 +299,7 @@ public static partial class AreaLayouts
             {
                 var t = Math.PI * k / n;
                 unbanded.Add(points.Count);
-                points.Add((mx + hx * ra * Math.Sin(t) - sx * rb * Math.Cos(t), mz + hz * ra * Math.Sin(t) - sz * rb * Math.Cos(t), hx, hz, level));
+                points.Add((mx + hx * ra * PortableMath.Sin(t) - sx * rb * PortableMath.Cos(t), mz + hz * ra * PortableMath.Sin(t) - sz * rb * PortableMath.Cos(t), hx, hz, level));
                 surfaces.Add(LineRow.Flat(level));
             }
             (px, pz, hx, hz) = (px + sx * d, pz + sz * d, -hx, -hz);
@@ -475,8 +475,8 @@ public static partial class AreaLayouts
             for (var k = 1; k < m; k++)
             {
                 var a = Math.PI / 2 * k / m;
-                points.Add((cx - radius * sx * Math.Cos(a) + radius * hx * Math.Sin(a),
-                    cz - radius * sz * Math.Cos(a) + radius * hz * Math.Sin(a), hx, hz, level));
+                points.Add((cx - radius * sx * PortableMath.Cos(a) + radius * hx * PortableMath.Sin(a),
+                    cz - radius * sz * PortableMath.Cos(a) + radius * hz * PortableMath.Sin(a), hx, hz, level));
                 surfaces.Add(LineRow.Flat(level));
             }
             var (ox, oz) = (hx, hz);
@@ -539,8 +539,8 @@ public static partial class AreaLayouts
             for (var k = 1; k <= count; k++)
             {
                 var a = n * k / (double)count;
-                var o = reach * (1 - Math.Cos(Math.PI * a / n)) / 2;
-                var d = reach * Math.PI * Math.Sin(Math.PI * a / n) / (2 * n);
+                var o = reach * (1 - PortableMath.Cos(Math.PI * a / n)) / 2;
+                var d = reach * Math.PI * PortableMath.Sin(Math.PI * a / n) / (2 * n);
                 points.Add((px + hx * a + sigma * lx * o, pz + hz * a + sigma * lz * o, hx, hz, k == count ? levelAfter : level));
                 unbanded.Add(points.Count - 1);
                 var i = (int)Math.Floor(o - edge);
@@ -566,7 +566,7 @@ public static partial class AreaLayouts
             for (var k = 1; k <= count; k++)
             {
                 var a = LoopCells * k / (double)count;
-                var o = (1 - Math.Cos(Math.PI * a / LoopCells)) / 2;
+                var o = (1 - PortableMath.Cos(Math.PI * a / LoopCells)) / 2;
                 points.Add((px + hx * a + sigma * lx * o, pz + hz * a + sigma * lz * o, hx, hz, k == count ? levelAfter : level));
                 if (k < count)
                     unbanded.Add(points.Count - 1);
@@ -1723,8 +1723,8 @@ public static partial class AreaLayouts
                             var (nx, nz) = (-dz * sign, dx * sign);
                             var (cx, cz) = (x + w.Radius * nx, z + w.Radius * nz);
                             var a = Math.Min(length, quarter) / w.Radius;
-                            (dx, dz, nx, nz) = (Math.Cos(a) * dx + Math.Sin(a) * nx, Math.Cos(a) * dz + Math.Sin(a) * nz,
-                                Math.Cos(a) * nx - Math.Sin(a) * dx, Math.Cos(a) * nz - Math.Sin(a) * dz);
+                            (dx, dz, nx, nz) = (PortableMath.Cos(a) * dx + PortableMath.Sin(a) * nx, PortableMath.Cos(a) * dz + PortableMath.Sin(a) * nz,
+                                PortableMath.Cos(a) * nx - PortableMath.Sin(a) * dx, PortableMath.Cos(a) * nz - PortableMath.Sin(a) * dz);
                             (x, z) = (cx - w.Radius * nx, cz - w.Radius * nz);
                             if (length > quarter)
                                 (x, z) = (x + (length - quarter) * dx, z + (length - quarter) * dz);
@@ -1739,7 +1739,11 @@ public static partial class AreaLayouts
                 }
                 (double X, double Z) P(int i) => (points[i].X, points[i].Z);
                 double Dot((double X, double Z) a, (double X, double Z) b) => a.X * b.X + a.Z * b.Z;
-                double Length(int a, int b) => Math.Sqrt(Math.Pow(points[b].X - points[a].X, 2) + Math.Pow(points[b].Z - points[a].Z, 2));
+                double Length(int a, int b)
+                {
+                    var (dx, dz) = (points[b].X - points[a].X, points[b].Z - points[a].Z);
+                    return Math.Sqrt(dx * dx + dz * dz);
+                }
                 var sFrom = Dot((P(w.From).X - f0x, P(w.From).Z - f0z), (hx, hz));
                 var (endAt, endHeading, endInside) = Face(end);
                 var sTo = end + Dot((P(w.To).X - endAt.X, P(w.To).Z - endAt.Z), endHeading);
@@ -1818,7 +1822,7 @@ public static partial class AreaLayouts
                 for (var i = t.From + 1; i < t.To; i++)
                 {
                     var u = Math.PI * (i - t.From) / (t.To - t.From);
-                    ridden[i] = At(TurnaroundReach * Math.Sin(u), onRow + (1 - onRow) * (1 - Math.Cos(u)) / 2);
+                    ridden[i] = At(TurnaroundReach * PortableMath.Sin(u), onRow + (1 - onRow) * (1 - PortableMath.Cos(u)) / 2);
                 }
                 var (rideLast, wallLast) = (t.To, t.To);
                 for (var i = t.To; i < points.Count && Frame(i).A >= -leave; i++)
