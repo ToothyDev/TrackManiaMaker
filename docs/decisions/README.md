@@ -531,3 +531,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #86 — the same track on every system (2026-12-25)
 
 - [217](217.md) `PortableMath` instead of the system's sine, cosine, arctangent, logarithm and power in `Core`: Windows and Linux differ in the last digit, which gave another track for the same seed (generator 0.78.0)
+
+## Issue #34 — finer track type weights (2026-12-25)
+
+- [218](218.md) Track type weights ×100 (old 1 = 100, at most 10000); street bumps in tech (1 each) and fullspeed (1–5) at about the replays' rate; in tech a bump can't get rarer by weight alone, the walk takes it where all else fails (generator 0.79.0)

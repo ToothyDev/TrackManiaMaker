@@ -136,7 +136,7 @@ public class RingTests
         // Tech with many jumps, every one through a ring (the real types: 10 % of jumps, decision 132),
         // started 3 levels up (a ring can't stand on the ground, so jumps there get none).
         // Still few tracks get one (2–4 of 20 seeds: a jump high enough is rare), but tech tracks take ~0.2 s, so the search goes far.
-        var type = Types.Find("tech")!.With(("road-ramp-low", 30), ("road-ramp", 15)) with { Gaps = 100, Rings = 100, StartHeights = [3] };
+        var type = Types.Find("tech")!.With(("road-ramp-low", 3000), ("road-ramp", 1500)) with { Gaps = 100, Rings = 100, StartHeights = [3] };
 
         var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Block == "checkpoint-ring"), type, budget: 60);
 

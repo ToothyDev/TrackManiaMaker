@@ -167,7 +167,7 @@ public class TurnaroundTests
     [Fact]
     public void Fullspeed_LaysRamps()
     {
-        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Path?.Any(s => s.Ramp == true) == true), GeneratedTracks.Fullspeed.With(("circuit-quarter-pipe", 60)), budget: 80);
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Path?.Any(s => s.Ramp == true) == true), GeneratedTracks.Fullspeed.With(("circuit-quarter-pipe", 6000)), budget: 80);
         AssertValid(ValidateWithPhysics(spec, prefabs: Prefabs));
     }
 
