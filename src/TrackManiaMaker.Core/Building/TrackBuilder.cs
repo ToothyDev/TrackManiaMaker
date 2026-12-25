@@ -5,6 +5,7 @@ using TrackManiaMaker.Core.Maps;
 using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Core.Terrain;
 using TrackManiaMaker.Core.Validation;
 
 namespace TrackManiaMaker.Core.Building;
@@ -21,7 +22,7 @@ public sealed class BuildException(string checkId, string message, int? pieceInd
 /// position and rotation as the game stores them (decision 39), so the builder looks up
 /// the game name and variant in the catalog, sets the ground flag and picks sub-variants.
 /// A prefab piece is expanded into its blocks first (decision 62); areas get their border
-/// ring, chosen for the whole track at once (decision 95).
+/// ring, chosen for the whole track at once (decision 95), and the ground the blocks need is laid under them (decision 221).
 /// Whether the pieces connect is the validator's job (task 4.3), not the builder's.
 /// </summary>
 public static class TrackBuilder
@@ -41,14 +42,20 @@ public static class TrackBuilder
         var occupied = placed.SelectMany(p => p.Cells).ToHashSet();
         var expanded = PrefabExpansion.ExpandTrack(spec, shapes, variants, path).Concat(AreaBorders.Place(areas, occupied, catalog.Grid, path)).ToList();
         var blocks = expanded.Select(b => b.Block).ToArray();
+        var ground = TerrainLayer.Solve(spec, catalog, shapes, variants, placed);
         return [.. expanded.Select((b, i) => new MapBlock(
             b.Block.GameName, b.X, b.Y, b.Z, b.Direction.ToString(),
-            IsGround: b.Y == catalog.Grid.GroundY,
+            IsGround: b.Y == catalog.Grid.GroundY || b.Block.Terrain is not null || ground is not null && OnGround(ground, b.X, b.Y, b.Z, catalog.Grid),
             Variant: (byte)b.Block.Variant,
             SubVariant: SubVariant(blocks, i),
             Skin: b.Skin)),
-            .. OpenEndClips(expanded, catalog)];
+            .. OpenEndClips(expanded, catalog, ground),
+            .. ground is null ? [] : TerrainLayer.Blocks(ground, catalog.Terrain!, catalog.Grid)];
     }
+
+    /// <summary>Whether a cell lies on flat ground (<see cref="TerrainSolver"/>).</summary>
+    private static bool OnGround(TerrainSolver ground, int x, int y, int z, CatalogGrid grid) =>
+        x >= 0 && x < grid.SizeX && z >= 0 && z < grid.SizeZ && ground.FlatAt(x, z) == y - 1;
 
     /// <summary>Sub-variant the editor stores on every clip block (decision 189).</summary>
     public const byte ClipSubVariant = 63;
@@ -56,11 +63,12 @@ public static class TrackBuilder
     /// <summary>
     /// The caps on road ends that join nothing (task L3, decision 189), as the editor adds them: one clip block, facing
     /// North, in each empty cell inside the map that such an end of a catalog type in <see cref="BlockCatalog.OpenEndClip"/>
-    /// faces. A "smart" road (a block with a variant) gets none: its variant decides its ends.
+    /// faces. A "smart" road (a block with a variant) gets none: its variant decides its ends. On flat ground the terrain's own cap
+    /// goes there instead, on its own types of road end; on a border or a hill none (decision 221).
     /// </summary>
-    private static List<MapBlock> OpenEndClips(IReadOnlyList<ExpandedBlock> expanded, BlockCatalog catalog)
+    private static List<MapBlock> OpenEndClips(IReadOnlyList<ExpandedBlock> expanded, BlockCatalog catalog, TerrainSolver? ground)
     {
-        if (catalog.OpenEndClip is not { } clip)
+        if (catalog.OpenEndClip is null && ground is null)
             return [];
         var placed = expanded.Select(b => (b.Block, Placed: Placement.Place(b.Block, b.X, b.Y, b.Z, b.Direction))).ToList();
         var occupied = placed.SelectMany(p => p.Placed.Cells).ToHashSet();
@@ -73,11 +81,16 @@ public static class TrackBuilder
             foreach (var c in p.Connectors)
             {
                 var cell = c.Target;
-                if (!clip.ConnectorTypes.Contains(c.Type) || cell.X < 0 || cell.X >= grid.SizeX || cell.Z < 0 || cell.Z >= grid.SizeZ
-                    || cell.Y < grid.GroundY || cell.Y >= grid.SizeY || !occupied.Add(cell))
+                if (cell.X < 0 || cell.X >= grid.SizeX || cell.Z < 0 || cell.Z >= grid.SizeZ || cell.Y < grid.GroundY || cell.Y >= grid.SizeY)
                     continue;
-                caps.Add(new MapBlock(clip.Block, cell.X, cell.Y, cell.Z, nameof(Direction.North),
-                    IsGround: cell.Y == grid.GroundY, SubVariant: ClipSubVariant, IsClip: true));
+                var onFlat = ground is not null && OnGround(ground, cell.X, cell.Y, cell.Z, grid);
+                if (!onFlat && ground?.HeightAt(cell.X, cell.Z) >= cell.Y - catalog.Terrain!.Step)
+                    continue;
+                var (clip, types) = onFlat ? (catalog.Terrain!.Clip, catalog.Terrain.ClipConnectorTypes) : (catalog.OpenEndClip?.Block, catalog.OpenEndClip?.ConnectorTypes ?? []);
+                if (clip is null || !types.Contains(c.Type) || !occupied.Add(cell))
+                    continue;
+                caps.Add(new MapBlock(clip, cell.X, cell.Y, cell.Z, nameof(Direction.North),
+                    IsGround: cell.Y == grid.GroundY || onFlat, SubVariant: ClipSubVariant, IsClip: true));
             }
         }
         return caps;

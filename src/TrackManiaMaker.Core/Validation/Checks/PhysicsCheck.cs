@@ -51,7 +51,7 @@ public static class PhysicsCheck
         var profile = TrackPhysics.Simulate([.. blocks.Select(b => b!)], context.Placed, context.Path, physics, context.Variants,
             TrackPhysics.Walls(context.Layouts.Select((l, i) => (l, i)).Where(a => a.l is not null)
                 .Select(a => (a.l!, context.Spec.Pieces[a.i], a.i, AreaBorders.Jumped(a.i, context.Path))),
-                context.Placed.SelectMany(p => p?.Cells ?? []).ToHashSet().Contains, context.Catalog.Grid));
+                context.Placed.SelectMany(p => p?.Cells ?? []).ToHashSet().Contains, context.Catalog.Grid), context.Terrain?.Solid());
         if (profile is null)
             return;
         context.Profile = profile;

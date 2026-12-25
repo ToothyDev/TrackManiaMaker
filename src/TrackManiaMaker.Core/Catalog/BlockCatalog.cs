@@ -28,6 +28,9 @@ public sealed record BlockCatalog
     /// </summary>
     public OpenEndClip? OpenEndClip { get; init; }
 
+    /// <summary>The ground blocks the builder lays under blocks that need them (issue #37, decision 221). Null = none do.</summary>
+    public CatalogTerrain? Terrain { get; init; }
+
     /// <summary>Kinds of open floor a spec can lay as one wide piece (task 8.5, decision 94).</summary>
     public IReadOnlyList<CatalogArea> Areas { get; init; } = [];
 
@@ -326,6 +329,12 @@ public sealed record CatalogBlock
     public int Variant { get; init; }
     public required IReadOnlyList<Direction> Directions { get; init; }
     public BlockPlacement Placement { get; init; } = BlockPlacement.Any;
+
+    /// <summary>
+    /// What the block stands on (issue #37, decision 221); null = whatever is there. A block with one works on every height the ground can
+    /// have, whatever its <see cref="Placement"/>.
+    /// </summary>
+    public BlockTerrain? Terrain { get; init; }
 
     /// <summary>Index into <see cref="Connectors"/> of the connector meant as the entry, if the block has an intended orientation.</summary>
     public int? IntendedEntry { get; init; }

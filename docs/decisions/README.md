@@ -547,3 +547,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #37 — dirt terrain (2026-12-25)
 
 - [221](221.md) How dirt terrain is built (`StadiumDirt`, `StadiumDirtBorder`, `StadiumDirtHill`): tile variant from the 8 neighbours, one step (2) per cell, which terrain each dirt and hill block stands on, entry only by `StadiumRoadDirtToRoadGrass`; laying it under finished tracks fits 5 of 48
+- [222](222.md) Dirt terrain is worked out from the track (spec unchanged): catalog `terrain`, which dirt blocks may stand on bare grass, `TerrainSolver` shared by builder, validator (`terrain.*`) and generator, wavy road `hump` physics, hills block flights (generator 0.81.0)

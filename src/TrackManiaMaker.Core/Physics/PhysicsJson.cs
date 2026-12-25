@@ -28,7 +28,7 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed", "headroom", "flightLandingAngle"];
-    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "wallExit", "wallPath", "wallClimb", "wallTime", "takeoffSpin", "exitSlip", "exitImpact", "turboWeakest", "turboStrongest", "down", "climb", "turnaround", "turnaroundRing", "pipe", "ontoPipe"];
+    private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "hump", "humps", "wallExit", "wallPath", "wallClimb", "wallTime", "takeoffSpin", "exitSlip", "exitImpact", "turboWeakest", "turboStrongest", "down", "climb", "turnaround", "turnaroundRing", "pipe", "ontoPipe"];
     private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath", "wallTime"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] LandingFields = ["roadSpin", "curveSpin", "diagonalSpin", "settlePerDegree", "maxSlip", "settlePerImpact", "hitShare"];
@@ -112,6 +112,8 @@ public static class PhysicsJson
                     OptionalValue(bf, "ringBelow", path, Positive),
                     OptionalValue(bf, "ringAbove", path, Positive),
                     OptionalValue(bf, "dip", path, Positive),
+                    OptionalValue(bf, "hump", path, Positive),
+                    OptionalValue(bf, "humps", path, new(v => v is >= 1 and <= 10 && v == Math.Floor(v), "a whole number from 1 to 10")),
                     OptionalValue(bf, "wallExit", path, WallShare),
                     OptionalValue(bf, "wallPath", path, Positive),
                     OptionalValue(bf, "wallClimb", path, NonNegative),
@@ -129,6 +131,8 @@ public static class PhysicsJson
                     throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' needs both 'exitSlip' and 'exitImpact' (how its ride lands), or neither.");
                 if (block.WallClimb is not null && block.WallPath is null)
                     throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' has 'wallClimb', which grows its 'wallPath': it needs one.");
+                if (block.Hump is not null && block.Dip is not null || block.Humps is not null && block.Hump is null)
+                    throw new PhysicsFormatException("physics.invalid-value", path, $"Block '{id}' has a 'dip' or a 'hump', and 'humps' only with a 'hump'.");
                 if ((block.RingBelow is null) != (block.RingAbove is null))
                     throw new PhysicsFormatException("physics.missing-field", path, $"Block '{id}' needs both 'ringBelow' and 'ringAbove' (a ring's opening), or neither.");
                 if (block.Turbo is not null && !f.ContainsKey("turbo"))

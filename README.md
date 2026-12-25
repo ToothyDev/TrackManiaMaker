@@ -18,13 +18,14 @@ Each item names where its details live; the reasons behind the rules are in [`do
   is the author time, gold, silver and bronze are spaced behind it as the editor does, decision 193) and a **thumbnail**,
   the map seen from above with the racing line coloured by speed (decisions 194, 195; saving the map in the editor
   replaces it with the editor's own screenshot). `build` also adds first-person camera clips through stunts (decisions 173,
-  174) and the editor's grate on road ends that join nothing (decision 189; plain dirt road ends don't get one yet, [#37](https://github.com/ToothyDev/TrackManiaMaker/issues/37)).
+  174) and the editor's grate on road ends that join nothing (decision 189).
   `build --demo` makes a fixed demo: a straight Stadium road (start, 3 straights, finish), tested in TMNF 2.11.25.
 - ✅ **Block catalog** (`data/catalog/Stadium.json`, made by `scripts/stadium-catalog.py`; [docs/catalog-format.md](docs/catalog-format.md)):
   the game blocks the tool may use, with their shape, connectors and how often real maps use them. Junctions and
-  crossings are in but never generated (driven straight through, their open branches confuse the driver); neither are the
-  wavy dirt blocks (they need dirt terrain). Quarter pipes and platform walls are only used by stunts. Every game block
+  crossings are in but never generated (driven straight through, their open branches confuse the driver). Quarter pipes and platform walls are only used by stunts. Every game block
   that is not in, and why: `data/catalog/Stadium.coverage.json`.
+- ✅ **Dirt terrain** (decisions 221, 222): dirt blocks that need it (hills, banked hillside road, wavy road, fences, …) stand on dirt
+  patches with a border and hills, laid automatically under the track; plain dirt road elsewhere stays on the grass.
 - ✅ **Prefabs** (`data/prefabs/Stadium.json`, [docs/prefab-format.md](docs/prefab-format.md)): elements made of several blocks that must
   sit exactly right, laid by rules from arrangements copied from maps built in the game: the **road loop**, **road
   wallrides** and **road pipe loops**. A prefab is one piece in a track description, picked by `generate` like a block.
@@ -84,7 +85,7 @@ Demo maps for most of the above are in `demos/<name>/demo.Challenge.Gbx`.
 
 - ❌ Tracks that cross themselves (X crossings, [#41](https://github.com/ToothyDev/TrackManiaMaker/issues/41))
 - ❌ Scenery ([#29](https://github.com/ToothyDev/TrackManiaMaker/issues/29))
-- ❌ Dirt terrain (patches, hills) and the dirt blocks that need it ([#37](https://github.com/ToothyDev/TrackManiaMaker/issues/37)); multilap tracks ([#39](https://github.com/ToothyDev/TrackManiaMaker/issues/39)); the grass checkpoint ([#40](https://github.com/ToothyDev/TrackManiaMaker/issues/40))
+- ❌ Multilap tracks ([#39](https://github.com/ToothyDev/TrackManiaMaker/issues/39)); the grass checkpoint ([#40](https://github.com/ToothyDev/TrackManiaMaker/issues/40))
 - ❌ AI mode: an agent writing track descriptions ([#28](https://github.com/ToothyDev/TrackManiaMaker/issues/28))
 
 ## The app

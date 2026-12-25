@@ -43,6 +43,7 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `connectorTypes` | yes | array of strings | The connector types blocks may use, e.g. `["road"]`. A connector with any other type is an error, so typos are caught. |
 | `connectorPairs` | no | array of `[type, type]` | Connector types that fit *each other* instead of only themselves (decision 84), e.g. the game's banked road comes as a Left and a Right clip, and only a Left end meets a Right one. Each entry names two different, known connector types; a type can be in at most one pair. Default: none — every type only fits itself. |
 | `openEndClip` | no | object | The game's cap on a road end that joins nothing (decision 189): `block`, the game name the builder puts in the empty cell beyond such an end (as a clip block), and `connectorTypes`, the known connector types whose open ends get it. Only ends of blocks without a variant get one. Default: none. |
+| `terrain` | no | object | The ground blocks the builder lays under blocks that need them ([Terrain](#terrain), decision 221). Required when a block has a `terrain`. |
 | `blocks` | yes | array | The blocks (below), in any order; ids must be unique. |
 | `areas` | no | array | Kinds of open floor a spec can lay as one wide piece ([Areas](#areas), decision 94). Default: none. |
 
@@ -52,6 +53,28 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 |---|---|---|---|
 | `sizeX`, `sizeY`, `sizeZ` | yes | integers | Map size in cells. Stadium: 32 × 32 × 32 (the template map). The grid-bounds check (task 4.4) uses it. |
 | `groundY` | yes | integer | The `y` of blocks standing on the ground. Stadium: 1 (decision 32). The builder sets the game's ground flag for blocks at this height. |
+
+## Terrain
+
+The ground (Stadium: dirt) the builder lays under a track, worked out from the pieces: a spec doesn't mention it (decision 221).
+Heights are the `y` of the ground block: one below `groundY` for a patch at ground level, then up in steps. Neighbouring cells,
+diagonal ones too, differ by at most one step.
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `flat`, `border`, `hill` | yes | strings | Game names: flat ground (one cell, a road stands on top of it), the border of a patch at ground level, and the flank of higher ground (fills `step` cells upwards). |
+| `step` | yes | integer > 0 | Cells from one height to the next. Stadium: 2. |
+| `clip`, `clipConnectorTypes` | yes | string, array | The cap on an open road end of these connector types that faces flat ground (instead of `openEndClip`; ends facing a border or a hill get none). |
+| `tiles` | yes | array | The border and hill pieces, facing North: `low` = the neighbours that lie lower (`North`, `NorthEast`, … `NorthWest`; a diagonal only when both cells beside it are not lower), `variant` = the game's variant, `borderLooks` and `hillLooks` (default 1) = how many sub-variants there are, which only look different. Turned all four ways they must cover every shape. |
+
+A block's `terrain` says what it stands on, block facing North:
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `bareGround` | no | boolean | At `groundY` the block may also stand on the bare ground (grass), and does unless a neighbour needs the patch there. Only for blocks on flat ground. Default `false`. |
+| `cells` | yes | array | One entry per column that needs ground: `x`, `z`, `y` (the ground block's, counted from the block's own `y`: `-1` = right under it), `surface` (`flat`, `border` or `hill`; a border only at ground level, a hill only above) and for the latter two `low`, as above. |
+
+A block with a `terrain` may be placed at every height the ground can have, whatever its `placement`.
 
 ## Blocks
 
@@ -68,7 +91,8 @@ first one is `data/catalog/Stadium.json`. A spec's `environment` picks the file.
 | `connectors` | yes | array | Where a car can drive in or out (below). May be empty for blocks without road ends (stunt blocks such as quarter pipes and walls, decision 65); those are only used inside prefabs. |
 | `cost` | no | integer | Copper price of the block (decision 36). Unused: map prices come from `data/coppers/` (decision 199). |
 | `skins` | no | object | The pictures this block can show, by name: the game file stored as the block's skin (task 10.7f, decision 164). Names: `left`, `right` (a stunt sign's arrows), `up` (a gap loop's arrow, task L2, decision 190). Stadium: `platform-wall-pub-h2` `left` `Skins\Any\Advertisement\SignLeft.bik`, `right` `…\SignRight.bik`, `up` `…\SignUp.bik` (the game's own animated arrows). |
-| `weight` | no | integer ≥ 0 | How often the random generator picks this block, relative to the others (decision 85). Default `1`. `0` = the generator never picks it, e.g. a block whose behaviour isn't modelled yet (wavy dirt). |
+| `terrain` | no | object | What the block stands on ([Terrain](#terrain)). Default: whatever is there. |
+| `weight` | no | integer ≥ 0 | How often the random generator picks this block, relative to the others (decision 85). Default `1`. `0` = the generator never picks it, e.g. a block whose behaviour isn't modelled yet. |
 | `description` | no | string | A short note for people, e.g. "GT curve, 2 × 2". |
 | `sources` | yes | array | Where the facts come from ([Provenance](#provenance)). At least one. |
 | `unconfirmed` | no | array of strings | Names of fields whose value is inferred and not yet confirmed, e.g. `["cells", "connectors"]`. Informational only: the generator uses these blocks too, since in-game tests are how issues are found (decision 46). |

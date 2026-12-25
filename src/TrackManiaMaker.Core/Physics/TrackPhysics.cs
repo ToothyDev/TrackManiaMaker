@@ -31,10 +31,11 @@ public static class TrackPhysics
     /// <summary>
     /// Same, for pieces already placed and followed (the validator has them);
     /// <paramref name="variants"/> = the prefab variant of each piece (null = a catalog block);
-    /// <paramref name="walls"/> = where the areas' border walls can stand (<see cref="Walls"/>; null = not checked).
+    /// <paramref name="walls"/> = where the areas' border walls can stand (<see cref="Walls"/>; null = not checked);
+    /// <paramref name="hills"/> = the cells the ground fills (decision 221), each with a piece it is there for.
     /// </summary>
     public static SpeedProfile? Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<PlacedBlock?> placed, TrackPath path, PhysicsTable physics, IReadOnlyList<PrefabVariant?>? variants = null,
-        IReadOnlyDictionary<GridCell, int>? walls = null)
+        IReadOnlyDictionary<GridCell, int>? walls = null, IEnumerable<(GridCell Cell, int Piece)>? hills = null)
     {
         if (blocks.Count < 2 || placed.Any(p => p is null) || path.Links.Any(l => l is null))
             return null;
@@ -43,12 +44,12 @@ public static class TrackPhysics
             entries[i] = path.Links[i - 1]!.Entry;
         var l = lists ??= new VariantLists();
         return SpeedSimulation.Run(Line(blocks, path, physics, variants), blocks, physics,
-            entryBlocks: EntryBlocks(blocks, variants, entries, l.EntryBlocks), solid: Solid(placed!),
+            entryBlocks: EntryBlocks(blocks, variants, entries, l.EntryBlocks), solid: WithHills(Solid(placed!), hills),
             walls: walls, prefabs: Fill(l.Prefabs, variants, static v => v is { Line: null }));
     }
 
     /// <summary>
-    /// The driving line of a track whose pieces all join (the geometry checks passed), as <see cref="Simulate(IReadOnlyList{CatalogBlock}, IReadOnlyList{PlacedBlock?}, TrackPath, PhysicsTable, IReadOnlyList{PrefabVariant?}?, IReadOnlyDictionary{GridCell, int}?)"/>
+    /// The driving line of a track whose pieces all join (the geometry checks passed), as <see cref="Simulate(IReadOnlyList{CatalogBlock}, IReadOnlyList{PlacedBlock?}, TrackPath, PhysicsTable, IReadOnlyList{PrefabVariant?}?, IReadOnlyDictionary{GridCell, int}?, IEnumerable{ValueTuple{GridCell, int}}?)"/>
     /// builds it; <paramref name="variants"/> placed as the validator places them. For the camera triggers (task 10.11).
     /// </summary>
     public static DrivingLine Line(IReadOnlyList<CatalogBlock> blocks, TrackPath path, PhysicsTable physics, IReadOnlyList<PrefabVariant?>? variants)
@@ -72,6 +73,14 @@ public static class TrackPhysics
             foreach (var cell in AreaBorders.WallCells(layout, piece, jumped.Entry, jumped.Exit, occupied, grid))
                 walls.TryAdd(cell, index);
         return walls;
+    }
+
+    /// <summary>Adds the cells hills fill that no piece does.</summary>
+    public static Dictionary<GridCell, int> WithHills(Dictionary<GridCell, int> solid, IEnumerable<(GridCell Cell, int Piece)>? hills)
+    {
+        foreach (var (cell, piece) in hills ?? [])
+            solid.TryAdd(cell, piece);
+        return solid;
     }
 
     /// <summary>Which piece fills each grid cell (the first, where pieces overlap): flights must not go into them (task 9.5).</summary>
