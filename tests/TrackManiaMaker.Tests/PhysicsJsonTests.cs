@@ -56,6 +56,33 @@ public class PhysicsJsonTests
     }
 
     [Fact]
+    public void Material_WithoutNumbersOrWithABlockTwice_IsAnError()
+    {
+        var bare = Broken(j => j["materials"]!["dirt"] = new JsonObject { ["blocks"] = new JsonArray("dirt-straight") });
+        Assert.Equal(("physics.missing-field", "/materials/dirt"), (bare.CheckId, bare.Path));
+
+        var twice = Broken(j => j["materials"]!["dirt"]!["blocks"] = new JsonArray("dirt-straight", "dirt-straight"));
+        Assert.Equal(("physics.invalid-value", "/materials/dirt/blocks/1"), (twice.CheckId, twice.Path));
+    }
+
+    [Fact]
+    public void Material_LossPointsGoByShareOfGrip()
+    {
+        var e = Broken(j => j["materials"]!["dirt"]!["corneringLoss"]!["points"]![0] = new JsonObject { ["speed"] = 0, ["value"] = 0, ["source"] = "estimate" });
+        Assert.Equal(("physics.unknown-field", "/materials/dirt/corneringLoss/points/0/speed"), (e.CheckId, e.Path));
+    }
+
+    [Fact]
+    public void Material_OfAnUnknownBlock_IsAnError()
+    {
+        var json = JsonNode.Parse(StadiumJson)!.AsObject();
+        json["materials"]!["dirt"]!["blocks"] = new JsonArray("dirt-nonsense");
+        var e = Assert.Throws<PhysicsFormatException>(() => PhysicsJson.ReadForEnvironment(System.Text.Encoding.UTF8.GetBytes(json.ToJsonString()), Stadium));
+
+        Assert.Equal(("physics.unknown-block", "/materials/dirt/blocks"), (e.CheckId, e.Path));
+    }
+
+    [Fact]
     public void ImpossibleNumber_IsAnError()
     {
         Assert.Equal("/gravity/value", Broken(j => j["gravity"]!["value"] = -24).Path);

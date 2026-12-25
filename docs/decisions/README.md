@@ -548,3 +548,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 - [221](221.md) How dirt terrain is built (`StadiumDirt`, `StadiumDirtBorder`, `StadiumDirtHill`): tile variant from the 8 neighbours, one step (2) per cell, which terrain each dirt and hill block stands on, entry only by `StadiumRoadDirtToRoadGrass`; laying it under finished tracks fits 5 of 48
 - [222](222.md) Dirt terrain is worked out from the track (spec unchanged): catalog `terrain`, which dirt blocks may stand on bare grass, `TerrainSolver` shared by builder, validator (`terrain.*`) and generator, wavy road `hump` physics, hills block flights (generator 0.81.0)
+
+## Issue #38 — dirt surface physics (2026-12-25)
+
+- [223](223.md) Dirt gets its own acceleration (0.9 of road) and grip (~0.75), and loses acceleration while cornering (it slides), physics table `materials` by block; replays record the material under each wheel (block names mislead); braking stays the road's (generator 0.82.0)

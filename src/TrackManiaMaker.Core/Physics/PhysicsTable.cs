@@ -168,6 +168,13 @@ public sealed record TurboPhysics(PhysicsCurve Acceleration, PhysicsCurve Second
 public sealed record SurfacePhysics(PhysicsValue Height, PhysicsValue? SlopeGrade = null);
 
 /// <summary>
+/// What the road is made of on some blocks (dirt, decision 223), where that changes how the car drives: its own
+/// full-throttle acceleration and cornering grip by speed (null = the table's, asphalt's), and how much of the acceleration (m/s²) is
+/// lost while cornering, by the share of the grip used (null = none; the curve's "speeds" are shares here, 1 = the limit).
+/// </summary>
+public sealed record MaterialPhysics(string Name, PhysicsCurve? Acceleration, PhysicsCurve? CornerGrip, PhysicsCurve? CorneringLoss = null);
+
+/// <summary>
 /// How a car lands and settles (decision 183). It keeps spinning in the air at the rate it took off with, so it touches down
 /// turned against its path by that spin × the airtime: <see cref="RoadSpin"/>, <see cref="CurveSpin"/> or
 /// <see cref="DiagonalSpin"/> (rad/s, by what it takes off from; a block's own <c>takeoffSpin</c> wins). After touching
@@ -259,6 +266,18 @@ public sealed record PhysicsTable
 
     /// <summary>Extra facts per catalog block id.</summary>
     public required IReadOnlyDictionary<string, BlockPhysics> Blocks { get; init; }
+
+    /// <summary>Per catalog block id: what its road is made of (decision 223); none listed = the table's own acceleration and grip.</summary>
+    public IReadOnlyDictionary<string, MaterialPhysics> Materials { get; init; } = new Dictionary<string, MaterialPhysics>();
+
+    /// <summary>Full-throttle acceleration on a block's road.</summary>
+    public PhysicsCurve AccelerationOn(string blockId) => Materials.GetValueOrDefault(blockId)?.Acceleration ?? Acceleration;
+
+    /// <summary>Cornering grip on a block's road.</summary>
+    public PhysicsCurve CornerGripOn(string blockId) => Materials.GetValueOrDefault(blockId)?.CornerGrip ?? CornerGrip;
+
+    /// <summary>Acceleration lost while cornering on a block's road, by the share of its grip used; null = none.</summary>
+    public PhysicsCurve? CorneringLossOn(string blockId) => Materials.GetValueOrDefault(blockId)?.CorneringLoss;
 
     /// <summary>What a turbo block does; needed when a block has a turbo.</summary>
     public TurboPhysics? Turbo { get; init; }

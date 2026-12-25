@@ -35,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.81.0";
+    public const string Version = "0.82.0";
 
     public const int MinSeconds = 1;
 

@@ -470,6 +470,227 @@
       }
     }
   },
+  "materials": {
+    "dirt": {
+      "blocks": [
+        "dirt-corner",
+        "dirt-straight",
+        "dirt-junction-t",
+        "dirt-crossing",
+        "dirt-checkpoint",
+        "dirt-diag-left",
+        "dirt-diag-right",
+        "dirt-fence-straight",
+        "dirt-fence-corner",
+        "dirt-curve-gt2",
+        "dirt-curve-gt3",
+        "dirt-hill-slope",
+        "dirt-hill-slope2",
+        "dirt-hill-slope-gt2",
+        "dirt-hill-slope-gt2-bis",
+        "dirt-hill-wave",
+        "dirt-wave1",
+        "dirt-wave2",
+        "dirt-turbo",
+        "dirt-to-road",
+        "dirt-terrain-border",
+        "dirt-to-dirt-high",
+        "dirt-to-dirt-high2",
+        "dirt-high-bridge-high",
+        "dirt-high-bridge-low",
+        "dirt-high-cross-high",
+        "dirt-high-cross-low",
+        "dirt-hill-tilt-straight",
+        "dirt-hill-tilt-corner-in",
+        "dirt-hill-tilt-corner-out",
+        "dirt-hill-tilt-corner-left",
+        "dirt-hill-tilt-corner-right",
+        "dirt-hill-tilt-to-dirt-left",
+        "dirt-hill-tilt-to-dirt-right",
+        "dirt-high-corner",
+        "dirt-high-straight",
+        "dirt-high-junction-t",
+        "dirt-high-crossing",
+        "dirt-high-checkpoint",
+        "dirt-high-fence-straight",
+        "dirt-high-fence-corner",
+        "dirt-high-curve-gt3"
+      ],
+      "acceleration": {
+        "points": [
+          {
+            "speed": 0,
+            "value": 14.3,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "0-100 km/h: 14.3 against 15.7 on asphalt; median of samples with every wheel on dirt, full throttle, straight, not sliding"
+          },
+          {
+            "speed": 97,
+            "value": 14.3,
+            "source": "measured",
+            "ref": "decision 223"
+          },
+          {
+            "speed": 103,
+            "value": 9.7,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "100-200 km/h: 9.7 against 10.8 (245 samples)"
+          },
+          {
+            "speed": 197,
+            "value": 9.7,
+            "source": "measured",
+            "ref": "decision 223"
+          },
+          {
+            "speed": 203,
+            "value": 6.2,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "200-300 km/h: 6.2 against 6.9"
+          },
+          {
+            "speed": 397,
+            "value": 6.2,
+            "source": "estimate",
+            "note": "300-400 km/h: too few samples; the same gear and the same 0.9 of asphalt as in every other band"
+          },
+          {
+            "speed": 403,
+            "value": 4.9,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "400-600 km/h: 4.9 against 5.4 (30 samples, few replays)"
+          },
+          {
+            "speed": 600,
+            "value": 4.9,
+            "source": "measured",
+            "ref": "decision 223"
+          },
+          {
+            "speed": 1000,
+            "value": 4.9,
+            "source": "estimate",
+            "note": "no data above 600 km/h"
+          }
+        ]
+      },
+      "corneringLoss": {
+        "points": [
+          {
+            "share": 0,
+            "value": 0,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "how much less a car at full throttle speeds up on dirt while cornering, by the share of cornerGrip it uses: median of 2,000 samples in the user's replays (60-400 km/h); asphalt loses 1-2"
+          },
+          {
+            "share": 0.45,
+            "value": 0,
+            "source": "measured",
+            "ref": "decision 223"
+          },
+          {
+            "share": 0.55,
+            "value": 1,
+            "source": "measured",
+            "ref": "decision 223"
+          },
+          {
+            "share": 0.65,
+            "value": 3.5,
+            "source": "measured",
+            "ref": "decision 223"
+          },
+          {
+            "share": 0.75,
+            "value": 6,
+            "source": "measured",
+            "ref": "decision 223"
+          },
+          {
+            "share": 0.85,
+            "value": 10,
+            "source": "measured",
+            "ref": "decision 223"
+          },
+          {
+            "share": 0.95,
+            "value": 13,
+            "source": "measured",
+            "ref": "decision 223"
+          },
+          {
+            "share": 1.05,
+            "value": 15,
+            "source": "measured",
+            "ref": "decision 223"
+          }
+        ]
+      },
+      "cornerGrip": {
+        "points": [
+          {
+            "speed": 0,
+            "value": 40,
+            "source": "estimate",
+            "note": "below 100 km/h full steering barely reaches the limit"
+          },
+          {
+            "speed": 125,
+            "value": 41,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "90th percentile of the sideways acceleration on dirt, the mean of two ways: steering fully on the flat, and any steering; asphalt 58"
+          },
+          {
+            "speed": 175,
+            "value": 46,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "asphalt 64"
+          },
+          {
+            "speed": 225,
+            "value": 49,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "asphalt 70"
+          },
+          {
+            "speed": 275,
+            "value": 60,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "asphalt 75"
+          },
+          {
+            "speed": 325,
+            "value": 66,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "asphalt 83; 7 replays"
+          },
+          {
+            "speed": 375,
+            "value": 68,
+            "source": "measured",
+            "ref": "decision 223",
+            "note": "asphalt 92; 7 replays, only 2 steering fully"
+          },
+          {
+            "speed": 1000,
+            "value": 68,
+            "source": "estimate",
+            "note": "too little hard cornering above 400 km/h to measure (the most seen there is 65); held level"
+          }
+        ]
+      }
+    }
+  },
   "blocks": {
     "dirt-wave1": {
       "hump": {

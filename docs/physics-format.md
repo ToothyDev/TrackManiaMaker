@@ -127,6 +127,7 @@ Every value is an object `{ "value": <number>, "source": ..., "ref": ..., "note"
 | `margins` | object | Safety margins (decision 9), below. |
 | `blocks` | object | Optional. Extra facts per catalog block id, below. |
 | `surfaces` | object | Optional. Per connector type, where the road surface really is (decision 88), below. A connector type not in the catalog is an error. |
+| `materials` | object | Optional. Blocks whose road isn't asphalt (dirt), with their own acceleration and grip (decision 223), below. A block not in the catalog is an error. |
 | `turbo` | object | Optional, but required if any block has a `turbo`. What a turbo does (decision 89), below. |
 | `landing` | object | Optional. How cars land and settle (decision 183), below; left out, a landing needs only the margins' `landingClearance`. |
 
@@ -196,6 +197,18 @@ floor of the lip's cell and `slopeGrade` is the grade the car takes off at, both
 The ring checkpoint's opening, `ring-hoop` (task 9.17), has `height` 0: its road ends sit on
 the floor of the ring's third cell, 16 m above the ring's own floor, where the user's replays
 pass it (median 15.8 m, decision 132).
+
+`materials` maps a material's name to the blocks made of it and how the car drives on them (decision 223):
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `blocks` | — | Catalog block ids (plain strings). A block can be in one material only. |
+| `acceleration` | km/h → m/s² | Full-throttle acceleration there, a curve like the table's `acceleration`. |
+| `cornerGrip` | km/h → m/s² | Grip there, a curve like the table's `cornerGrip`. A block's own `maxSpeed` still wins. |
+| `corneringLoss` | share → m/s² | How much of the acceleration a car at full throttle loses while cornering there, by the share of `cornerGrip` it uses (1 = the limit): on dirt it slides. Its points have `share` instead of `speed`. Not applied on blocks with a `maxSpeed` or during a boost. |
+
+At least one of the three curves; the others, and everything else (braking, boosts, …), is the table's. Stadium has `dirt`: 0.9 of
+the road's acceleration, about 0.75 of its grip, and a loss from half the grip on.
 
 `turbo` (needed only if a block has one):
 
@@ -278,8 +291,8 @@ starts) may come before that (`physics.landing`); a diagonal only within `landin
 
 ## Not covered (yet)
 
-- **Dirt's own acceleration and grip**: too few clean dirt replays to measure yet, so
-  dirt blocks use the road numbers for now (issue #38).
+- **Dirt's own braking**, and dirt grip above 400 km/h: too few dirt replays, so braking is the
+  road's and the grip is held level (decision 223).
 - **Platform bumps** (`CircuitBumpUp`, `CircuitBumpUp2`): not in the catalog, never
   generated (user, decision 133).
 - **Steering in the air** over a gap: the model assumes the car can't, so a jump only

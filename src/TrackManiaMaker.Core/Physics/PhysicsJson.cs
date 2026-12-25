@@ -22,16 +22,18 @@ public static class PhysicsJson
     private static readonly string[] TopLevelFields =
     [
         "formatVersion", "environment", "cellWidth", "cellHeight", "gravity", "airDrag", "slopeGravity", "slopeGrade", "maxSpeed",
-        "acceleration", "braking", "cornerGrip", "lineOffset", "lineSmoothing", "startRun", "finishRun", "bumpHeight", "gateHeight", "margins", "blocks", "surfaces", "turbo", "landing",
+        "acceleration", "braking", "cornerGrip", "lineOffset", "lineSmoothing", "startRun", "finishRun", "bumpHeight", "gateHeight", "margins", "blocks", "surfaces", "materials", "turbo", "landing",
     ];
     private static readonly string[] ValueFields = ["value", "source", "ref", "note"];
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
+    private static readonly string[] SharePointFields = ["share", "value", "source", "ref", "note"];
     private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed", "headroom", "flightLandingAngle"];
     private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "hump", "humps", "wallExit", "wallPath", "wallClimb", "wallTime", "takeoffSpin", "exitSlip", "exitImpact", "turboWeakest", "turboStrongest", "down", "climb", "turnaround", "turnaroundRing", "pipe", "ontoPipe"];
     private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath", "wallTime"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
     private static readonly string[] LandingFields = ["roadSpin", "curveSpin", "diagonalSpin", "settlePerDegree", "maxSlip", "settlePerImpact", "hitShare"];
+    private static readonly string[] MaterialFields = ["blocks", "acceleration", "cornerGrip", "corneringLoss"];
     private static readonly string[] SurfaceFields = ["height", "slopeGrade"];
 
     /// <summary>What a number must be to be valid, and how the error says so.</summary>
@@ -56,6 +58,10 @@ public static class PhysicsJson
         foreach (var id in table.Blocks.Keys)
             if (catalog.Find(BlockPhysics.BlockOf(id)) is null)
                 throw new PhysicsFormatException("physics.unknown-block", "/blocks/" + id,
+                    $"Block '{id}' is not in the {catalog.Environment} catalog.");
+        foreach (var (id, material) in table.Materials)
+            if (catalog.Find(id) is null)
+                throw new PhysicsFormatException("physics.unknown-block", $"/materials/{material.Name}/blocks",
                     $"Block '{id}' is not in the {catalog.Environment} catalog.");
         foreach (var type in table.Surfaces.Keys)
             if (!catalog.ConnectorTypes.Contains(type))
@@ -195,9 +201,40 @@ public static class PhysicsJson
             Margins = margins,
             Blocks = blocks,
             Surfaces = surfaces,
+            Materials = f.TryGetValue("materials", out var materialsElement) ? ReadMaterials(materialsElement) : new Dictionary<string, MaterialPhysics>(),
             Turbo = f.TryGetValue("turbo", out var turboElement) ? ReadTurbo(turboElement) : null,
             Landing = f.TryGetValue("landing", out var landingElement) ? ReadLanding(landingElement) : null,
         };
+    }
+
+    /// <summary>The materials (decision 223), by the blocks made of them.</summary>
+    private static SortedDictionary<string, MaterialPhysics> ReadMaterials(JsonElement element)
+    {
+        var byBlock = new SortedDictionary<string, MaterialPhysics>(StringComparer.Ordinal);
+        foreach (var (name, materialElement) in Fields(element, "/materials", null))
+        {
+            var path = "/materials/" + name;
+            var mf = Fields(materialElement, path, MaterialFields);
+            var material = new MaterialPhysics(name,
+                mf.TryGetValue("acceleration", out var acceleration) ? Curve(acceleration, path + "/acceleration") : null,
+                mf.TryGetValue("cornerGrip", out var grip) ? Curve(grip, path + "/cornerGrip", positive: true) : null,
+                mf.TryGetValue("corneringLoss", out var loss) ? Curve(loss, path + "/corneringLoss", by: "share") : null);
+            if (material.Acceleration is null && material.CornerGrip is null && material.CorneringLoss is null)
+                throw new PhysicsFormatException("physics.missing-field", path, $"Material '{name}' needs 'acceleration', 'cornerGrip' or 'corneringLoss'.");
+            var blocks = Required(mf, "blocks", path);
+            if (blocks.ValueKind != JsonValueKind.Array || blocks.GetArrayLength() == 0)
+                throw new PhysicsFormatException("physics.invalid-value", path + "/blocks", "blocks must be a non-empty array of block ids.");
+            var i = 0;
+            foreach (var block in blocks.EnumerateArray())
+            {
+                var blockPath = $"{path}/blocks/{i++}";
+                if (block.ValueKind != JsonValueKind.String)
+                    throw new PhysicsFormatException("physics.invalid-value", blockPath, "A block must be a block id (a string).");
+                if (!byBlock.TryAdd(block.GetString()!, material))
+                    throw new PhysicsFormatException("physics.invalid-value", blockPath, $"Block '{block.GetString()}' is listed twice; it can have one material.");
+            }
+        }
+        return byBlock;
     }
 
     private static LandingPhysics ReadLanding(JsonElement element)
@@ -221,7 +258,8 @@ public static class PhysicsJson
             Curve(Required(tf, "seconds", "/turbo"), "/turbo/seconds", positive: true));
     }
 
-    private static PhysicsCurve Curve(JsonElement element, string path, bool positive = false)
+    /// <param name="by">What the values depend on: <c>speed</c> (km/h) or <c>share</c> (of the grip used).</param>
+    private static PhysicsCurve Curve(JsonElement element, string path, bool positive = false, string by = "speed")
     {
         var points = Required(Fields(element, path, CurveFields), "points", path);
         if (points.ValueKind != JsonValueKind.Array || points.GetArrayLength() == 0)
@@ -231,11 +269,11 @@ public static class PhysicsJson
         foreach (var p in points.EnumerateArray())
         {
             var pPath = $"{path}/points/{i++}";
-            var pf = Fields(p, pPath, PointFields);
-            var speed = Number(Required(pf, "speed", pPath), pPath + "/speed");
+            var pf = Fields(p, pPath, by == "share" ? SharePointFields : PointFields);
+            var speed = Number(Required(pf, by, pPath), pPath + "/" + by);
             if (list.Count == 0 ? speed != 0 : speed <= list[^1].SpeedKmh)
-                throw new PhysicsFormatException("physics.invalid-value", pPath + "/speed",
-                    list.Count == 0 ? "The first point must be at speed 0." : "Speeds must go up from point to point.");
+                throw new PhysicsFormatException("physics.invalid-value", pPath + "/" + by,
+                    list.Count == 0 ? $"The first point must be at {by} 0." : $"The points must go up in {by}.");
             var (source, reference, note) = Provenance(pf, pPath);
             var value = Number(Required(pf, "value", pPath), pPath + "/value");
             if (positive && value <= 0)

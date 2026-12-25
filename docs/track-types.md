@@ -129,6 +129,8 @@ transitions to road have low weights so the track doesn't hop between dirt and r
 (first try: up to 16 transitions in one track, now 4–6). **gaps 0.3** (task 9.5: measured
 in the user's dirt replays; no ramps). Tracks generate in about a second.
 
+**Physics** (issue #38, decision 223): the car speeds up less on dirt (0.9 of road) and corners slower (about 0.75 of the road's grip).
+
 **Terrain** (issue #37, decisions 221 and 222): hills, waves, fences, checkpoints, curves and turbos stand on dirt patches and
 hills, plain dirt road (also high) on the grass where it isn't part of one. A track leaves a patch on the ground through
 `dirt-terrain-border`, whose weight (400) sets the mix: the higher, the more and smaller patches.

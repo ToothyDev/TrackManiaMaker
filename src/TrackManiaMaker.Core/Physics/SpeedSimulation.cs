@@ -161,7 +161,17 @@ public static partial class SpeedSimulation
         var pieceMax = new double?[blocks.Count];
         for (var k = 0; k < blocks.Count; k++)
             pieceMax[k] = physics.Blocks.TryGetValue(blocks[k].Id, out var bp) && bp.MaxSpeed is { } m ? (double)m : null;
-        var (lastRadius, lastCurveSpeed) = (double.NaN, 0.0);
+        // Dirt has its own acceleration and grip (decision 223): each piece's, looked up once.
+        var accelerations = new PhysicsCurve[blocks.Count];
+        var grips = new PhysicsCurve[blocks.Count];
+        var losses = new PhysicsCurve?[blocks.Count];
+        for (var k = 0; k < blocks.Count; k++)
+        {
+            (accelerations[k], grips[k]) = (physics.AccelerationOn(blocks[k].Id), physics.CornerGripOn(blocks[k].Id));
+            // (not where a measured top speed replaces the grip formula: the share of the grip used isn't known there)
+            losses[k] = pieceMax[k] is null ? physics.CorneringLossOn(blocks[k].Id) : null;
+        }
+        var (lastRadius, lastCurveSpeed, lastGrip) = (double.NaN, 0.0, physics.CornerGrip);
         // A walled turn (task 10.5): the wall holds the car, so no grip limit on it, nor where the
         // racing line bends into it and out of it on the same piece (the car rides the pipes' foot there), nor where
         // it comes over from its lane and goes back (it drifts across, task 10.5d). A wall run that starts at its piece's
@@ -212,8 +222,8 @@ public static partial class SpeedSimulation
                 l = BlockLimit(max);
             else if (p.TurnRadius > 0 && !nearWall[i])
             {
-                if (p.TurnRadius != lastRadius)
-                    (lastRadius, lastCurveSpeed) = (p.TurnRadius, KnownCurveSpeed(physics.CornerGrip, p.TurnRadius));
+                if (p.TurnRadius != lastRadius || !ReferenceEquals(grips[p.Piece], lastGrip))
+                    (lastRadius, lastCurveSpeed, lastGrip) = (p.TurnRadius, KnownCurveSpeed(grips[p.Piece], p.TurnRadius), grips[p.Piece]);
                 l = Math.Min(l, margin * lastCurveSpeed);
             }
             limit[i] = l;
@@ -352,6 +362,12 @@ public static partial class SpeedSimulation
                 return result.Profile;
             }
         }
+
+        // What a car cornering on dirt loses of its acceleration: it slides (decision 223).
+        double CorneringLoss(in LinePoint p, double speed) =>
+            losses[p.Piece] is { } loss && p.TurnRadius > 0
+                ? loss.At(speed * speed / p.TurnRadius / grips[p.Piece].At(speed * PhysicsTable.KmhPerMs))
+                : 0;
 
         double BackAt(int i)
         {
@@ -555,7 +571,7 @@ public static partial class SpeedSimulation
                 var boosted = time < boostUntil ? boost * physics.Turbo!.Acceleration.At(speed * PhysicsTable.KmhPerMs) : 0;
                 var engine = time < boostUntil ? boosted
                     : coast is { } c ? -c
-                    : physics.Acceleration.At(speed * PhysicsTable.KmhPerMs);
+                    : accelerations[p.Piece].At(speed * PhysicsTable.KmhPerMs) - CorneringLoss(p, speed);
                 var accel = engine - gs * s;
                 var next = Math.Sqrt(Math.Max(0, speed * speed + 2 * accel * dist));
                 if (next > back[i0 + 1])
@@ -697,20 +713,25 @@ public static partial class SpeedSimulation
     /// </summary>
     private static double KnownCurveSpeed(PhysicsCurve grip, double radius)
     {
-        if (CurveSpeeds is null || !ReferenceEquals(CurveSpeedsOf, grip) || CurveSpeeds.Count >= MaxCurveSpeeds)
+        // One memory per grip curve: a dirt track goes back and forth between two (decision 223).
+        CurveSpeeds ??= new(ReferenceEqualityComparer.Instance);
+        if (!CurveSpeeds.TryGetValue(grip, out var speeds))
         {
-            (CurveSpeeds ??= []).Clear();
-            CurveSpeedsOf = grip;
+            if (CurveSpeeds.Count >= MaxGrips) // (tables no longer used, e.g. a test's)
+                CurveSpeeds.Clear();
+            CurveSpeeds[grip] = speeds = [];
         }
+        if (speeds.Count >= MaxCurveSpeeds)
+            speeds.Clear();
         var key = Bits(radius);
-        if (!CurveSpeeds.TryGetValue(key, out var v))
-            CurveSpeeds[key] = v = CurveSpeed(grip, radius);
+        if (!speeds.TryGetValue(key, out var v))
+            speeds[key] = v = CurveSpeed(grip, radius);
         return v;
     }
 
     private const int MaxCurveSpeeds = 1 << 16;
-    [ThreadStatic] private static PhysicsCurve? CurveSpeedsOf;
-    [ThreadStatic] private static Dictionary<long, double>? CurveSpeeds;
+    private const int MaxGrips = 4;
+    [ThreadStatic] private static Dictionary<PhysicsCurve, Dictionary<long, double>>? CurveSpeeds;
 
     /// <summary>Road length between two points and the sine of its slope.</summary>
     private static (double Distance, double Sin) Step(in LinePoint a, in LinePoint b)
