@@ -56,7 +56,8 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
 3. **One issue per session, one issue per PR.** Do only that issue, in small steps. Iterate with
    targeted tests; run the full suite once at the end. "Done" = builds + all tests pass.
 4. Work found along the way that is out of scope → a new issue with labels (decision 197); split an
-   issue that turns out too big the same way. If what the tool can do or how it is used changed,
+   issue that turns out too big the same way. **Ask the user before opening any issue they didn't ask for
+   themselves** (everywhere in this file and in the skills): say what it would be about and wait for their yes. If what the tool can do or how it is used changed,
    update `README.md` too.
    **Changelog, only once 1.0 is released** (a `v1.0.0` tag exists): also add a line under Unreleased in
    `CHANGELOG.md`. Before that, leave it alone.
