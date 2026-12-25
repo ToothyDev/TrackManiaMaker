@@ -177,6 +177,10 @@ KEEP = ['road-start', 'road-straight', 'road-checkpoint', 'road-finish', 'road-c
 # end to a flat end (decision 221).
 FLAT_ENDS = {'0,0,0 South': 'flat', '0,2,1 North': 'flat'}
 
+# How many looks (sub-variants) a block standing on the ground has; the editor picks one at random (issue #46, decision 224).
+# road-straight has 4 too; it is a kept entry, so its field is in the catalog itself.
+GROUND_LOOKS = {('StadiumRoadDirtHigh', 3): 4}
+
 # (game name, variant, our id, description, options)
 # options: ends = the road ends to use, as "x,y,z Side" (default: every clip of the block, or for
 #          smart road blocks the sides of the variant); surface = platform road ends to use
@@ -705,6 +709,8 @@ def main():
         entry = {'id': bid, 'gameName': game, 'role': role}
         if variant:
             entry['variant'] = variant
+        if (game, variant) in GROUND_LOOKS:
+            entry['groundLooks'] = GROUND_LOOKS[game, variant]
         if not info['airUnits']:
             entry['placement'] = 'ground'
         elif not info['groundUnits']:

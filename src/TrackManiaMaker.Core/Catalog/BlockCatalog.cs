@@ -327,6 +327,13 @@ public sealed record CatalogBlock
     public required string GameName { get; init; }
     public required BlockRole Role { get; init; }
     public int Variant { get; init; }
+
+    /// <summary>
+    /// How many looks (sub-variants 0, 1, …) the game has of the block standing on the ground; the editor picks one at random, the
+    /// builder by cell (decision 224). Off the ground there is only look 0.
+    /// </summary>
+    public int GroundLooks { get; init; } = 1;
+
     public required IReadOnlyList<Direction> Directions { get; init; }
     public BlockPlacement Placement { get; init; } = BlockPlacement.Any;
 

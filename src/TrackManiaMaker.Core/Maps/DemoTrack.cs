@@ -12,10 +12,10 @@ public static class DemoTrack
     public const string FinishBlock = "StadiumRoadMainFinishLine";
 
     /// <summary>
-    /// Stored shape of a straight <see cref="RoadBlock"/>: the editor picks variant/sub-variant
+    /// Stored shape of a straight <see cref="RoadBlock"/>: the editor picks the variant
     /// from the neighbours and the game uses what is stored (variant 0 shows a lone piece).
-    /// Values from the user's hand-built straight (decision 35): variant 3; sub-variant 2
-    /// next to the start/finish, 0 between two roads.
+    /// Values from the user's hand-built straight (decision 35): variant 3; sub-variants 2, 0, 2,
+    /// which the editor picked at random (decision 224), copied so the demo equals that map.
     /// </summary>
     public const byte StraightVariant = 3;
     public const byte StraightSubVariantNextToStartOrFinish = 2;

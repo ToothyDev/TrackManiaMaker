@@ -29,14 +29,41 @@ public class TrackBuilderTests
     };
 
     [Fact]
-    public void DemoSpec_BuildsExactlyTheDemoTrack()
+    public void DemoSpec_BuildsTheDemoTrack()
     {
-        // DemoTrack equals the user's hand-built straight (MapIoTests), so this does too.
-        Assert.Equal(DemoTrack.Create(straights: 3), TrackBuilder.ToBlocks(DemoSpec, Stadium));
+        // DemoTrack equals the user's hand-built straight (MapIoTests), so this does too, but for the looks of the road.
+        Assert.Equal(DemoTrack.Create(straights: 3).Select(WithoutLook), TrackBuilder.ToBlocks(DemoSpec, Stadium).Select(WithoutLook));
+    }
+
+    /// <summary>The editor picks a block's look (sub-variant) at random (decision 224), so maps are compared without it.</summary>
+    private static MapBlock WithoutLook(MapBlock block) => block with { SubVariant = 0 };
+
+    [Fact]
+    public void StraightRoad_OnTheGround_VariesItsLook()
+    {
+        var spec = DemoSpec with { Pieces = [Piece("road-start", 10), .. Enumerable.Range(11, 8).Select(z => Piece("road-straight", z)), Piece("road-finish", 19)] };
+
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium);
+
+        // Every look the editor uses, and the same ones each time.
+        Assert.Equal([0, 1, 2, 3], blocks.Where(b => b.Name == "StadiumRoadMain").Select(b => (int)b.SubVariant).Distinct().Order());
+        Assert.All(blocks.Where(b => b.Name != "StadiumRoadMain"), b => Assert.Equal(0, b.SubVariant));
+        Assert.Equal(blocks, TrackBuilder.ToBlocks(spec, Stadium));
     }
 
     [Fact]
-    public void ReferenceSpec_BuildsTheReferenceMap_ExceptOneSubVariant()
+    public void StraightRoad_OffTheGround_HasOneLook()
+    {
+        var spec = SpecJson.Read(File.ReadAllBytes(DataPath("testdata", "specs", "slopes-test.spec.json")));
+
+        var raised = TrackBuilder.ToBlocks(spec, Stadium).Where(b => b.Name == "StadiumRoadMain" && !b.IsGround).ToList();
+
+        Assert.NotEmpty(raised);
+        Assert.All(raised, b => Assert.Equal(0, b.SubVariant));
+    }
+
+    [Fact]
+    public void ReferenceSpec_BuildsTheReferenceMap()
     {
         var expected = MapReader.Read(DataPath("testdata", "reference-stadium.Challenge.Gbx")).Blocks;
 
@@ -47,11 +74,7 @@ public class TrackBuilderTests
         foreach (var block in built)
         {
             var want = expected.Single(b => (b.X, b.Y, b.Z) == (block.X, block.Y, block.Z));
-            // Known difference (issue #46): the editor stored sub-variant 3 on the
-            // straight right after the start; the builder's rule gives 2.
-            if ((block.X, block.Z) == (19, 17))
-                want = want with { SubVariant = TrackBuilder.SubVariantRunEnd };
-            Assert.Equal(want, block);
+            Assert.Equal(WithoutLook(want), WithoutLook(block));
         }
     }
 

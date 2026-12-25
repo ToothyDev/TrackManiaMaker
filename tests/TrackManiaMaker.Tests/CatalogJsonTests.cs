@@ -436,6 +436,7 @@ public class CatalogJsonTests
     [InlineData("\"connectorTypes\": [\"road\"]", "\"connectorTypes\": [\"road\"], \"openEndClip\": { \"connectorTypes\": [\"road\"] }",
         "catalog.missing-field", "/openEndClip/block")]
     [InlineData("\"role\": \"normal\"", "\"role\": \"normal\", \"weight\": -1", "catalog.invalid-value", "/blocks/0/weight")]
+    [InlineData("\"role\": \"normal\"", "\"role\": \"normal\", \"groundLooks\": 0", "catalog.invalid-value", "/blocks/0/groundLooks")]
     [InlineData("\"groundY\": 1", "\"groundY\": 32", "catalog.invalid-value", "/grid/groundY")]
     [InlineData("\"formatVersion\": 1", "\"formatVersion\": 2", "catalog.unsupported-version", "/formatVersion")]
     public void FormatErrors_HaveCheckIdAndPath(string find, string replace, string checkId, string path)
