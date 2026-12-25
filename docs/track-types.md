@@ -14,7 +14,7 @@ code changes.
    tried twice as early as one with weight 300. Weight 0, or not listed, = never used.
    Start and finish are always used and aren't listed. The walk still backtracks when
    stuck. Only the ratios within a type count; the Stadium types use 100 for their ordinary rare
-   parts, so a part can be listed far below them (street bumps 1–5, decision 218). Even the lowest
+   parts, so a part can be listed far below them (street bumps 1–5, decision 219). Even the lowest
    weight is tried once everything else fails at a step, so a part never gets rarer than that.
 2. **Surface rules (optional):**
    - `minShare`: at least this share of the driven distance is on pieces with a road end
@@ -73,7 +73,7 @@ Road only (user: tech maps are road, or nearly): 1 × 1 corners (1200) and GT2 c
 first, then straights (600), checkpoints (400), GT3 curves (200), small diagonals, the banked
 road family (corners, GT2/GT3 curves, transitions, 100–300 each), slopes, holes, stretch,
 one turbo (100), the two road ramps `road-ramp` and `road-ramp-low` (100 each), street bumps
-(`road-bump`, `road-bump-slope`, 1 each: about one 30 s track in 13, decision 218). **gaps 2.3**
+(`road-bump`, `road-bump-slope`, 1 each: about one 30 s track in 13, decision 219). **gaps 2.3**
 (task 9.5: measured in the user's tech replays). **maxSpeed 250 km/h** — the simulated run of "TrackMaster's 014" (a real
 tech map) peaks at 249 km/h. Tracks generate in 1–2 s.
 

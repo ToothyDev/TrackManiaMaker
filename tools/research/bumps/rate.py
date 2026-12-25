@@ -1,4 +1,4 @@
-# Street bump passes per 1000 cells driven, by driving style (decision 218). Usage: rate.py <folder of the JSON dump, tools/research/dump>
+# Street bump passes per 1000 cells driven, by driving style (decision 219). Usage: rate.py <folder of the JSON dump, tools/research/dump>
 import json,glob,sys,math,collections,statistics as st
 B={'StadiumBump1','StadiumBump1Slope','StadiumBump1Tilt'}
 tot=collections.defaultdict(lambda:[0,0,0,0,collections.Counter()]);seen={}
