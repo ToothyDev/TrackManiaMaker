@@ -51,12 +51,81 @@ ROULETTE_BANKED = ('not in the user\'s maps; driving direction from the banked t
 NOT_GENERATED = {
     'junction': 'Not generated: laid as plain road its other branches lead nowhere and confuse the driver (decision 127).',
     'thin': 'Not generated: drives exactly like the thick (circuit) set, which is generated (decision 130).',
-    'terrain': 'Not generated: needs dirt terrain (placed on grass it clips into the ground), which the generator does not lay yet; Later, "Dirt track generation" (decision 135).',
 }
 JUNCTIONS = ['road-junction-t', 'road-crossing', 'road-y-curve2-left', 'road-y-curve2-right', 'road-y-diag2-left', 'road-y-diag2-right',
              'road-y-diag2-slope-up-left', 'road-y-diag2-slope-up-right', 'road-y-diag2-slope-down-left', 'road-y-diag2-slope-down-right',
              'dirt-junction-t', 'dirt-crossing', 'dirt-high-cross-high', 'dirt-high-cross-low', 'dirt-high-junction-t', 'dirt-high-crossing']
-DIRT_TERRAIN = ['dirt-hill-wave', 'dirt-wave1', 'dirt-wave2']
+
+# The ground blocks (issue #37, decision 221). Tiles: which neighbours lie lower for a piece facing North -> its variant and
+# how many sub-variants (looks) the user's maps show for border and hill; measured on 28,045 pieces, 99.5 % as this table says.
+def tile(variant, *low, border=1, hill=1):
+    t = {'low': list(low), 'variant': variant}
+    if border > 1:
+        t['borderLooks'] = border
+    if hill > 1:
+        t['hillLooks'] = hill
+    return t
+
+
+TERRAIN = {
+    'flat': 'StadiumDirt', 'border': 'StadiumDirtBorder', 'hill': 'StadiumDirtHill', 'step': 2,
+    'clip': 'StadiumDirtClip', 'clipConnectorTypes': ['StadiumRoadDirtClip', 'StadiumRoadMainClip'],
+    'tiles': [
+        tile(0, 'NorthWest'),
+        tile(1, 'NorthEast', 'NorthWest'),
+        tile(2, 'SouthEast', 'NorthWest'),
+        tile(3, 'NorthEast', 'SouthEast', 'NorthWest'),
+        tile(4, 'NorthEast', 'SouthEast', 'SouthWest', 'NorthWest'),
+        tile(5, 'North', border=6),
+        tile(6, 'North', 'SouthEast'),
+        tile(7, 'North', 'SouthWest'),
+        tile(8, 'North', 'SouthEast', 'SouthWest'),
+        tile(9, 'North', 'East', border=2),
+        tile(10, 'North', 'East', 'SouthWest'),
+        tile(11, 'North', 'South', border=2, hill=4),
+        tile(12, 'North', 'East', 'South'),
+        tile(13, 'North', 'East', 'South', 'West'),
+    ],
+}
+# The lower neighbours of each hill or border column a block stands on (x, z), block facing North, as in the user's maps
+# (all placements that stand on terrain agree; dirt-hill-tilt-corner-out never does there: from its shape).
+TERRAIN_LOW = {
+    'StadiumRoadDirtHillSlope': {(0, 0): ['South']}, 'StadiumRoadDirtHillSlope2': {(0, 0): ['South']},
+    'StadiumRoadDirtHillSlopeGT2': {(0, 1): ['North'], (1, 1): ['North']},
+    'StadiumRoadDirtHillSlopeGT2Bis': {(0, 1): ['North'], (1, 1): ['North']},
+    'StadiumRoadDirtHillTiltStraight': {(0, 0): ['North']},
+    'StadiumRoadDirtHillTiltCornerLeft': {(0, 0): ['North']}, 'StadiumRoadDirtHillTiltCornerRight': {(0, 0): ['North']},
+    'StadiumRoadDirtHillTiltToRoadLeft': {(0, 0): ['North'], (1, 0): ['North']},
+    'StadiumRoadDirtHillTiltToRoadRight': {(0, 0): ['North'], (1, 0): ['North']},
+    'StadiumRoadDirtHillTiltCornerIn': {(0, 0): ['NorthWest'], (0, 1): ['West'], (1, 0): ['North']},
+    'StadiumRoadDirtHillTiltCornerOut': {(1, 0): ['North', 'East']},
+    'StadiumRoadDirtHillWave': {(0, 0): ['South'], (0, 1): ['North']},
+    'StadiumRoadDirtToRoadGrass': {(0, 0): ['North']},
+}
+# Dirt blocks that also stand on bare grass: the ones the user's maps often have there. The rest are on dirt nearly everywhere
+# (fences 88 of 97, checkpoints 34 of 37, curves 29 of 30, waves), and the user saw dirt road clip into the grass (decision 221).
+BARE_GROUND = ['StadiumRoadDirt', 'StadiumRoadDirtToRoad', 'StadiumRoadDirtHigh', 'StadiumRoadDirtHighFenceStraight',
+               'StadiumRoadDirtHighFenceCorner', 'StadiumRoadDirtHighGTCurve3', 'StadiumRoadDirtHighToRoad']
+SURFACES = {'Grass': 'flat', 'Dirt': 'flat', 'DirtBorder': 'border', 'DirtHill': 'hill'}
+
+
+def terrain_of(game, units):
+    """What a dirt block stands on: per column the terrain its lowest cell above ground names, one level below that cell."""
+    if not game.startswith('StadiumRoadDirt'):
+        return None
+    lowest = {}
+    for u in units:
+        if not u.get('underground') and (u['x'], u['z']) not in lowest or not u.get('underground') and u['y'] < lowest[u['x'], u['z']]['y']:
+            lowest[u['x'], u['z']] = u
+    cells = []
+    for (x, z), u in sorted(lowest.items()):
+        surface = SURFACES[u['surface']]
+        cell = {'x': x, 'y': u['y'] - 1, 'z': z, 'surface': surface}
+        if surface != 'flat':
+            cell['low'] = TERRAIN_LOW[game][x, z]
+        cells.append(cell)
+    return {'bareGround': True, 'cells': cells} if game in BARE_GROUND else {'cells': cells}
+
 
 # Our own connector types for the side ends of a banked platform (a platform slope driven across,
 # task 9.13, decision 99): the surface rises BANK_RISE levels across the cell. Looking out of the
@@ -103,6 +172,10 @@ KEEP = ['road-start', 'road-straight', 'road-checkpoint', 'road-finish', 'road-c
         'road-slope-long-end', 'road-slope-crest', 'road-slope-valley', 'platform-to-road2',
         'platform-to-road2-mirror', 'platform-quarter-pipe', 'platform-wall-curve2-h1', 'platform-wall-curve2-h2',
         'platform-wall-curve2-h4', 'platform-wall-h2', 'platform-wall-h4']
+
+# The survey's grades at these road ends come from cars in the air: on the ground the user's replays show one smooth S from a flat
+# end to a flat end (decision 221).
+FLAT_ENDS = {'0,0,0 South': 'flat', '0,2,1 North': 'flat'}
 
 # (game name, variant, our id, description, options)
 # options: ends = the road ends to use, as "x,y,z Side" (default: every clip of the block, or for
@@ -243,15 +316,16 @@ BLOCKS = [
     ('StadiumRoadDirtGTCurve2', 0, 'dirt-curve-gt2', 'Dirt GT curve, 2 x 2.', {}),
     ('StadiumRoadDirtGTCurve3', 0, 'dirt-curve-gt3', 'Dirt GT curve, 3 x 3.', {}),
     ('StadiumRoadDirtHillSlope', 0, 'dirt-hill-slope', 'Dirt road up a hill, 2 levels.', {}),
-    ('StadiumRoadDirtHillSlope2', 0, 'dirt-hill-slope2', 'Dirt road up a hill, 2 cells long.', {}),
+    ('StadiumRoadDirtHillSlope2', 0, 'dirt-hill-slope2', 'Dirt road up a hill, 2 cells long.', {'inclines': FLAT_ENDS}),
     ('StadiumRoadDirtHillSlopeGT2', 0, 'dirt-hill-slope-gt2', 'Dirt GT curve up a hill.', {}),
     ('StadiumRoadDirtHillSlopeGT2Bis', 0, 'dirt-hill-slope-gt2-bis', 'Dirt GT curve up a hill (other version).', {}),
-    ('StadiumRoadDirtHillWave', 0, 'dirt-hill-wave', 'Wavy dirt road over a hill: one hump ~13 m high across its 2 cells, over a 2-cell dirt hill ridge.', {'weight': 0}),
-    ('StadiumRoadDirtWave_x1', 0, 'dirt-wave1', 'Wavy dirt road: one hump ~4.3 m high.', {'weight': 0}),
-    ('StadiumRoadDirtWave_x2', 0, 'dirt-wave2', 'Wavy dirt road: two humps ~0.8 m high.', {'weight': 0}),
+    ('StadiumRoadDirtHillWave', 0, 'dirt-hill-wave', 'Wavy dirt road over a hill: one hump ~13 m high across its 2 cells, over a 2-cell dirt hill ridge.', {}),
+    ('StadiumRoadDirtWave_x1', 0, 'dirt-wave1', 'Wavy dirt road: one hump ~4.3 m high.', {}),
+    ('StadiumRoadDirtWave_x2', 0, 'dirt-wave2', 'Wavy dirt road: two humps ~0.8 m high.', {}),
     ('StadiumRoadDirtTurbo', 0, 'dirt-turbo', 'Turbo on dirt road.', {'directional': True}),
     ('StadiumRoadDirtToRoad', 0, 'dirt-to-road', 'Dirt road to plain road.', {}),
-    ('StadiumRoadDirtToRoadDirtHigh', 0, 'dirt-to-dirt-high', 'Dirt road up to high dirt road.', {}),
+    ('StadiumRoadDirtToRoadGrass', 0, 'dirt-terrain-border', 'Dirt road through the border of a dirt patch: the patch lies at its South end, the grass at its North end.', {}),
+    ('StadiumRoadDirtToRoadDirtHigh', 0, 'dirt-to-dirt-high', 'Dirt road up to high dirt road.', {'inclines': FLAT_ENDS}),
     ('StadiumRoadDirtToRoadDirtHigh2', 0, 'dirt-to-dirt-high2', 'Dirt road up to high dirt road over 2 cells.', {}),
     ('StadiumRoadDirtToRoadDirtHighBridge', 0, 'dirt-high-bridge-high', 'High dirt road crossing over dirt road, driven on top.',
      {'ends': ['0,0,0 East', '0,0,0 West']}),
@@ -644,6 +718,8 @@ def main():
                     unconfirmed.add('intendedEntry')
                 entry['intendedEntry'] = ins.index(max(ins))
         entry['cells'] = [{'x': x, 'y': y, 'z': z} for (x, y, z) in cells]
+        if terrain := terrain_of(game, info['groundUnits']):
+            entry['terrain'] = terrain
         entry['connectors'] = connectors
         if 'weight' in opts or game in THIN:
             entry['weight'] = 0 if game in THIN else opts['weight']
@@ -653,7 +729,7 @@ def main():
             entry['weight'] = weight_of(usage.get(game), variant, info['class'] == 'CGameCtnBlockInfoRoad')
         if 'skins' in opts:
             entry['skins'] = opts['skins']
-        why = 'junction' if bid in JUNCTIONS else 'thin' if game in THIN else 'terrain' if bid in DIRT_TERRAIN else None
+        why = 'junction' if bid in JUNCTIONS else 'thin' if game in THIN else None
         entry['description'] = description + (' ' + NOT_GENERATED[why] if why else '')
         sources = [{'type': 'blockinfo', 'ref': DUMP}]
         survey_note = 'platform road ends, slopes, driving direction' if opts.get('surface') or opts.get('bank') else 'slopes of the road ends, driving direction'
@@ -680,6 +756,7 @@ def main():
         'connectorTypes': sorted(types),
         'connectorPairs': [p for p in PAIRS if all(t in types for t in p)],
         'openEndClip': OPEN_END_CLIP,
+        'terrain': TERRAIN,
         'blocks': blocks,
         'areas': AREAS,
     }
@@ -864,6 +941,7 @@ AREAS = [
                   'walls': ['platform-wall-h1', 'platform-wall-h2', 'platform-wall-h4'],
                   'top': 'platform-loop-end',
                   'gap': {'pipe': 'platform-quarter-pipe', 'road': 'road-dead-end', 'ramp': 'circuit-ramp-small-1x1'},
+                  'hop': {'ramp': 'circuit-ramp-small-1x1', 'ring': 'checkpoint-ring', 'ringRamp': 'circuit-ramp-small-1x05'},
                   'corners': ['platform-wall-curve3-h1', 'platform-wall-curve3-h2', 'platform-wall-curve3-h4',
                               'platform-wall-curve2-h1', 'platform-wall-curve2-h2', 'platform-wall-curve2-h4'],
                   'signs': ['platform-wall-pub-h2']},
@@ -919,6 +997,12 @@ def dump_catalog(catalog):
     lines.append(f'  "connectorTypes": [{", ".join(json.dumps(t) for t in catalog["connectorTypes"])}],')
     lines.append(f'  "connectorPairs": [{", ".join(compact(p) for p in catalog["connectorPairs"])}],')
     lines.append(f'  "openEndClip": {compact(catalog["openEndClip"])},')
+    lines.append('  "terrain": {')
+    lines += [f'    "{k}": {compact(v)},' for k, v in catalog['terrain'].items() if k != 'tiles']
+    lines.append('    "tiles": [')
+    tiles = catalog['terrain']['tiles']
+    lines += [f'      {compact(t)}{"," if n < len(tiles) - 1 else ""}' for n, t in enumerate(tiles)]
+    lines += ['    ]', '  },']
     lines.append('  "blocks": [')
     lines += entries(catalog['blocks'])
     lines.append('  ],')

@@ -4,6 +4,7 @@ using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Core.Terrain;
 using TrackManiaMaker.Core.Validation.Checks;
 
 namespace TrackManiaMaker.Core.Validation;
@@ -49,6 +50,10 @@ public sealed class ValidationContext(TrackSpec spec, BlockCatalog catalog, IRea
     /// <summary>Every game block of the track in driving order, with piece and block index.</summary>
     public IReadOnlyList<ExpandedBlock> Expanded => expanded ??= PrefabExpansion.ExpandTrack(Spec, Blocks, Variants, Path);
 
+    /// <summary>The ground under the track (decision 221); null when no block needs any.</summary>
+    public TerrainSolver? Terrain => (terrain ??= new(() => TerrainLayer.Solve(Spec, Catalog, Blocks, Variants, Placed))).Value;
+
+    private Lazy<TerrainSolver?>? terrain;
     private IReadOnlyList<PlacedBlock?>? placed;
     private TrackPath? path;
     private IReadOnlyList<ExpandedBlock>? expanded;
@@ -69,6 +74,7 @@ public static class TrackValidator
         ConnectorCheck.Run,
         BoundsCheck.Run,
         OverlapCheck.Run,
+        TerrainCheck.Run,
         AreaEdgeCheck.Run,
         CheckpointCheck.Run,
         ApproachCheck.Run,

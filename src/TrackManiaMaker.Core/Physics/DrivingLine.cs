@@ -206,9 +206,9 @@ public sealed partial class DrivingLine
                 segment = area
                     ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], rows?[i], physics)
                     : Segment(ends[i].Entry, ends[i].Exit, physics);
-                // A bump (task 9.21, decision 133): its road dips between its road ends.
-                if (!area && ends[i] is { Entry: not null, Exit: not null } && physics.Blocks.TryGetValue(blocks[i].Id, out var bumpPhysics) && bumpPhysics.Dip is { } dip)
-                    segment = segment with { Dip = dip };
+                // A bump (task 9.21, decision 133): its road dips between its road ends; a wavy one rises (decision 221).
+                if (!area && ends[i] is { Entry: not null, Exit: not null } && physics.Blocks.TryGetValue(blocks[i].Id, out var bumpPhysics) && (bumpPhysics.Dip ?? bumpPhysics.Hump) is { } height)
+                    segment = segment with { Dip = bumpPhysics.Hump is null ? height : -height, Waves = (int)(bumpPhysics.Humps?.Value ?? 1) };
                 memo.Segments[key] = segment;
             }
             segments[i] = segment;

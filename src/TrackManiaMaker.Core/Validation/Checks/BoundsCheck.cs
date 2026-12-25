@@ -43,7 +43,8 @@ public static class BoundsCheck
             {
                 var what = blockIndex is null ? $"Piece {i} ('{innerBlock.Id}')" : $"Piece {i} ('{block.Id}'), block {blockIndex} ('{innerBlock.Id}'),";
                 var onGround = y == grid.GroundY;
-                if (innerBlock.Placement == BlockPlacement.Ground && !onGround)
+                // (a block that stands on terrain works wherever the ground can be: the terrain check)
+                if (innerBlock.Placement == BlockPlacement.Ground && !onGround && innerBlock.Terrain is null)
                     context.Errors.Add(new ValidationIssue("geometry.placement",
                         $"{what} only works on the ground (y = {grid.GroundY}).",
                         i, path + "/y", Expected: new() { ["y"] = grid.GroundY }, Actual: new() { ["y"] = y },

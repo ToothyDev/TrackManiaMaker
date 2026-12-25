@@ -471,6 +471,36 @@
     }
   },
   "blocks": {
+    "dirt-wave1": {
+      "hump": {
+        "value": 4.3,
+        "source": "measured",
+        "ref": "decision 221",
+        "note": "the user's slow replay of the wavy blocks: one smooth hump across the cell, highest mid-cell (a cosine within ~0.25 m)"
+      }
+    },
+    "dirt-wave2": {
+      "hump": {
+        "value": 0.75,
+        "source": "measured",
+        "ref": "decision 221",
+        "note": "the user's slow replay of the wavy blocks: two smooth humps across the cell, highest at 1/4 and 3/4 (a cosine within ~0.1 m)"
+      },
+      "humps": {
+        "value": 2,
+        "source": "measured",
+        "ref": "decision 221",
+        "note": "two alike, one after the other"
+      }
+    },
+    "dirt-hill-wave": {
+      "hump": {
+        "value": 12.9,
+        "source": "measured",
+        "ref": "decision 221",
+        "note": "the user's slow replay of the wavy blocks: one smooth hump across its 2 cells, highest between them (a cosine within ~0.9 m)"
+      }
+    },
     "road-bump": {
       "dip": {
         "value": 1.83,

@@ -24,7 +24,7 @@ public sealed class CatalogFormatException(string checkId, string path, string m
 /// </summary>
 public static partial class CatalogJson
 {
-    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "openEndClip", "blocks", "areas"];
+    private static readonly string[] TopLevelFields = ["formatVersion", "environment", "grid", "connectorTypes", "connectorPairs", "openEndClip", "terrain", "blocks", "areas"];
     private static readonly string[] BorderFields = ["straight", "innerCorner", "outerCorner", "diagIn", "diagOut", "curves"];
     private static readonly string[] BorderCurveFields = ["block", "floor", "open"];
     private static readonly string[] CurveCellFields = ["x", "z"];
@@ -40,11 +40,15 @@ public static partial class CatalogJson
         from kind in Enum.GetValues<SlopeStepKind>() from left in Both from top in Both select StepField(kind, left, top))];
     private static readonly string[] SlopeCurveFields = [.. from inner in Both from left in Both from top in Both select CurveField(inner, left, top)];
     private static readonly string[] OpenEndClipFields = ["block", "connectorTypes"];
+    private static readonly string[] TerrainFields = ["flat", "border", "hill", "step", "clip", "clipConnectorTypes", "tiles"];
+    private static readonly string[] TerrainTileFields = ["low", "variant", "borderLooks", "hillLooks"];
+    private static readonly string[] BlockTerrainFields = ["bareGround", "cells"];
+    private static readonly string[] TerrainNeedFields = ["x", "y", "z", "surface", "low"];
     private static readonly string[] GridFields = ["sizeX", "sizeY", "sizeZ", "groundY"];
     /// <summary>The skins layouts ask a block for (task 10.7f): a stunt sign's arrows (up: a gap loop's, task L2).</summary>
     public static readonly string[] SkinNames = ["left", "right", "up"];
     private static readonly string[] BlockFields =
-        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "connectors", "cost", "weight", "skins", "description", "sources", "unconfirmed"];
+        ["id", "gameName", "role", "variant", "directions", "placement", "intendedEntry", "cells", "terrain", "connectors", "cost", "weight", "skins", "description", "sources", "unconfirmed"];
     private static readonly string[] CellFields = ["x", "y", "z"];
     private static readonly string[] ConnectorFields = ["x", "y", "z", "side", "type", "flow", "incline"];
     private static readonly string[] SourceFields = ["type", "ref", "note"];
@@ -125,10 +129,14 @@ public static partial class CatalogJson
             openEndClip = new OpenEndClip(c.RequiredText("block"), types);
         }
 
+        var terrain = f.Optional("terrain") is { } terrainElement ? ReadTerrain(terrainElement, "/terrain", connectorTypes) : null;
+
         var blocks = new List<CatalogBlock>();
         foreach (var (element, path) in Array(f.Required("blocks"), "/blocks", null, allowEmpty: false))
         {
             var block = ReadBlock(element, path, connectorTypes);
+            if (block.Terrain is not null && terrain is null)
+                throw new CatalogFormatException("catalog.missing-field", "/terrain", $"Block '{block.Id}' stands on terrain, so the catalog needs its 'terrain' blocks.", block.Id);
             if (blocks.Any(b => b.Id == block.Id))
                 throw new CatalogFormatException("catalog.duplicate-value", path + "/id", $"Block id '{block.Id}' is used twice.", block.Id);
             blocks.Add(block);
@@ -154,6 +162,7 @@ public static partial class CatalogJson
             ConnectorTypes = connectorTypes,
             ConnectorPairs = connectorPairs,
             OpenEndClip = openEndClip,
+            Terrain = terrain,
             Blocks = blocks,
             Areas = areas,
         };
@@ -495,6 +504,8 @@ public static partial class CatalogJson
             cells.Add(cell);
         }
 
+        var terrain = f.Optional("terrain") is { } terrainElement ? ReadBlockTerrain(terrainElement, path + "/terrain", id, cells) : null;
+
         var connectors = new List<CatalogConnector>();
         foreach (var (connectorElement, connectorPath) in Array(f.Required("connectors"), path + "/connectors", id, allowEmpty: true))
         {
@@ -570,6 +581,7 @@ public static partial class CatalogJson
             Placement = f.OptionalEnum("placement", BlockPlacement.Any),
             IntendedEntry = intendedEntry,
             Cells = cells,
+            Terrain = terrain,
             Connectors = connectors,
             Cost = cost,
             Weight = weight,
@@ -578,6 +590,73 @@ public static partial class CatalogJson
             Sources = sources,
             Unconfirmed = unconfirmed,
         };
+    }
+
+    /// <summary>The ground blocks (decision 221): the tiles, turned all four ways, must cover every shape but flat, each once.</summary>
+    private static CatalogTerrain ReadTerrain(JsonElement element, string path, List<string> connectorTypes)
+    {
+        var f = Open(element, path, TerrainFields);
+        var step = f.RequiredInt("step");
+        if (step <= 0)
+            throw new CatalogFormatException("catalog.invalid-value", f.At("step"), "step must be positive.");
+        var tiles = new Dictionary<int, TerrainTile>();
+        foreach (var (e, ePath) in Array(f.Required("tiles"), f.At("tiles"), null, allowEmpty: false))
+        {
+            var t = Open(e, ePath, TerrainTileFields);
+            var low = ReadLow(t.Required("low"), t.At("low"), null);
+            var tile = new TerrainTile(NonNegative(t.RequiredInt("variant"), "variant", t.At("variant"), null), Direction.North, Looks(t, "borderLooks"), Looks(t, "hillLooks"));
+            if (low == 0 || tiles.ContainsKey(low))
+                throw new CatalogFormatException("catalog.duplicate-value", t.At("low"), low == 0 ? "The flat block already is this shape." : "Another tile has this shape.");
+            // (a shape that looks the same turned round keeps its first direction)
+            foreach (var turns in System.Enum.GetValues<Direction>())
+                tiles.TryAdd(TerrainShape.Turn(low, (int)turns), tile with { Direction = turns });
+        }
+        for (var shape = 1; shape < 256; shape++)
+            if (!tiles.ContainsKey(TerrainShape.Reduce(shape)))
+                throw new CatalogFormatException("catalog.invalid-value", f.At("tiles"),
+                    $"No tile for ground with these neighbours lower: {string.Join(", ", TerrainShape.Names.Where((_, i) => (TerrainShape.Reduce(shape) & 1 << i) != 0))}.");
+        return new CatalogTerrain(f.RequiredText("flat"), f.RequiredText("border"), f.RequiredText("hill"), step, f.RequiredText("clip"),
+            ConnectorTypeList(f.Required("clipConnectorTypes"), f.At("clipConnectorTypes"), connectorTypes), tiles);
+
+        static int Looks(Reader t, string name) => t.OptionalInt(name) is not { } n ? 1
+            : n > 0 ? n : throw new CatalogFormatException("catalog.invalid-value", t.At(name), $"{name} must be positive.");
+    }
+
+    private static BlockTerrain ReadBlockTerrain(JsonElement element, string path, string id, List<GridCell> cells)
+    {
+        var f = Open(element, path, BlockTerrainFields, id);
+        var bareGround = f.Optional("bareGround") is { } bare
+            && (bare.ValueKind is JsonValueKind.True or JsonValueKind.False ? bare.GetBoolean() : throw WrongType(f.At("bareGround"), "true or false", bare, id));
+        var needs = new List<TerrainNeed>();
+        foreach (var (e, ePath) in Array(f.Required("cells"), f.At("cells"), id, allowEmpty: false))
+        {
+            var n = Open(e, ePath, TerrainNeedFields, id);
+            var need = new TerrainNeed(n.Cell(), n.Enum<TerrainSurface>("surface"), n.Optional("low") is { } low ? ReadLow(low, n.At("low"), id) : 0);
+            if (!cells.Any(c => c.X == need.Cell.X && c.Z == need.Cell.Z) || needs.Any(o => o.Cell.X == need.Cell.X && o.Cell.Z == need.Cell.Z))
+                throw new CatalogFormatException("catalog.invalid-value", ePath, "Each column the block covers has at most one ground, and other columns none.", id);
+            if (need.Surface == TerrainSurface.Flat != (need.Low == 0))
+                throw new CatalogFormatException("catalog.invalid-value", ePath, "Flat ground has no lower neighbours ('low'); a border or hill has some.", id);
+            needs.Add(need);
+        }
+        if (bareGround && needs.Any(n => n.Surface != TerrainSurface.Flat))
+            throw new CatalogFormatException("catalog.invalid-value", f.At("bareGround"), "Only a block on flat ground can stand on bare ground instead.", id);
+        return new BlockTerrain(needs, bareGround);
+    }
+
+    /// <summary>The names of the neighbours that lie lower, as a <see cref="TerrainShape"/>.</summary>
+    private static int ReadLow(JsonElement element, string path, string? blockId)
+    {
+        var low = 0;
+        foreach (var (e, ePath) in Array(element, path, blockId, allowEmpty: false))
+        {
+            var bit = System.Array.IndexOf(TerrainShape.Names, Text(e, ePath, blockId));
+            if (bit < 0 || (low & 1 << bit) != 0)
+                throw new CatalogFormatException("catalog.invalid-value", ePath, $"Each of {string.Join(", ", TerrainShape.Names)} at most once.", blockId);
+            low |= 1 << bit;
+        }
+        if (TerrainShape.Reduce(low) != low)
+            throw new CatalogFormatException("catalog.invalid-value", path, "A diagonal next to a lower side doesn't count: leave it out.", blockId);
+        return low;
     }
 
     // ---------------------------------------------------------------- helpers

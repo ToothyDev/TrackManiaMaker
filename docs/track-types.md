@@ -127,7 +127,11 @@ connect (the start and finish are road). **minShare 50 %** of the driven distanc
 pieces with a dirt road end (dirt-to-road transitions count: "dirt in some way"). The
 transitions to road have low weights so the track doesn't hop between dirt and road
 (first try: up to 16 transitions in one track, now 4–6). **gaps 0.3** (task 9.5: measured
-in the user's dirt replays; no ramps). Tracks generate in 2–12 s.
+in the user's dirt replays; no ramps). Tracks generate in about a second.
+
+**Terrain** (issue #37, decisions 221 and 222): hills, waves, fences, checkpoints, curves and turbos stand on dirt patches and
+hills, plain dirt road (also high) on the grass where it isn't part of one. A track leaves a patch on the ground through
+`dirt-terrain-border`, whose weight (400) sets the mix: the higher, the more and smaller patches.
 
 ## File
 

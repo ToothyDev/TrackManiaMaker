@@ -4,6 +4,7 @@ using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
+using TrackManiaMaker.Core.Terrain;
 using TrackManiaMaker.Core.Validation;
 using TrackManiaMaker.Core.Validation.Checks;
 
@@ -34,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.80.0";
+    public const string Version = "0.81.0";
 
     public const int MinSeconds = 1;
 
@@ -587,7 +588,7 @@ public static partial class RandomGenerator
                 variants.Add(c.Variant);
             }
             var profile = TrackPhysics.Simulate(blocks, ends, physics, variants: variants,
-                solid: solid, walls: Walls());
+                solid: SolidWithHills(), walls: Walls());
             if (profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile))
                 return null;
             flying[^1] = profile.Flights.Any(f => f.LandingPiece is null);
@@ -993,8 +994,38 @@ public static partial class RandomGenerator
                 foreach (var b in c.Variant.Blocks)
                     if (!FitsPlacement(b.Block, c.Piece.Y + b.Y))
                         return false;
-            return !OpenEdge(Edges(c));
+            return !OpenEdge(Edges(c)) && GroundFits(c);
         }
+
+        // What each piece so far asks of the ground (worked out when first needed), and how many of them need any (decision 221).
+        private readonly List<TerrainFootprint?> footprints = [];
+        private int grounded;
+        // The ground under the track so far, once a flight asked for its hills.
+        private TerrainSolver? ground;
+
+        private bool NeedsGround(Candidate c) => catalog.Terrain is not null
+            && (c.Variant is null ? TerrainFootprint.Needed(c.Block, c.Piece.Y, catalog.Grid)
+                : c.Layout is null && c.Variant.Blocks.Any(b => TerrainFootprint.Needed(b.Block, c.Piece.Y + b.Y, catalog.Grid)));
+
+        private TerrainFootprint FootprintOf(int index, Candidate c) => TerrainLayer.Footprint(index, c.Piece, c.Block, c.Variant, c.Placed.Cells, catalog.Grid);
+
+        /// <summary>The ground can be shaped for the track so far and <paramref name="c"/> (the validator's <c>terrain.*</c> checks).</summary>
+        private bool GroundFits(Candidate c)
+        {
+            if (grounded == 0 && !NeedsGround(c))
+                return true;
+            return new TerrainSolver(catalog.Grid, catalog.Terrain!, [.. Footprints(), FootprintOf(path.Count, c)], firstOnly: true).Problems.Count == 0;
+        }
+
+        private IEnumerable<TerrainFootprint> Footprints()
+        {
+            for (var i = 0; i < path.Count; i++)
+                yield return footprints[i] ??= FootprintOf(i, path[i]);
+        }
+
+        /// <summary>The cells the track so far fills, with its hills: flights must not go into them.</summary>
+        private Dictionary<GridCell, int> SolidWithHills() => grounded == 0 ? solid
+            : TrackPhysics.WithHills(new(solid), (ground ??= new TerrainSolver(catalog.Grid, catalog.Terrain!, [.. Footprints()])).Solid());
 
         /// <summary>
         /// The candidate leaves room for the track to go on (task 11.6, decision 188): it is the finish, or one of its
@@ -1151,7 +1182,7 @@ public static partial class RandomGenerator
             var onGround = y == catalog.Grid.GroundY;
             return block.Placement switch
             {
-                BlockPlacement.Ground => onGround,
+                BlockPlacement.Ground => onGround || block.Terrain is not null,
                 BlockPlacement.Air => !onGround,
                 _ => true,
             };
@@ -1160,6 +1191,9 @@ public static partial class RandomGenerator
         private bool Push(Candidate c)
         {
             path.Add(c);
+            footprints.Add(null);
+            grounded += NeedsGround(c) ? 1 : 0;
+            ground = null;
             times.Add(0);
             exitKmh.Add(0);
             flying.Add(false);
@@ -1181,6 +1215,9 @@ public static partial class RandomGenerator
 
         private bool Pop()
         {
+            footprints.RemoveAt(footprints.Count - 1);
+            grounded -= NeedsGround(path[^1]) ? 1 : 0;
+            ground = null;
             foreach (var cell in path[^1].Placed.Cells)
                 if (solid.TryGetValue(cell, out var owner) && owner == path.Count - 1)
                     solid.Remove(cell);

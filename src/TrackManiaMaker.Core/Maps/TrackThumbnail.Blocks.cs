@@ -16,11 +16,12 @@ public sealed record ThumbnailBlock(string Name, IReadOnlyList<PlacedUnit> Units
 /// </summary>
 internal static class Blocks
 {
-    private enum Family { Road, Dirt, Platform, Wall, Border, Turbo, Other }
+    private enum Family { Ground, Road, Dirt, Platform, Wall, Border, Turbo, Other }
 
     private static readonly Dictionary<Family, SKColor> Colors = new()
     {
         [Family.Road] = SKColor.Parse("5B6067"),
+        [Family.Ground] = SKColor.Parse("6B5236"),
         [Family.Dirt] = SKColor.Parse("9A7448"),
         [Family.Platform] = SKColor.Parse("AEB8C2"),
         [Family.Wall] = SKColor.Parse("6FA0D8"),
@@ -35,7 +36,8 @@ internal static class Blocks
         if (name.StartsWith("Pylon") || name.EndsWith("Clip"))
             return null;
         var n = name.StartsWith(environment, StringComparison.Ordinal) ? name[environment.Length..] : name;
-        return n.Contains("Dirt") ? Family.Dirt
+        return n is "Dirt" or "DirtBorder" or "DirtHill" ? Family.Ground
+            : n.Contains("Dirt") ? Family.Dirt
             : n.StartsWith("Road") || n.StartsWith("Hole") ? Family.Road
             : n.Contains("Border") ? Family.Border
             : n.Contains("Turbo") ? Family.Turbo
@@ -49,7 +51,7 @@ internal static class Blocks
     {
         var cellPx = at(0, 0).X - at(cell, 0).X;
         var drawn = blocks.Select(b => (b.Name, b.Units, Family: Of(b.Name, environment))).Where(b => b.Family is not null)
-            .OrderBy(b => b.Units.Min(u => u.World.Y)).ThenBy(b => b.Family == Family.Road ? 1 : 0).ToList();
+            .OrderBy(b => b.Family == Family.Ground ? 0 : 1).ThenBy(b => b.Units.Min(u => u.World.Y)).ThenBy(b => b.Family == Family.Road ? 1 : 0).ToList();
         float Lift(int y) => (float)Math.Clamp((y * cellHeight - ground) * TrackThumbnail.ShadowPerMetre, 0, TrackThumbnail.MaxShadow);
         var roadPx = cellPx * 0.62f;
         var shadowColor = SKColors.Black.WithAlpha(70);

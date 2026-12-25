@@ -12,20 +12,21 @@ public sealed partial class DrivingLine
         double Length, double Radius, (double X, double Z) Start, (double X, double Z) HeadingIn, (double X, double Z) HeadingOut,
         double H0, double H1, double G0, double G1, bool Complex = false, Polyline? Poly = null,
         IReadOnlyList<(double S, double H, double G)>? Knots = null, bool Shifts = false,
-        IReadOnlyList<(double S, double H, double G, double C)>? Surface = null, double Dip = 0)
+        IReadOnlyList<(double S, double H, double G, double C)>? Surface = null, double Dip = 0, int Waves = 1)
     {
         /// <summary>
         /// The point at fraction <paramref name="t"/> of the piece: cubic Hermite for the heights,
         /// from entry to exit or, with <see cref="Knots"/>, between the two around it; minus a bump's
-        /// <see cref="Dip"/>, a cosine from road end to road end (decision 133).
+        /// <see cref="Dip"/>, a cosine from road end to road end (decision 133); a wavy road's humps are
+        /// <see cref="Waves"/> dips upwards (decision 221).
         /// </summary>
         public CentrePoint At(int piece, double t)
         {
             var (h, dh, ddh) = Surface is { Count: > 1 } surface ? SurfaceAt(surface, t * Length)
                 : Knots is { Count: > 1 } knots ? Profile(knots, t * Length) : Hermite(H0, H1, G0, G1, Length, t);
-            if (Dip > 0)
+            if (Dip != 0)
             {
-                var w = 2 * Math.PI / Length;
+                var w = 2 * Math.PI * Waves / Length;
                 h -= Dip / 2 * (1 - PortableMath.Cos(w * t * Length));
                 dh -= Dip / 2 * w * PortableMath.Sin(w * t * Length);
                 ddh -= Dip / 2 * w * w * PortableMath.Cos(w * t * Length);

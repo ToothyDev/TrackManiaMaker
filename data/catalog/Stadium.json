@@ -5,6 +5,30 @@
   "connectorTypes": ["StadiumRoadDirtClip", "StadiumRoadDirtHighClip", "StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight", "StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "platform-bank-left", "platform-bank-right", "platform-surface", "ramp-lip-platform-big", "ramp-lip-platform-small-1x05", "ramp-lip-platform-small-1x1", "ramp-lip-road", "ramp-lip-road-low", "ring-hoop"],
   "connectorPairs": [["StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight"], ["StadiumRoadDirtHillTiltClipLeft", "StadiumRoadDirtHillTiltClipRight"], ["platform-bank-left", "platform-bank-right"]],
   "openEndClip": {"block": "StadiumGrassClip", "connectorTypes": ["StadiumRoadMainClip", "StadiumRoadTiltClipLeft", "StadiumRoadTiltClipRight", "StadiumRoadDirtHighClip"]},
+  "terrain": {
+    "flat": "StadiumDirt",
+    "border": "StadiumDirtBorder",
+    "hill": "StadiumDirtHill",
+    "step": 2,
+    "clip": "StadiumDirtClip",
+    "clipConnectorTypes": ["StadiumRoadDirtClip", "StadiumRoadMainClip"],
+    "tiles": [
+      {"low": ["NorthWest"], "variant": 0},
+      {"low": ["NorthEast", "NorthWest"], "variant": 1},
+      {"low": ["SouthEast", "NorthWest"], "variant": 2},
+      {"low": ["NorthEast", "SouthEast", "NorthWest"], "variant": 3},
+      {"low": ["NorthEast", "SouthEast", "SouthWest", "NorthWest"], "variant": 4},
+      {"low": ["North"], "variant": 5, "borderLooks": 6},
+      {"low": ["North", "SouthEast"], "variant": 6},
+      {"low": ["North", "SouthWest"], "variant": 7},
+      {"low": ["North", "SouthEast", "SouthWest"], "variant": 8},
+      {"low": ["North", "East"], "variant": 9, "borderLooks": 2},
+      {"low": ["North", "East", "SouthWest"], "variant": 10},
+      {"low": ["North", "South"], "variant": 11, "borderLooks": 2, "hillLooks": 4},
+      {"low": ["North", "East", "South"], "variant": 12},
+      {"low": ["North", "East", "South", "West"], "variant": 13}
+    ]
+  },
   "blocks": [
     {
       "id": "road-start",
@@ -2451,6 +2475,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2472,6 +2497,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2492,6 +2518,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
@@ -2514,6 +2541,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
@@ -2538,6 +2566,7 @@
         {"x": 0, "y": 0, "z": 0},
         {"x": 0, "y": 1, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2566,6 +2595,7 @@
         {"x": 1, "y": 1, "z": 0},
         {"x": 1, "y": 1, "z": 1}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}, {"x": 0, "y": -1, "z": 2, "surface": "flat"}, {"x": 1, "y": -1, "z": 0, "surface": "flat"}, {"x": 1, "y": -1, "z": 1, "surface": "flat"}, {"x": 1, "y": -1, "z": 2, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 1, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2595,6 +2625,7 @@
         {"x": 1, "y": 1, "z": 1},
         {"x": 1, "y": 1, "z": 2}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}, {"x": 0, "y": -1, "z": 2, "surface": "flat"}, {"x": 1, "y": -1, "z": 0, "surface": "flat"}, {"x": 1, "y": -1, "z": 1, "surface": "flat"}, {"x": 1, "y": -1, "z": 2, "surface": "flat"}]},
       "connectors": [
         {"x": 1, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2614,6 +2645,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2633,6 +2665,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2657,6 +2690,7 @@
         {"x": 1, "y": 0, "z": 1},
         {"x": 1, "y": 1, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}, {"x": 1, "y": -1, "z": 0, "surface": "flat"}, {"x": 1, "y": -1, "z": 1, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2686,6 +2720,7 @@
         {"x": 2, "y": 1, "z": 0},
         {"x": 2, "y": 1, "z": 1}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}, {"x": 1, "y": -1, "z": 0, "surface": "flat"}, {"x": 1, "y": -1, "z": 1, "surface": "flat"}, {"x": 1, "y": -1, "z": 2, "surface": "flat"}, {"x": 2, "y": -1, "z": 0, "surface": "flat"}, {"x": 2, "y": -1, "z": 1, "surface": "flat"}, {"x": 2, "y": -1, "z": 2, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 2, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2708,6 +2743,7 @@
         {"x": 0, "y": 1, "z": 0},
         {"x": 0, "y": 2, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "hill", "low": ["South"]}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 2, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2732,9 +2768,10 @@
         {"x": 0, "y": 2, "z": 0},
         {"x": 0, "y": 2, "z": 1}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "hill", "low": ["South"]}, {"x": 0, "y": 1, "z": 1, "surface": "flat"}]},
       "connectors": [
-        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both", "incline": "down"},
-        {"x": 0, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both", "incline": "up"}
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 2, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
       "weight": 7,
       "description": "Dirt road up a hill, 2 cells long.",
@@ -2760,6 +2797,7 @@
         {"x": 1, "y": 2, "z": 0},
         {"x": 1, "y": 2, "z": 1}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "flat"}, {"x": 0, "y": 1, "z": 1, "surface": "hill", "low": ["North"]}, {"x": 1, "y": 1, "z": 0, "surface": "flat"}, {"x": 1, "y": 1, "z": 1, "surface": "hill", "low": ["North"]}]},
       "connectors": [
         {"x": 0, "y": 2, "z": 0, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2790,6 +2828,7 @@
         {"x": 1, "y": 2, "z": 0},
         {"x": 1, "y": 2, "z": 1}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "flat"}, {"x": 0, "y": 1, "z": 1, "surface": "hill", "low": ["North"]}, {"x": 1, "y": 1, "z": 0, "surface": "flat"}, {"x": 1, "y": 1, "z": 1, "surface": "hill", "low": ["North"]}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 1, "y": 2, "z": 0, "side": "West", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2815,12 +2854,13 @@
         {"x": 0, "y": 2, "z": 0},
         {"x": 0, "y": 2, "z": 1}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "hill", "low": ["South"]}, {"x": 0, "y": 1, "z": 1, "surface": "hill", "low": ["North"]}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
-      "weight": 0,
-      "description": "Wavy dirt road over a hill: one hump ~13 m high across its 2 cells, over a 2-cell dirt hill ridge. Not generated: needs dirt terrain (placed on grass it clips into the ground), which the generator does not lay yet; Later, \"Dirt track generation\" (decision 135).",
+      "weight": 1,
+      "description": "Wavy dirt road over a hill: one hump ~13 m high across its 2 cells, over a 2-cell dirt hill ridge.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
@@ -2835,12 +2875,13 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
-      "weight": 0,
-      "description": "Wavy dirt road: one hump ~4.3 m high. Not generated: needs dirt terrain (placed on grass it clips into the ground), which the generator does not lay yet; Later, \"Dirt track generation\" (decision 135).",
+      "weight": 2,
+      "description": "Wavy dirt road: one hump ~4.3 m high.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
@@ -2855,12 +2896,13 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
       ],
-      "weight": 0,
-      "description": "Wavy dirt road: two humps ~0.8 m high. Not generated: needs dirt terrain (placed on grass it clips into the ground), which the generator does not lay yet; Later, \"Dirt track generation\" (decision 135).",
+      "weight": 1,
+      "description": "Wavy dirt road: two humps ~0.8 m high.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
         {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
@@ -2875,6 +2917,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "in"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "out"}
@@ -2895,6 +2938,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2907,6 +2951,27 @@
       ]
     },
     {
+      "id": "dirt-terrain-border",
+      "gameName": "StadiumRoadDirtToRoadGrass",
+      "role": "normal",
+      "placement": "ground",
+      "cells": [
+        {"x": 0, "y": 0, "z": 0}
+      ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "border", "low": ["North"]}]},
+      "connectors": [
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
+      ],
+      "weight": 2,
+      "description": "Dirt road through the border of a dirt patch: the patch lies at its South end, the grass at its North end.",
+      "sources": [
+        {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
+      ],
+      "unconfirmed": ["connectors"]
+    },
+    {
       "id": "dirt-to-dirt-high",
       "gameName": "StadiumRoadDirtToRoadDirtHigh",
       "role": "normal",
@@ -2914,8 +2979,9 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
-        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both", "incline": "down"},
+        {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
       ],
       "weight": 4,
@@ -2934,6 +3000,7 @@
         {"x": 0, "y": 0, "z": 0},
         {"x": 0, "y": 0, "z": 1}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
@@ -2954,6 +3021,7 @@
         {"x": 0, "y": 0, "z": 0},
         {"x": 0, "y": 1, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtHighClip", "flow": "both"}
@@ -2974,6 +3042,7 @@
         {"x": 0, "y": 0, "z": 0},
         {"x": 0, "y": 1, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -2994,6 +3063,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "West", "type": "StadiumRoadDirtHighClip", "flow": "both"}
@@ -3014,6 +3084,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -3037,6 +3108,7 @@
         {"x": 0, "y": 2, "z": 0},
         {"x": 0, "y": 0, "z": 1}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "hill", "low": ["North"]}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 1, "side": "East", "type": "StadiumRoadDirtHillTiltClipLeft", "flow": "both"},
         {"x": 0, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtHillTiltClipRight", "flow": "both"}
@@ -3066,6 +3138,7 @@
         {"x": 1, "y": 2, "z": 0},
         {"x": 1, "y": 3, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "hill", "low": ["NorthWest"]}, {"x": 0, "y": 1, "z": 1, "surface": "hill", "low": ["West"]}, {"x": 1, "y": 1, "z": 0, "surface": "hill", "low": ["North"]}, {"x": 1, "y": -1, "z": 1, "surface": "flat"}]},
       "connectors": [
         {"x": 1, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtHillTiltClipLeft", "flow": "both"},
         {"x": 1, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtHillTiltClipRight", "flow": "both"}
@@ -3090,6 +3163,7 @@
         {"x": 1, "y": 1, "z": 0},
         {"x": 1, "y": 2, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}, {"x": 1, "y": 1, "z": 0, "surface": "hill", "low": ["North", "East"]}, {"x": 1, "y": -1, "z": 1, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHillTiltClipLeft", "flow": "both"},
         {"x": 1, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtHillTiltClipRight", "flow": "both"}
@@ -3114,6 +3188,7 @@
         {"x": 0, "y": 1, "z": 1},
         {"x": 0, "y": 2, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "hill", "low": ["North"]}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 1, "side": "East", "type": "StadiumRoadDirtHillTiltClipLeft", "flow": "both"},
         {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -3138,6 +3213,7 @@
         {"x": 0, "y": 1, "z": 1},
         {"x": 0, "y": 2, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "hill", "low": ["North"]}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 1, "side": "North", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtHillTiltClipRight", "flow": "both"}
@@ -3165,6 +3241,7 @@
         {"x": 1, "y": 1, "z": 0},
         {"x": 1, "y": 2, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "hill", "low": ["North"]}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}, {"x": 1, "y": 1, "z": 0, "surface": "hill", "low": ["North"]}, {"x": 1, "y": -1, "z": 1, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 1, "side": "East", "type": "StadiumRoadDirtHillTiltClipLeft", "flow": "both"},
         {"x": 1, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtClip", "flow": "both"}
@@ -3192,6 +3269,7 @@
         {"x": 1, "y": 1, "z": 0},
         {"x": 1, "y": 2, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": 1, "z": 0, "surface": "hill", "low": ["North"]}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}, {"x": 1, "y": 1, "z": 0, "surface": "hill", "low": ["North"]}, {"x": 1, "y": -1, "z": 1, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 1, "side": "East", "type": "StadiumRoadDirtClip", "flow": "both"},
         {"x": 1, "y": 0, "z": 1, "side": "West", "type": "StadiumRoadDirtHillTiltClipRight", "flow": "both"}
@@ -3213,6 +3291,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
@@ -3233,6 +3312,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
@@ -3253,6 +3333,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
@@ -3274,6 +3355,7 @@
       "cells": [
         {"x": 0, "y": 0, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
@@ -3299,6 +3381,7 @@
         {"x": 0, "y": 1, "z": 0},
         {"x": 0, "y": 2, "z": 0}
       ],
+      "terrain": {"cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
@@ -3319,6 +3402,7 @@
         {"x": 0, "y": 0, "z": 0},
         {"x": 0, "y": 1, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
@@ -3339,6 +3423,7 @@
         {"x": 0, "y": 0, "z": 0},
         {"x": 0, "y": 1, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
@@ -3372,6 +3457,7 @@
         {"x": 2, "y": 1, "z": 1},
         {"x": 2, "y": 1, "z": 2}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}, {"x": 0, "y": -1, "z": 1, "surface": "flat"}, {"x": 1, "y": -1, "z": 0, "surface": "flat"}, {"x": 1, "y": -1, "z": 1, "surface": "flat"}, {"x": 1, "y": -1, "z": 2, "surface": "flat"}, {"x": 2, "y": -1, "z": 0, "surface": "flat"}, {"x": 2, "y": -1, "z": 1, "surface": "flat"}, {"x": 2, "y": -1, "z": 2, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "East", "type": "StadiumRoadDirtHighClip", "flow": "both"},
         {"x": 2, "y": 0, "z": 2, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}
@@ -3392,6 +3478,7 @@
         {"x": 0, "y": 0, "z": 0},
         {"x": 0, "y": 1, "z": 0}
       ],
+      "terrain": {"bareGround": true, "cells": [{"x": 0, "y": -1, "z": 0, "surface": "flat"}]},
       "connectors": [
         {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both"},
         {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadDirtHighClip", "flow": "both"}

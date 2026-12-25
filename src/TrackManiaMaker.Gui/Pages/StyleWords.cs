@@ -11,7 +11,7 @@ internal static class StyleWords
     {
         ["tech"] = "Tight and technical: many tricky corners, braking and racing lines. Road only, never very fast.",
         ["fullspeed"] = "Flat out: wide platforms, big curves, turbos, loops and wallrides at 300 km/h and more.",
-        ["dirt"] = "Sliding around: at least half of the track is on dirt, with road in between.",
+        ["dirt"] = "Sliding around: at least half of the track is on dirt, with dirt hills and waves, and road in between.",
     };
 
     public static string Name(string? id) => id is null ? "Mixed" : char.ToUpperInvariant(id[0]) + id[1..];
