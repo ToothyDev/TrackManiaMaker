@@ -241,7 +241,7 @@ public static partial class RandomGenerator
 
         /// <summary>
         /// A strip block for one layout of <paramref name="area"/>, or null (most layouts): the
-        /// strips' type weights against the area's own, e.g. a turbo 3 to an area 30 → one in 10.
+        /// strips' type weights against the area's own, e.g. a turbo 300 to an area 3000 → one in 10.
         /// </summary>
         private string? PickStrip(CatalogArea area) => Pick(area.Strips, area);
 
@@ -452,7 +452,7 @@ public static partial class RandomGenerator
 
         /// <summary>
         /// Whether a part of <paramref name="weight"/> is drawn against <paramref name="area"/>'s own weight (times
-        /// <paramref name="rarity"/>), e.g. a turbo 3 to an area 30 → one in 10.
+        /// <paramref name="rarity"/>), e.g. a turbo 300 to an area 3000 → one in 10.
         /// </summary>
         private bool Roll(CatalogArea area, int weight, int rarity = 1) => random.Next(rarity * Math.Max(weight, WeightOf(area.Id))) < weight;
 

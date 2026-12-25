@@ -245,7 +245,7 @@ public class TrackTypeTests
 
         // A radius-2 smooth 180° on a 1-wide area, which turns away from its entry lane after it (task 10.5g).
         static bool TightUTurn(SpecPiece p) => p.Path?.Any(s => s.UTurn == true && s.Radius == 2) == true;
-        var spec = GeneratedTracks.Find(t => t.Pieces.Any(TightUTurn), Fullspeed.With(("circuit-quarter-pipe", 30)), budget: 20);
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(TightUTurn), Fullspeed.With(("circuit-quarter-pipe", 3000)), budget: 20);
         AssertValid(spec);
         Assert.All(spec.Pieces.Where(TightUTurn), uturn =>
         {
@@ -305,7 +305,7 @@ public class TrackTypeTests
     }
 
     /// <summary>Fullspeed with gap loops made common: no lane-swap loops, the gap loop's pipe weighed like the area itself.</summary>
-    private static TrackType GapLoops => Fullspeed.With(("platform-loop-end", 0), ("platform-quarter-pipe", 30));
+    private static TrackType GapLoops => Fullspeed.With(("platform-loop-end", 0), ("platform-quarter-pipe", 3000));
 
     /// <summary>
     /// Fullspeed lays gap loops too (task 10.7b, decision 157): a 2-cell straight step of a 1-wide straight area climbing 5 to 8,
@@ -371,7 +371,7 @@ public class TrackTypeTests
     public void Fullspeed_SlopesSomeTurns()
     {
         static bool SlopedTurn(AreaStep s) => s.Slope is not null && s.Turn != AreaTurn.Straight;
-        var spec = GeneratedTracks.Find(t => Steps(t).Any(SlopedTurn), Fullspeed.With(("circuit-slope-straight", 12)));
+        var spec = GeneratedTracks.Find(t => Steps(t).Any(SlopedTurn), Fullspeed.With(("circuit-slope-straight", 1200)));
 
         Assert.All(spec.Pieces.Where(p => p.Path?.Any(SlopedTurn) == true), sloped =>
             Assert.InRange(sloped.Path!.First(s => s.Slope is not null).Rows!.Value, 2, 3));
@@ -435,6 +435,7 @@ public class TrackTypeTests
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"extra":1}}}""", "track-type.unknown-field")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":-1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"maxTransitions":{"connectorTypes":["platform-surface"],"count":2,"lastIntoFinish":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":10001}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":0}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1.5}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minSpeed":200,"maxSpeed":100,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]

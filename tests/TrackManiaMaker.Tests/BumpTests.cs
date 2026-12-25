@@ -26,9 +26,23 @@ public class BumpTests
             Assert.Equal(1.83, Table.Blocks[id].Dip!.Value);
             Assert.True(Stadium.Find(id)!.Weight > 0);
         });
-        // Not in the track types: their smallest weight (1) made ~2 bumps per 30 s tech track, real
-        // maps have about one in 20 (decision 133).
-        Assert.All(TestData.Types.Types.Values, t => Assert.All(StreetBumps, id => Assert.Equal(0, t.Weight(id))));
+    }
+
+    /// <summary>Real drives meet a street bump about once in 20 (decision 219): the types that list them do so far below any other part.</summary>
+    [Fact]
+    public void StreetBumps_AreTheRarestPartsOfTheirTypes()
+    {
+        var listed = TestData.Types.Types.Values.Where(t => StreetBumps.Any(id => t.Weight(id) > 0)).ToList();
+        Assert.Equal(["fullspeed", "tech"], listed.Select(t => t.Id).Order(StringComparer.Ordinal));
+        Assert.All(listed, t => Assert.True(
+            StreetBumps.Sum(t.Weight) * 10 <= t.Weights.Where(w => w.Value > 0 && !StreetBumps.Contains(w.Key)).Min(w => w.Value), t.Id));
+    }
+
+    [Fact]
+    public void TypedTracks_LayStreetBumps()
+    {
+        var tech = TestData.Types.Find("tech")!.With(("road-bump", 1000), ("road-bump-slope", 1000));
+        GeneratedTracks.Find(t => t.Pieces.Any(p => StreetBumps.Contains(p.Block)), tech);
     }
 
     [Fact]

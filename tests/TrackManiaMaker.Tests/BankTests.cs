@@ -128,8 +128,8 @@ public class BankTests
     [Fact]
     public void GeneratedBanks_AreLowAndDrivenWithoutBraking()
     {
-        var type = GeneratedTracks.Fullspeed.With(("circuit-border-slope-straight-top", 30), ("circuit-turbo-left", 5), ("circuit-turbo-right", 5),
-            ("platform-checkpoint-left", 5), ("platform-checkpoint-right", 5));
+        var type = GeneratedTracks.Fullspeed.With(("circuit-border-slope-straight-top", 3000), ("circuit-turbo-left", 500), ("circuit-turbo-right", 500),
+            ("platform-checkpoint-left", 500), ("platform-checkpoint-right", 500));
         var banked = GeneratedTracks.First(8, type).SelectMany(t => t.Spec.Pieces.Select((p, i) => (Piece: p, Index: i, t.Spec))
             .Where(x => x.Piece.Path?.Any(s => s.Bank is not null) == true)).ToList();
 

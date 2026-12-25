@@ -75,7 +75,7 @@ public static class TrackTypeJson
     public const int CurrentFormatVersion = 1;
 
     /// <summary>The highest weight allowed; keeps the weighted picks far from integer overflow.</summary>
-    public const int MaxWeight = 1000;
+    public const int MaxWeight = 10000;
 
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "types"];
     private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "startRoad", "gaps", "rings", "weights"];

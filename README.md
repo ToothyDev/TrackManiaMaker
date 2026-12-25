@@ -71,7 +71,7 @@ Each item names where its details live; the reasons behind the rules are in [`do
 - ✅ **Ramps, jumps, rings and bumps**: road and platform ramps throw the car into the air, and a track can jump over a gap
   onto road further on, as often as the user's replays of that style do; about one jump in ten flies through a ring
   checkpoint. Street bumps (flat, sloped, banked) dip the road about 1.8 m, so at speed the car hops out of them; tracks
-  without a type use them now and then, the track types not yet ([#34](https://github.com/ToothyDev/TrackManiaMaker/issues/34)). Platform bumps are never generated.
+  without a type use them now and then, tech and fullspeed tracks rarely, as real maps do. Platform bumps are never generated.
 - ✅ **Tools around it**: read block data from the game files (`extract-blocks`; 308 blocks of TMNF's `Stadium.pak`), count how
   real maps and replays use blocks and measure road surfaces (`survey`, results in `data/raw/`), measure physics numbers
   (`analyze-replay`) and turn a real map into a track description (`import`, also following a replay's route; used to test the

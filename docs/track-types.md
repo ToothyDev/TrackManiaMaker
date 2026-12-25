@@ -10,10 +10,12 @@ code changes.
 ## What a type controls
 
 1. **How often each block or prefab is picked (weights).** At every step the random
-   walk tries the parts that fit in a random order; a part with weight 6 tends to be
-   tried twice as early as one with weight 3. Weight 0, or not listed, = never used.
+   walk tries the parts that fit in a random order; a part with weight 600 tends to be
+   tried twice as early as one with weight 300. Weight 0, or not listed, = never used.
    Start and finish are always used and aren't listed. The walk still backtracks when
-   stuck, so a low weight means "rarely", not "only if nothing else fits".
+   stuck. Only the ratios within a type count; the Stadium types use 100 for their ordinary rare
+   parts, so a part can be listed far below them (street bumps 1–5, decision 219). Even the lowest
+   weight is tried once everything else fails at a step, so a part never gets rarer than that.
 2. **Surface rules (optional):**
    - `minShare`: at least this share of the driven distance is on pieces with a road end
      of the listed connector types (dirt), or on the listed `parts` (block, prefab or
@@ -67,10 +69,11 @@ dead-end branches are solved (task 9.10); the free-wheel block too.
 
 ### tech — "many tricky turns, braking, ideal-line demands, small/medium curves, lower speeds"
 
-Road only (user: tech maps are road, or nearly): 1 × 1 corners (12) and GT2 curves (10)
-first, then straights (6), checkpoints (4), GT3 curves (2), small diagonals, the banked
-road family (corners, GT2/GT3 curves, transitions, 1–3 each), slopes, holes, stretch,
-one turbo (1), the two road ramps `road-ramp` and `road-ramp-low` (1 each). **gaps 2.3**
+Road only (user: tech maps are road, or nearly): 1 × 1 corners (1200) and GT2 curves (1000)
+first, then straights (600), checkpoints (400), GT3 curves (200), small diagonals, the banked
+road family (corners, GT2/GT3 curves, transitions, 100–300 each), slopes, holes, stretch,
+one turbo (100), the two road ramps `road-ramp` and `road-ramp-low` (100 each), street bumps
+(`road-bump`, `road-bump-slope`, 1 each: about one 30 s track in 13, decision 219). **gaps 2.3**
 (task 9.5: measured in the user's tech replays). **maxSpeed 250 km/h** — the simulated run of "TrackMaster's 014" (a real
 tech map) peaks at 249 km/h. Tracks generate in 1–2 s.
 
@@ -79,11 +82,11 @@ tech map) peaks at 249 km/h. Tracks generate in 1–2 s.
 The user's full-speed maps mostly drive on the flat platform (in 13 full-speed replays
 the platform floor `circuit-base` is the most driven block, 13.5 % of the time), with
 very few road ↔ platform transitions — often only after the start and before the
-finish. So: platform areas (`platform-area`, 30, see below), platform slopes, turbos and
-checkpoints, the platform onramp `platform-to-road` (8), big road curves (GT3–GT5), long
-diagonals, road turbos, banked straights and wide banked curves, road loops (`loop`, 3), all five ramps
+finish. So: platform areas (`platform-area`, 3000, see below), platform slopes, turbos and
+checkpoints, the platform onramp `platform-to-road` (800), big road curves (GT3–GT5), long
+diagonals, road turbos, banked straights and wide banked curves, road loops (`loop`, 300), all five ramps
 (`road-ramp`, `road-ramp-low`, `circuit-ramp-big`, `circuit-ramp-small-1x05`,
-`circuit-ramp-small-1x1`, 1 each); no 1 × 1 corners or GT2 curves. **gaps 1.8** (task 9.5:
+`circuit-ramp-small-1x1`, 100 each), street bumps (`road-bump` 3, `road-bump-slope` 5, `road-bump-tilt` 1); no 1 × 1 corners or GT2 curves. **gaps 1.8** (task 9.5:
 measured in the user's full-speed replays). **minSpeed 180 km/h**, and **maxTransitions 4** on `platform-surface` with
 `lastIntoFinish` (onto the platform and off it at most twice each; the last time off it,
 `platform-to-road` launches straight into the finish, decision 108). For the first half of
@@ -94,28 +97,28 @@ decision 188); longer tracks take a second, more patient search (decisions 204 a
 the weights of their parts (below).
 
 **Platform areas** (task 8.5, decision 94): fullspeed lays the platform as wide areas
-(`platform-area`, weight 30) instead of single platform cells (`circuit-base` and the
+(`platform-area`, weight 3000) instead of single platform cells (`circuit-base` and the
 border pieces are out). It starts 2–13 levels up (`startHeight`), so it can drop onto the
 platform right away, and at least **65 %** of the driven distance is on the platform (`minShare` on `platform-surface` and the
 bank ends; the user: "65 % platform, quarter pipes, wallrides, similar — just not too much road"). Typical result:
 a short road start, 3–6 areas at 300–650 km/h with checkpoints between them, then road to the finish. Areas are ringed by circuit border walls (decisions 95, 96). **Turbos** come
 as a strip across a whole area (decision 97; user: "turbos should generally just be a strip
-of the same width as the area"): `circuit-turbo` 10 against the area's 30, so about one
+of the same width as the area"): `circuit-turbo` 1000 against the area's 3000, so about one
 area in three has one; `platform-turbo` (a one-cell neck of the thin platform set) is out.
 **Slopes** span a whole area too (decision 101; user: slopes as one-cell lines between areas
 and one transition piece into a wide area are "hardly drivable"): the slope pieces'
-weights (`circuit-slope-start` 3, `-straight` 5, `-end` 3: 11 against the area's 30) say how
+weights (`circuit-slope-start` 300, `-straight` 500, `-end` 300: 1100 against the area's 3000) say how
 often a drawn area gets a slope, up or down, 2–4 rows; they are never laid as one-cell
 pieces. `platform-slope-start` and `circuit-turbo-up` (one-cell necks that only lead into
 single slope pieces) are out. Three drawn slopes in four are laid **sideways** (decision 110:
 a lane change over the rows beside the band, as long as the car's speed needs); the rest go
 straight up or down. **Banked hairpins** (decision 110): the bank's top wall
-`circuit-border-slope-straight-top` 11 against the area's 30 says how often a drawn area turn
+`circuit-border-slope-straight-top` 1100 against the area's 3000 says how often a drawn area turn
 gets a bank; it then becomes a hairpin whose end is banked, wide enough to drive
 without braking, the line, and a turbo or checkpoint, low on the bank (decision 214).
-**Stunts on areas** (Phase 10): `circuit-quarter-pipe` 10 says how often a drawn turn is walled (a wallride; also
-turnarounds and rows of pipes beside a straight), `platform-loop-end` 4 how often a straight area gets a lane-swap
-pipe loop and `platform-quarter-pipe` 1 a gap loop.
+**Stunts on areas** (Phase 10): `circuit-quarter-pipe` 1000 says how often a drawn turn is walled (a wallride; also
+turnarounds and rows of pipes beside a straight), `platform-loop-end` 400 how often a straight area gets a lane-swap
+pipe loop and `platform-quarter-pipe` 100 a gap loop.
 
 ### dirt — at least 50 % of the track on dirt (user, task 8.3)
 
@@ -129,7 +132,7 @@ in the user's dirt replays; no ramps). Tracks generate in 2–12 s.
 ## File
 
 `data/track-types/<Environment>.json`. The reader is strict: unknown or duplicate
-fields, `null`s, weights that aren't whole numbers from 0 to 1000, a type with all
+fields, `null`s, weights that aren't whole numbers from 0 to 10000, a type with all
 weights 0, `minSpeed` ≥ `maxSpeed`, ids that aren't a usable block or prefab of the environment,
 and connector types not in the catalog are errors.
 
@@ -141,7 +144,7 @@ and connector types not in the catalog are errors.
     "tech": {
       "description": "Many tricky turns, …",
       "maxSpeed": 250,
-      "weights": { "road-corner": 12, "road-curve-gt2": 10, "road-straight": 6 }
+      "weights": { "road-corner": 1200, "road-curve-gt2": 1000, "road-straight": 600 }
     }
   }
 }
@@ -152,7 +155,7 @@ and connector types not in the catalog are errors.
 | `formatVersion` | 1 |
 | `environment` | Must match the file name. |
 | `types.<id>.description` | One line, for people. |
-| `types.<id>.weights` | Block id (a block with two road ends, not start/finish), prefab or area id, or an area's bank top wall, quarter pipe (how often its turns are walled) loop end (how often its straight areas get a lane-swap pipe loop, task 10.7a) or gap loop exit pipe (how often they get a gap loop, task 10.7b) → whole number 0–1000. |
+| `types.<id>.weights` | Block id (a block with two road ends, not start/finish), prefab or area id, or an area's bank top wall, quarter pipe (how often its turns are walled) loop end (how often its straight areas get a lane-swap pipe loop, task 10.7a) or gap loop exit pipe (how often they get a gap loop, task 10.7b) → whole number 0–10000. |
 | `types.<id>.maxSpeed` | Optional, km/h. |
 | `types.<id>.minSpeed` | Optional, km/h. |
 | `types.<id>.minShare` | Optional: `connectorTypes` (catalog connector types), `percent` (above 0, at most 100), `parts` (optional: block, prefab or area ids that count too). |
