@@ -1040,38 +1040,102 @@
     },
     "road-turbo-roulette": {
       "turbo": {
-        "value": 1.1,
+        "value": 1.25,
         "source": "measured",
-        "ref": "decision 89",
-        "note": "the roulette boost varies (random strength in the game); median of 18 clean runs about 10 % stronger than a turbo at ~500 km/h"
+        "ref": "decision 220",
+        "note": "the boost follows the race clock, a cycle of 1 s: 1 for about half of it, up to about 1.9 and back; mean over the cycle, 70 steps of 0.1 s from 9 replays (all roulettes together)"
+      },
+      "turboWeakest": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 220",
+        "note": "the lowest mean over a boost of 0.5 s (1.02-1.04); the cycle never goes below a normal turbo"
+      },
+      "turboStrongest": {
+        "value": 1.5,
+        "source": "measured",
+        "ref": "decision 220",
+        "note": "the highest mean over a boost of 0.5 s (1.45 from the smoothed cycle, 1.51 in the best single run)"
       }
     },
     "road-turbo-roulette-down": {
       "turbo": {
-        "value": 1.1,
-        "source": "estimate",
-        "note": "as the flat roulette; too few runs to measure"
+        "value": 1.25,
+        "source": "measured",
+        "ref": "decision 220",
+        "note": "the boost follows the race clock, a cycle of 1 s: 1 for about half of it, up to about 1.9 and back; mean over the cycle, 70 steps of 0.1 s from 9 replays (all roulettes together)"
+      },
+      "turboWeakest": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 220",
+        "note": "the lowest mean over a boost of 0.5 s (1.02-1.04); the cycle never goes below a normal turbo"
+      },
+      "turboStrongest": {
+        "value": 1.5,
+        "source": "measured",
+        "ref": "decision 220",
+        "note": "the highest mean over a boost of 0.5 s (1.45 from the smoothed cycle, 1.51 in the best single run)"
       }
     },
     "road-turbo-roulette-left": {
       "turbo": {
-        "value": 1.1,
+        "value": 1.25,
         "source": "estimate",
+        "ref": "decision 220",
+        "note": "as the flat roulette (the user: works the same, only banked); not in the user's maps (task 9.22)"
+      },
+      "turboWeakest": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 220",
+        "note": "as the flat roulette (the user: works the same, only banked); not in the user's maps (task 9.22)"
+      },
+      "turboStrongest": {
+        "value": 1.5,
+        "source": "estimate",
+        "ref": "decision 220",
         "note": "as the flat roulette (the user: works the same, only banked); not in the user's maps (task 9.22)"
       }
     },
     "road-turbo-roulette-right": {
       "turbo": {
-        "value": 1.1,
+        "value": 1.25,
         "source": "estimate",
+        "ref": "decision 220",
+        "note": "as the flat roulette (the user: works the same, only banked); not in the user's maps (task 9.22)"
+      },
+      "turboWeakest": {
+        "value": 1,
+        "source": "estimate",
+        "ref": "decision 220",
+        "note": "as the flat roulette (the user: works the same, only banked); not in the user's maps (task 9.22)"
+      },
+      "turboStrongest": {
+        "value": 1.5,
+        "source": "estimate",
+        "ref": "decision 220",
         "note": "as the flat roulette (the user: works the same, only banked); not in the user's maps (task 9.22)"
       }
     },
     "road-turbo-roulette-up": {
       "turbo": {
-        "value": 1.1,
-        "source": "estimate",
-        "note": "as the flat roulette; too few runs to measure"
+        "value": 1.25,
+        "source": "measured",
+        "ref": "decision 220",
+        "note": "the boost follows the race clock, a cycle of 1 s: 1 for about half of it, up to about 1.9 and back; mean over the cycle, 70 steps of 0.1 s from 9 replays (all roulettes together)"
+      },
+      "turboWeakest": {
+        "value": 1,
+        "source": "measured",
+        "ref": "decision 220",
+        "note": "the lowest mean over a boost of 0.5 s (1.02-1.04); the cycle never goes below a normal turbo"
+      },
+      "turboStrongest": {
+        "value": 1.5,
+        "source": "measured",
+        "ref": "decision 220",
+        "note": "the highest mean over a boost of 0.5 s (1.45 from the smoothed cycle, 1.51 in the best single run)"
       }
     },
     "road-turbo-up": {

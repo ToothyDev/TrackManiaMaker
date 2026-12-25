@@ -76,6 +76,12 @@ In short (details in decisions 74–76):
    loops, wallrides) and must make every climb (`physics.stuck`).
 5. **Driving time.** The run's time is the track's estimated driving time (the
    generator's length, task 7.6).
+6. **Roulettes.** A turbo roulette's strength follows the game's race clock, which no simulated run hits to a tenth of a
+   second (decision 220). A track with a turbo that has `turboWeakest` and `turboStrongest` is therefore run three times:
+   with all of them typical, at their weakest and at their strongest. No run may break a rule, so loops and jumps are
+   reached at the weakest and landings and curves hold at the strongest. The speeds and the driving time are the
+   typical run's. An error the typical run doesn't have says which one does (`"boost": "weakest"` or
+   `"strongest"` in its `actual`).
 
 On a plain road track a driver can always brake enough, so problems only come from
 flights (and from loops and jumps that need speed). That is by design: it is
@@ -147,7 +153,8 @@ low speeds are measured and high speeds are guessed.
 |---|---|---|
 | `minEntrySpeed` | km/h | The car must enter the block at least this fast (loops, wallrides), times the `minSpeed` margin. A prefab piece uses the value of the block its entry road end is on (a loop: its first loop half; a wallride: the road-to-platform block; decision 91). |
 | `maxSpeed` | km/h | A measured top speed through the block; always replaces the grip formula there (decision 90), e.g. for a banked curve, which the grip formula badly underestimates, or a road GT curve, driven on a wider line than its centre (decision 211). The plain road beside it may be driven at least as fast. |
-| `turbo` | factor | This block is a turbo: how strong, `1` = a normal turbo (the table's `turbo`, below), higher = stronger (the roulette measures about `1.1`). Needs the table to have `turbo`. |
+| `turbo` | factor | This block is a turbo: how strong, `1` = a normal turbo (the table's `turbo`, below), higher = stronger. Needs the table to have `turbo`. |
+| `turboWeakest`, `turboStrongest` | factor | Both or neither, with `turbo` between them. A turbo whose strength varies from run to run: a roulette (decision 220), `1`, `1.25` (typical) and `1.5`. A track with one is run three times, see [Roulettes](#how-the-physics-model-works) (step 6). |
 | `freeWheel` | m/s² | This block turns the engine off: on flat road the car just coasts, losing speed at this rate, until the next checkpoint. Turbos still work while coasting. |
 | `launch` | rise per metre | Leaving this block through its upper road end (the one whose surface is higher than where the car came in) the car takes off at this grade, e.g. `platform-to-road`: the road sits a step above the platform (decision 105). Left the other way, nothing happens. |
 | `ringBelow`, `ringAbove` | m | Both or neither. This block is a **ring** the car flies through (task 9.17, decision 132): the car's centre must pass at most `ringBelow` below and at most `ringAbove` above the height of the ring's road ends (its opening). Its line has no road: a jump flies from the piece before it through it to the piece after it. `checkpoint-ring`: 6.8 and 4.7, i.e. 9.2–20.7 m above the ring's own floor, 80 % of the user's 218 passes in the air. |
