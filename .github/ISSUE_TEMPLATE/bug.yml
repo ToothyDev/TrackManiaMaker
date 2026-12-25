@@ -1,6 +1,6 @@
 name: Bug report
 description: A generated track, map file or command does something wrong.
-labels: [bug]
+type: Bug
 body:
   - type: textarea
     id: steps

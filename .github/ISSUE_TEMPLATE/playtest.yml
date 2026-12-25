@@ -1,6 +1,7 @@
 name: Playtest finding
 description: Something that felt wrong while driving a generated map in game.
 labels: [from-playtest]
+type: Bug
 body:
   - type: input
     id: map
