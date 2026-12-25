@@ -453,7 +453,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Session 71 — plan to issues (2026-10-15)
 
-- [197](197.md) Open work lives in GitHub issues, not `docs/plan.md` (removed); one issue per session and PR, `Closes #N`; labels: kind, state and area (list in the decision); old L-ids and open-question numbers map to issues in `docs/archive/plan-done.md`
+- [197](197.md) Open work lives in GitHub issues, not `docs/plan.md` (removed); one issue per session and PR, `Closes #N`; labels: kind, state and area, plus one issue type each: Bug, Feature or Task (lists in the decision); old L-ids and open-question numbers map to issues in `docs/archive/plan-done.md`
 
 ## Session 72 — issue #32: sloped turn's top row (2026-10-16)
 

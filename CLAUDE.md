@@ -21,7 +21,7 @@ data, not code).
 | What to do now | the GitHub issue the user names (body + comments) and this branch's handoff in `docs/handoff/`, if any |
 | Why something is the way it is | `grep -i` the index `docs/decisions/README.md` (2–3 keywords), then `docs/decisions/NNN.md`; no hit → read the index whole |
 | Finished tasks (before issues) | `docs/archive/plan-done.md` (`grep -n` the task id); old backlog ids and open questions → issue numbers in its header |
-| Labels | `docs/decisions/197.md` |
+| Labels and issue types | `docs/decisions/197.md` |
 | Formats | `docs/spec-format.md`, `catalog-format.md`, `prefab-format.md`, `physics-format.md` |
 | Generator topics | `docs/track-types.md`, `platform-areas.md`, `dynamic-prefabs.md` |
 | Goals and non-goals | `docs/brief.md` |
@@ -55,7 +55,7 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
    recommendation, ask, and wait. If the branch has a handoff, read that and only what it lists.
 3. **One issue per session, one issue per PR.** Do only that issue, in small steps. Iterate with
    targeted tests; run the full suite once at the end. "Done" = builds + all tests pass.
-4. Work found along the way that is out of scope → a new issue with labels (decision 197); split an
+4. Work found along the way that is out of scope → a new issue with labels and an issue type (Bug, Feature or Task; decision 197); split an
    issue that turns out too big the same way. **Ask the user before opening any issue they didn't ask for
    themselves** (everywhere in this file and in the skills): say what it would be about and wait for their yes. If what the tool can do or how it is used changed,
    update `README.md` too.

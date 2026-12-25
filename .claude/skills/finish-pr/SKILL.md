@@ -14,7 +14,7 @@ merge, nothing in the handoff may be lost that a later session would need.
    - how something works or is built (physics numbers, real-map patterns) → the topic doc or the decision
      that owns it;
    - work not done in this PR → a new issue (a few lines with the key numbers and the user's words,
-     labels as in decision 197), linked from the PR;
+     labels and issue type as in decision 197), linked from the PR;
    - progress notes, "state now", next steps already done → drop.
 3. Issues: the PR's issue is closed by `Closes #N` in its description; a found issue that this PR
    doesn't close gets a comment with what was learned.
