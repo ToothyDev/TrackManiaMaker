@@ -273,7 +273,7 @@ wall; where the car jumps into or out of an area, the end-row cell it crosses an
 neighbours get no border pieces, decision 125; reported for every flight, not only over
 gaps, decision 212). A ring checkpoint the flight misses is
 `physics.jump-ring`, on the ring's piece (task 9.17, decision 132): the message says how far
-above or below its opening the car passes.
+above or below its opening the car passes, or that it falls down before the ring.
 
 ## Not covered (on purpose)
 

@@ -22,7 +22,7 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// <item><c>physics.curve-speed</c> — the car arrives at a curve faster than it can be taken,
 ///   because it couldn't brake in time (e.g. in the air);</item>
 /// <item><c>physics.min-speed</c> — a block with a minimum speed (loops) is entered too slowly;</item>
-/// <item><c>physics.stuck</c> — the car can't climb a piece;</item>
+/// <item><c>physics.stuck</c> — the car can't climb a piece (nothing behind it is judged: the car never gets there);</item>
 /// <item><c>physics.jump-short</c> — a jump over a gap (task 9.5) doesn't reach the road beyond it
 ///   with margin (at the <c>jumpSpeed</c> share of its takeoff speed), or not at all;</item>
 /// <item><c>physics.landing-angle</c> — off a crest it can't brake for in time, or off a launch, the car meets the road steeper than
@@ -218,6 +218,13 @@ public static class PhysicsCheck
             case "jump-ring":
             {
                 var f = p.Flight!;
+                // Too slow to get as far as the ring at all: there is no distance to it (and JSON has no infinity, issue #113).
+                if (double.IsInfinity(f.RingOffset))
+                    return new ValidationIssue("physics.jump-ring",
+                        $"Piece {p.PieceIndex} ('{id}'): the car jumps at piece {f.TakeoffPiece} at {R(f.SpeedKmh)} km/h and falls down before this ring " +
+                        $"(it must still get through {R(100 * (1 - physics.Margins.JumpSpeed.Value))} % slower). Add a run-up before the takeoff.",
+                        p.PieceIndex, path,
+                        Actual: new() { ["takeoffPiece"] = f.TakeoffPiece, ["takeoffKmh"] = R(f.SpeedKmh), ["offsetMetres"] = null });
                 var where = f.RingOffset > 0 ? $"{R(f.RingOffset)} m above its opening" : $"{R(-f.RingOffset)} m below its opening";
                 var fix = f.RingOffset > 0 ? "Put the ring higher" : "Put the ring lower";
                 return new ValidationIssue("physics.jump-ring",

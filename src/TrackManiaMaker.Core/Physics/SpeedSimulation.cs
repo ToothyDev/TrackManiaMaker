@@ -42,6 +42,8 @@ namespace TrackManiaMaker.Core.Physics;
 ///   (<c>jump-blocked</c>); the rules for flights above judge the rest. A ring checkpoint on the
 ///   flight (task 9.17) has no road: the car flies through it, and must pass through its opening
 ///   at its speed and at the <c>jumpSpeed</c> share of it (<c>jump-ring</c>).</item>
+/// <item>a car that slows to a stop on a climb is <c>stuck</c>: it never gets past that point, so no flight and no rule behind it
+///   is reported (issue #113).</item>
 /// <item>where the car drives onto a turbo whose strength varies (a roulette, issue #36, decision 220), the
 ///   track is run three times, with all of them at their typical, weakest and strongest: the speeds and the
 ///   time are the typical run's, but no run may break a rule.</item>
@@ -664,11 +666,20 @@ public static partial class SpeedSimulation
             }
             rs.PieceProblems = problems[forwardProblems..];
             if (stuckAt >= 0)
-                problems.Add(new PhysicsProblem("stuck", pts[stuckAt].Piece, 0, 0));
+            {
+                // The car never gets past this point: nothing behind it is judged (issue #113). Only the profile's own lists are cut:
+                // the next run may get further and still take this run's flights over.
+                var stuckPiece = pts[stuckAt].Piece;
+                var flown = rs.FlightFrom.Count(from => from <= stuckAt);
+                var never = flights[flown..];
+                flights.RemoveRange(flown, never.Count);
+                problems.RemoveAll(p => p.PieceIndex > stuckPiece || (p.Flight is { } f && never.Contains(f)));
+                problems.Add(new PhysicsProblem("stuck", stuckPiece, 0, 0));
+            }
 
             // A ride that ends in the air (a gap loop up, decision 183) lands the car on the road after it as measured: no curve,
             // diagonal or stunt before it has settled.
-            for (var i = 0; i + 1 < n; i++)
+            for (var i = 0; i + 1 < n && (stuckAt < 0 || i < stuckAt); i++)
             {
                 if (pts[i].Wall is not { } ride || (pts[i + 1].Wall == ride && pts[i + 1].Piece == pts[i].Piece)
                     || physics.Landing is not { } settle || !physics.Blocks.TryGetValue(ride, out var rp) || rp.ExitSlip is not { } exitSlip)
