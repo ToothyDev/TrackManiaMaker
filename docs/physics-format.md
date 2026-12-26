@@ -48,7 +48,7 @@ In short (details in decisions 74–76):
    the car on it, the car **flies**, and a block with a **launch** throws it up at
    its launch grade when it is left through its upper road end (platform to road,
    decision 105). In the air it can't brake or steer. Nor does it brake **on a stunt's wall** (loops,
-   pipe loops, wallrides, decision 236): it comes out with its `wallExit` share of the speed, whatever
+   pipe loops, wallrides, decision 237): it comes out with its `wallExit` share of the speed, whatever
    follows. It may brake before the stunt, but not below the stunt's minimum entry speed.
    **Jumps over gaps** (task 9.5, decision 124): where the next piece lies straight ahead
    of an exit instead of touching it ([spec-format.md](spec-format.md#pieces)), the
@@ -75,7 +75,8 @@ In short (details in decisions 74–76):
    and the landing rules (curves, landing speed, gates) judge it like any flight; the car
    must not arrive at a curve too fast to take it
    (`physics.curve-speed`), must reach a block's minimum speed (`physics.min-speed`:
-   loops, wallrides) and must make every climb (`physics.stuck`).
+   loops, wallrides) and must make every climb (`physics.stuck`; nothing behind the point it is stuck at is reported, as the
+   car never gets there).
 5. **Driving time.** The run's time is the track's estimated driving time (the
    generator's length, task 7.6).
 6. **Roulettes.** A turbo roulette's strength follows the game's race clock, which no simulated run hits to a tenth of a

@@ -110,6 +110,10 @@ public sealed class TerrainSolver
     /// <summary>The height of a cell's ground if a piece can stand on it: flat.</summary>
     public int? FlatAt(int x, int z) => HeightAt(x, z) is { } y && LowAt(x, z) == 0 ? y : null;
 
+    /// <summary>Whether a piece that asks for no ground stands on some all the same (a road laid across a dirt patch).</summary>
+    public bool Carries(TerrainFootprint piece) => piece.Above.Any(c =>
+        c.X >= 0 && c.X < grid.SizeX && c.Z >= 0 && c.Z < grid.SizeZ && FlatAt(c.X, c.Z) == c.Y - 1);
+
     /// <summary>The highest cell a column's ground fills: a hill flank is a step high.</summary>
     private int? TopAt(int x, int z) => HeightAt(x, z) is { } y ? y >= grid.GroundY && LowAt(x, z) != 0 ? y + step - 1 : y : null;
 

@@ -34,7 +34,7 @@ internal static class TrackCard
     /// <summary>"Tech · 45 s", as far as the track says.</summary>
     public static string About(Core.Specs.TrackSpec spec) => string.Join(" · ", new[]
     {
-        StyleWords.Name(spec.StyleId),
+        StyleWords.Name(spec.FullStyleId),
         spec.Generator?.Options?.TryGetValue("time", out var time) == true ? $"{time} s" : null,
     }.OfType<string>());
 

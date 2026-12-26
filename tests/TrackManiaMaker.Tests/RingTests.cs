@@ -1,4 +1,6 @@
+using System.Text.Json;
 using TrackManiaMaker.Core.Generation;
+using TrackManiaMaker.Core.Physics;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using TrackManiaMaker.Core.Validation;
@@ -113,6 +115,60 @@ public class RingTests
         Assert.All(result.Errors, e => Assert.Equal("physics.landing", e.CheckId));
         Assert.Equal([6, 14], spec.Pieces.Select((p, i) => (p, i)).Where(a => a.p.Block == "checkpoint-ring").Select(a => a.i));
         Assert.Equal([5, 13], result.Profile!.Flights.Where(f => f.Jump).Select(f => f.TakeoffPiece));
+    }
+
+    /// <summary>
+    /// Issue #113: an engine too weak for the ramp leaves the car standing on it. The jump through the ring behind that point
+    /// never happens, so only the stuck car is reported, and both reports can be written as JSON.
+    /// </summary>
+    [Fact]
+    public void Ring_AheadOfAStuckCar_IsNotJudged()
+    {
+        var spec = RingJump(ringY: 2);
+
+        var result = ValidateWithPhysics(spec, Engine(0.1));
+
+        var error = Assert.Single(result.Errors);
+        Assert.Equal("physics.stuck", error.CheckId);
+        Assert.Equal(15, error.PieceIndex);
+        Assert.Empty(result.Profile!.Flights);
+        AssertWritable(result, spec);
+    }
+
+    /// <summary>Issue #113: a car that only just creeps over the lip isn't stuck, but falls straight down: no distance to the ring to report.</summary>
+    [Fact]
+    public void Ring_TheCarFallsDownBefore_IsMissed_WithoutADistance()
+    {
+        var spec = RingJump(ringY: 2);
+        // The weakest engine that still gets the car over the ramp.
+        double stuck = 0.1, over = 15;
+        for (var k = 0; k < 40; k++)
+        {
+            var mid = (stuck + over) / 2;
+            if (double.IsInfinity(Simulate(spec, Engine(mid)).Seconds))
+                stuck = mid;
+            else
+                over = mid;
+        }
+
+        var result = ValidateWithPhysics(spec, Engine(over));
+
+        Assert.DoesNotContain(result.Errors, e => e.CheckId == "physics.stuck");
+        var error = Assert.Single(result.Errors, e => e.CheckId == "physics.jump-ring");
+        Assert.Equal(double.NegativeInfinity, Assert.Single(result.Profile!.Flights, f => f.Jump).RingOffset);
+        Assert.Contains("falls down before", error.Message);
+        Assert.Null(error.Actual!["offsetMetres"]);
+        AssertWritable(result, spec);
+    }
+
+    private static PhysicsTable Engine(double acceleration) =>
+        Table with { Acceleration = new PhysicsCurve([new CurvePoint(0, acceleration, "estimate")]) };
+
+    /// <summary>What <c>validate</c> and <c>simulate</c> print is JSON (which has no infinity).</summary>
+    private static void AssertWritable(ValidationResult result, TrackSpec spec)
+    {
+        using var validated = JsonDocument.Parse(ValidationJson.Write(result));
+        using var simulated = JsonDocument.Parse(SpeedProfileJson.Write(result.Profile!, [.. spec.Pieces.Select(p => p.Block!)]));
     }
 
     [Fact]

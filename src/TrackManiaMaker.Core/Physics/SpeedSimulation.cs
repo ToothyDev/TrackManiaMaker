@@ -27,7 +27,7 @@ namespace TrackManiaMaker.Core.Physics;
 /// <item>they never brake before a launch for what lies beyond it (task 8.14: none of 102 fast
 ///   platform-to-road passes in the replays did): the launch is taken at full speed, unless
 ///   the car is too slow to fly there;</item>
-/// <item>they never brake on a stunt's wall (decision 236): the car keeps its measured share of the speed there. They slow
+/// <item>they never brake on a stunt's wall (decision 237): the car keeps its measured share of the speed there. They slow
 ///   down before the stunt for what lies beyond it, but not below its minimum entry speed;</item>
 /// <item>a flight that passes over a curve or a diagonal, or lands closer to one than the landing
 ///   clearance, breaks a rule, and so does one that passes over road it would have to steer
@@ -44,6 +44,8 @@ namespace TrackManiaMaker.Core.Physics;
 ///   (<c>jump-blocked</c>); the rules for flights above judge the rest. A ring checkpoint on the
 ///   flight (task 9.17) has no road: the car flies through it, and must pass through its opening
 ///   at its speed and at the <c>jumpSpeed</c> share of it (<c>jump-ring</c>).</item>
+/// <item>a car that slows to a stop on a climb is <c>stuck</c>: it never gets past that point, so no flight and no rule behind it
+///   is reported (issue #113).</item>
 /// <item>where the car drives onto a turbo whose strength varies (a roulette, issue #36, decision 220), the
 ///   track is run three times, with all of them at their typical, weakest and strongest: the speeds and the
 ///   time are the typical run's, but no run may break a rule.</item>
@@ -292,7 +294,7 @@ public static partial class SpeedSimulation
                 for (var k = i; k < end; k++)
                     stretch[k] = Math.Max(1, path / runLength);
         }
-        // On a stunt's wall the driver doesn't brake (decision 236): how many times the next point's speed the car has at a point there
+        // On a stunt's wall the driver doesn't brake (decision 237): how many times the next point's speed the car has at a point there
         // (it loses wallExit evenly, in v², along the run); 0 = off the wall, where it can brake.
         var hold = run.Hold;
         Array.Clear(hold, 0, n);
@@ -413,7 +415,7 @@ public static partial class SpeedSimulation
             // Over a gap the car is in the air, and it takes off at full throttle (task 9.5).
             if (barriers[pts[i].Piece] || pts[i].Gap)
                 return vMax;
-            // On a wall the car can't brake: it must come in slower by what the ride costs it (decision 236).
+            // On a wall the car can't brake: it must come in slower by what the ride costs it (decision 237).
             if (hold[i] > 0)
                 return AtMost(i, back[i + 1] * hold[i]);
             if (noBrake[i + 1])
@@ -589,7 +591,7 @@ public static partial class SpeedSimulation
 
                 // Onto a walled turn (task 10.5, decision 142): it must be entered fast enough, and round it
                 // the car keeps the measured share of its speed, losing it evenly (in v²) along the corner; it doesn't brake there,
-                // whatever comes after it (decision 236). A run starts
+                // whatever comes after it (decision 237). A run starts
                 // afresh on each piece: one stunt's ride right after another's (a road loop after a pipe loop) is its own.
                 if (WallRun(pts, n, i0, out var end))
                 {
@@ -706,11 +708,20 @@ public static partial class SpeedSimulation
             }
             rs.PieceProblems = problems[forwardProblems..];
             if (stuckAt >= 0)
-                problems.Add(new PhysicsProblem("stuck", pts[stuckAt].Piece, 0, 0));
+            {
+                // The car never gets past this point: nothing behind it is judged (issue #113). Only the profile's own lists are cut:
+                // the next run may get further and still take this run's flights over.
+                var stuckPiece = pts[stuckAt].Piece;
+                var flown = rs.FlightFrom.Count(from => from <= stuckAt);
+                var never = flights[flown..];
+                flights.RemoveRange(flown, never.Count);
+                problems.RemoveAll(p => p.PieceIndex > stuckPiece || (p.Flight is { } f && never.Contains(f)));
+                problems.Add(new PhysicsProblem("stuck", stuckPiece, 0, 0));
+            }
 
             // A ride that ends in the air (a gap loop up, decision 183) lands the car on the road after it as measured: no curve,
             // diagonal or stunt before it has settled.
-            for (var i = 0; i + 1 < n; i++)
+            for (var i = 0; i + 1 < n && (stuckAt < 0 || i < stuckAt); i++)
             {
                 if (pts[i].Wall is not { } ride || (pts[i + 1].Wall == ride && pts[i + 1].Piece == pts[i].Piece)
                     || physics.Landing is not { } settle || !physics.Blocks.TryGetValue(ride, out var rp) || rp.ExitSlip is not { } exitSlip)

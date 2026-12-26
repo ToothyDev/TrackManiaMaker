@@ -84,6 +84,35 @@ public sealed class GuiWindowTests : IDisposable
         }, CancellationToken.None);
     }
 
+    /// <summary>A style with subtypes has a second row to choose one, or a surprise; the choice is made, kept and shown (issue #108).</summary>
+    [Fact]
+    public async Task A_styles_subtype_can_be_chosen()
+    {
+        await Session.Dispatch(async () =>
+        {
+            var storage = new AppStorage(Path.Combine(folder, "app"));
+            storage.SaveSettings(new AppSettings(MovingGlobe: false, Style: "race", Seconds: 15));
+            var window = new MainWindow(new TrackWorkshop(DataFolder.FromResources(typeof(App).Assembly)), storage);
+            window.Show();
+            Click(window, "New Track");
+            Shot(window, "new-track-surprise");
+            Assert.All(["Surprise me", "Platform", "Banked", "Hills", "Dirt"], kind => Assert.True(HasButton(window, kind), kind));
+            Click(window, "Banked");
+            Shot(window, "new-track-subtype");
+            Click(window, "Create");
+            await Until(() => window.Page is TrackPage);
+            Assert.Equal("race/banked", Assert.Single(window.Library.List()).Spec.StyleId);
+            Assert.Equal("race/banked", storage.LoadSettings().Style);
+            Click(window, "Back");
+            Click(window, "Tech");
+            Assert.False(HasButton(window, "Surprise me"));
+            Shot(window, "new-track-no-subtypes");
+            window.Close();
+            // A result makes Dispatch wait for the whole body; without one it returns at the first await.
+            return true;
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task A_track_with_errors_shows_them_and_cannot_be_saved()
     {

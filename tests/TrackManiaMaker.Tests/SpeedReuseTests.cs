@@ -46,7 +46,7 @@ public class SpeedReuseTests
         Assert.True(simulated > order.Count / 2, $"{simulated} of {order.Count} simulated");
     }
 
-    /// <summary>The same on stunts' walls, where the car can't brake (decision 236): a loop's speed depends on what comes after it.</summary>
+    /// <summary>The same on stunts' walls, where the car can't brake (decision 237): a loop's speed depends on what comes after it.</summary>
     [Theory]
     [InlineData("corner-before-loop.spec.json")]
     [InlineData("corner-after-loop.spec.json")]

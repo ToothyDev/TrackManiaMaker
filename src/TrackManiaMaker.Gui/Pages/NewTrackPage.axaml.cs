@@ -19,7 +19,8 @@ public sealed partial class NewTrackPage : MenuPage
 
     private readonly MainWindow window;
     private readonly string environment;
-    private TrackType? style;
+    /// <summary>The style chosen, and the kind of it: the style itself = a surprise (the seed picks), or one of its subtypes.</summary>
+    private TrackType? style, kind;
 
     public NewTrackPage(MainWindow window)
     {
@@ -28,13 +29,14 @@ public sealed partial class NewTrackPage : MenuPage
         // One environment so far; a choice goes here once there is a second one.
         environment = window.Workshop.Environments[0];
         var types = window.Workshop.Environment(environment).TrackTypes;
-        style = window.Settings.Style is { } last ? types?.Find(last) : null;
+        kind = window.Settings.Style is { } last ? types?.Find(last) : null;
+        style = kind is null ? null : types?.Find(kind.Id);
         Length.Text = window.Settings.Seconds.ToString(CultureInfo.InvariantCulture);
 
         foreach (var type in (types?.Types.Values.OrderBy(t => t.Id, StringComparer.Ordinal) ?? Enumerable.Empty<TrackType?>()).Prepend(null))
         {
             var button = new Button { Classes = { "choice" }, Content = Label(type?.Id), Tag = type };
-            button.Click += (_, _) => { style = type; Update(); };
+            button.Click += (_, _) => { if (!ReferenceEquals(style, type)) (style, kind) = (type, type); ShowKinds(); Update(); };
             StyleList.Children.Add(button);
         }
         (Shorter.Tag, Longer.Tag) = (Icons.Left, Icons.Right);
@@ -46,6 +48,7 @@ public sealed partial class NewTrackPage : MenuPage
             box.KeyDown += (_, e) => { if (e.Key == Key.Enter && CreateButton.IsEnabled) Create(); };
         }
         CreateButton.Click += (_, _) => Create();
+        ShowKinds();
         Update();
     }
 
@@ -60,6 +63,22 @@ public sealed partial class NewTrackPage : MenuPage
         Spacing = 6,
         Children = { new TextBlock { Text = StyleWords.Name(id) }, new TextBlock { Text = "Nadeo", Classes = { "nadeo" } } },
     };
+
+    /// <summary>The second row: a surprise or one of the style's subtypes; empty for a style without any.</summary>
+    private void ShowKinds()
+    {
+        KindList.Children.Clear();
+        Kinds.IsVisible = style is { Subtypes.Count: > 0 };
+        if (style is not { Subtypes.Count: > 0 })
+            return;
+        KindLabel.Text = $"Kind of {StyleWords.Name(style.Id)} track";
+        foreach (var type in style.Subtypes.Select(s => s.Type).Prepend(style))
+        {
+            var button = new Button { Classes = { "choice" }, Content = StyleWords.Kind(type.Subtype), Tag = type };
+            button.Click += (_, _) => { kind = type; Update(); };
+            KindList.Children.Add(button);
+        }
+    }
 
     /// <summary>The length typed in; null if it isn't one.</summary>
     private int? Seconds =>
@@ -77,7 +96,9 @@ public sealed partial class NewTrackPage : MenuPage
     {
         foreach (var button in StyleList.Children.OfType<Button>())
             button.Classes.Set("chosen", ReferenceEquals(button.Tag, style));
-        StyleText.Text = StyleWords.Description(style);
+        foreach (var button in KindList.Children.OfType<Button>())
+            button.Classes.Set("chosen", ReferenceEquals(button.Tag, kind));
+        StyleText.Text = StyleWords.Description(kind);
         var seconds = Seconds;
         var isLong = seconds >= LongSeconds;
         LengthHint.Text = seconds is null ? "type a whole number of seconds" : isLong ? "can take very long, or find no track at all" : "about, for a careful driver";
@@ -91,7 +112,7 @@ public sealed partial class NewTrackPage : MenuPage
     {
         if (Seconds is not { } seconds)
             return;
-        window.Save(window.Settings with { Style = style?.Id, Seconds = seconds });
-        window.Do(() => window.Create(new TrackRequest(environment, style?.Id, seconds, Seed.Parse(SeedText.Text))));
+        window.Save(window.Settings with { Style = kind?.FullId, Seconds = seconds });
+        window.Do(() => window.Create(new TrackRequest(environment, kind?.FullId, seconds, Seed.Parse(SeedText.Text))));
     }
 }

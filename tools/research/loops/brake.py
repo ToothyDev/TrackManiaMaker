@@ -1,4 +1,4 @@
-# How often the brake is pressed on a ride over a loop, and the share of its speed the car keeps; the same on walled turns and turnarounds (decisions 235 and 236, issue #112): python3 brake.py, in the folder with json/
+# How often the brake is pressed on a ride over a loop, and the share of its speed the car keeps; the same on walled turns and turnarounds (decisions 235 and 237, issue #112): python3 brake.py, in the folder with json/
 from common import *
 import multiprocessing as mp
 def one(f):

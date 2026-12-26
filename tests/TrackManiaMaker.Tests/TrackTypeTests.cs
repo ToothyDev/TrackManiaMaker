@@ -56,15 +56,13 @@ public class TrackTypeTests
     [Theory]
     [InlineData("tech")]
     [InlineData("fullspeed")]
-    [InlineData("race")]
-    [InlineData("speed")]
-    [InlineData("obstacle")]
     [InlineData("amplified")]
     [InlineData("chaos")]
+    [MemberData(nameof(Subtypes))]
     public void TypedTracks_AreValid_AndUseOnlyTheirParts(string id)
     {
         var type = Types.Find(id)!;
-        foreach (var seed in Seeds(id, id == "tech" ? 5 : 3))
+        foreach (var seed in Seeds(id, id == "tech" ? 5 : type.Subtype is null ? 3 : 2))
         {
             var spec = Generate(id, seed);
 
@@ -105,16 +103,16 @@ public class TrackTypeTests
     }
 
     /// <summary>
-    /// Only the dirt type has dirt parts (user: the other types never contain drivable dirt; also race and speed, whose Nadeo
-    /// models do, decision 233), and the two types that take everything.
+    /// Only the dirt type and the dirt subtypes of race and speed (decision 236) have dirt parts, and the two types that take
+    /// everything (user: the other types never contain drivable dirt).
     /// </summary>
     [Fact]
-    public void OnlyTheDirtType_UsesDirt()
+    public void OnlyDirtTypes_UseDirt()
     {
         var dirt = Types.Find("dirt")!.MinShare!;
-        foreach (var type in Types.Types.Values.Where(t => t.Id is not ("dirt" or "amplified" or "chaos")))
+        foreach (var type in Types.Types.Values.SelectMany(t => t.Subtypes.Select(s => s.Type).Prepend(t)).Where(t => t.Subtype != "dirt" && t.Id is not ("dirt" or "amplified" or "chaos")))
             Assert.All(type.Weights.Where(w => w.Value > 0 && Stadium.Find(w.Key) is not null),
-                w => Assert.False(dirt.Counts(Stadium.Find(w.Key)!), $"{type.Id}: {w.Key}"));
+                w => Assert.False(dirt.Counts(Stadium.Find(w.Key)!), $"{type.FullId}: {w.Key}"));
     }
 
     /// <summary>At least half of a dirt track's driven distance is on dirt (task 8.3, decision 93).</summary>
@@ -137,9 +135,9 @@ public class TrackTypeTests
     /// 233), and keep to their number of transitions.
     /// </summary>
     [Theory]
-    [InlineData("race")]
-    [InlineData("speed")]
-    [InlineData("obstacle")]
+    [InlineData("race/platform")]
+    [InlineData("speed/stunts")]
+    [InlineData("obstacle/platform")]
     [InlineData("amplified")]
     [InlineData("chaos")]
     public void PlatformStints_AreNeverJustAHop(string id)
@@ -155,19 +153,6 @@ public class TrackTypeTests
             Assert.InRange(spec.Pieces.Count(Transition), 0, limit.Count);
             Assert.DoesNotContain(spec.Pieces.Zip(spec.Pieces.Skip(1)), p => Transition(p.First) && Transition(p.Second));
         }
-    }
-
-    /// <summary>
-    /// Obstacle is road with obstacles on it, not platform (decision 233, the user's in-game test): most tracks have pillars, holes,
-    /// narrow pieces or ramps, most have a wallride, loop or pipe, and hardly any is mostly platform.
-    /// </summary>
-    [Fact]
-    public void ObstacleTracks_HaveObstaclesAndStunts_NotMuchPlatform()
-    {
-        var specs = GeneratedTracks.First(10, Types.Find("obstacle")).Select(t => t.Spec).ToList();
-        Assert.True(specs.Count(s => s.Pieces.Count(p => p.Block is { } b && (b.Contains("hole") || b.Contains("ramp") || b.Contains("stretch"))) >= 2) >= 6);
-        Assert.True(specs.Count(s => s.Pieces.Any(p => p.Prefab is not null) || Steps(s).Any(x => x.Wall is not null || x.Pipe is not null || x.Loop is not null || x.Turnaround is not null)) >= 6);
-        Assert.True(specs.Count(s => s.Pieces.Count(p => p.Area is not null) * 2 >= s.Pieces.Count) <= 2);
     }
 
     /// <summary>
@@ -520,4 +505,146 @@ public class TrackTypeTests
         Assert.Equal("track-type.unknown-part", e.CheckId);
     }
 
+    /// <summary>Every subtype there is, as <c>--type</c> takes it ("race/banked").</summary>
+    public static TheoryData<string> Subtypes => [.. Types.Types.Values.SelectMany(t => t.Subtypes).Select(s => s.Type.FullId)];
+
+    /// <summary>The types after Nadeo's tracks have the kinds of track found there, in Nadeo's proportions (issue #108, decision 236); no other type has any.</summary>
+    [Fact]
+    public void NadeoTypes_HaveSubtypes()
+    {
+        string Kinds(string id) => string.Join(" ", Types.Find(id)!.Subtypes.Select(s => $"{s.Type.Subtype}:{s.Odds}"));
+        Assert.Equal("banked:6 dirt:8 hills:3 platform:9", Kinds("race"));
+        Assert.Equal("dirt:3 no-stunts:3 stunts:2", Kinds("speed"));
+        Assert.Equal("hazards:2 platform:2 stunts:4", Kinds("obstacle"));
+        Assert.All(["tech", "fullspeed", "dirt", "amplified", "chaos"], id => Assert.Empty(Types.Find(id)!.Subtypes));
+    }
+
+    /// <summary>The seed picks each subtype about as often as its odds say.</summary>
+    [Fact]
+    public void Seeds_PickSubtypesByTheirOdds()
+    {
+        var race = Types.Find("race")!;
+        var picked = Enumerable.Range(0, 2600).Select(seed => race.PickSubtype(new SeededRandom(seed)).Subtype!).CountBy(s => s).ToDictionary();
+        Assert.All(race.Subtypes, s => Assert.InRange(picked[s.Type.Subtype!], 80 * s.Odds, 120 * s.Odds));
+        Assert.Same(Fullspeed, Fullspeed.PickSubtype(new SeededRandom(0)));
+    }
+
+    /// <summary>A seed's track is the one it makes when its subtype is asked for; the spec says which it was, and whether it was asked for.</summary>
+    [Fact]
+    public void PickedSubtype_MakesTheSameTrackAsTheChosenOne()
+    {
+        var (seed, picked) = GeneratedTracks.First(1, Types.Find("race")).Single();
+        Assert.Equal("race", picked.StyleId);
+        Assert.StartsWith("race/", picked.FullStyleId);
+        var chosen = Generate(picked.FullStyleId!, seed);
+        Assert.Equal(picked.FullStyleId, chosen.StyleId);
+        Assert.Equal(picked.FullStyleId, chosen.FullStyleId);
+        Assert.Equal(SpecJson.WriteString(picked with { Generator = null }), SpecJson.WriteString(chosen with { Generator = null }));
+    }
+
+    /// <summary>Each subtype's tracks are what sets it apart in Nadeo's (decision 236): what every one has, and what none has.</summary>
+    [Fact]
+    public void Subtypes_AreWhatTheirNamesSay()
+    {
+        var platform = Types.Find("fullspeed")!.MinShare!;
+        var dirt = Types.Find("dirt")!.MinShare!;
+        bool Platform(SpecPiece p) => p.Area is not null || p.Block is { } b && platform.Counts(Stadium.Find(b)!);
+        bool Dirt(SpecPiece p) => p.Block is { } b && dirt.Counts(Stadium.Find(b)!);
+        bool Banked(SpecPiece p) => p.Block?.StartsWith("tilt") == true;
+        bool Hazard(SpecPiece p) => p.Block is { } b && (b.Contains("hole") || b.Contains("ramp") || b.Contains("stretch"));
+        bool Stunt(SpecPiece p) => p.Prefab is not null || p.Path?.Any(s => s.Wall is not null || s.Pipe is not null || s.Loop is not null || s.Turnaround is not null) == true;
+        IEnumerable<TrackSpec> Tracks(string id) => GeneratedTracks.First(3, Types.Find(id)).Select(t => t.Spec);
+        void Has(string id, Func<SpecPiece, bool> what, int atLeast = 1) => Assert.All(Tracks(id), t => Assert.True(t.Pieces.Count(what) >= atLeast, id));
+        void HasNo(string id, Func<SpecPiece, bool> what) => Assert.All(Tracks(id), t => Assert.DoesNotContain(t.Pieces, p => what(p)));
+        // Only what the weights make usual, not certain.
+        void MostlyHas(string id, Func<SpecPiece, bool> what, int atLeast) => Assert.True(Tracks(id).Count(t => t.Pieces.Count(what) >= atLeast) >= 2, id);
+
+        Has("race/platform", Platform);
+        MostlyHas("race/banked", Banked, 4);
+        HasNo("race/banked", Platform);
+        HasNo("race/hills", p => Platform(p) || Banked(p));
+        Has("race/dirt", Dirt, 3);
+        Has("speed/no-stunts", Platform);
+        HasNo("speed/no-stunts", Stunt);
+        Has("speed/stunts", Platform);
+        MostlyHas("speed/stunts", Stunt, 2);
+        Has("speed/dirt", Platform);
+        Has("speed/dirt", Dirt, 3);
+        MostlyHas("obstacle/stunts", Stunt, 3);
+        MostlyHas("obstacle/hazards", Hazard, 4);
+        HasNo("obstacle/hazards", p => Platform(p) || Stunt(p));
+        Has("obstacle/platform", Platform);
+        HasNo("obstacle/platform", Stunt);
+    }
+
+    /// <summary>The dirt subtypes keep to their share and number of dirt stretches, and never hop onto the dirt and straight off it.</summary>
+    [Theory]
+    [InlineData("race/dirt")]
+    [InlineData("speed/dirt")]
+    public void DirtSubtypes_KeepTheRulesOfBothSurfaces(string id)
+    {
+        var type = Types.Find(id)!;
+        Assert.Equal(2, type.AllTransitions.Count());
+        foreach (var (_, spec) in GeneratedTracks.First(3, type))
+        {
+            var profile = Profile(spec);
+            Assert.All(type.AllShares, share => Assert.True(
+                profile.Pieces.Where(p => share.Counts(ShapeOf(spec.Pieces[p.PieceIndex]))).Sum(p => p.Metres) * 100 >= share.Percent * profile.Metres));
+            Assert.All(type.AllTransitions, limit =>
+            {
+                bool Transition(SpecPiece p) => p.Block is { } b && limit.IsTransition(Stadium.Find(b)!);
+                Assert.InRange(spec.Pieces.Count(Transition), 0, limit.Count);
+                Assert.DoesNotContain(spec.Pieces.Zip(spec.Pieces.Skip(1)), p => Transition(p.First) && Transition(p.Second));
+            });
+        }
+
+        // An area counts as platform; a stunt's shape is its prefab's.
+        static CatalogBlock ShapeOf(SpecPiece p) => p.Prefab is { } prefab ? Prefabs.Find(prefab)!.Resolve(p.Params).Variant!.Shape
+            : Stadium.Find(p.Block ?? "circuit-turbo")!;
+    }
+
+    private const string WithSubtypes = """
+        {"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minSpeed":90,"gaps":5,"startHeight":[2,4],
+          "maxTransitions":[{"connectorTypes":["a"],"count":2},{"connectorTypes":["b"],"count":4,"stay":true}],
+          "weights":{"road-straight":10,"road-corner":5},
+          "subtypes":{"plain":{"odds":1,"description":"p"},
+            "own":{"odds":3,"description":"o","minSpeed":50,"gaps":0,"startHeight":0,"maxTransitions":{"connectorTypes":["c"],"count":1},"weights":{"road-corner":0,"loop":7}}}}}}
+        """;
+
+    [Fact]
+    public void Reader_SubtypesChangeOnlyWhatTheyList()
+    {
+        var types = TrackTypeJson.Read(WithSubtypes);
+        var (type, plain, own) = (types.Find("t")!, types.Find("t/plain")!, types.Find("t/own")!);
+        Assert.Equal(["own", "plain"], type.Subtypes.Select(s => s.Type.Subtype));
+        Assert.Equal([3, 1], type.Subtypes.Select(s => s.Odds));
+        Assert.Null(types.Find("t/none"));
+        Assert.Null(types.Find("none/plain"));
+
+        Assert.Equal(("t", "t/plain", "p"), (plain.Id, plain.FullId, plain.Description));
+        Assert.Equal(type.Weights, plain.Weights);
+        Assert.Equal((90, 5), (plain.MinSpeedKmh, plain.Gaps));
+        Assert.Equal([2, 4], plain.StartHeights);
+        Assert.Equal([2, 4], plain.AllTransitions.Select(t => t.Count));
+
+        Assert.Equal([("loop", 7), ("road-corner", 0), ("road-straight", 10)], own.Weights.Select(w => (w.Key, w.Value)));
+        Assert.Equal((50, 0), (own.MinSpeedKmh, own.Gaps));
+        Assert.Equal([0], own.StartHeights);
+        Assert.Equal([1], own.AllTransitions.Select(t => t.Count));
+    }
+
+    [Theory]
+    [InlineData("\"odds\":1,", "", "track-type.missing-field", "/types/t/subtypes/plain/odds")]
+    [InlineData("\"odds\":1,", "\"odds\":0,", "track-type.invalid-value", "/types/t/subtypes/plain/odds")]
+    [InlineData("\"odds\":1,", "\"odds\":1,\"subtypes\":{},", "track-type.unknown-field", "/types/t/subtypes/plain/subtypes")]
+    [InlineData("\"minSpeed\":50", "\"maxSpeed\":50", "track-type.invalid-value", "/types/t/subtypes/own/minSpeed")]
+    [InlineData("\"road-corner\":0,", "\"road-corner\":-1,", "track-type.invalid-value", "/types/t/subtypes/own/weights/road-corner")]
+    [InlineData("\"stay\":true", "\"lastIntoFinish\":true", "track-type.invalid-value", "/types/t/maxTransitions")]
+    [InlineData("\"types\":{\"t\"", "\"types\":{\"t/u\"", "track-type.invalid-value", "/types/t/u")]
+    public void Reader_RejectsBadSubtypes(string from, string to, string checkId, string path)
+    {
+        Assert.Contains(from, WithSubtypes);
+        var e = Assert.Throws<TrackTypeFormatException>(() => TrackTypeJson.Read(WithSubtypes.Replace(from, to)));
+        Assert.Equal((checkId, path), (e.CheckId, e.Path));
+    }
 }

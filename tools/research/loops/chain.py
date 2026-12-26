@@ -1,4 +1,4 @@
-# How many loops follow right after one another in the replays (tops under 2.6 s apart; decision 236, issue #112): python3 chain.py, in the folder with json/
+# How many loops follow right after one another in the replays (tops under 2.6 s apart; decision 237, issue #112): python3 chain.py, in the folder with json/
 from common import *
 import multiprocessing as mp
 def one(f):

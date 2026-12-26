@@ -436,7 +436,7 @@ public class PhysicsTests
 
     /// <summary>
     /// Decision 235: the car can't brake for the corner between turbos in front of the loop, so the track is refused. Nor can it
-    /// for the curve right after the loop (piece 14, decision 236).
+    /// for the curve right after the loop (piece 14, decision 237).
     /// </summary>
     [Fact]
     public void TooFastIntoACornerBeforeALoop_IsACurveSpeedError()
@@ -447,7 +447,7 @@ public class PhysicsTests
     }
 
     /// <summary>
-    /// Decision 236: the car doesn't brake on a stunt. The driver may slow down before the loop, but not below the speed it needs, so
+    /// Decision 237: the car doesn't brake on a stunt. The driver may slow down before the loop, but not below the speed it needs, so
     /// the car leaves it far too fast for the corner behind it (it used to brake from 360 to 110 km/h upside down).
     /// </summary>
     [Fact]
@@ -465,7 +465,7 @@ public class PhysicsTests
         Assert.True(loop.EntryKmh < free.Pieces[17].EntryKmh - 1);
     }
 
-    /// <summary>Decision 236: whatever follows, the car keeps its measured share of the speed on every loop and pipe loop the generator lays.</summary>
+    /// <summary>Decision 237: whatever follows, the car keeps its measured share of the speed on every loop and pipe loop the generator lays.</summary>
     [Fact]
     public void GeneratedLoops_AreNeverBrakedOn()
     {
@@ -486,7 +486,7 @@ public class PhysicsTests
         Assert.True(rides >= 3, $"only {rides} loops");
     }
 
-    /// <summary>Decision 236: a car too fast for what comes next isn't slowed by stacking loops; at most two stunts follow one another.</summary>
+    /// <summary>Decision 237: a car too fast for what comes next isn't slowed by stacking loops; at most two stunts follow one another.</summary>
     [Fact]
     public void GeneratedStunts_AreAtMostTwoInARow()
     {

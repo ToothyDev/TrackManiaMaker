@@ -57,13 +57,13 @@ internal static class GeneratedTracks
         return found;
     }
 
-    /// <summary><paramref name="type"/> with some parts weighed differently (0 drops a part).</summary>
+    /// <summary><paramref name="type"/> (and each of its subtypes) with some parts weighed differently (0 drops a part).</summary>
     public static TrackType With(this TrackType type, params (string Id, int Weight)[] weights)
     {
         var all = new Dictionary<string, int>(type.Weights);
         foreach (var (id, weight) in weights)
             all[id] = weight;
-        return type with { Weights = all };
+        return type with { Weights = all, Subtypes = [.. type.Subtypes.Select(s => s with { Type = s.Type.With(weights) })] };
     }
 
     /// <summary>Fullspeed with run-ups (decision 229) to <paramref name="prefab"/> alone, and the platform left for the road more often.</summary>
@@ -85,7 +85,8 @@ internal static class GeneratedTracks
 
     /// <summary>What a track depends on besides seed and time: a changed type or prefab weight is another track.</summary>
     private static string Key(TrackType? type, PrefabLibrary prefabs) =>
-        (type is null ? "untyped" : $"{type.Id}|{string.Join(",", type.StartHeights)}|{string.Join(",", type.StartRoad)}|{type.Gaps}|{type.Rings}|{type.Crossings}|{type.Bridges}|{type.MinSpeedKmh}|{type.MaxSpeedKmh}|"
-            + string.Join(",", type.Weights.OrderBy(w => w.Key, StringComparer.Ordinal).Select(w => $"{w.Key}={w.Value}")))
+        (type is null ? "untyped" : $"{type.FullId}|{string.Join(",", type.StartHeights)}|{string.Join(",", type.StartRoad)}|{type.Gaps}|{type.Rings}|{type.Crossings}|{type.Bridges}|{type.MinSpeedKmh}|{type.MaxSpeedKmh}|"
+            + string.Join(",", type.Weights.OrderBy(w => w.Key, StringComparer.Ordinal).Select(w => $"{w.Key}={w.Value}"))
+            + string.Concat(type.Subtypes.Select(s => $"|{s.Odds} of {Key(s.Type, prefabs)}")))
         + "|" + string.Join(",", prefabs.Prefabs.Select(p => $"{p.Id}={p.Weight}"));
 }

@@ -54,8 +54,10 @@ Each item names where its details live; the reasons behind the rules are in [`do
   wide platform areas it crosses in big curves at 300-650 km/h, with turbos, checkpoints, stunts and big road curves; at
   least 65 % of the distance on the platform, never below 180 km/h once up to speed, and the last time off it launches
   straight into the finish), **dirt** (at least half the driven distance on dirt), **race**, **speed** and **obstacle** (block mix
-  measured in Nadeo's campaign tracks, but without dirt), **amplified** (rare blocks all the time) and **chaos** (anything at any point). A type is data: how often each block,
-  prefab or stunt is picked, plus optional speed and surface rules. A 30 s fullspeed track takes about 4 s to generate on 4 cores (start spots are searched side by side; the track is the same on any number of cores, decision 200).
+  measured in Nadeo's campaign tracks), **amplified** (rare blocks all the time) and **chaos** (anything at any point). A type is data: how often each block,
+  prefab or stunt is picked, plus optional speed and surface rules. As Nadeo's tracks aren't all alike, race, speed and obstacle come in **subtypes**
+  (`race/platform`, `race/banked`, `race/hills`, `race/dirt`, `speed/no-stunts`, `speed/stunts`, `speed/dirt`, `obstacle/stunts`,
+  `obstacle/hazards`, `obstacle/platform`): the seed picks one per track, or you do. A 30 s fullspeed track takes about 4 s to generate on 4 cores (start spots are searched side by side; the track is the same on any number of cores, decision 200).
 - ✅ **Platform areas** ([docs/spec-format.md](docs/spec-format.md#areas), [docs/platform-areas.md](docs/platform-areas.md)): one piece of
   wide open platform floor laid along a driving line (a width and a path of straight runs and quarter turns), ringed by the
   circuit border pieces with smooth walls at turns. A step of the path can carry turbos (a cell, a few cells, or a strip
@@ -223,7 +225,7 @@ dotnet run --project src/TrackManiaMaker.Cli -- build random.spec.json --output 
 |---|---|
 | `--environment` | Which catalog to use, e.g. `Stadium` (required). |
 | `--seed` | Any number from 0 up (required). Same seed + time = same track, byte for byte. |
-| `--type` | Track type: `tech`, `fullspeed`, `dirt`, `race`, `speed`, `obstacle`, `amplified` or `chaos` (optional; see [docs/track-types.md](docs/track-types.md)). |
+| `--type` | Track type: `tech`, `fullspeed`, `dirt`, `race`, `speed`, `obstacle`, `amplified` or `chaos`, or one of the subtypes of race, speed and obstacle, e.g. `race/banked`; without one the seed picks it (optional; see [docs/track-types.md](docs/track-types.md)). |
 | `--time` | Wanted driving time in seconds (default 30). Blocks are added until a careful simulated run takes at least this long (see `simulate`), so the real time is roughly this, a bit less for a fast driver. |
 | `--output`, `-o` | Where to write the track description (required). |
 
