@@ -66,7 +66,7 @@ public static partial class SpeedSimulation
         /// <summary>The line's points (the first <see cref="N"/>; not changed before the run after the next), and how many of them are copies of which line's.</summary>
         public LinePoint[] Points = [];
         public (LinePoint[]? From, int Count) SameAs;
-        public double[] Limit = [], Stretch = [], Slower = [];
+        public double[] Limit = [], Stretch = [], Slower = [], Hold = [], KeepUp = [];
         /// <summary>Scratch of one run (nothing the next run reads).</summary>
         public double[] CrestMax = [];
         public bool[] NearWall = [], NoBrake = [];
@@ -84,6 +84,7 @@ public static partial class SpeedSimulation
                 return;
             var size = Math.Max(n, Limit.Length * 2);
             (Limit, Stretch, Slower, CrestMax) = (new double[size], new double[size], new double[size], new double[size]);
+            (Hold, KeepUp) = (new double[size], new double[size]);
             (NearWall, NoBrake, Before, After) = (new bool[size], new bool[size], new int[size], new int[size]);
         }
 
@@ -138,13 +139,14 @@ public static partial class SpeedSimulation
         }
 
         /// <summary>
-        /// <paramref name="same"/>, or the first point before it whose limits differ from <paramref name="last"/>'s run (the
+        /// <paramref name="same"/>, or the first point before it whose limits (or what a wall ride does there) differ from <paramref name="last"/>'s run (the
         /// first <paramref name="kept"/> points' speed limits are the last run's).
         /// </summary>
         public int SameLimits(RunState? last, int same, int kept)
         {
             for (var i = 0; i < same; i++)
-                if ((i >= kept && Bits(Limit[i]) != Bits(last!.Limit[i])) || Bits(Stretch[i]) != Bits(last!.Stretch[i]) || Bits(Slower[i]) != Bits(last.Slower[i]))
+                if ((i >= kept && Bits(Limit[i]) != Bits(last!.Limit[i])) || Bits(Stretch[i]) != Bits(last!.Stretch[i]) || Bits(Slower[i]) != Bits(last.Slower[i])
+                    || Bits(Hold[i]) != Bits(last.Hold[i]) || Bits(KeepUp[i]) != Bits(last.KeepUp[i]))
                     return i;
             return same;
         }

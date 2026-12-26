@@ -601,3 +601,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #108 — track subtypes (2026-12-26)
 
 - [236](236.md) Race, speed and obstacle have subtypes in Nadeo's proportions (race: platform, banked, hills, dirt; speed: no-stunts, stunts, dirt; obstacle: stunts, hazards, platform); the seed picks one per track or the player does (`race/banked`); dirt is back in race and speed; `minShare` and `maxTransitions` may be lists; at most 330 m of road in a row on a dirt patch (Nadeo: 71 of 73 stretches)
+
+## Issue #112 — braking inside loops (2026-12-26)
+
+- [237](237.md) The car never brakes on a stunt's wall (0 of 830 loop rides, 2 of 467 walled turns in the replays do): it keeps its `wallExit` share, and slows down before the stunt (not below its minimum entry speed) or after it (generator 0.95.0)

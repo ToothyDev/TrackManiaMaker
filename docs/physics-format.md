@@ -47,7 +47,9 @@ In short (details in decisions 74–76):
    **don't brake for crests**: where the road bends down faster than gravity can hold
    the car on it, the car **flies**, and a block with a **launch** throws it up at
    its launch grade when it is left through its upper road end (platform to road,
-   decision 105). In the air it can't brake or steer.
+   decision 105). In the air it can't brake or steer. Nor does it brake **on a stunt's wall** (loops,
+   pipe loops, wallrides, decision 237): it comes out with its `wallExit` share of the speed, whatever
+   follows. It may brake before the stunt, but not below the stunt's minimum entry speed.
    **Jumps over gaps** (task 9.5, decision 124): where the next piece lies straight ahead
    of an exit instead of touching it ([spec-format.md](spec-format.md#pieces)), the
    driving line has "gap" points with no road between the exit and that piece's entry.
