@@ -450,18 +450,11 @@
       "direction": "North"
     },
     {
-      "block": "road-hole-slope",
+      "block": "road-slope-long-end",
       "x": 3,
       "y": 6,
       "z": 24,
       "direction": "North"
-    },
-    {
-      "block": "road-straight",
-      "x": 3,
-      "y": 7,
-      "z": 25,
-      "direction": "South"
     },
     {
       "block": "road-slope-long-end",
@@ -527,15 +520,22 @@
       "direction": "East"
     },
     {
-      "block": "road-hole-slope",
+      "block": "road-slope-base",
       "x": 10,
       "y": 2,
       "z": 31,
       "direction": "East"
     },
     {
-      "block": "road-slope-long-start",
+      "block": "road-slope-base",
       "x": 11,
+      "y": 1,
+      "z": 31,
+      "direction": "East"
+    },
+    {
+      "block": "road-straight",
+      "x": 12,
       "y": 1,
       "z": 31,
       "direction": "East"

@@ -383,11 +383,12 @@ public class PhysicsTests
     /// `min-speed-test` (in-game: "nothing I couldn't take") flies off a slope end at piece 21
     /// into a valley and a banked corner. Since banked corners' top speeds reach onto the road
     /// before them (task 7.9) the car is much faster there, and flies off a tilt transition
-    /// (piece 72) over the GT5 curve behind it at 331 km/h — tilt transitions throw most cars
+    /// (piece 71) over the GT5 curve behind it at 331 km/h — tilt transitions throw most cars
     /// into the air in the replays, so the test expects that one landing error (the turbos before
     /// tight turns fail since task 9.9, see <see cref="TurboRightBeforeATightTurn_IsACurveSpeedError"/>). Since decision 183 the
-    /// crests at pieces 21 (406 km/h), 32 (273 km/h) and 62 also land too close to the curves after them for a car that
-    /// touches down 7–9° sideways (a 1-in-4 takeoff) to settle.
+    /// crests at pieces 21 (406 km/h) and 32 (273 km/h) also land too close to the curves after them for a car that
+    /// touches down 7–9° sideways (a 1-in-4 takeoff) to settle. Two folds in its road (sloped holes against flat road, decision 234) are
+    /// repaired in the spec; a third crest landed badly only because of one.
     /// </summary>
     [Fact]
     public void CrestFlight_TheDriverBrakesBeforeIt()
@@ -396,7 +397,7 @@ public class PhysicsTests
 
         var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
 
-        Assert.Equal([21, 32, 62, 72], result.Errors.Where(e => e.CheckId != "physics.curve-speed").Select(e => Assert.IsType<int>(e.PieceIndex))
+        Assert.Equal([21, 32, 71], result.Errors.Where(e => e.CheckId != "physics.curve-speed").Select(e => Assert.IsType<int>(e.PieceIndex))
             .Order().ToList());
         Assert.All(result.Errors.Where(e => e.CheckId != "physics.curve-speed"), e => Assert.Equal("physics.landing", e.CheckId));
         var pieces = result.Profile!.Pieces;

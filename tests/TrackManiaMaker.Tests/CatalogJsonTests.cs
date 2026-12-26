@@ -142,6 +142,30 @@ public class CatalogJsonTests
     /// the circuit quarter pipe (5 high), walls 1/2/4 high and the loop end stacked on it, curved
     /// corners 1/2/4 high over 5 of 3 × 3 cells; the advert wall is a sign (task 10.5b, decision 144).
     /// </summary>
+    /// <summary>
+    /// A block on a slope is sloped at its ends as the plain piece it is made of (decision 234): the hole slope was flat at the top, so it
+    /// was laid against flat road, with a fold in the road (the user's test drive).
+    /// </summary>
+    [Theory]
+    [InlineData("road-hole-slope", "road-slope-straight")]
+    [InlineData("road-hole-pillar-slope", "road-slope-straight")]
+    [InlineData("road-bump-slope", "road-slope-straight")]
+    [InlineData("road-stretch-slope", "road-slope-straight")]
+    [InlineData("road-turbo-up", "road-slope-straight")]
+    [InlineData("road-turbo-down", "road-slope-straight")]
+    [InlineData("road-turbo-roulette-up", "road-slope-straight")]
+    [InlineData("road-turbo-roulette-down", "road-slope-straight")]
+    [InlineData("road-checkpoint-up", "road-slope-straight")]
+    [InlineData("road-checkpoint-down", "road-slope-straight")]
+    [InlineData("road-diag-2x2-slope-mirror", "road-diag-2x2-slope")]
+    [InlineData("road-diag-3x2-slope-mirror", "road-diag-3x2-slope")]
+    [InlineData("road-diag-4x3-slope-mirror", "road-diag-4x3-slope")]
+    public void SlopedBlocks_AreSlopedAtTheirEndsAsTheirTwin(string id, string twin)
+    {
+        static IEnumerable<(int, Incline)> Ends(string id) => ValidatorTestData.Stadium.Find(id)!.Connectors.Select(c => (c.Cell.Y, c.Incline)).Order();
+        Assert.Equal(Ends(twin), Ends(id));
+    }
+
     [Fact]
     public void StadiumCatalog_HasThePlatformStuntParts()
     {

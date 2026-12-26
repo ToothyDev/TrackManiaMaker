@@ -157,19 +157,19 @@ weights tuned until generated 30 s tracks show about the same. Percent, Nadeo wi
 
 | | race | speed | obstacle |
 |---|---|---|---|
-| road (flat) | 35 → 37 | 20 → 28 | 23 → 22 |
-| road slopes | 16 → 16 | 12 → 14 | 12 → 13 |
-| banked road | 11 → 9 | 0 → 0 | 2 → 3 |
-| platform and its slopes | 21 → 19 | 47 → 37 | 21 → 6 |
-| walls and pipes | 5 → 8 | 10 → 13 | 27 → 30 |
-| checkpoints | 5 → 4 | 4 → 3 | 4 → 3 |
-| turbos | 3 → 4 | 7 → 5 | 6 → 7 |
-| holes, ramps | 4 → 4 | 0 → 0 | 6 → 16 |
-| platform, median track | 11 → 20 | 44 → 35 | 8 → 0 |
-| average speed (km/h) | 275 → 261 | 385 → 317 | 291 → 299 |
+| road (flat) | 35 → 36 | 20 → 25 | 23 → 19 |
+| road slopes | 16 → 14 | 12 → 16 | 12 → 15 |
+| banked road | 11 → 12 | 0 → 0 | 2 → 5 |
+| platform and its slopes | 21 → 16 | 47 → 40 | 21 → 6 |
+| walls and pipes | 5 → 9 | 10 → 13 | 27 → 29 |
+| checkpoints | 5 → 4 | 4 → 2 | 4 → 3 |
+| turbos | 3 → 5 | 7 → 4 | 6 → 8 |
+| holes, ramps | 4 → 4 | 0 → 1 | 6 → 16 |
+| platform, median track | 11 → 20 | 44 → 36 | 8 → 0 |
+| average speed (km/h) | 275 → 265 | 385 → 312 | 291 → 294 |
 
 **obstacle** leans on what tells it apart, on purpose: Nadeo's are either full of obstacles on road (A06, C08: 5-6 holes, ramps and narrow
-pieces per km) or of stunts joined by road, a few on platform (B06, D09). Generated ones have obstacles (median 4.6 per km), mostly a stunt,
+pieces per km) or of stunts joined by road, a few on platform (B06, D09). Generated ones have obstacles (median 5.2 per km), mostly a stunt,
 and little platform; a street bump in about 1 track of 10, as rare as Nadeo's (one, in A06). **race** goes onto the platform once at most.
 **race** and **obstacle** have a floor of 90 km/h: without it free wheels (no engine) let the car crawl.
 

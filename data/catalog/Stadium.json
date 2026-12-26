@@ -1010,15 +1010,14 @@
       ],
       "connectors": [
         {"x": 2, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
-        {"x": 0, "y": 4, "z": 3, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+        {"x": 0, "y": 4, "z": 3, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
       ],
       "weight": 1,
       "description": "Mirror image of road-diag-4x3-slope.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
-        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for North end"}
-      ],
-      "unconfirmed": ["connectors"]
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; an end without data there: sloped, by the height of cars driving over it (decision 234)"}
+      ]
     },
     {
       "id": "road-turbo",
@@ -1164,16 +1163,15 @@
         {"x": 0, "y": 1, "z": 0}
       ],
       "connectors": [
-        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "in"},
-        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "out"}
+        {"x": 0, "y": 1, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "in", "incline": "up"},
+        {"x": 0, "y": 0, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "out", "incline": "down"}
       ],
       "weight": 1,
       "description": "Turbo roulette on a straight slope, driven downhill.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
-        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for South end; no slope data for North end"}
-      ],
-      "unconfirmed": ["connectors"]
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; an end without data there: sloped, by the height of cars driving over it (decision 234)"}
+      ]
     },
     {
       "id": "road-turbo-roulette-left",
@@ -1669,15 +1667,14 @@
       ],
       "connectors": [
         {"x": 0, "y": 0, "z": 0, "side": "South", "type": "StadiumRoadMainClip", "flow": "both", "incline": "down"},
-        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both"}
+        {"x": 0, "y": 1, "z": 0, "side": "North", "type": "StadiumRoadMainClip", "flow": "both", "incline": "up"}
       ],
       "weight": 3,
       "description": "Straight slope with a hole in it.",
       "sources": [
         {"type": "blockinfo", "ref": "data/raw/tmnf-blocks.json"},
-        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; no slope data for North end"}
-      ],
-      "unconfirmed": ["connectors"]
+        {"type": "survey", "ref": "data/raw/stadium-survey.json", "note": "slopes of the road ends, driving direction; an end without data there: sloped, by the height of cars driving over it (decision 234)"}
+      ]
     },
     {
       "id": "road-hole-pillar-slope",
