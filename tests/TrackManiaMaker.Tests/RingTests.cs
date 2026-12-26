@@ -45,11 +45,12 @@ public class RingTests
         Assert.False(Stadium.IntoAir("StadiumRoadMainClip"));
     }
 
-    /// <summary>As often as real maps (decision 132); on purpose far more in the two types that aren't like real tracks (decision 233).</summary>
+    /// <summary>As often as real maps (decision 132); on purpose more in fullspeed, whose real maps also ride rings in stunts we don't build (decision 235),
+    /// and in the two types that aren't like real tracks (decision 233).</summary>
     [Fact]
     public void TrackTypes_TryARingOnATenthOfTheirJumps()
     {
-        Assert.All(Types.Types.Values, t => Assert.Equal(t.Id is "amplified" or "chaos" ? 50 : 10, t.Rings));
+        Assert.All(Types.Types.Values, t => Assert.Equal(t.Id switch { "amplified" or "chaos" => 50, "fullspeed" => 40, _ => 10 }, t.Rings));
     }
 
     [Theory]

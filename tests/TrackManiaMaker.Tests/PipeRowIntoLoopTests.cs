@@ -164,7 +164,7 @@ public class PipeRowIntoLoopTests
     {
         // (the 432 m on the road-level row break fullspeed's platform share, so it goes; a fast run-up: ~5 and 8 in 10 seeds)
         var type = prefab == FromPlatform
-            ? GeneratedTracks.Fullspeed.With((prefab, 1000))
+            ? GeneratedTracks.Fullspeed.With((prefab, 5000))
             : GeneratedTracks.Fullspeed.With((prefab, 10000), ("road-turbo", 5000)) with { MinShare = null };
         var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), type);
 
