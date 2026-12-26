@@ -97,3 +97,28 @@ for t in('road','plat'):
     for k in sorted({r[1] for r in R if r[0]==t}):
         Q=[r for r in R if r[:2]==(t,k)]; print(t,k,len(Q),*[f"{med([r[m] for r in Q]):.2f}" for m in range(2,6)])
 print('all: min in',min(r[2] for r in R),'med',*[f"{med([r[m] for r in R]):.2f}" for m in range(2,6)])
+# A pipe row into a road loop (issue #68, decision 226). Frame of a half: a = cells before its edge (its cells -2..0), l = lanes from the lane under its open top, + away from its road end.
+print('-- pipe row into a road loop'); seen=set()
+def rows(d):
+    cols=[c for c in columns(d) if c['parts'][-1].endswith('LoopEnd') or 'LoopStart' in c['parts'][0]]
+    for b in d['blocks']:
+        if b['n'] not in('StadiumLoopLeft','StadiumLoopRight'): continue
+        xs=[c[0] for c in b['c']]; zs=[c[2] for c in b['c']]; cx=(min(xs)+max(xs)+1)/2; cz=(min(zs)+max(zs)+1)/2
+        fx,fz=F[b['d']]; s=-1 if b['n'].endswith('Left') else 1
+        at=lambda x,z:(-(x-cx)*fx-(z-cz)*fz-1, s*((z-cz)*fx-(x-cx)*fz)-1)
+        row={round(at(c['x']+.5,c['z']+.5)[0]-.5):c for c in cols if abs(at(c['x']+.5,c['z']+.5)[1]-1)<.1 and at(F[c['d']][0]+cx,F[c['d']][1]+cz)[1]<-1.5}
+        if any(k in row and row[k]['top']==b['y']+11 for k in(0,1)): yield b,row,at
+for f,d in maps():
+    for b,row,at in rows(d):
+        t=''.join(kind(row[k]) if k in row and row[k]['top'] in(b['y']+11,b['y']+7) else '.' for k in range(12))
+        print(f[5:9],cl(d['name']),b['n'][11:],'from the half back (T loop end, S pipe + loop end, P pipe):',t)
+for f,d in maps(replays_only=True):
+    for b,row,at in rows(d):
+        S=d['s']; A=[at(p[1]/32,p[3]/32)+(p[2]/8-b['y'],) for p in S]
+        top=next((i for i,q in enumerate(A) if q[2]>9 and -2<q[0]<3 and -2.5<q[1]<2.2),None)
+        if top is None or 'Start' not in ''.join(c['parts'][0] for c in row.values()): continue
+        i0=max(i for i in range(max(0,top-40),top) if A[i][0]>=8); i1=next((i for i in range(top,min(top+30,len(A)-1)) if A[i+1][0]>0 and A[i][2]<2),None)
+        if i1 is None: continue
+        for i in(i0,i0+2): # (two samples on: about a cell later, past a turbo beside the row)
+            P=S[i:i1+2]; D=sum(math.dist(p[1:4],q[1:4]) for p,q in zip(P,P[1:])); T=P[-1][0]-P[0][0]; vi,vo=sp(P[0]),sp(P[-1])
+            print(f[5:9],cl(d['name']),f"from a{A[i][0]:.2f}: in{vi:.0f} out{vo:.0f} keep{vo/vi:.3f} path{D:.0f} T{T:.2f} x{T/(D/((vi+vo)/7.2)):.2f} out to l{max(q[1] for q in A[i:top]):+.2f} back to l{A[i1][1]:+.2f}")

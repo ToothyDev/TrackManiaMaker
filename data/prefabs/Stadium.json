@@ -911,6 +911,67 @@
           "note": "decision 210: replay rides onto a platform by climb: +1 1 (Do you have the Speed), +3 8 (Deep #1, Otaman rw, SPEEDfun Jones, Nitro_GO_45 easyer, ...); weights 2 × rides, 1 for a climb not seen"
         }
       ]
+    },
+    {
+      "id": "pipe-row-into-loop",
+      "description": "Pipe row into a road loop (issue #68, decision 226): the 2-long road-to-platform piece beside a row of 7 road-level quarter pipes, loop ends on the far 5 and one more past them; the car rides diagonally up the row as in a turnaround, over the loop ends at its end into the open top of a road loop half standing across it, down that and out on the road heading back, 2 lanes to the side (left = +X, right = -X) and 3 levels down. Built by the road-pipe-row-into-loop layout rule. Block for block Standortfaktor's.",
+      "weight": 100,
+      "layout": {
+        "kind": "road-pipe-row-into-loop",
+        "pipe": "platform-quarter-pipe",
+        "top": "platform-loop-end",
+        "toRoad": "platform-to-road2",
+        "toRoadMirror": "platform-to-road2-mirror",
+        "left": "road-loop-left-half",
+        "right": "road-loop-right-half"
+      },
+      "params": [
+        {
+          "name": "side",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions/",
+          "note": "decision 226: Standortfaktor (ridden in a replay), Distinction the same with 3 pipes"
+        }
+      ]
+    },
+    {
+      "id": "pipe-row-into-loop-from-platform",
+      "description": "Pipe row into a road loop (issue #68, decision 226): 4 cells of platform floor beside a row of 7 of the platform's quarter pipes, loop ends on the far 6 and two more past them; the car rides diagonally up the row as in a turnaround, over the loop ends at its end into the open top of a road loop half standing across it, down that and out on the road heading back, 2 lanes to the side (left = +X, right = -X) and 3 levels down. Built by the road-pipe-row-into-loop layout rule. The row, loop ends and half are нσяızση's.",
+      "weight": 100,
+      "layout": {
+        "kind": "road-pipe-row-into-loop",
+        "pipe": "circuit-quarter-pipe",
+        "top": "platform-loop-end",
+        "landing": "circuit-base",
+        "left": "road-loop-left-half",
+        "right": "road-loop-right-half"
+      },
+      "params": [
+        {
+          "name": "side",
+          "options": [
+            "left",
+            "right"
+          ],
+          "default": "left"
+        }
+      ],
+      "sources": [
+        {
+          "type": "user",
+          "ref": "docs/decisions/",
+          "note": "decision 226: нσяızση (ridden in a replay), CCP#21 - Veil of Velocity with 5 pipes and three loop ends past them"
+        }
+      ]
     }
   ]
 }

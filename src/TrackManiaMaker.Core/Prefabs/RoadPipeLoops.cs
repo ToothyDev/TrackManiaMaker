@@ -53,7 +53,7 @@ public static class RoadPipeLoops
     public const int LoopTop = 11;
 
     /// <summary>The lanes from the entry to the exit of a pipe into a road loop (the loop half's width less one).</summary>
-    private const int IntoLoopLanes = 2;
+    internal const int IntoLoopLanes = 2;
 
     /// <summary>
     /// The lanes from the entry to the exit of a road loop onto a pipe: one past the loop half, where the user's replay runs

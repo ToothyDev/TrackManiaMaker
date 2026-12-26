@@ -170,6 +170,7 @@ low speeds are measured and high speeds are guessed.
 | `turnaroundRing` | object | On an area's quarter pipe (issue #25, decision 208): `minEntrySpeed`, `wallExit` and `wallPath` of a turnaround that drops the car onto a ramp and through a ring checkpoint, kept under the block's id + `/turnaround-ring`. `circuit-quarter-pipe`: 500 km/h (4 replay runs), 0.94 and 606 m as every turnaround. |
 | `pipe` | object | On a road loop half (issue #24, decision 207): `minEntrySpeed`, `wallExit`, `wallPath` and `wallTime` of a pipe into a road loop that comes down it, kept under the block's id + `/pipe`. `road-loop-left-half` / `-right-half`: 418 km/h, 0.88, 280 m, 1.08 (4 replay runs). |
 | `ontoPipe` | object | On a road loop half (issue #26, decision 210): the same fields for a road loop onto a pipe that goes up it, kept under the block's id + `/onto-pipe`. `road-loop-left-half` / `-right-half`: 425 km/h, 0.85, 282 m, 1.08 (7 of 13 replay runs). |
+| `pipeRow` | object | On a road loop half (issue #68, decision 226): the same fields for a pipe row into a road loop that comes down it, kept under the block's id + `/pipe-row`. `road-loop-left-half` / `-right-half`: 418 km/h (an estimate, decision 207's), 0.96, 432 m, 1.02 (2 replay runs). |
 
 A block id that isn't in the catalog is an error.
 

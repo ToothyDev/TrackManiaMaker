@@ -560,3 +560,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #41 — the track crosses itself (2026-12-25)
 
 - [225](225.md) A crossing is two pieces on the same cells (same crossing block twice, a bridge's two roads, two straight area stretches at a right angle), no spec field; a level one needs a checkpoint between the visits; the generator turns an old straight into the X and aims for crossings by the type's `crossings` and `bridges` shares, as rare as in real maps; a bridge only where both its roads are driven (generator 0.85.0)
+
+## Issue #68 — turnaround row into a road loop (2026-12-26)
+
+- [226](226.md) A pipe row into a road loop is a prefab of its own (`pipe-row-into-loop`, `-from-platform`), not an ending of the area's turnaround (its exit is a road): the turnaround's row, then a loop half whose open top is over the entry lane; always 3 levels down, back 2 lanes beside; entry speed is decision 207's, an estimate (generator 0.86.0)
