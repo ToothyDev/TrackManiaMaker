@@ -41,7 +41,7 @@ public sealed record PieceSpeed(
 /// a cell an area's border wall can stand in (<see cref="BlockedByWall"/>, <see cref="BlockedPiece"/> = the area).
 /// <see cref="RingMissed"/>: the first ring (task 9.17) the car doesn't fly through the opening of, at its
 /// speed or at the <c>jumpSpeed</c> share of it; <see cref="RingOffset"/> = how far (m) it passes above
-/// the opening's top (positive) or below its bottom (negative), the worse of the two speeds.
+/// the opening's top (positive) or below its bottom (negative), the worse of the two speeds (−∞ = it falls down before the ring).
 /// </summary>
 public sealed record Flight(
     int TakeoffPiece,
