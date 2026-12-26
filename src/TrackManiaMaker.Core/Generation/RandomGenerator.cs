@@ -35,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.89.0";
+    public const string Version = "0.90.0";
 
     public const int MinSeconds = 1;
 
@@ -128,6 +128,12 @@ public static partial class RandomGenerator
     /// </summary>
     private static readonly int[] BankLineRows = [3, 1], BankWidening = [0, 1];
     private const double BankSpeedHeadroomKmh = 100;
+
+    /// <summary>
+    /// What a banked turn is (issue #83, decision 231), weighed by the passes over real banks: a hairpin, a curve with the
+    /// bank along its way out (the car comes back down off it) or one with the bank along its way in.
+    /// </summary>
+    private static readonly int[] BankShapes = [5, 10, 2];
 
     /// <summary>
     /// Sideways slopes (decision 110): their rows (2–4 levels), and how many more cells than the

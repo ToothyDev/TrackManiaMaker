@@ -143,7 +143,7 @@ public class TrackTypeTests
 
     /// <summary>
     /// Fullspeed lays wide platform areas and drives at least 65 % of its distance on the
-    /// platform or wallrides (task 8.5, decision 94); areas are the most driven part.
+    /// platform or wallrides (task 8.5, decision 94), prefabs that begin or end on it included; areas are the most driven part.
     /// </summary>
     [Fact]
     public void Fullspeed_IsMostlyPlatformAreas()
@@ -154,7 +154,8 @@ public class TrackTypeTests
         {
             var spec = Generate("fullspeed", seed);
             var result = ValidateWithPhysics(spec, prefabs: Prefabs);
-            bool Counts(SpecPiece p) => p.Area is not null || (p.Block is { } b && share.Counts(Stadium.Find(b)!)) || share.Parts?.Contains(p.Prefab!) == true;
+            bool Counts(SpecPiece p) => p.Area is not null || (p.Block is { } b && share.Counts(Stadium.Find(b)!))
+                || (p.Prefab is { } id && share.Counts(Prefabs.Find(id)!.Resolve(p.Params).Variant!.Shape));
             var counted = result.Profile!.Pieces.Where(p => Counts(spec.Pieces[p.PieceIndex])).Sum(p => p.Metres);
             Assert.True(counted >= 0.65 * result.Profile.Metres, $"seed {seed}: {counted:0} of {result.Profile.Metres:0} m");
             var onAreas = result.Profile.Pieces.Where(p => spec.Pieces[p.PieceIndex].Area is not null).Sum(p => p.Metres);

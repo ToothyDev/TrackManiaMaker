@@ -58,8 +58,8 @@ Each item names where its details live; the reasons behind the rules are in [`do
 - ✅ **Platform areas** ([docs/spec-format.md](docs/spec-format.md#areas), [docs/platform-areas.md](docs/platform-areas.md)): one piece of
   wide open platform floor laid along a driving line (a width and a path of straight runs and quarter turns), ringed by the
   circuit border pieces with smooth walls at turns. A step of the path can carry turbos (a cell, a few cells, or a strip
-  across), a checkpoint, a slope (straight, sideways over a lane change, or while turning), or a **banked hairpin** with a
-  banked turbo or checkpoint.
+  across), a checkpoint, a slope (straight, sideways over a lane change, or while turning), or a **banked hairpin
+  or 90° curve** with a banked turbo or checkpoint.
 - ✅ **Stunts on platform areas** (Phase 10, [docs/dynamic-prefabs.md](docs/dynamic-prefabs.md), steps in
   [docs/spec-format.md](docs/spec-format.md#areas)), all built as the user's maps build them and driven as the replays do (the physics
   table holds each one's minimum entry speed and speed kept):

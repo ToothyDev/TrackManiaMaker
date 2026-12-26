@@ -262,7 +262,9 @@ public static class SpecJson
     /// banked turbo (<c>floor</c>) or <c>checkpoint</c> on the bank, e.g.
     /// <c>{"left": 9, "bank": 3, "checkpoint": "platform-checkpoint-left"}</c> (task 8.15), a banked
     /// turbo so many cells <c>along</c> its row and rows <c>across</c> the bank, e.g.
-    /// <c>{"left": 9, "bank": 4, "floor": "circuit-turbo-right", "along": 3, "across": 2}</c> (task 8.24), or a turn
+    /// <c>{"left": 9, "bank": 4, "floor": "circuit-turbo-right", "along": 3, "across": 2}</c> (task 8.24), a banked curve
+    /// the car comes back down off (<c>runOut</c>) or first drives up onto (<c>runIn</c>) over so many cells, e.g.
+    /// <c>{"left": 9, "bank": 3, "runOut": 13}</c> (issue #83), or a turn
     /// sloped over so many rows, e.g. <c>{"right": 30, "slope": "down", "rows": 2}</c> (task 8.16), or a
     /// walled turn (a wallride, task 10.5) with its quarter pipes running on beside the straights
     /// before and after it, e.g. <c>{"left": 3, "wall": 4, "runIn": 6, "runOut": 6}</c>: a wall so many levels high (task 10.5b,
@@ -378,8 +380,9 @@ public static class SpecJson
         {
             if (!f.TryGetValue(field, out var runElement))
                 return null;
-            if (wall is null)
-                throw Invalid(field, $"{field} goes with a walled turn (wall): how many cells its quarter pipes run on beside the straight.");
+            if (wall is null && bank is null)
+                throw Invalid(field, $"{field} goes with a walled turn (wall): how many cells its quarter pipes run on beside the straight, " +
+                    "or a banked one (bank): over how many cells the car drives up onto the bank or back down off it.");
             return Int(runElement, stepPath + "/" + field);
         }
         var (runIn, runOut) = (Run("runIn"), Run("runOut"));

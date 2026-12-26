@@ -85,6 +85,13 @@ public static partial class AreaLayouts
     /// <summary>Most cells a banked turbo may cover along its row (decision 123; real banks: 1–6, a few 7).</summary>
     public const int MaxBankAlong = 6;
 
+    /// <summary>
+    /// Cells a banked curve's line moves over between its bank of <paramref name="rows"/> rows and the floor beside it (issue #83,
+    /// decision 231): the band then lies a cell further in than the row at the bank's foot, so that row ends with the bank in
+    /// the square corner of decision 198 and no floor runs into the bank's side border.
+    /// </summary>
+    public static int BankClear(int rows) => rows + 1;
+
     /// <summary>The lowest wall of a walled turn, in levels (user, decisions 66 and 143: a 1-high corner is "much too precise").</summary>
     public const int MinWallHeight = 2;
 
@@ -514,9 +521,10 @@ public static partial class AreaLayouts
     /// <summary>
     /// A banked turn being laid out (decision 110): where the turn ends (<c>X</c>, <c>Z</c>) and the heading it ends with, the way its
     /// outside points (<c>Ox</c>, <c>Oz</c>), how far out the bank reaches (<c>Outside</c>), its rows, the banked turbo or checkpoint on it
-    /// (its block ids) and the cells it covers across and along.
+    /// (its block ids) and the cells it covers across and along; which way along the heading a banked curve's run off or onto the
+    /// bank lies (<c>Run</c>: 1 after the turn, −1 before it, 0 in a hairpin).
     /// </summary>
-    private sealed record BankedTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows, string? Turbo, string? Gate, int Across, int Along)
+    private sealed record BankedTurn(double X, double Z, int Hx, int Hz, int Ox, int Oz, int Outside, int Rows, string? Turbo, string? Gate, int Across, int Along, int Run)
     {
         /// <summary>A cell in the turn end's frame: along its heading (a) and outwards (u; the line's own row is 0).</summary>
         public (int A, int U) Frame((int X, int Z) c) => FrameOf(X, Z, Hx, Hz, Ox, Oz, c);

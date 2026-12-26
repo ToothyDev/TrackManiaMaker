@@ -1,0 +1,84 @@
+{
+  "formatVersion": 1,
+  "name": "Banked curve test",
+  "environment": "Stadium",
+  "pieces": [
+    {
+      "block": "road-start",
+      "x": 8,
+      "y": 9,
+      "z": 1,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 8,
+      "y": 9,
+      "z": 2,
+      "direction": "North"
+    },
+    {
+      "block": "road-turbo",
+      "x": 8,
+      "y": 9,
+      "z": 3,
+      "direction": "North"
+    },
+    {
+      "block": "platform-to-road",
+      "x": 8,
+      "y": 8,
+      "z": 4,
+      "direction": "South"
+    },
+    {
+      "area": "platform-area",
+      "x": 2,
+      "y": 8,
+      "z": 5,
+      "direction": "North",
+      "width": 3,
+      "path": [
+        {
+          "straight": 1
+        },
+        {
+          "straight": 2,
+          "floor": "circuit-turbo"
+        },
+        {
+          "left": 8,
+          "floor": "circuit-turbo-left",
+          "bank": 3,
+          "runIn": 13
+        },
+        {
+          "straight": 6
+        },
+        {
+          "left": 9,
+          "checkpoint": "platform-checkpoint-left",
+          "bank": 3,
+          "runOut": 13
+        },
+        {
+          "straight": 1
+        }
+      ]
+    },
+    {
+      "block": "platform-to-road",
+      "x": 22,
+      "y": 8,
+      "z": 5,
+      "direction": "South"
+    },
+    {
+      "block": "road-finish",
+      "x": 22,
+      "y": 9,
+      "z": 4,
+      "direction": "South"
+    }
+  ]
+}
