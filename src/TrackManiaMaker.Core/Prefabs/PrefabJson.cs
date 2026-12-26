@@ -197,7 +197,7 @@ public static partial class PrefabJson
     {
         var f = Open(element, path, LayoutFields, id);
         var kind = f.RequiredText("kind");
-        string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind, RoadPipeLoops.IntoLoopKind, RoadPipeLoops.OntoPipeKind, RoadLoops.Kind];
+        string[] kinds = [RoadWallrides.Kind, RoadPipeLoops.SwapKind, RoadPipeLoops.GapKind, RoadPipeLoops.IntoLoopKind, RoadPipeLoops.OntoPipeKind, RoadPipeRows.Kind, RoadLoops.Kind];
         if (!kinds.Contains(kind))
             throw new PrefabFormatException("prefab.invalid-value", path + "/kind", $"Unknown layout kind '{kind}'. Known: {string.Join(", ", kinds)}.", id);
         CatalogBlock Lookup(JsonElement value, string partPath)
@@ -233,6 +233,20 @@ public static partial class PrefabJson
             var (left, right) = (Part("left"), Part("right"));
             Takes(RoadLoops.Params);
             build = when => RoadLoops.Build(id, left, right, when);
+        }
+        else if (kind == RoadPipeRows.Kind)
+        {
+            // A row of quarter pipes into a road loop (issue #68, decision 227): from a road or, with landing, from a platform.
+            var landing = OptionalPart("landing");
+            var (toRoad, toRoadMirror) = landing is null ? (Part("toRoad"), Part("toRoadMirror")) : ((CatalogBlock?)null, (CatalogBlock?)null);
+            if (toRoad is not null && toRoadMirror is not null)
+            {
+                OneRoadEnd(toRoad, "toRoad");
+                OneRoadEnd(toRoadMirror, "toRoadMirror");
+            }
+            var parts = new RoadPipeRowParts(Part("pipe"), Part("top"), Part("left"), Part("right"), toRoad, toRoadMirror, landing);
+            Takes(RoadPipeRows.Params);
+            build = when => RoadPipeRows.Build(id, parts, when);
         }
         else if (kind != RoadWallrides.Kind)
         {
