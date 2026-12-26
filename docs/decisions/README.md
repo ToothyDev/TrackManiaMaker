@@ -561,6 +561,10 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 - [225](225.md) A crossing is two pieces on the same cells (same crossing block twice, a bridge's two roads, two straight area stretches at a right angle), no spec field; a level one needs a checkpoint between the visits; the generator turns an old straight into the X and aims for crossings by the type's `crossings` and `bridges` shares, as rare as in real maps; a bridge only where both its roads are driven (generator 0.85.0)
 
+## Issue #78 — hops off banked road (2026-12-26)
+
+- [226](226.md) No `launch` for the tilt transitions: the real hop off the bank is ~0.2 m high and lands ~20 m past the block (measured); the model's crest already flies from ~400 km/h; hops under `bumpHeight` still brake and steer
+
 ## Issue #68 — turnaround row into a road loop (2026-12-26)
 
-- [226](226.md) A pipe row into a road loop is a prefab of its own (`pipe-row-into-loop`, `-from-platform`), not an ending of the area's turnaround (its exit is a road): the turnaround's row, then a loop half whose open top is over the entry lane; always 3 levels down, back 2 lanes beside; entry speed is decision 207's, an estimate (generator 0.86.0)
+- [227](227.md) A pipe row into a road loop is a prefab of its own (`pipe-row-into-loop`, `-from-platform`), not an ending of the area's turnaround (its exit is a road): the turnaround's row, then a loop half whose open top is over the entry lane; always 3 levels down, back 2 lanes beside; entry speed is decision 207's, an estimate (generator 0.86.0)

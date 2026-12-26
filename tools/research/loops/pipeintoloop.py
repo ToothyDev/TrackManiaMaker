@@ -97,7 +97,7 @@ for t in('road','plat'):
     for k in sorted({r[1] for r in R if r[0]==t}):
         Q=[r for r in R if r[:2]==(t,k)]; print(t,k,len(Q),*[f"{med([r[m] for r in Q]):.2f}" for m in range(2,6)])
 print('all: min in',min(r[2] for r in R),'med',*[f"{med([r[m] for r in R]):.2f}" for m in range(2,6)])
-# A pipe row into a road loop (issue #68, decision 226). Frame of a half: a = cells before its edge (its cells -2..0), l = lanes from the lane under its open top, + away from its road end.
+# A pipe row into a road loop (issue #68, decision 227). Frame of a half: a = cells before its edge (its cells -2..0), l = lanes from the lane under its open top, + away from its road end.
 print('-- pipe row into a road loop'); seen=set()
 def rows(d):
     cols=[c for c in columns(d) if c['parts'][-1].endswith('LoopEnd') or 'LoopStart' in c['parts'][0]]

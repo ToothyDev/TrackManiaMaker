@@ -145,7 +145,7 @@ public static class PhysicsJson
                     throw new PhysicsFormatException("physics.missing-field", "/turbo", $"Block '{id}' has a turbo, so the table needs 'turbo'.");
                 blocks[id] = block;
                 // A gap loop driven down (task 10.7c, decision 158), a lane-swap loop climbing high (task 10.7e, decision 160) and a
-                // turnaround (task 10.10, keyed by the area's quarter pipe; its ring values, decision 208) and a pipe into a road loop, a road loop onto a pipe or a pipe row into a road loop (decisions 207, 210, 226, keyed by the loop half):
+                // turnaround (task 10.10, keyed by the area's quarter pipe; its ring values, decision 208) and a pipe into a road loop, a road loop onto a pipe or a pipe row into a road loop (decisions 207, 210, 227, keyed by the loop half):
                 // the same wall values for that ride, kept under the block's id + DownSuffix or ClimbSuffix. A ride without its own
                 // path takes the block's (and its growth with the climb, task 10.7j).
                 foreach (var (field, suffix) in BlockPhysics.Variants)

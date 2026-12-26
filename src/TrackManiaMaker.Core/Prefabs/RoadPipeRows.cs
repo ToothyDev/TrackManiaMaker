@@ -15,7 +15,7 @@ public sealed record RoadPipeRowParts(CatalogBlock Pipe, CatalogBlock Top, Catal
     CatalogBlock? ToRoad, CatalogBlock? ToRoadMirror, CatalogBlock? Landing);
 
 /// <summary>
-/// A row of quarter pipes into a road loop (issue #68, decision 226): the car rides diagonally up a row beside its lane, as in a
+/// A row of quarter pipes into a road loop (issue #68, decision 227): the car rides diagonally up a row beside its lane, as in a
 /// turnaround (decision 169), and at the row's end comes over into the open top of a road loop half standing across it, down which
 /// it goes; it comes out 3 levels lower, heading back, two lanes to the <c>side</c>.
 /// </summary>

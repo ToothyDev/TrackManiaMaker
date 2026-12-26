@@ -236,7 +236,7 @@ public static partial class PrefabJson
         }
         else if (kind == RoadPipeRows.Kind)
         {
-            // A row of quarter pipes into a road loop (issue #68, decision 226): from a road or, with landing, from a platform.
+            // A row of quarter pipes into a road loop (issue #68, decision 227): from a road or, with landing, from a platform.
             var landing = OptionalPart("landing");
             var (toRoad, toRoadMirror) = landing is null ? (Part("toRoad"), Part("toRoadMirror")) : ((CatalogBlock?)null, (CatalogBlock?)null);
             if (toRoad is not null && toRoadMirror is not null)

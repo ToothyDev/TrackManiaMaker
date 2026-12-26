@@ -138,7 +138,7 @@ public sealed record BlockPhysics(
     public const string OntoPipeSuffix = "/onto-pipe";
 
     /// <summary>
-    /// A block's <c>pipeRow</c> values (issue #68, decision 226: a row of quarter pipes into a road loop, keyed by the loop half it
+    /// A block's <c>pipeRow</c> values (issue #68, decision 227: a row of quarter pipes into a road loop, keyed by the loop half it
     /// comes down) are kept in the table under the block's id with this suffix.
     /// </summary>
     public const string PipeRowSuffix = "/pipe-row";

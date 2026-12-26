@@ -1182,25 +1182,25 @@
         "minEntrySpeed": {
           "value": 418,
           "source": "estimate",
-          "ref": "decision 226",
+          "ref": "decision 227",
           "note": "pipe row into a road loop (diagonally up a row of quarter pipes, over the loop ends into the top of a road loop half standing across the row's end): both replay runs are far faster (556 and 568 km/h on the row), so the slowest run of a pipe into a road loop is taken (decision 207: the same loop end and half); a turnaround's row, as high, is ridden from 400 (decision 169, 38 runs)"
         },
         "wallExit": {
           "value": 0.96,
           "source": "measured",
-          "ref": "decision 226",
+          "ref": "decision 227",
           "note": "pipe row into a road loop (diagonally up a row of quarter pipes, over the loop ends into the top of a road loop half standing across the row's end): the share of its speed the car keeps from 8 cells before the loop half to leaving its road end, the user's 2 replay runs (нσяızση 0.957; Standortfaktor 0.966 once past the turbo beside its row)"
         },
         "wallPath": {
           "value": 432,
           "source": "measured",
-          "ref": "decision 226",
+          "ref": "decision 227",
           "note": "pipe row into a road loop (diagonally up a row of quarter pipes, over the loop ends into the top of a road loop half standing across the row's end): the car's path (m) over the same stretch, the same 2 runs (434, 429)"
         },
         "wallTime": {
           "value": 1.02,
           "source": "measured",
-          "ref": "decision 226",
+          "ref": "decision 227",
           "note": "pipe row into a road loop (diagonally up a row of quarter pipes, over the loop ends into the top of a road loop half standing across the row's end): the time over the time its speed lost evenly along its path gives, the same 2 runs (1.02 both, past the turbo)"
         }
       }
@@ -1286,25 +1286,25 @@
         "minEntrySpeed": {
           "value": 418,
           "source": "estimate",
-          "ref": "decision 226",
+          "ref": "decision 227",
           "note": "pipe row into a road loop (diagonally up a row of quarter pipes, over the loop ends into the top of a road loop half standing across the row's end): both replay runs are far faster (556 and 568 km/h on the row), so the slowest run of a pipe into a road loop is taken (decision 207: the same loop end and half); a turnaround's row, as high, is ridden from 400 (decision 169, 38 runs)"
         },
         "wallExit": {
           "value": 0.96,
           "source": "measured",
-          "ref": "decision 226",
+          "ref": "decision 227",
           "note": "pipe row into a road loop (diagonally up a row of quarter pipes, over the loop ends into the top of a road loop half standing across the row's end): the share of its speed the car keeps from 8 cells before the loop half to leaving its road end, the user's 2 replay runs (нσяızση 0.957; Standortfaktor 0.966 once past the turbo beside its row)"
         },
         "wallPath": {
           "value": 432,
           "source": "measured",
-          "ref": "decision 226",
+          "ref": "decision 227",
           "note": "pipe row into a road loop (diagonally up a row of quarter pipes, over the loop ends into the top of a road loop half standing across the row's end): the car's path (m) over the same stretch, the same 2 runs (434, 429)"
         },
         "wallTime": {
           "value": 1.02,
           "source": "measured",
-          "ref": "decision 226",
+          "ref": "decision 227",
           "note": "pipe row into a road loop (diagonally up a row of quarter pipes, over the loop ends into the top of a road loop half standing across the row's end): the time over the time its speed lost evenly along its path gives, the same 2 runs (1.02 both, past the turbo)"
         }
       }
