@@ -60,10 +60,11 @@ public static partial class RandomGenerator
         /// <param name="ahead">Cells from the road end the area starts at to the map's edge (task 11.6): fewer than a turn on the
         /// floor and the run after a walled turn need, and half the layouts are drawn as a smooth 180° or a turnaround
         /// (<see cref="PickWall"/>), its walls run as short as real maps run them.</param>
+        /// <param name="braking">How much slower (km/h) than the entry speed a patient spot's flat turns may make the car (<see cref="PatientBraking"/>).</param>
         private List<(int Width, List<AreaStep> Steps, int Shift)> DrawLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue,
-            int ahead = int.MaxValue, bool brakes = false)
+            int ahead = int.MaxValue, double braking = 0)
         {
-            var fit = TurnFit((brakes ? Math.Max(Math.Min(kmh, PatientTurnKmh), kmh - Hard) : patient ? Math.Max(Math.Min(kmh, PatientTurnKmh), kmh - Slower) : kmh) + AreaSpeedHeadroomKmh);
+            var fit = TurnFit(patient ? Math.Max(Math.Min(kmh, PatientTurnKmh) + AreaSpeedHeadroomKmh, kmh - braking) : kmh + AreaSpeedHeadroomKmh);
             var cramped = ahead < (fit ?? MaxTurnCells) + Areas.AreaLayouts.WalledRoom;
             var widthBefore = WidthBefore();
             // A stunt's lanes are 1–2 cells wide: none right after a wide area, unless the car must turn back (decision 213).
