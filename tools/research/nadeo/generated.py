@@ -23,8 +23,8 @@ def track(seed):
     if r.returncode: return None
     return json.load(open(f))['pieces'], json.loads(subprocess.run(['dotnet', app, 'simulate', f], capture_output=True, text=True).stdout), took
 
-share, tracks, speed, took, hops = collections.Counter(), collections.Counter(), [], [], 0
-with ThreadPoolExecutor(3) as pool:
+share, tracks, speed, took, platform, hazards, hops = collections.Counter(), collections.Counter(), [], [], [], [], 0
+with ThreadPoolExecutor(4) as pool:
     for t in filter(None, pool.map(track, range(seeds))):
         pieces, run, seconds_taken = t
         on = collections.Counter()
@@ -32,8 +32,12 @@ with ThreadPoolExecutor(3) as pool:
             q = pieces[p['pieceIndex']]
             for s in q.get('path') or [None]:
                 on[step_kind(s) if s else 'wall/pipe' if q.get('prefab') else kind(q['block'])] += p['metres'] / len(q.get('path') or [None])
-        share.update(on); tracks.update(k for k, v in on.items() if v > .03 * sum(on.values()))
+        total = sum(on.values())
+        platform.append(100 * (on['platform'] + on['platform slope']) / total)
+        hazards.append(1000 * sum(any(k in q.get('block', '') for k in ('hole', 'ramp', 'stretch')) for q in pieces) / run['metres'])
+        share.update({k: v / total for k, v in on.items()}); tracks.update(k for k, v in on.items() if v > .03 * total)
         speed.append(3.6 * run['metres'] / run['estimatedSeconds']); took.append(seconds_taken)
         hops += sum(a.get('block') == b.get('block') == 'platform-to-road' for a, b in zip(pieces, pieces[1:]))
 print(f'{kind_of_track}: {len(speed)} of {seeds} found, {st.median(took):.1f} s each (at most {max(took):.1f}), average speed {st.median(speed):.0f} km/h ({min(speed):.0f}-{max(speed):.0f}), onto the platform and straight off {hops}')
 print('  ' + ', '.join(f'{k} {100 * v / sum(share.values()):.1f} % ({tracks[k]})' for k, v in share.most_common()))
+print(f'  platform and its slopes: median {st.median(platform):.0f} %, each track {sorted(round(x) for x in platform)}; hazards per km: median {st.median(hazards):.1f}, {sorted(round(x, 1) for x in hazards)}')

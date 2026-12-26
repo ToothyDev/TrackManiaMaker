@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
 using TrackManiaMaker.Core.Generation;
 using TrackManiaMaker.Gui.Controls;
@@ -32,7 +33,7 @@ public sealed partial class NewTrackPage : MenuPage
 
         foreach (var type in (types?.Types.Values.OrderBy(t => t.Id, StringComparer.Ordinal) ?? Enumerable.Empty<TrackType?>()).Prepend(null))
         {
-            var button = new Button { Classes = { "choice" }, Content = StyleWords.Name(type?.Id), Tag = type };
+            var button = new Button { Classes = { "choice" }, Content = Label(type?.Id), Tag = type };
             button.Click += (_, _) => { style = type; Update(); };
             StyleList.Children.Add(button);
         }
@@ -51,6 +52,14 @@ public sealed partial class NewTrackPage : MenuPage
     public override string Title => "New Track";
     public override string Subtitle => "Make a random track";
     public override IImage Icon => Icons.NewTrack;
+
+    /// <summary>The style's name on its button, with a small green "Nadeo" behind the styles made after Nadeo's own tracks.</summary>
+    private static object Label(string? id) => !StyleWords.IsNadeo(id) ? StyleWords.Name(id) : new StackPanel
+    {
+        Orientation = Orientation.Horizontal,
+        Spacing = 6,
+        Children = { new TextBlock { Text = StyleWords.Name(id) }, new TextBlock { Text = "Nadeo", Classes = { "nadeo" } } },
+    };
 
     /// <summary>The length typed in; null if it isn't one.</summary>
     private int? Seconds =>

@@ -152,24 +152,29 @@ hills, plain dirt road (also high) on the grass where it isn't part of one. A tr
 
 ### race, speed, obstacle — after the tracks of Nadeo's TMNF campaign (issue #52, decision 233)
 
-Measured in the user's drives on 62 of the 65 campaign tracks (share of the distance on the ground), and the weights tuned until
-generated 30 s tracks show about the same. Percent, Nadeo without its dirt and scenery → generated:
+Measured in the user's drives on 62 of the 65 campaign tracks (share of the distance on the ground, averaged over the tracks), and the
+weights tuned until generated 30 s tracks show about the same. Percent, Nadeo without its dirt and scenery → generated:
 
 | | race | speed | obstacle |
 |---|---|---|---|
-| road (flat) | 33 → 37 | 22 → 23 | 16 → 13 |
-| road slopes | 16 → 17 | 13 → 11 | 9 → 8 |
-| banked road | 11 → 13 | 0 → 0 | 1 → 4 |
-| platform | 15 → 12 | 29 → 31 | 10 → 13 |
-| platform slopes | 7 → 5 | 13 → 13 | 4 → 4 |
-| walls and pipes | 7 → 5 | 13 → 14 | 47 → 52 |
-| checkpoints | 5 → 5 | 4 → 3 | 3 → 2 |
-| turbos | 4 → 3 | 6 → 5 | 7 → 4 |
-| holes, ramps | 4 → 3 | 0 → 0 | 3 → 1 |
-| average speed (km/h) | 275 → 256 | 385 → 310 | 291 → 319 |
+| road (flat) | 35 → 37 | 20 → 28 | 23 → 22 |
+| road slopes | 16 → 16 | 12 → 14 | 12 → 13 |
+| banked road | 11 → 9 | 0 → 0 | 2 → 3 |
+| platform and its slopes | 21 → 19 | 47 → 37 | 21 → 6 |
+| walls and pipes | 5 → 8 | 10 → 13 | 27 → 30 |
+| checkpoints | 5 → 4 | 4 → 3 | 4 → 3 |
+| turbos | 3 → 4 | 7 → 5 | 6 → 7 |
+| holes, ramps | 4 → 4 | 0 → 0 | 6 → 16 |
+| platform, median track | 11 → 20 | 44 → 35 | 8 → 0 |
+| average speed (km/h) | 275 → 261 | 385 → 317 | 291 → 299 |
+
+**obstacle** leans on what tells it apart, on purpose: Nadeo's are either full of obstacles on road (A06, C08: 5-6 holes, ramps and narrow
+pieces per km) or of stunts joined by road, a few on platform (B06, D09). Generated ones have obstacles (median 4.6 per km), mostly a stunt,
+and little platform; a street bump in about 1 track of 10, as rare as Nadeo's (one, in A06). **race** goes onto the platform once at most.
+**race** and **obstacle** have a floor of 90 km/h: without it free wheels (no engine) let the car crawl.
 
 The simulated driver is careful, so generated speeds are a little low. **speed** has fullspeed's floor of 180 km/h, but road and platform in
-turn (at least 30 % platform) where fullspeed stays on the platform. **gaps:** 6.3, 9.3 and 16.7, as measured.
+turn (at least 25 % platform) where fullspeed stays on the platform. **gaps:** 6.3, 9.3 and 16.7, as measured.
 
 **No dirt, unlike Nadeo's** (the user, for now: dirt stays a type of its own; may change later): 10 of its 26 other Race tracks and 3 of 8 Speed
 tracks have dirt stretches, 9 % and 8 % of the distance. Nadeo has no dirt category; its 4 Race tracks that are mostly dirt have

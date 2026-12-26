@@ -14,7 +14,8 @@ def family(i):
     if i.startswith(('circuit', 'platform')) or i == 'checkpoint-ring': return None  # laid with the areas, or by `rings`
     if 'turbo' in i: return 'roulette' if 'roulette' in i else 'turbo'
     if 'checkpoint' in i: return 'cp'
-    if 'hole' in i or 'free-wheel' in i or 'stretch' in i: return 'hole'
+    if 'free-wheel' in i: return 'wheel'
+    if 'hole' in i or 'stretch' in i: return 'hole'
     if i.startswith('tilt'): return 'tilt'
     for part, f in (('slope', 'slope'), ('diag', 'diag'), ('corner', 'corner'), ('gt2', 'gt2'), ('gt3', 'gt3'), ('curve', 'gt45')):
         if part in i: return f
@@ -51,24 +52,24 @@ def stay(count): return {'connectorTypes': PLATFORM, 'count': count, 'stay': Tru
 types = {
     'race': dict(
         description="Like the Race tracks of Nadeo's TMNF campaign (without their dirt stretches): mostly road, flat, banked and sloped, with some platform and now and then a loop or wallride.",
-        maxTransitions=stay(4), startHeight=[0, 2, 4, 6, 8], gaps=6.3, rings=10, crossings=8,
-        weights=weigh(dict(straight=14, corner=7, gt2=10, gt3=25, gt45=25, diag=10, slope=9, tilt=6, turbo=8, cp=22, hole=8, ramp=7, roulette=2),
-                      6, 30, area(6000, 3600, 800, 1800, 1000, 1400, 400, 60, 5500))),
+        minSpeed=90, maxTransitions=stay(2), startHeight=[0, 2, 4, 6, 8], gaps=6.3, rings=10, crossings=8,
+        weights=weigh(dict(straight=9, corner=4.5, gt2=7, gt3=17, gt45=17, diag=7, slope=7, tilt=4, turbo=7, cp=14, hole=5.5, wheel=1.5, ramp=8, roulette=1.5),
+                      4, 20, area(6000, 3600, 800, 1800, 1000, 1400, 400, 60, 10000))),
     'speed': dict(
         description="Like the Speed tracks of Nadeo's TMNF campaign (without their dirt stretches): fast platform and road in turn, big curves, hills, turbos and jumps; no tight corners, no banked road, no dirt.",
-        minSpeed=180, minShare={'connectorTypes': PLATFORM, 'percent': 30}, maxTransitions=stay(6), startHeight=[2, 4, 6, 8, 10, 13],
+        minSpeed=180, minShare={'connectorTypes': PLATFORM, 'percent': 25}, maxTransitions=stay(6), startHeight=[2, 4, 6, 8, 10, 13],
         gaps=9.3, rings=10, crossings=8,
         weights=weigh(dict(straight=20, gt3=25, gt45=35, diag=15, slope=20, turbo=15, cp=35, ramp=8, roulette=1.5),
-                      5, 0, area(6000, 2600, 1500, 1800, 1200, 800, 400, 100, 1400))),
+                      4, 0, area(6000, 2600, 1500, 1800, 1200, 400, 200, 100, 1400))),
     'obstacle': dict(
-        description="Like the Obstacle tracks of Nadeo's TMNF campaign: nearly half of it on walls and in pipes (wallrides, loops), turbos to get there, holes and ramps; no dirt.",
-        maxTransitions=stay(4), startHeight=[0, 2, 4, 6], gaps=16.7, rings=10,
-        weights=weigh(dict(straight=14, corner=7, gt2=10, gt3=20, gt45=20, diag=10, slope=12, tilt=.5, turbo=22, cp=20, hole=9, ramp=25, roulette=5),
-                      130, 5, area(6000, 1800, 600, 800, 600, 3000, 1800, 300, 1500), without=('hole-tilt', 'pillar-tilt'))),
+        description="Like the Obstacle tracks of Nadeo's TMNF campaign: road full of obstacles (pillars and holes in the road, narrow pieces, ramps over gaps, slopes) with loops and wallrides between them; little platform, no dirt.",
+        minSpeed=90, maxTransitions=stay(2), startHeight=[2, 4, 6, 8], gaps=16.7, rings=10,
+        weights=weigh(dict(straight=14, corner=3, gt2=8, gt3=20, gt45=15, diag=22, slope=12, tilt=.5, turbo=45, cp=30, hole=75, ramp=250, bump=55, roulette=2),
+                      38, 5, area(6000, 1800, 600, 800, 600, 1500, 900, 300, 300), without=('hole-tilt', 'pillar-tilt', 'tilt-stretch', 'bump-slope', 'bump-tilt'))),
 }
 
 # amplified: the rarer in real maps the heavier (dirt less, it is only a surface), special blocks twice that, stunts most of all
-rare = {i: (400 if f.startswith('dirt') else 1500) / c * (2 if f in ('hole', 'ramp', 'bump', 'roulette') else 1) for i, c, f in blocks}
+rare = {i: (400 if f.startswith('dirt') else 1500) / c * (2 if f in ('hole', 'wheel', 'ramp', 'bump', 'roulette') else 1) for i, c, f in blocks}
 rare.update({p: 2500 for p in prefabs} | area(1500, 700, 700, 700, 700, 1500, 1500, 1500, 700))
 wild = dict(gaps=20, rings=50, crossings=50, bridges=50)
 types['amplified'] = dict(
@@ -78,7 +79,7 @@ types['amplified'] = dict(
 # chaos: every family equally heavy, shared equally by its parts; the links between surfaces more, so it changes surface often
 members = collections.defaultdict(list)
 for i, c, f in blocks:
-    members['road' if f in ('straight', 'corner', 'gt2', 'gt3', 'gt45', 'diag') else 'turbo' if f == 'roulette' else 'ramp' if f == 'bump' else f].append(i)
+    members['road' if f in ('straight', 'corner', 'gt2', 'gt3', 'gt45', 'diag') else 'turbo' if f == 'roulette' else 'ramp' if f == 'bump' else 'hole' if f == 'wheel' else f].append(i)
 even = {i: 3000 / len(ids) for ids in members.values() for i in ids} | {p: 6000 / len(prefabs) for p in prefabs}
 even.update(area(5000, 1500, 1500, 900, 1000, 1500, 1500, 500, 4000))
 even.update({'circuit-ramp-big': 200, 'circuit-ramp-small-1x05': 200, 'circuit-ramp-small-1x1': 200})

@@ -157,11 +157,18 @@ public class TrackTypeTests
         }
     }
 
-    /// <summary>Obstacle's walls and pipes (nearly half of Nadeo's Obstacle tracks) come as road stunts or in platform areas (decision 233).</summary>
+    /// <summary>
+    /// Obstacle is road with obstacles on it, not platform (decision 233, the user's in-game test): most tracks have pillars, holes,
+    /// narrow pieces or ramps, most have a wallride, loop or pipe, and hardly any is mostly platform.
+    /// </summary>
     [Fact]
-    public void ObstacleTracks_HaveWallridesOrPipes() =>
-        Assert.True(GeneratedTracks.First(5, Types.Find("obstacle")).Count(t =>
-            t.Spec.Pieces.Any(p => p.Prefab is not null) || Steps(t.Spec).Any(s => s.Wall is not null || s.Pipe is not null || s.Loop is not null || s.Turnaround is not null)) >= 3);
+    public void ObstacleTracks_HaveObstaclesAndStunts_NotMuchPlatform()
+    {
+        var specs = GeneratedTracks.First(10, Types.Find("obstacle")).Select(t => t.Spec).ToList();
+        Assert.True(specs.Count(s => s.Pieces.Count(p => p.Block is { } b && (b.Contains("hole") || b.Contains("ramp") || b.Contains("stretch"))) >= 2) >= 6);
+        Assert.True(specs.Count(s => s.Pieces.Any(p => p.Prefab is not null) || Steps(s).Any(x => x.Wall is not null || x.Pipe is not null || x.Loop is not null || x.Turnaround is not null)) >= 6);
+        Assert.True(specs.Count(s => s.Pieces.Count(p => p.Area is not null) * 2 >= s.Pieces.Count) <= 2);
+    }
 
     /// <summary>
     /// Fullspeed goes onto the platform and off it at most twice each (decisions 93, 108), and
