@@ -35,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.92.0";
+    public const string Version = "0.93.0";
 
     public const int MinSeconds = 1;
 
@@ -75,6 +75,9 @@ public static partial class RandomGenerator
 
     /// <summary>Start spot n draws from the seed's stream n: the seed plus n times this (above every seed and the ring and arrow streams).</summary>
     private const long SpotStream = 1L << 48;
+
+    /// <summary>Offset of the subtype's random stream from the seed (issue #108): drawn once for all start spots, so a chosen subtype gives the same track.</summary>
+    private const long SubtypeStream = 0x5355_4200_0000L;
 
     /// <summary>Stack of a thread searching a start spot: the search goes one call deeper per piece.</summary>
     private const int SearchStackBytes = 64 << 20;
@@ -170,7 +173,8 @@ public static partial class RandomGenerator
     /// <param name="seconds">Wanted driving time: pieces are added until the simulated run
     /// (a careful driver, decision 76) takes at least this long, then the finish (decision 22).</param>
     /// <param name="prefabs">The environment's prefabs; null = none (blocks only).</param>
-    /// <param name="type">Track type; null = blocks and prefabs weighted by their own <c>weight</c> (real-map usage), no speed cap.</param>
+    /// <param name="type">Track type; null = blocks and prefabs weighted by their own <c>weight</c> (real-map usage), no speed cap.
+    /// Of a type with subtypes the seed picks one; the same subtype given instead makes the same track.</param>
     /// <param name="cancel">Stops the search (<see cref="OperationCanceledException"/>); it never changes which track is found.</param>
     public static TrackSpec Generate(BlockCatalog catalog, PhysicsTable physics, int seed, int seconds, PrefabLibrary? prefabs = null, TrackType? type = null,
         CancellationToken cancel = default)
@@ -178,6 +182,8 @@ public static partial class RandomGenerator
         ArgumentOutOfRangeException.ThrowIfNegative(seed);
         if (seconds < MinSeconds)
             throw new GenerationException($"The driving time must be at least {MinSeconds} s.");
+        var asked = type;
+        type = type?.PickSubtype(new SeededRandom(seed + SubtypeStream));
 
         var starts = catalog.Blocks.Where(b => b.Role == BlockRole.Start).ToList();
         var finishes = catalog.Blocks.Where(b => b.Role == BlockRole.Finish).ToList();
@@ -267,9 +273,7 @@ public static partial class RandomGenerator
                     Name = Name,
                     Version = Version,
                     Seed = seed,
-                    Options = type is null
-                        ? new Dictionary<string, ParamValue> { ["time"] = seconds }
-                        : new Dictionary<string, ParamValue> { ["time"] = seconds, ["type"] = type.Id },
+                    Options = Options(seconds, asked, type),
                 },
                 Pieces = found[best]!.Pieces,
             };
@@ -278,7 +282,18 @@ public static partial class RandomGenerator
                 throw new InvalidOperationException("Generator bug: produced a track the validator rejects:\n" + ValidationJson.WriteString(result));
             return spec;
         }
-        throw new GenerationException($"No {seconds} s {(type is null ? "" : type.Id + " ")}track found for seed {seed}; try a shorter time.");
+        throw new GenerationException($"No {seconds} s {(type is null ? "" : type.FullId + " ")}track found for seed {seed}; try a shorter time.");
+    }
+
+    /// <summary>The inputs besides the seed: the type as asked for ("race", "race/banked"), and the subtype if the seed picked it.</summary>
+    private static Dictionary<string, ParamValue> Options(int seconds, TrackType? asked, TrackType? type)
+    {
+        var options = new Dictionary<string, ParamValue> { ["time"] = seconds };
+        if (asked is not null)
+            options["type"] = asked.FullId;
+        if (type?.Subtype is { } subtype && asked?.Subtype is null)
+            options["subtype"] = subtype;
+        return options;
     }
 
     /// <summary>One of <paramref name="values"/>, each as likely; 0 for none. A single one draws no random number.</summary>
@@ -847,9 +862,11 @@ public static partial class RandomGenerator
         /// leads into the finish (task 8.14), it waits until the run is nearly long enough. Where the
         /// type wants the track to stay, none comes right after another (decision 233).
         /// </summary>
-        private bool TransitionsLeft(Candidate c)
+        private bool TransitionsLeft(Candidate c) => type is null || type.AllTransitions.All(limit => TransitionsLeft(c, limit));
+
+        private bool TransitionsLeft(Candidate c, SurfaceTransitions limit)
         {
-            if (type?.MaxTransitions is not { } limit || !limit.IsTransition(c.Block))
+            if (!limit.IsTransition(c.Block))
                 return true;
             if (limit.Stay && limit.IsTransition(path[^1].Block))
                 return false;
@@ -945,7 +962,11 @@ public static partial class RandomGenerator
                     on += p.Metres;
             }
             counted[^1] = (on, total);
-            return !finished && profile.Seconds < ShareCheckedAt || total <= 0 || on * 100 >= share.Percent * total;
+            return !finished && profile.Seconds < ShareCheckedAt || total <= 0
+                || on * 100 >= share.Percent * total && (!finished || type.AlsoShares.All(HasShare));
+
+            bool HasShare(SurfaceShare also) =>
+                profile.Pieces.Where(p => also.Counts(path[p.PieceIndex].Block)).Sum(p => p.Metres) * 100 >= also.Percent * total;
         }
 
         /// <summary>

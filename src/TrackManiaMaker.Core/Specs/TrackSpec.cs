@@ -16,8 +16,13 @@ public sealed record TrackSpec
     public SpecGenerator? Generator { get; init; }
     public required IReadOnlyList<SpecPiece> Pieces { get; init; }
 
-    /// <summary>The track type's id: the spec's own, or the one it was generated with; null = none.</summary>
-    public string? StyleId => TrackType ?? (Generator?.Options?.TryGetValue("type", out var option) == true ? option.Text : null);
+    /// <summary>The track type's id: the spec's own, or the one it was generated with, as asked for ("race", or "race/banked" for a subtype); null = none.</summary>
+    public string? StyleId => TrackType ?? Option("type");
+
+    /// <summary><see cref="StyleId"/>, also with the subtype the seed picked.</summary>
+    public string? FullStyleId => TrackType is null && Option("subtype") is { } subtype ? $"{StyleId}/{subtype}" : StyleId;
+
+    private string? Option(string name) => Generator?.Options?.TryGetValue(name, out var option) == true ? option.Text : null;
 }
 
 /// <summary>Who made a spec and the inputs to make it again (same inputs = same spec).</summary>

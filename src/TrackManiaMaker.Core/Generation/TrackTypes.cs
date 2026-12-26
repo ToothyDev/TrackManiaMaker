@@ -28,6 +28,10 @@ public sealed class TrackTypeFormatException(string checkId, string path, string
 /// <see cref="Rings"/>: the percentage of jumps that fly through a ring checkpoint (task 9.17, decision 132); 0 = none.
 /// <see cref="Crossings"/>: the percentage of start spots whose track may cross itself on one level, and aims to (issue #41, decision 225); 0 = none.
 /// <see cref="Bridges"/>: the percentage that aims to cross itself at a bridge block; 0 = only by chance.
+/// <see cref="AlsoShares"/>, <see cref="AlsoTransitions"/>: the rules of further surfaces (a speed track with platform and dirt, decision 235).
+/// The search heads for the first share only; the others are checked on the finished track.
+/// <see cref="Subtypes"/>: the kinds of track the type comes in, one per track (issue #108, decision 235); none = always the type itself.
+/// <see cref="Subtype"/>: which of them this is, null for the type itself.
 public sealed record TrackType(string Id, string Description, IReadOnlyDictionary<string, int> Weights, double? MaxSpeedKmh, double? MinSpeedKmh,
     SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null, double Gaps = 0, double Rings = 0, double Crossings = 0, double Bridges = 0)
 {
@@ -35,8 +39,37 @@ public sealed record TrackType(string Id, string Description, IReadOnlyDictionar
 
     public IReadOnlyList<int> StartRoad { get; init; } = [];
 
+    public IReadOnlyList<SurfaceShare> AlsoShares { get; init; } = [];
+
+    public IReadOnlyList<SurfaceTransitions> AlsoTransitions { get; init; } = [];
+
+    /// <summary>The shares of every surface, the first (<see cref="MinShare"/>) included.</summary>
+    public IEnumerable<SurfaceShare> AllShares => MinShare is null ? AlsoShares : AlsoShares.Prepend(MinShare);
+
+    /// <summary>The limits of every surface, the first (<see cref="MaxTransitions"/>) included.</summary>
+    public IEnumerable<SurfaceTransitions> AllTransitions => MaxTransitions is null ? AlsoTransitions : AlsoTransitions.Prepend(MaxTransitions);
+
+    public IReadOnlyList<TrackSubtype> Subtypes { get; init; } = [];
+
+    public string? Subtype { get; init; }
+
+    /// <summary>What <see cref="TrackTypeLibrary.Find"/> finds it by: "race", or "race/banked" for a subtype.</summary>
+    public string FullId => Subtype is null ? Id : Id + TrackTypeLibrary.SubtypeSeparator + Subtype;
+
     public int Weight(string partId) => Weights.TryGetValue(partId, out var w) ? w : 0;
+
+    /// <summary>The subtype <paramref name="random"/> picks, each as likely as its odds; the type itself (and no draw) if it has none.</summary>
+    public TrackType PickSubtype(SeededRandom random)
+    {
+        if (Subtypes.Count == 0)
+            return this;
+        var at = random.Next(Subtypes.Sum(s => s.Odds));
+        return Subtypes.First(s => (at -= s.Odds) < 0).Type;
+    }
 }
+
+/// <summary>One kind of track a type comes in: how likely it is picked, against the type's other subtypes, and the whole type with its changes made.</summary>
+public sealed record TrackSubtype(int Odds, TrackType Type);
 
 /// <summary>
 /// At least <see cref="Percent"/> % of the driven distance must be on pieces with a road end of
@@ -67,7 +100,17 @@ public sealed record SurfaceTransitions(IReadOnlyList<string> ConnectorTypes, in
 /// <summary>An environment's track types, by id.</summary>
 public sealed record TrackTypeLibrary(string Environment, IReadOnlyDictionary<string, TrackType> Types)
 {
-    public TrackType? Find(string id) => Types.TryGetValue(id, out var t) ? t : null;
+    /// <summary>Between a type's id and its subtype's (<see cref="TrackType.FullId"/>); no id has it in it.</summary>
+    public const char SubtypeSeparator = '/';
+
+    /// <summary>The type of that id, or the subtype ("race/banked").</summary>
+    public TrackType? Find(string id)
+    {
+        var parts = id.Split(SubtypeSeparator, 2);
+        return !Types.TryGetValue(parts[0], out var type) ? null
+            : parts.Length == 1 ? type
+            : type.Subtypes.FirstOrDefault(s => s.Type.Subtype == parts[1])?.Type;
+    }
 }
 
 /// <summary>
@@ -82,7 +125,8 @@ public static class TrackTypeJson
     public const int MaxWeight = 10000;
 
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "types"];
-    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "startRoad", "gaps", "rings", "crossings", "bridges", "weights"];
+    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "startRoad", "gaps", "rings", "crossings", "bridges", "weights", "subtypes"];
+    private static readonly string[] SubtypeFields = [.. TypeFields.Except(["subtypes"]), "odds"];
     private static readonly string[] ShareFields = ["connectorTypes", "percent", "parts"];
     private static readonly string[] TransitionFields = ["connectorTypes", "count", "lastIntoFinish", "stay"];
 
@@ -100,22 +144,24 @@ public static class TrackTypeJson
         if (library.Environment != catalog.Environment)
             throw new TrackTypeFormatException("track-type.invalid-value", "/environment",
                 $"environment '{library.Environment}' doesn't match the file name '{catalog.Environment}'.");
-        foreach (var type in library.Types.Values)
+        foreach (var type in library.Types.Values.SelectMany(t => t.Subtypes.Select(s => s.Type).Prepend(t)))
         {
+            // A subtype comes after its type, so what it only inherits is known to be fine by then.
+            var path = $"/types/{type.Id}" + (type.Subtype is null ? "" : $"/subtypes/{type.Subtype}");
             foreach (var id in type.Weights.Keys)
             {
                 if (!Usable(id, catalog, prefabs))
-                    throw new TrackTypeFormatException("track-type.unknown-part", $"/types/{type.Id}/weights/{id}",
+                    throw new TrackTypeFormatException("track-type.unknown-part", $"{path}/weights/{id}",
                         $"'{id}' is not a {catalog.Environment} block with two road ends (other than start and finish), an area's bank top wall, quarter pipe or loop end, prefab or area.");
             }
-            foreach (var (id, i) in (type.MinShare?.Parts ?? []).Select((id, i) => (id, i)))
+            foreach (var (id, i) in type.AllShares.SelectMany(s => (s.Parts ?? []).Select((id, i) => (id, i))))
                 if (!Usable(id, catalog, prefabs))
-                    throw new TrackTypeFormatException("track-type.unknown-part", $"/types/{type.Id}/minShare/parts/{i}",
+                    throw new TrackTypeFormatException("track-type.unknown-part", $"{path}/minShare/parts/{i}",
                         $"'{id}' is not a {catalog.Environment} block with two road ends (other than start and finish), prefab or area.");
-            foreach (var (field, connectorType) in (type.MinShare?.ConnectorTypes ?? []).Select(t => ("minShare", t))
-                         .Concat((type.MaxTransitions?.ConnectorTypes ?? []).Select(t => ("maxTransitions", t))))
+            foreach (var (field, connectorType) in type.AllShares.SelectMany(s => s.ConnectorTypes).Select(t => ("minShare", t))
+                         .Concat(type.AllTransitions.SelectMany(t => t.ConnectorTypes).Select(t => ("maxTransitions", t))))
                 if (!catalog.ConnectorTypes.Contains(connectorType))
-                    throw new TrackTypeFormatException("track-type.unknown-connector-type", $"/types/{type.Id}/{field}/connectorTypes",
+                    throw new TrackTypeFormatException("track-type.unknown-connector-type", $"{path}/{field}/connectorTypes",
                         $"Connector type '{connectorType}' is not in the {catalog.Environment} catalog.");
         }
         return library;
@@ -156,36 +202,79 @@ public static class TrackTypeJson
         foreach (var (id, element) in Fields(Required(f, "types", ""), "/types", null))
         {
             var path = "/types/" + id;
+            if (id.Contains(TrackTypeLibrary.SubtypeSeparator))
+                throw new TrackTypeFormatException("track-type.invalid-value", path, $"A track type's id can't have a '{TrackTypeLibrary.SubtypeSeparator}' in it.");
             var tf = Fields(element, path, TypeFields);
-            var minSpeed = Speed(tf, "minSpeed", path);
-            var maxSpeed = Speed(tf, "maxSpeed", path);
-            if (minSpeed >= maxSpeed)
-                throw new TrackTypeFormatException("track-type.invalid-value", path + "/minSpeed", $"minSpeed ({minSpeed}) must be below maxSpeed ({maxSpeed}).");
-            var weights = new SortedDictionary<string, int>(StringComparer.Ordinal);
-            foreach (var (part, w) in Fields(Required(tf, "weights", path), path + "/weights", null))
+            var type = Type(id, tf, path, null);
+            if (tf.TryGetValue("subtypes", out var subtypes))
             {
-                var weight = Integer(w, $"{path}/weights/{part}");
-                if (weight is < 0 or > MaxWeight)
-                    throw new TrackTypeFormatException("track-type.invalid-value", $"{path}/weights/{part}",
-                        $"A weight must be between 0 and {MaxWeight}, not {weight}.");
-                weights[part] = weight;
+                var read = new SortedDictionary<string, TrackSubtype>(StringComparer.Ordinal);
+                foreach (var (subId, subElement) in Fields(subtypes, path + "/subtypes", null))
+                {
+                    var subPath = $"{path}/subtypes/{subId}";
+                    var sf = Fields(subElement, subPath, SubtypeFields);
+                    read[subId] = new TrackSubtype(Weight(Required(sf, "odds", subPath), subPath + "/odds", min: 1), Type(id, sf, subPath, type) with { Subtype = subId });
+                }
+                if (read.Count == 0)
+                    throw new TrackTypeFormatException("track-type.invalid-value", path + "/subtypes", "There are no subtypes; leave the field out.");
+                type = type with { Subtypes = [.. read.Values] };
             }
-            if (weights.Values.All(w => w == 0))
-                throw new TrackTypeFormatException("track-type.invalid-value", path + "/weights", $"Track type '{id}' uses no block (all weights are 0).");
-            types[id] = new TrackType(id, Text(Required(tf, "description", path), path + "/description"), weights, maxSpeed, minSpeed,
-                tf.TryGetValue("minShare", out var share) ? Share(share, path + "/minShare") : null,
-                tf.TryGetValue("maxTransitions", out var transitions) ? Transitions(transitions, path + "/maxTransitions") : null,
-                Bounded(tf, "gaps", path, 1000, "per 1000 cells"), Bounded(tf, "rings", path, 100, "percent of jumps"), Bounded(tf, "crossings", path, 100, "percent of tracks"),
-                Bounded(tf, "bridges", path, 100, "percent of tracks"))
-            {
-                StartHeights = Choices(tf, "startHeight", path),
-                StartRoad = Choices(tf, "startRoad", path),
-            };
+            types[id] = type;
         }
         if (types.Count == 0)
             throw new TrackTypeFormatException("track-type.invalid-value", "/types", "There are no track types.");
         return new TrackTypeLibrary(environment, types);
     }
+
+    /// <summary>
+    /// A type from its fields, or a subtype (<paramref name="parent"/> given): a field it has replaces the type's, one it leaves out
+    /// stays the type's; of the weights, each part's by itself.
+    /// </summary>
+    private static TrackType Type(string id, Dictionary<string, JsonElement> f, string path, TrackType? parent)
+    {
+        var minSpeed = Speed(f, "minSpeed", path) ?? parent?.MinSpeedKmh;
+        var maxSpeed = Speed(f, "maxSpeed", path) ?? parent?.MaxSpeedKmh;
+        if (minSpeed >= maxSpeed)
+            throw new TrackTypeFormatException("track-type.invalid-value", path + "/minSpeed", $"minSpeed ({minSpeed}) must be below maxSpeed ({maxSpeed}).");
+        var weights = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (part, weight) in parent?.Weights ?? new Dictionary<string, int>())
+            weights[part] = weight;
+        if (parent is null || f.ContainsKey("weights"))
+            foreach (var (part, w) in Fields(Required(f, "weights", path), path + "/weights", null))
+                weights[part] = Weight(w, $"{path}/weights/{part}", min: 0);
+        if (weights.Values.All(w => w == 0))
+            throw new TrackTypeFormatException("track-type.invalid-value", path + "/weights", $"Track type '{id}' uses no block (all weights are 0).");
+        var shares = f.TryGetValue("minShare", out var share) ? OneOrMore(share, path + "/minShare", Share) : [.. parent?.AllShares ?? []];
+        var limits = f.TryGetValue("maxTransitions", out var transitions) ? OneOrMore(transitions, path + "/maxTransitions", Transitions) : [.. parent?.AllTransitions ?? []];
+        if (limits.Skip(1).Any(t => t.LastIntoFinish))
+            throw new TrackTypeFormatException("track-type.invalid-value", path + "/maxTransitions", "Only the first surface's limit can have lastIntoFinish.");
+        return new TrackType(id, Text(Required(f, "description", path), path + "/description"), weights, maxSpeed, minSpeed,
+            shares.FirstOrDefault(), limits.FirstOrDefault(),
+            Own("gaps", 1000, "per 1000 cells", parent?.Gaps), Own("rings", 100, "percent of jumps", parent?.Rings),
+            Own("crossings", 100, "percent of tracks", parent?.Crossings), Own("bridges", 100, "percent of tracks", parent?.Bridges))
+        {
+            StartHeights = parent is not null && !f.ContainsKey("startHeight") ? parent.StartHeights : Choices(f, "startHeight", path),
+            AlsoShares = [.. shares.Skip(1)],
+            AlsoTransitions = [.. limits.Skip(1)],
+            StartRoad = parent is not null && !f.ContainsKey("startRoad") ? parent.StartRoad : Choices(f, "startRoad", path),
+        };
+
+        double Own(string name, int max, string unit, double? inherited) =>
+            inherited is { } value && !f.ContainsKey(name) ? value : Bounded(f, name, path, max, unit);
+    }
+
+    private static int Weight(JsonElement element, string path, int min)
+    {
+        var weight = Integer(element, path);
+        return weight >= min && weight <= MaxWeight ? weight
+            : throw new TrackTypeFormatException("track-type.invalid-value", path, $"A weight must be between {min} and {MaxWeight}, not {weight}.");
+    }
+
+    /// <summary>One rule, or an array of one per surface.</summary>
+    private static List<T> OneOrMore<T>(JsonElement element, string path, Func<JsonElement, string, T> read) =>
+        element.ValueKind != JsonValueKind.Array ? [read(element, path)]
+        : element.GetArrayLength() > 0 ? [.. element.EnumerateArray().Select((e, i) => read(e, $"{path}/{i}"))]
+        : throw new TrackTypeFormatException("track-type.invalid-value", path, "Expected one rule or a non-empty array of them.");
 
     private static SurfaceShare Share(JsonElement element, string path)
     {
