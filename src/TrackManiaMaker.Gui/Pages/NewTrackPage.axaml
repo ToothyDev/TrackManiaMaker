@@ -6,7 +6,7 @@
       <StackPanel Margin="16,16,16,12" Spacing="20">
         <StackPanel Spacing="10">
           <TextBlock Text="Style" />
-          <UniformGrid x:Name="StyleList" Rows="1" ColumnSpacing="12" />
+          <UniformGrid x:Name="StyleList" Columns="5" ColumnSpacing="12" RowSpacing="12" />
           <Border Classes="well" Height="66"><TextBlock x:Name="StyleText" Classes="wrap" VerticalAlignment="Center" /></Border>
         </StackPanel>
         <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="16">

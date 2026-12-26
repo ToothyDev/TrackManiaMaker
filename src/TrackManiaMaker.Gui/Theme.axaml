@@ -135,6 +135,8 @@
   <Style Selector="Button.choice:pointerover, Button.choice:focus-visible"><Setter Property="Foreground" Value="#16901C" /></Style>
   <Style Selector="Button.choice:pointerover /template/ Border#Strip, Button.choice:focus-visible /template/ Border#Strip"><Setter Property="Background" Value="White" /></Style>
 
+  <Style Selector="Button.choice TextBlock.nadeo"><Setter Property="Foreground" Value="#075F0D" /><Setter Property="FontSize" Value="11.5" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+
   <Style Selector="Button.arrow">
     <Setter Property="Foreground" Value="#1C1E1D" />
     <Setter Property="Width" Value="26" />

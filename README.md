@@ -53,7 +53,8 @@ Each item names where its details live; the reasons behind the rules are in [`do
   only: tight corners, small curves, banked road, never faster than 250 km/h), **fullspeed** (starts up high and drops onto
   wide platform areas it crosses in big curves at 300-650 km/h, with turbos, checkpoints, stunts and big road curves; at
   least 65 % of the distance on the platform, never below 180 km/h once up to speed, and the last time off it launches
-  straight into the finish) and **dirt** (at least half the driven distance on dirt). A type is data: how often each block,
+  straight into the finish), **dirt** (at least half the driven distance on dirt), **race**, **speed** and **obstacle** (block mix
+  measured in Nadeo's campaign tracks, but without dirt), **amplified** (rare blocks all the time) and **chaos** (anything at any point). A type is data: how often each block,
   prefab or stunt is picked, plus optional speed and surface rules. A 30 s fullspeed track takes about 4 s to generate on 4 cores (start spots are searched side by side; the track is the same on any number of cores, decision 200).
 - ✅ **Platform areas** ([docs/spec-format.md](docs/spec-format.md#areas), [docs/platform-areas.md](docs/platform-areas.md)): one piece of
   wide open platform floor laid along a driving line (a width and a path of straight runs and quarter turns), ringed by the
@@ -72,7 +73,7 @@ Each item names where its details live; the reasons behind the rules are in [`do
   down half a road loop), `loop-onto-pipe` and `-to-platform` (up half a road loop, down a pipe),
   `pipe-row-into-loop` and `-from-platform` (up a row of pipes, down half a road loop, heading back). Tracks without a type lay them about as often as
   the user's replays have them; fullspeed lays the road loop and, after a fast run-up off the platform, `pipe-into-loop` and
-  `loop-onto-pipe`(`-to-platform`); tech and dirt none.
+  `loop-onto-pipe`(`-to-platform`); race and speed some, obstacle, amplified and chaos many; tech and dirt none.
 - ✅ **Ramps, jumps, rings and bumps**: road and platform ramps throw the car into the air, and a track can jump over a gap
   onto road further on, as often as the user's replays of that style do; about one jump in ten flies through a ring
   checkpoint. Street bumps (flat, sloped, banked) dip the road about 1.8 m, so at speed the car hops out of them; tracks
@@ -222,7 +223,7 @@ dotnet run --project src/TrackManiaMaker.Cli -- build random.spec.json --output 
 |---|---|
 | `--environment` | Which catalog to use, e.g. `Stadium` (required). |
 | `--seed` | Any number from 0 up (required). Same seed + time = same track, byte for byte. |
-| `--type` | Track type: `tech`, `fullspeed` or `dirt` (optional; see [docs/track-types.md](docs/track-types.md)). |
+| `--type` | Track type: `tech`, `fullspeed`, `dirt`, `race`, `speed`, `obstacle`, `amplified` or `chaos` (optional; see [docs/track-types.md](docs/track-types.md)). |
 | `--time` | Wanted driving time in seconds (default 30). Blocks are added until a careful simulated run takes at least this long (see `simulate`), so the real time is roughly this, a bit less for a fast driver. |
 | `--output`, `-o` | Where to write the track description (required). |
 

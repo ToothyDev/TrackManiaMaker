@@ -47,7 +47,7 @@ public class GeneratedTrackSnapshotTests
         var specs = new List<(string Name, TrackSpec Spec)>();
         foreach (var (seed, spec) in GeneratedTracks.First(2))
             specs.Add(($"untyped 30 s seed {seed}", spec));
-        foreach (var (type, count) in new[] { ("tech", 2), ("dirt", 1), ("fullspeed", 2) })
+        foreach (var (type, count) in new[] { ("tech", 2), ("dirt", 1), ("fullspeed", 2), ("race", 1), ("speed", 1), ("obstacle", 1), ("amplified", 1), ("chaos", 1) })
             foreach (var (seed, spec) in GeneratedTracks.First(count, TestData.Types.Find(type)))
                 specs.Add(($"{type} 30 s seed {seed}", spec));
         return new(specs.ToDictionary(s => s.Name,
