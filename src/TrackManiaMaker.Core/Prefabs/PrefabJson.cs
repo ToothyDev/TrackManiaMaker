@@ -28,7 +28,7 @@ public sealed class PrefabFormatException(string checkId, string path, string me
 public static partial class PrefabJson
 {
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "prefabs"];
-    private static readonly string[] ApproachFields = ["straightCells", "curveParam", "tightCornersOnly"];
+    private static readonly string[] ApproachFields = ["straightCells", "curveParam"];
     private static readonly string[] PrefabFields = ["id", "description", "weight", "approach", "departure", "params", "variants", "layout", "sources", "unconfirmed"];
     private static readonly string[] LayoutFields = ["kind", "pipe", "walls", "corners", "toRoad", "toRoadMirror", "uturn", "top", "road", "landing", "platformPipe", "platform", "ramp", "signs", "left", "right"];
     private static readonly string[] ParamFields = ["name", "options", "weights", "default"];
@@ -171,8 +171,8 @@ public static partial class PrefabJson
         variants = [.. variants.Select(v => v with
         {
             Shape = v.Shape with { Sources = sources },
-            Approach = approach is null ? v.Approach : RuleFor(approach, v),
-            Departure = departure is null ? v.Departure : RuleFor(departure, v),
+            Approach = approach is null ? v.Approach : (approach.StraightCells, approach.CurveParam is { } cp ? v.When[cp].Text : null),
+            Departure = departure is null ? v.Departure : (departure.StraightCells, departure.CurveParam is { } dp ? v.When[dp].Text : null),
         })];
 
         return new Prefab
@@ -296,14 +296,8 @@ public static partial class PrefabJson
             && parameters.FirstOrDefault(p => p.Name == curveParam)?.Options.All(o => o.Text is "left" or "right") != true)
             throw new PrefabFormatException("prefab.invalid-value", aPath + "/curveParam",
                 "curveParam must name a parameter whose options are \"left\" and/or \"right\".", id);
-        var tightOnly = af.OptionalBool("tightCornersOnly") ?? false;
-        if (tightOnly && curveParam is not null)
-            throw new PrefabFormatException("prefab.invalid-value", aPath + "/tightCornersOnly", "tightCornersOnly allows every other curve already; it can't go with curveParam.", id);
-        return new PrefabApproach(cells, curveParam, tightOnly);
+        return new PrefabApproach(cells, curveParam);
     }
-
-    private static ApproachRule RuleFor(PrefabApproach rule, PrefabVariant variant) =>
-        new(rule.StraightCells, rule.CurveParam is { } param ? variant.When[param].Text : null, rule.TightCornersOnly);
 
     private static PrefabParam ReadParam(JsonElement element, string path, string id)
     {
@@ -492,10 +486,6 @@ public static partial class PrefabJson
         public int RequiredInt(string name) => Int(Required(name), At(name), PrefabId);
 
         public int? OptionalInt(string name) => Optional(name) is { } value ? Int(value, At(name), PrefabId) : null;
-
-        public bool? OptionalBool(string name) => Optional(name) is not { } value ? null
-            : value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean()
-            : throw WrongType(At(name), "true or false", value, PrefabId);
 
         public string RequiredText(string name) => NonEmptyText(Required(name), name);
 

@@ -596,4 +596,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Issue #109 — stunts right after a tight corner (2026-12-26)
 
-- [235](235.md) Stunts entered from a road need 3 cells of straight road after a tight one-cell corner (`approach` with `tightCornersOnly`); wide and banked curves, prefabs and the start may be closer; platform entries not covered (generator 0.93.0)
+- [235](235.md) A corner right before or after a stunt keeps its grip limit: the simulation had switched it off within 96 m of a road stunt's wall (one-cell corner at 420 km/h); no fixed distance rule needed (generator 0.93.0)

@@ -86,7 +86,7 @@ public class RoadWallrideTests
         Assert.Equal("platform-wall-curve3-h1", block); // the corner's physics (decision 152)
         Assert.InRange(line[from].Z, 1, 6); // up the pipe a few cells before the curved wall (z 7)
         Assert.InRange(line[to].X, 1, 6);
-        Assert.Equal(new ApproachRule(2, (string?)null), v.Departure);
+        Assert.Equal((2, (string?)null), v.Departure);
         Assert.Null(Variant("right", runOut: 9).Departure);
     }
 

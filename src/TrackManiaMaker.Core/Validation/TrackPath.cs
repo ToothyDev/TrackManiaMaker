@@ -54,13 +54,6 @@ public sealed class TrackPath
             : "back";
     }
 
-    /// <summary>
-    /// Whether a piece is a flat 90° corner inside one cell. (A banked corner's two ends differ in
-    /// type: banked to the left and to the right, or banked and flat.)
-    /// </summary>
-    public static bool IsTightCorner(WorldConnector entry, WorldConnector exit) =>
-        TurnOf(entry, exit) is "left" or "right" && entry.Cell == exit.Cell && entry.Type == exit.Type;
-
     /// <summary>Cells of road a straight piece covers from <paramref name="entry"/> to <paramref name="exit"/>.</summary>
     public static int StraightCells(WorldConnector entry, WorldConnector exit) =>
         GridCell.FlatDistance(exit.Cell, entry.Cell) + 1;

@@ -50,8 +50,8 @@ public class ApproachCheckTests
     public void StadiumWallride_NeedsItsApproach() =>
         Assert.All(TestData.FixedWallridePrefabs.Find("wallride")!.Variants, v =>
         {
-            Assert.Equal(new ApproachRule(2, v.When["turn"].Text), v.Approach);
-            Assert.Equal(new ApproachRule(2, v.When["turn"].Text), v.Departure);
+            Assert.Equal((2, v.When["turn"].Text), v.Approach);
+            Assert.Equal((2, v.When["turn"].Text), v.Departure);
         });
 
     // A piece heading North: entered on its South side.
@@ -80,33 +80,6 @@ public class ApproachCheckTests
     {
         var pieces = before.Split(' ').Select(p => p switch { "left" => Left, "right" => Right, "straight" => Straight, _ => null });
 
-        Assert.Equal(ok, ApproachCheck.Evaluate(new(2, "left"), pieces).Ok);
+        Assert.Equal(ok, ApproachCheck.Evaluate((2, "left"), pieces).Ok);
     }
-
-    private static readonly (WorldConnector, WorldConnector)? Wide =
-        (In, new WorldConnector(1, new GridCell(1, 0, 1), Direction.East, "road", ConnectorFlow.Both, Incline.Flat));
-    private static readonly (WorldConnector, WorldConnector)? Banked =
-        (In with { Type = "tilt-left" }, new WorldConnector(1, new GridCell(0, 0, 0), Direction.East, "tilt-right", ConnectorFlow.Both, Incline.Flat));
-
-    /// <summary>A rule for tight corners only (decision 235): nothing else in front of the stunt matters.</summary>
-    [Theory]
-    [InlineData("tight", false)]
-    [InlineData("straight straight tight", false)]
-    [InlineData("straight straight straight tight", true)]
-    [InlineData("wide tight", true)]
-    [InlineData("banked", true)]
-    [InlineData("straight start", true)] // or a prefab
-    [InlineData("start", true)]
-    public void Evaluate_TightCornersOnly(string before, bool ok)
-    {
-        var pieces = before.Split(' ').Select(p => p switch { "tight" => Right, "wide" => Wide, "banked" => Banked, "straight" => Straight, _ => null });
-
-        Assert.Equal(ok, ApproachCheck.Evaluate(new(3, null, TightCornersOnly: true), pieces).Ok);
-    }
-
-    /// <summary>Every stunt entered from a road has the rule; those entered from a platform don't (not measured).</summary>
-    [Fact]
-    public void RoadStunts_NeedRoomAfterATightCorner() =>
-        Assert.All(TestData.Prefabs.Prefabs, p => Assert.All(p.Variants, v =>
-            Assert.Equal(p.Id.EndsWith("-from-platform") ? null : new ApproachRule(3, null, TightCornersOnly: true), v.Approach)));
 }
