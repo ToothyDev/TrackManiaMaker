@@ -1,17 +1,17 @@
 {
-  "generatorVersion": "0.93.0",
+  "generatorVersion": "0.94.0",
   "tracks": {
-    "amplified 30 s seed 0": "274b92f298528393 (25 pieces)",
-    "chaos 30 s seed 0": "e00464ad5b86b5cf (28 pieces)",
-    "dirt 30 s seed 0": "ca7b7a1a82265c45 (40 pieces)",
-    "fullspeed 30 s seed 0": "3169dca542526bae (20 pieces)",
-    "fullspeed 30 s seed 1": "a267dc66f1e0970d (19 pieces)",
-    "obstacle 30 s seed 0": "1f10f28cd0e75095 (41 pieces)",
-    "race 30 s seed 0": "15221f86e49d91e0 (32 pieces)",
-    "speed 30 s seed 0": "495e606ef86085a8 (22 pieces)",
-    "tech 30 s seed 0": "5e87497ba00b24bd (38 pieces)",
-    "tech 30 s seed 1": "65938981c0521be0 (44 pieces)",
-    "untyped 30 s seed 0": "43ac31e4a506350c (38 pieces)",
-    "untyped 30 s seed 1": "4d6929b491658bff (47 pieces)"
+    "amplified 30 s seed 0": "a0277a59b79f919b (35 pieces)",
+    "chaos 30 s seed 0": "2f893fdb5ccb021b (28 pieces)",
+    "dirt 30 s seed 0": "41a1a29ff75808f7 (40 pieces)",
+    "fullspeed 30 s seed 0": "5c54c9ea2a640507 (20 pieces)",
+    "fullspeed 30 s seed 1": "08c64fefbfa2e226 (19 pieces)",
+    "obstacle 30 s seed 0": "1d266c203a3b6296 (41 pieces)",
+    "race 30 s seed 0": "b0fad2995a7730bd (50 pieces)",
+    "speed 30 s seed 0": "8085936a97cd008e (22 pieces)",
+    "tech 30 s seed 0": "4728ade03ce6bb39 (38 pieces)",
+    "tech 30 s seed 1": "de8198cd8f4b7efa (44 pieces)",
+    "untyped 30 s seed 0": "9203b25aa742bb9d (38 pieces)",
+    "untyped 30 s seed 1": "8cb395d133f7c975 (47 pieces)"
   }
 }

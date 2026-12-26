@@ -597,3 +597,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #109 — stunts right after a tight corner (2026-12-26)
 
 - [235](235.md) A corner right before or after a stunt keeps its grip limit: the simulation had switched it off within 96 m of a road stunt's wall (one-cell corner at 420 km/h); no fixed distance rule needed (generator 0.93.0)
+
+## Issue #112 — braking inside loops (2026-12-26)
+
+- [236](236.md) The car never brakes on a stunt's wall (0 of 830 loop rides, 2 of 467 walled turns in the replays do): it keeps its `wallExit` share, and slows down before the stunt (not below its minimum entry speed) or after it (generator 0.94.0)

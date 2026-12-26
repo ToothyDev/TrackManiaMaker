@@ -35,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.93.0";
+    public const string Version = "0.94.0";
 
     public const int MinSeconds = 1;
 
@@ -105,6 +105,9 @@ public static partial class RandomGenerator
     /// (s), how much shorter the run may come out (s), and how far (m) the distances of the pieces before it may shift.
     /// </summary>
     private const double LongestPieceSeconds = 6, ShareSlackSeconds = 0.2, ShareSlackMetres = 10;
+
+    /// <summary>Prefabs (all of them stunts) laid right after one another at most (decision 236): of 806 groups of loops in the user's replays 777 are single, 24 are two, 5 three.</summary>
+    private const int MaxStuntsInARow = 2;
 
     /// <summary>Random layouts drawn each time an area is tried.</summary>
     private const int AreaLayoutsPerPick = 6;
@@ -459,7 +462,7 @@ public static partial class RandomGenerator
             var gap = !lip && !flying[^1] && type?.Gaps > 0 && path.Count > 1 && !EndsInCrossing(last)
                 && random.Next(GapChances) < type.Gaps / 1000 * metres[^1] / physics.CellWidth * GapChances;
             bool Viable(Candidate c) =>
-                Fits(c) && LeadsOn(c) && (!flying[^1] || Straight(c)) && Approached(c) && Departed(c) && TransitionsLeft(c) && (longEnough || KeepsPlan(c));
+                Fits(c) && LeadsOn(c) && (!flying[^1] || Straight(c)) && Approached(c) && !Chained(c) && Departed(c) && TransitionsLeft(c) && (longEnough || KeepsPlan(c));
             // Now and then a jump flies through a ring checkpoint first, as often as the type's real maps
             // (task 9.17, decision 132); the landing follows as the next step (a ring leads into the air).
             var ring = (lip || gap) && !isLast && type?.Rings > 0 && !catalog.IsRing(last.Block) && rings.Next(100) < type.Rings;
@@ -530,6 +533,13 @@ public static partial class RandomGenerator
         /// <summary>A prefab with an approach rule is reached the way it needs (the validator's <c>track.approach</c>).</summary>
         private bool Approached(Candidate c) =>
             c.Variant?.Approach is not { } rule || ApproachCheck.Evaluate(rule, Before(c)).Ok;
+
+        /// <summary>
+        /// One stunt too many in a row (decision 236): a car too fast for what comes next loses a bit of its speed on each loop, so the
+        /// search would stack them instead of laying road to brake on.
+        /// </summary>
+        private bool Chained(Candidate c) =>
+            c.Piece.Prefab is not null && path.Count >= MaxStuntsInARow && path.TakeLast(MaxStuntsInARow).All(p => p.Piece.Prefab is not null);
 
         /// <summary>
         /// The road after the last prefab with a departure rule still keeps it with
