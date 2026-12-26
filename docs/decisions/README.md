@@ -594,6 +594,10 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 - [233](233.md) Types race, speed and obstacle copy the block mix of Nadeo's campaign tracks (62 of 65 measured in the user's replays), without their dirt (the user, for now); amplified turns real use round, chaos evens it; `maxTransitions.stay` forbids hopping onto the platform and straight off; dirt already matches Nadeo's (the older types' tracks don't change)
 - [234](234.md) Three sloped blocks were flat at an end in the catalog (`road-hole-slope`, `road-diag-4x3-slope-mirror`, `road-turbo-roulette-down`): the survey's "no slope data" read as flat; a block's shape comes from cars driving over it, not from its neighbours in real maps, which have rough joins (generator 0.92.0)
 
+## Issue #109 — stunts right after a tight corner (2026-12-26)
+
+- [235](235.md) A corner right before or after a stunt keeps its grip limit: the simulation had switched it off within 96 m of a road stunt's wall (one-cell corner at 420 km/h); no fixed distance rule needed (generator 0.93.0)
+
 ## Issue #108 — track subtypes (2026-12-26)
 
-- [235](235.md) Race, speed and obstacle have subtypes in Nadeo's proportions (race: platform, banked, hills, dirt; speed: no-stunts, stunts, dirt; obstacle: stunts, hazards, platform); the seed picks one per track or the player does (`race/banked`); dirt is back in race and speed; `minShare` and `maxTransitions` may be lists
+- [236](236.md) Race, speed and obstacle have subtypes in Nadeo's proportions (race: platform, banked, hills, dirt; speed: no-stunts, stunts, dirt; obstacle: stunts, hazards, platform); the seed picks one per track or the player does (`race/banked`); dirt is back in race and speed; `minShare` and `maxTransitions` may be lists; at most 330 m of road in a row on a dirt patch (Nadeo: 71 of 73 stretches)

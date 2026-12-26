@@ -2,7 +2,7 @@
 # on the ground per kind of block without dirt and scenery (the average over the tracks, each counting the same; in how many tracks a kind
 # has over 3 %), hazards per km (holes, ramps, narrow road), jumps over a gap off a road or platform end per 1000 cells.
 # Usage: mix.py <folder of the JSON dump, tools/research/dump> [tracks]; with `tracks` one line per track instead: its families of parts
-# in % of the distance on the ground, dirt included, and its subtype by them; then each subtype's average mix (decision 235)
+# in % of the distance on the ground, dirt included, and its subtype by them; then each subtype's average mix (decision 236)
 import collections, glob, json, math, re, statistics as st, sys
 
 def kind(n):

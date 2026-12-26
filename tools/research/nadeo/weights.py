@@ -1,6 +1,6 @@
 # The weights of the types race, speed, obstacle, amplified and chaos (decision 233): each block's own weight (its use in the user's
 # maps) times a factor for its family, the factors tuned until generated.py shows the shares mix.py measures in Nadeo's tracks.
-# The first three have subtypes (decision 235), tuned the same way to the averages of `mix.py … tracks`; of a subtype only what
+# The first three have subtypes (decision 236), tuned the same way to the averages of `mix.py … tracks`; of a subtype only what
 # differs from its type is written. Puts the types into data/track-types/Stadium.json. Usage: weights.py <repository>
 import collections, json, re, sys
 R = sys.argv[1] + '/data/'

@@ -35,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.93.0";
+    public const string Version = "0.94.0";
 
     public const int MinSeconds = 1;
 
@@ -102,6 +102,12 @@ public static partial class RandomGenerator
     /// into the finish (task 8.14): that block and the finish add well under a second.
     /// </summary>
     private const double FinishLeadSeconds = 1.0;
+
+    /// <summary>
+    /// The most metres of road in a row on terrain (a dirt patch), without a piece that is made of it. Nadeo's tracks run plain road
+    /// through their dirt for ~125 m at a time, 71 of 73 times for at most 330 m (decision 236).
+    /// </summary>
+    public const double MaxRoadOnTerrainMetres = 330;
 
     /// <summary>
     /// What the check before a simulation (<see cref="Walk.Hopeless"/>) allows for: the longest a new piece may add to the run
@@ -622,7 +628,7 @@ public static partial class RandomGenerator
             }
             var profile = TrackPhysics.Simulate(blocks, ends, physics, variants: variants,
                 solid: SolidWithHills(), walls: Walls());
-            if (profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile))
+            if (profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile) || !RoadLeavesTerrain(profile))
                 return null;
             flying[^1] = profile.Flights.Any(f => f.LandingPiece is null);
             exitKmh[^1] = profile.Pieces[^1].ExitKmh;
@@ -1066,6 +1072,27 @@ public static partial class RandomGenerator
         {
             for (var i = 0; i < path.Count; i++)
                 yield return footprints[i] ??= FootprintOf(i, path[i]);
+        }
+
+        /// <summary>
+        /// No stretch of road on the terrain is longer than <see cref="MaxRoadOnTerrainMetres"/>. The whole track is looked at: a patch also
+        /// grows under road laid earlier. Right after the simulation, which works out <see cref="ground"/>.
+        /// </summary>
+        private bool RoadLeavesTerrain(SpeedProfile profile)
+        {
+            if (grounded == 0)
+                return true;
+            double row = 0;
+            foreach (var p in profile.Pieces)
+            {
+                row = IsTerrainRoad(path[p.PieceIndex]) || !ground!.Carries(footprints[p.PieceIndex]!) ? 0 : row + p.Metres;
+                if (row > MaxRoadOnTerrainMetres)
+                    return false;
+            }
+            return true;
+
+            static bool IsTerrainRoad(Candidate c) => c.Variant is null ? c.Block.Terrain is not null
+                : c.Layout is null && c.Variant.Blocks.Any(b => b.Block.Terrain is not null);
         }
 
         /// <summary>The cells the track so far fills, with its hills: flights must not go into them.</summary>

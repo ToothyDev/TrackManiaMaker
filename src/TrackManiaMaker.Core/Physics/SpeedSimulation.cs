@@ -176,6 +176,8 @@ public static partial class SpeedSimulation
         // racing line bends into it and out of it on the same piece (the car rides the pipes' foot there), nor where
         // it comes over from its lane and goes back (it drifts across, task 10.5d). A wall run that starts at its piece's
         // entry or ends at its exit (a road pipe loop, task 10.7d) holds the car on the next or previous piece as well.
+        // Not on a curve of its own there (decision 235): a corner right before or after a stunt is taken at its grip like any other.
+        bool OwnCurve(int piece) => line.Kinds[piece] == PieceKind.Curve;
         var reach = physics.LineSmoothing.Value * DrivingLine.SmoothingPasses;
         // A point's limit depends only on the points up to reach metres away (and the next one): where they all lie before
         // the first point that differs from the last run's (in either run), it is the last run's (task 11.5).
@@ -202,14 +204,14 @@ public static partial class SpeedSimulation
         {
             if (pts[i].Wall is not null)
                 lastWall = i;
-            nearWall[i] = pts[i].Ride || lastWall >= 0 && (pts[lastWall].Piece == pts[i].Piece || lastWall + 1 < n && pts[lastWall + 1].Piece != pts[lastWall].Piece)
+            nearWall[i] = pts[i].Ride || lastWall >= 0 && (pts[lastWall].Piece == pts[i].Piece || !OwnCurve(pts[i].Piece) && lastWall + 1 < n && pts[lastWall + 1].Piece != pts[lastWall].Piece)
                 && pts[i].S - pts[lastWall].S <= reach;
         }
         for (int i = n - 1, nextWall = -1; i >= keptLimits; i--)
         {
             if (pts[i].Wall is not null)
                 nextWall = i;
-            nearWall[i] |= nextWall >= 0 && (pts[nextWall].Piece == pts[i].Piece || nextWall > 0 && pts[nextWall - 1].Piece != pts[nextWall].Piece)
+            nearWall[i] |= nextWall >= 0 && (pts[nextWall].Piece == pts[i].Piece || !OwnCurve(pts[i].Piece) && nextWall > 0 && pts[nextWall - 1].Piece != pts[nextWall].Piece)
                 && pts[nextWall].S - pts[i].S <= reach;
         }
         for (var i = keptLimits; i < n; i++)

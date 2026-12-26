@@ -103,7 +103,7 @@ public class TrackTypeTests
     }
 
     /// <summary>
-    /// Only the dirt type and the dirt subtypes of race and speed (decision 235) have dirt parts, and the two types that take
+    /// Only the dirt type and the dirt subtypes of race and speed (decision 236) have dirt parts, and the two types that take
     /// everything (user: the other types never contain drivable dirt).
     /// </summary>
     [Fact]
@@ -508,7 +508,7 @@ public class TrackTypeTests
     /// <summary>Every subtype there is, as <c>--type</c> takes it ("race/banked").</summary>
     public static TheoryData<string> Subtypes => [.. Types.Types.Values.SelectMany(t => t.Subtypes).Select(s => s.Type.FullId)];
 
-    /// <summary>The types after Nadeo's tracks have the kinds of track found there, in Nadeo's proportions (issue #108, decision 235); no other type has any.</summary>
+    /// <summary>The types after Nadeo's tracks have the kinds of track found there, in Nadeo's proportions (issue #108, decision 236); no other type has any.</summary>
     [Fact]
     public void NadeoTypes_HaveSubtypes()
     {
@@ -542,7 +542,7 @@ public class TrackTypeTests
         Assert.Equal(SpecJson.WriteString(picked with { Generator = null }), SpecJson.WriteString(chosen with { Generator = null }));
     }
 
-    /// <summary>Each subtype's tracks are what sets it apart in Nadeo's (decision 235): what every one has, and what none has.</summary>
+    /// <summary>Each subtype's tracks are what sets it apart in Nadeo's (decision 236): what every one has, and what none has.</summary>
     [Fact]
     public void Subtypes_AreWhatTheirNamesSay()
     {

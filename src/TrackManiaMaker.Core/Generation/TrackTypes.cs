@@ -28,9 +28,9 @@ public sealed class TrackTypeFormatException(string checkId, string path, string
 /// <see cref="Rings"/>: the percentage of jumps that fly through a ring checkpoint (task 9.17, decision 132); 0 = none.
 /// <see cref="Crossings"/>: the percentage of start spots whose track may cross itself on one level, and aims to (issue #41, decision 225); 0 = none.
 /// <see cref="Bridges"/>: the percentage that aims to cross itself at a bridge block; 0 = only by chance.
-/// <see cref="AlsoShares"/>, <see cref="AlsoTransitions"/>: the rules of further surfaces (a speed track with platform and dirt, decision 235).
+/// <see cref="AlsoShares"/>, <see cref="AlsoTransitions"/>: the rules of further surfaces (a speed track with platform and dirt, decision 236).
 /// The search heads for the first share only; the others are checked on the finished track.
-/// <see cref="Subtypes"/>: the kinds of track the type comes in, one per track (issue #108, decision 235); none = always the type itself.
+/// <see cref="Subtypes"/>: the kinds of track the type comes in, one per track (issue #108, decision 236); none = always the type itself.
 /// <see cref="Subtype"/>: which of them this is, null for the type itself.
 public sealed record TrackType(string Id, string Description, IReadOnlyDictionary<string, int> Weights, double? MaxSpeedKmh, double? MinSpeedKmh,
     SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null, double Gaps = 0, double Rings = 0, double Crossings = 0, double Bridges = 0)

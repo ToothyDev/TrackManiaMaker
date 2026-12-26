@@ -1,6 +1,6 @@
 # Track types
 
-**Status: eight types used by `generate --type`: tech, fullspeed and dirt (tasks 8.1–8.5), race, speed and obstacle after Nadeo's campaign tracks, amplified and chaos (issue #52, decision 233), these three with subtypes (issue #108, decision 235).**
+**Status: eight types used by `generate --type`: tech, fullspeed and dirt (tasks 8.1–8.5), race, speed and obstacle after Nadeo's campaign tracks, amplified and chaos (issue #52, decision 233), these three with subtypes (issue #108, decision 236).**
 
 A **track type** is a driving style: tech, fullspeed, dirt, … (brief: "influences which
 prefabs are chosen and how they are parameterized"). It is data, one file per
@@ -72,7 +72,7 @@ about drivability.
 
 The weights are in `data/track-types/Stadium.json`; this is what they aim at (tasks 8.1,
 8.3, 8.4, decision 93). Only the dirt type has dirt parts (user: the other types never
-contain drivable dirt), the dirt subtypes of race and speed (decision 235), and amplified and chaos, which take everything. T/Y junctions are left out of all until
+contain drivable dirt), the dirt subtypes of race and speed (decision 236), and amplified and chaos, which take everything. T/Y junctions are left out of all until
 dead-end branches are solved (task 9.10); the free-wheel block of tech, fullspeed, dirt and speed. A crossing block has no weight: it is only laid
 where the track really crosses itself. **crossings:** tech 8, dirt 6, fullspeed 50; **bridges:** dirt 80 (decision 225). They give about what real maps
 have: one-level crossings on 7 of 256 (30 s) and 10 of 256 (45 s) tech tracks and 1 and 7 of 160 dirt
@@ -148,9 +148,10 @@ in the user's dirt replays; no ramps). Tracks generate in about a second.
 
 **Terrain** (issue #37, decisions 221 and 222): hills, waves, fences, checkpoints, curves and turbos stand on dirt patches and
 hills, plain dirt road (also high) on the grass where it isn't part of one. A track leaves a patch on the ground through
-`dirt-terrain-border`, whose weight (400) sets the mix: the higher, the more and smaller patches.
+`dirt-terrain-border`, whose weight (400) sets the mix: the higher, the more and smaller patches. Road that isn't dirt may cross a patch, as in Nadeo's
+tracks, but for at most 330 m in a row (`RandomGenerator.MaxRoadOnTerrainMetres`, decision 236).
 
-### race, speed, obstacle — after the tracks of Nadeo's TMNF campaign (issue #52, decision 233; subtypes: issue #108, decision 235)
+### race, speed, obstacle — after the tracks of Nadeo's TMNF campaign (issue #52, decision 233; subtypes: issue #108, decision 236)
 
 Measured in the user's drives on 62 of the 65 campaign tracks. Nadeo's tracks of one type aren't a mix of everything the type has: each is
 of one kind. So the three types come in **subtypes**; the seed picks one for the whole track, as often as Nadeo has it (number of tracks),
@@ -253,7 +254,7 @@ and connector types not in the catalog are errors.
 | `types.<id>.crossings` | Optional: the percentage of start spots whose track may cross itself on one level, and aims to, 0 to 100 (default 0; issue #41, decision 225). |
 | `types.<id>.bridges` | Optional: the percentage of start spots from which the track aims for a bridge over or under itself, 0 to 100 (default 0; decision 225). |
 
-### Subtypes (issue #108, decision 235)
+### Subtypes (issue #108, decision 236)
 
 `types.<id>.subtypes` (optional) lists the kinds of track a type comes in; each track is one of them:
 
