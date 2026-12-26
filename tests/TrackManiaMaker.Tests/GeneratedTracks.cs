@@ -66,6 +66,19 @@ internal static class GeneratedTracks
         return type with { Weights = all };
     }
 
+    /// <summary>Fullspeed with run-ups (decision 229) to <paramref name="prefab"/> alone, and the platform left for the road more often.</summary>
+    public static TrackType RunUpTo(string prefab) =>
+        Fullspeed.With(("pipe-into-loop", 0), ("loop-onto-pipe", 0), ("loop-onto-pipe-to-platform", 0)).With((prefab, 4000), ("platform-to-road", 3000));
+
+    /// <summary>The track comes to a <paramref name="prefab"/> on a run-up: off the platform, then only straights and turbos, at most ~420 m (13 cells and the one that goes past it).</summary>
+    public static bool HasRunUpTo(TrackSpec spec, string prefab) => Enumerable.Range(0, spec.Pieces.Count).Any(i =>
+    {
+        var start = i - 1;
+        while (start > 0 && spec.Pieces[start].Block is "road-straight" or "road-turbo")
+            start--;
+        return spec.Pieces[i].Prefab == prefab && start < i - 1 && spec.Pieces[start].Block == "platform-to-road" && i - 1 - start <= 14;
+    });
+
     /// <summary>The prefabs with <paramref name="ids"/> weighed 500 (against ~2–34), so untyped tracks lay them often.</summary>
     public static PrefabLibrary Boost(params string[] ids) =>
         TestData.Prefabs with { Prefabs = [.. TestData.Prefabs.Prefabs.Select(p => ids.Contains(p.Id) ? p with { Weight = 500 } : p)] };

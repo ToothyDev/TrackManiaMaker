@@ -572,3 +572,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #68 — turnaround row into a road loop (2026-12-26)
 
 - [227](227.md) A pipe row into a road loop is a prefab of its own (`pipe-row-into-loop`, `-from-platform`), not an ending of the area's turnaround (its exit is a road): the turnaround's row, then a loop half whose open top is over the entry lane; always 3 levels down, back 2 lanes beside; entry speed is decision 207's, an estimate (generator 0.86.0)
+
+## Issue #77 — run-up to a pipe into a road loop (2026-12-26)
+
+- [229](229.md) Fullspeed takes a run-up (straights and turbos, up to 420 m) where it leaves the platform fast enough for `pipe-into-loop`, `loop-onto-pipe` or `-to-platform`, now weighed 100 each in it; untyped tracks unchanged (only 4 of 40 reach 467 km/h) (generator 0.88.0)

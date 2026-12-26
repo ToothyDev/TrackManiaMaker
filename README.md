@@ -71,7 +71,8 @@ Each item names where its details live; the reasons behind the rules are in [`do
   `road-gap-loop` with their `-from-platform` / `-to-platform` variants, `pipe-into-loop` and `-from-platform` (up a pipe,
   down half a road loop), `loop-onto-pipe` and `-to-platform` (up half a road loop, down a pipe),
   `pipe-row-into-loop` and `-from-platform` (up a row of pipes, down half a road loop, heading back). Tracks without a type lay them about as often as
-  the user's replays have them; fullspeed lays only the road loop, tech and dirt none.
+  the user's replays have them; fullspeed lays the road loop and, after a fast run-up off the platform, `pipe-into-loop` and
+  `loop-onto-pipe`(`-to-platform`); tech and dirt none.
 - ✅ **Ramps, jumps, rings and bumps**: road and platform ramps throw the car into the air, and a track can jump over a gap
   onto road further on, as often as the user's replays of that style do; about one jump in ten flies through a ring
   checkpoint. Street bumps (flat, sloped, banked) dip the road about 1.8 m, so at speed the car hops out of them; tracks

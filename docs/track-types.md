@@ -130,6 +130,9 @@ without braking, the line, and a turbo or checkpoint, low on the bank (decision 
 **Stunts on areas** (Phase 10): `circuit-quarter-pipe` 1000 says how often a drawn turn is walled (a wallride; also
 turnarounds and rows of pipes beside a straight), `platform-loop-end` 400 how often a straight area gets a lane-swap
 pipe loop and `platform-quarter-pipe` 100 a gap loop.
+**Run-ups** (issue #77, decision 229): `pipe-into-loop`, `loop-onto-pipe` and `loop-onto-pipe-to-platform` (100 each) must be
+entered at 460 km/h or more. Where the car leaves the platform for a road that fast, their weights against `platform-to-road`'s
+800 say how often the generator lays straights and turbos (up to 420 m) and then one of them: about one 30 s track in seven has one.
 
 ### dirt — at least 50 % of the track on dirt (user, task 8.3)
 
