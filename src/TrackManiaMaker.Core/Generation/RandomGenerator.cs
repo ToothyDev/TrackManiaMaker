@@ -35,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.87.0";
+    public const string Version = "0.88.0";
 
     public const int MinSeconds = 1;
 
@@ -58,10 +58,14 @@ public static partial class RandomGenerator
     private const int PatientCuts = 300, SimulationsPerCut = 40, CutsPerPiece = 4;
 
     /// <summary>
-    /// On areas a patient spot (decision 205) sizes flat turns for at most this speed (km/h, the headroom comes on top; the
-    /// driver brakes for them), and draws layouts this many times before it takes another part.
+    /// On areas a patient spot (decision 205) draws layouts this many times before it takes another part: each
+    /// with flat turns for this much less (km/h) than the car's entry speed (decision 228), so tight ones the driver brakes hard
+    /// for are only a way out where nothing wider fits. None is sized below <see cref="PatientTurnKmh"/> (the headroom comes on top).
     /// </summary>
-    private const int PatientTurnKmh = 250, PatientAreaDraws = 4;
+    private static readonly double[] PatientBraking = [0, 0, 100, double.PositiveInfinity];
+
+    /// <summary>The speed (km/h) a patient spot's tightest flat turns are sized for, plus the headroom (decision 205).</summary>
+    private const int PatientTurnKmh = 250;
 
     /// <summary>
     /// When a patient spot may leave the surface its type has to come back to: at a share of the wanted time drawn from the
@@ -649,8 +653,9 @@ public static partial class RandomGenerator
                 if (part.Area is { } area)
                 {
                     // (a patient spot on the area draws more often: most layouts don't fit, and it can't just leave, decision 205)
-                    for (var draws = patient && exits.Any(e => catalog.Fits(e.Type, area.ConnectorType)) ? PatientAreaDraws : 1; draws > 0; draws--)
-                        foreach (var option in AreaOptions(last, part, area, exits))
+                    var draws = patient && exits.Any(e => catalog.Fits(e.Type, area.ConnectorType)) ? PatientBraking.Length : 1;
+                    for (var draw = 0; draw < draws; draw++)
+                        foreach (var option in AreaOptions(last, part, area, exits, braking: PatientBraking[draw]))
                             yield return option;
                     continue;
                 }
@@ -676,10 +681,10 @@ public static partial class RandomGenerator
         /// costs a placement, as a candidate that doesn't fit does) and its layout is never laid out; the others are
         /// laid out when the search gets to them (decision 201), one that can't be is left out.
         /// </summary>
-        private IEnumerable<Candidate?> AreaOptions(Candidate last, Part part, CatalogArea area, List<WorldConnector> exits)
+        private IEnumerable<Candidate?> AreaOptions(Candidate last, Part part, CatalogArea area, List<WorldConnector> exits, double braking)
         {
             var eligible = exits.Where(e => catalog.Fits(e.Type, area.ConnectorType) && Placement.Reverse(Incline.Flat) == e.Incline).ToList();
-            var drawn = DrawLayouts(area, exitKmh[^1], eligible.Count > 0, entryY: MaxOrUnbounded(exits.Select(e => e.Cell.Y)), ahead: MaxOrUnbounded(eligible.Select(ToEdge)));
+            var drawn = DrawLayouts(area, exitKmh[^1], eligible.Count > 0, entryY: MaxOrUnbounded(exits.Select(e => e.Cell.Y)), ahead: MaxOrUnbounded(eligible.Select(ToEdge)), braking: braking);
             var tries = new List<(int Drawn, WorldConnector Exit)>(drawn.Count * eligible.Count);
             for (var j = 0; j < drawn.Count; j++)
                 foreach (var exit in eligible)

@@ -66,7 +66,7 @@ internal static class GeneratedTracks
         return type with { Weights = all };
     }
 
-    /// <summary>Fullspeed with run-ups (decision 228) to <paramref name="prefab"/> alone, and the platform left for the road more often.</summary>
+    /// <summary>Fullspeed with run-ups (decision 229) to <paramref name="prefab"/> alone, and the platform left for the road more often.</summary>
     public static TrackType RunUpTo(string prefab) =>
         Fullspeed.With(("pipe-into-loop", 0), ("loop-onto-pipe", 0), ("loop-onto-pipe-to-platform", 0)).With((prefab, 4000), ("platform-to-road", 3000));
 

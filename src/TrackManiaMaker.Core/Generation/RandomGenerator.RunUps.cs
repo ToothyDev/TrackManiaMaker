@@ -7,7 +7,7 @@ namespace TrackManiaMaker.Core.Generation;
 public static partial class RandomGenerator
 {
     /// <summary>
-    /// Run-ups (issue #77, decision 228): a stunt that must be entered at this speed (km/h, with the margin) or faster gets one;
+    /// Run-ups (issue #77, decision 229): a stunt that must be entered at this speed (km/h, with the margin) or faster gets one;
     /// slower ones (the road loop) come often enough without.
     /// </summary>
     private const int FastStuntKmh = 400;

@@ -104,7 +104,7 @@ measured in the user's full-speed replays). **minSpeed 180 km/h**, and **maxTran
 the run the search tries pieces leading onto the platform first, then areas that stay on it. How much road comes
 before that is drawn per start spot (`startRoad`, 0–500 m), so tracks open differently: about a third go
 straight onto the platform, as in the user's replays (decision 206). A 30 s track takes ~14 s to generate (median; all of seeds 0–47 find one,
-decision 188); longer tracks take a second, more patient search (decisions 204 and 205). Stunts on the areas come from
+decision 188); longer tracks take a second, more patient search (decisions 204, 205 and 228). Stunts on the areas come from
 the weights of their parts (below).
 
 **Platform areas** (task 8.5, decision 94): fullspeed lays the platform as wide areas
@@ -130,7 +130,7 @@ without braking, the line, and a turbo or checkpoint, low on the bank (decision 
 **Stunts on areas** (Phase 10): `circuit-quarter-pipe` 1000 says how often a drawn turn is walled (a wallride; also
 turnarounds and rows of pipes beside a straight), `platform-loop-end` 400 how often a straight area gets a lane-swap
 pipe loop and `platform-quarter-pipe` 100 a gap loop.
-**Run-ups** (issue #77, decision 228): `pipe-into-loop`, `loop-onto-pipe` and `loop-onto-pipe-to-platform` (100 each) must be
+**Run-ups** (issue #77, decision 229): `pipe-into-loop`, `loop-onto-pipe` and `loop-onto-pipe-to-platform` (100 each) must be
 entered at 460 km/h or more. Where the car leaves the platform for a road that fast, their weights against `platform-to-road`'s
 800 say how often the generator lays straights and turbos (up to 420 m) and then one of them: about one 30 s track in seven has one.
 
