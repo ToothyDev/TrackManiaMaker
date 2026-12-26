@@ -73,7 +73,8 @@ In short (details in decisions 74–76):
    and the landing rules (curves, landing speed, gates) judge it like any flight; the car
    must not arrive at a curve too fast to take it
    (`physics.curve-speed`), must reach a block's minimum speed (`physics.min-speed`:
-   loops, wallrides) and must make every climb (`physics.stuck`).
+   loops, wallrides) and must make every climb (`physics.stuck`; nothing behind the point it is stuck at is reported, as the
+   car never gets there).
 5. **Driving time.** The run's time is the track's estimated driving time (the
    generator's length, task 7.6).
 6. **Roulettes.** A turbo roulette's strength follows the game's race clock, which no simulated run hits to a tenth of a

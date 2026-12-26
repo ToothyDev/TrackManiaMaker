@@ -65,7 +65,8 @@ public static class SpeedProfileJson
                 if (f.RingMissed is { } ring)
                 {
                     w.WriteNumber("ringMissedPiece", ring);
-                    w.WriteRounded("ringOffsetMetres", f.RingOffset, 1);
+                    if (double.IsFinite(f.RingOffset))
+                        w.WriteRounded("ringOffsetMetres", f.RingOffset, 1);
                 }
                 w.WriteEndObject();
             }
