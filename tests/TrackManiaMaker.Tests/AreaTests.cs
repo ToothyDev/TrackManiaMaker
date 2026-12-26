@@ -42,7 +42,7 @@ public class AreaTests
         Assert.Equal("circuit-base", Platform.Floor.Id);
         Assert.Equal("platform-surface", Platform.ConnectorType);
         Assert.Equal(1, Platform.Clearance);
-        Assert.Equal(3, Platform.WidthWeights.MaxBy(w => w.Value).Key);
+        Assert.Equal(2, Platform.WidthWeights.MaxBy(w => w.Value).Key);
     }
 
     [Fact]

@@ -584,3 +584,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #83 — banked curves (2026-12-26)
 
 - [231](231.md) A banked turn is a hairpin or a 90° banked curve: `runOut` = the line comes back down off the bank onto the floor beside its foot, `runIn` = the bank along the way in; measured on 25 real passes of 60-155°; top wall 1700 in fullspeed (generator 0.90.0)
+
+## Issue #79 — narrower floors (2026-12-26)
+
+- [232](232.md) Platform floors are usually 2 cells wide, not 3 (`widthWeights`; real floors are mostly 1-2); no weight for 1; decision 213's rules follow the usual width: no stunt right after an area wider than 3 (generator 0.91.0)
