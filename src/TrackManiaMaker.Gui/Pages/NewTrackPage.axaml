@@ -7,6 +7,13 @@
         <StackPanel Spacing="10">
           <TextBlock Text="Style" />
           <UniformGrid x:Name="StyleList" Columns="5" ColumnSpacing="12" RowSpacing="12" />
+          <!-- Keeps its height without subtypes, so the screen doesn't jump. -->
+          <Panel Height="66">
+            <StackPanel x:Name="Kinds" Spacing="10" VerticalAlignment="Bottom">
+              <TextBlock x:Name="KindLabel" />
+              <UniformGrid x:Name="KindList" Columns="5" ColumnSpacing="12" />
+            </StackPanel>
+          </Panel>
           <Border Classes="well" Height="66"><TextBlock x:Name="StyleText" Classes="wrap" VerticalAlignment="Center" /></Border>
         </StackPanel>
         <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="16">

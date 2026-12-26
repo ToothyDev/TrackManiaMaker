@@ -1,7 +1,8 @@
 # The weights of the types race, speed, obstacle, amplified and chaos (decision 233): each block's own weight (its use in the user's
 # maps) times a factor for its family, the factors tuned until generated.py shows the shares mix.py measures in Nadeo's tracks.
-# Prints the types as JSON. Usage: weights.py <repository>
-import collections, json, sys
+# The first three have subtypes (decision 236), tuned the same way to the averages of `mix.py … tracks`; of a subtype only what
+# differs from its type is written. Puts the types into data/track-types/Stadium.json. Usage: weights.py <repository>
+import collections, json, re, sys
 R = sys.argv[1] + '/data/'
 cat = json.load(open(R + 'catalog/Stadium.json'))
 prefabs = [p['id'] for p in json.load(open(R + 'prefabs/Stadium.json'))['prefabs']]
@@ -29,6 +30,9 @@ own = {'road-wallride': 34, 'road-wallride-r2': 16, 'road-wallride-uturn': 3, 'r
        'pipe-row-into-loop': 3, 'pipe-row-into-loop-from-platform': 3}
 BANKED = ('road-checkpoint-left', 'road-checkpoint-right', 'road-turbo-left', 'road-turbo-right', 'road-turbo-roulette-left', 'road-turbo-roulette-right')
 
+NO_PLATFORM = {}  # a subtype's areas: none, and no ramps, loops or wallrides that begin or end on one
+DIRT = ['StadiumRoadDirtClip', 'StadiumRoadDirtHighClip', 'StadiumRoadDirtHillTiltClipLeft', 'StadiumRoadDirtHillTiltClipRight']
+
 def area(floor, slope, turbo, cp, bank, pipe, loop, gap, link):
     return {'platform-area': floor, 'circuit-slope-start': slope, 'circuit-slope-straight': slope, 'circuit-slope-end': slope,
             'circuit-turbo': turbo, 'circuit-turbo-left': turbo // 6, 'circuit-turbo-right': turbo // 6,
@@ -40,29 +44,34 @@ def weigh(factors, stunts, banked, areas, without=()):
     w = {i: c * factors[f] for i, c, f in blocks if factors.get(f)}
     w.update({i: banked for i in BANKED if i in w})
     w.update(areas)
-    w.update({p: k * stunts for p, k in own.items()})
-    return {i: v for i, v in w.items() if v and not any(x in i for x in without)}
+    w.update({p: k * stunts for p, k in own.items() if areas or 'platform' not in p})
+    return {i: v for i, v in w.items() if v and not any(x in i for x in (*without, *(() if areas else ('circuit-ramp',))))}
 
 def rounded(v):
     step = next(s for limit, s in ((20, 1), (100, 5), (500, 10), (1000, 50), (10**9, 100)) if v < limit)
     return max(1, round(v / step) * step)
 
-def stay(count): return {'connectorTypes': PLATFORM, 'count': count, 'stay': True}
+def changes(sub, whole):
+    """A subtype's weights as what differs from its type's; a part only the type has gets 0."""
+    sub, whole = ({i: rounded(v) for i, v in w.items()} for w in (sub, whole))
+    return {i: sub.get(i, 0) for i in sorted(sub.keys() | whole.keys()) if sub.get(i, 0) != whole.get(i, 0)}
+
+def stay(count, surface=PLATFORM): return {'connectorTypes': surface, 'count': count, 'stay': True}
 
 types = {
     'race': dict(
-        description="Like the Race tracks of Nadeo's TMNF campaign (without their dirt stretches): mostly road, flat, banked and sloped, with some platform and now and then a loop or wallride.",
+        description="Like the Race tracks of Nadeo's TMNF campaign: road with platform, with banked turns, over hills or with dirt stretches.",
         minSpeed=90, maxTransitions=stay(2), startHeight=[0, 2, 4, 6, 8], gaps=6.3, rings=10, crossings=8,
         weights=weigh(dict(straight=9, corner=4.5, gt2=7, gt3=17, gt45=17, diag=7, slope=7, tilt=4, turbo=7, cp=14, hole=5.5, wheel=1.5, ramp=8, roulette=1.5),
                       4, 20, area(6000, 3600, 800, 1800, 1000, 1400, 400, 60, 10000))),
     'speed': dict(
-        description="Like the Speed tracks of Nadeo's TMNF campaign (without their dirt stretches): fast platform and road in turn, big curves, hills, turbos and jumps; no tight corners, no banked road, no dirt.",
+        description="Like the Speed tracks of Nadeo's TMNF campaign: fast platform and road in turn, big curves, turbos and jumps, with hills, stunts or dirt stretches; no tight corners, no banked road.",
         minSpeed=180, minShare={'connectorTypes': PLATFORM, 'percent': 25}, maxTransitions=stay(6), startHeight=[2, 4, 6, 8, 10, 13],
         gaps=9.3, rings=10, crossings=8,
         weights=weigh(dict(straight=20, gt3=25, gt45=35, diag=15, slope=20, turbo=15, cp=35, ramp=8, roulette=1.5),
                       4, 0, area(6000, 2600, 1500, 1800, 1200, 400, 200, 100, 1400))),
     'obstacle': dict(
-        description="Like the Obstacle tracks of Nadeo's TMNF campaign: road full of obstacles (pillars and holes in the road, narrow pieces, ramps over gaps, slopes) with loops and wallrides between them; little platform, no dirt.",
+        description="Like the Obstacle tracks of Nadeo's TMNF campaign: road full of obstacles (pillars and holes in the road, narrow pieces, ramps over gaps, slopes), or loops and wallrides joined by road, or platform; no dirt.",
         minSpeed=90, maxTransitions=stay(2), startHeight=[2, 4, 6, 8], gaps=16.7, rings=10,
         weights=weigh(dict(straight=14, corner=3, gt2=8, gt3=20, gt45=15, diag=22, slope=12, tilt=.5, turbo=45, cp=30, hole=75, ramp=250, bump=55, roulette=2),
                       38, 5, area(6000, 1800, 600, 800, 600, 1500, 900, 300, 300), without=('hole-tilt', 'pillar-tilt', 'tilt-stretch', 'bump-slope', 'bump-tilt'))),
@@ -87,6 +96,54 @@ even.update({'dirt-to-road': 1500, 'dirt-high-to-road': 1000, 'dirt-terrain-bord
 types['chaos'] = dict(description='Everything can come at any point, on every surface.',
                       maxTransitions=stay(8), startHeight=[0, 2, 4, 6, 8, 10, 13], **wild, weights=even)
 
+# The subtypes: how often each is picked (Nadeo's number of such tracks), what it changes, its weights.
+subtypes = {
+    'race': dict(
+        platform=dict(odds=9, description='Road and platform in turn, now and then a loop or wallride.', minShare={'connectorTypes': PLATFORM, 'percent': 25}, maxTransitions=stay(6),
+                      weights=weigh(dict(straight=9, corner=4.5, gt2=7, gt3=17, gt45=17, diag=7, slope=4, tilt=1, turbo=7, cp=14, hole=3, wheel=1.5, ramp=8, roulette=1.5),
+                                    4, 10, area(6000, 3600, 800, 1800, 1000, 1400, 400, 60, 6000))),
+        banked=dict(odds=6, description='Road with many banked turns, and hills; no platform.',
+                    weights=weigh(dict(straight=7, corner=3, gt2=5, gt3=12, gt45=12, diag=5, slope=6, tilt=10, turbo=7, cp=14, hole=3.5, wheel=1.5, ramp=8, roulette=1.5),
+                                  2.5, 60, NO_PLATFORM)),
+        hills=dict(odds=3, description='Plain road, flat and over hills; no platform, no banked turns.',
+                   weights=weigh(dict(straight=16, corner=7, gt2=12, gt3=30, gt45=30, diag=12, slope=12, turbo=7, cp=16, hole=4, wheel=1, ramp=6, roulette=1.5),
+                                 2, 0, NO_PLATFORM)),
+        dirt=dict(odds=8, description='Road with dirt stretches.', minShare={'connectorTypes': DIRT, 'percent': 20}, maxTransitions=[stay(8, DIRT), stay(2)], startRoad=[0, 200, 400],
+                  weights=weigh(dict(straight=9, corner=4.5, gt2=7, gt3=17, gt45=17, diag=7, slope=7, tilt=2, turbo=7, cp=14, hole=5.5, wheel=1.5, ramp=8, roulette=1.5, dirt=6, dirtlink=60),
+                                1, 10, area(6000, 3600, 800, 1800, 1000, 0, 0, 0, 1000)))),
+    'speed': {
+        'no-stunts': dict(odds=3, description='Fast platform and road in turn, with hills; no loops or wallrides.',
+                          weights=weigh(dict(straight=20, gt3=25, gt45=35, diag=15, slope=22, turbo=15, cp=35, ramp=8, roulette=1.5),
+                                        0, 0, area(6000, 2600, 1500, 1800, 0, 0, 0, 0, 1400))),
+        'stunts': dict(odds=2, description='Fast platform and road in turn, with loops, wallrides and pipes.',
+                       weights=weigh(dict(straight=20, gt3=25, gt45=35, diag=15, slope=12, turbo=15, cp=35, ramp=8, roulette=1.5),
+                                     12, 0, area(6000, 2600, 1500, 1800, 1200, 900, 500, 250, 1400))),
+        'dirt': dict(odds=3, description='Fast platform, road and dirt in turn.', minShare=[{'connectorTypes': PLATFORM, 'percent': 15}, {'connectorTypes': DIRT, 'percent': 10}],
+                     maxTransitions=[stay(6), stay(8, DIRT)], startHeight=[1, 2, 3],
+                     weights=weigh(dict(straight=20, gt3=25, gt45=35, diag=15, slope=8, turbo=25, cp=35, ramp=8, roulette=1.5, dirt=40, dirtlink=50),
+                                   0, 0, area(6000, 2600, 1500, 1800, 1200, 100, 50, 30, 9000)))},
+    'obstacle': dict(
+        stunts=dict(odds=4, description='Loops, wallrides and pipes joined by road and a little platform.',
+                    weights=weigh(dict(straight=30, corner=5, gt2=15, gt3=40, gt45=35, diag=22, slope=2, turbo=45, cp=30, hole=4, roulette=2),
+                                  60, 0, area(6000, 600, 600, 800, 600, 2500, 1500, 500, 600))),
+        hazards=dict(odds=2, description='Road full of pillars, holes, narrow pieces and ramps, with hills; no loops, no platform.',
+                     weights=weigh(dict(straight=14, corner=3, gt2=8, gt3=20, gt45=15, diag=22, slope=17, tilt=1.5, turbo=10, cp=30, hole=75, ramp=250, bump=75, roulette=2),
+                                   0, 5, NO_PLATFORM, without=('hole-tilt', 'pillar-tilt', 'tilt-stretch', 'bump-slope', 'bump-tilt'))),
+        platform=dict(odds=2, description='Mostly platform, flat and sloped, with jumps; few obstacles.', minShare={'connectorTypes': PLATFORM, 'percent': 35}, maxTransitions=stay(8),
+                      weights=weigh(dict(straight=14, corner=3, gt2=8, gt3=20, gt45=15, diag=22, slope=20, turbo=45, cp=30, hole=8, ramp=30, roulette=2),
+                                    0, 0, area(6000, 5000, 900, 1200, 0, 0, 0, 0, 2000)))),
+}
+for name, kinds in subtypes.items():
+    for k in kinds.values(): k['weights'] = changes(k['weights'], types[name]['weights'])
+    types[name]['subtypes'] = kinds
+
 for t in types.values():
     t['weights'] = {i: rounded(v) for i, v in sorted(t['weights'].items())}
-json.dump(types, sys.stdout, indent=2)
+
+# As the file is written: lists of numbers on one line.
+path = R + 'track-types/Stadium.json'
+data = json.load(open(path)); data['types'].update(types)
+data['types'] = {i: {**{f: v for f, v in t.items() if f not in ('weights', 'subtypes')}, 'weights': t['weights'], **({'subtypes': t['subtypes']} if 'subtypes' in t else {})}
+                 for i, t in sorted(data['types'].items())}
+text = re.sub(r'\[[\s\d,.]+\]', lambda m: '[' + ', '.join(m[0][1:-1].replace(',', ' ').split()) + ']', json.dumps(data, indent=2, ensure_ascii=False))
+open(path, 'w').write(text + '\n')

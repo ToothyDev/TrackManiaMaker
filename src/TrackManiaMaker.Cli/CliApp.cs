@@ -278,7 +278,7 @@ public static class CliApp
         var environment = new Option<string>("--environment") { Description = "Game environment (from the catalog).", Required = true };
         var seed = new Option<int>("--seed") { Description = "Random seed (0 or more); same seed + inputs = same track.", Required = true };
         var time = new Option<int>("--time") { Description = $"Wanted driving time in seconds (default {DefaultSeconds}).", DefaultValueFactory = _ => DefaultSeconds };
-        var trackType = new Option<string>("--type") { Description = "Track type (from data/track-types/, e.g. tech, fullspeed, race); default: blocks and prefabs weighted by how often real maps use them." };
+        var trackType = new Option<string>("--type") { Description = "Track type (from data/track-types/, e.g. tech, fullspeed, race), or one of its subtypes (e.g. race/banked; without one the seed picks); default: blocks and prefabs weighted by how often real maps use them." };
         var output = OutputOption("Where to write the track spec (JSON).");
 
         var command = new Command("generate", "Generate a random track spec.") { environment, seed, time, trackType, output };
@@ -315,7 +315,7 @@ public static class CliApp
                     {
                         error.WriteLine(types is null
                             ? $"There are no track types for environment '{env}'."
-                            : $"Unknown track type '{typeId}'; {env} has: {string.Join(", ", types.Types.Keys)}.");
+                            : $"Unknown track type '{typeId}'; {env} has: {string.Join(", ", types.Types.Keys)}; subtypes: {string.Join(", ", types.Types.Values.SelectMany(t => t.Subtypes).Select(s => s.Type.FullId))}.");
                         return UsageErrorExitCode;
                     }
                 }
@@ -324,7 +324,7 @@ public static class CliApp
                 File.WriteAllBytes(outputFile.FullName, SpecJson.Write(trackSpec));
                 var seconds = TrackValidator.Validate(trackSpec, catalog, prefabs, physics).Profile?.Seconds ?? 0;
                 parseResult.InvocationConfiguration.Output.WriteLine(
-                    $"Wrote track spec '{trackSpec.Name}' ({trackSpec.Pieces.Count} pieces, about {seconds:0.0} s) to {outputFile.FullName}");
+                    $"Wrote track spec '{trackSpec.Name}' ({(trackSpec.FullStyleId is { } style ? style + ", " : "")}{trackSpec.Pieces.Count} pieces, about {seconds:0.0} s) to {outputFile.FullName}");
                 return 0;
             }
             catch (Exception e) when (IsDataError(e) || e is GenerationException or TrackTypeFormatException)

@@ -46,7 +46,7 @@ variants/sub-variants: the builder picks those from the neighbours, like the edi
 | `name` | yes | string | Which generator, e.g. `"random"`. |
 | `version` | yes | string | Generator version. Raised whenever a change makes the same seed produce a different track. |
 | `seed` | yes | integer | `0` to `2147483647`. |
-| `options` | no | object | The other generator inputs (e.g. `{"length": 20}`), so the run can be repeated exactly. Values: strings or integers. |
+| `options` | no | object | The other generator inputs (e.g. `{"length": 20}`), so the run can be repeated exactly; the random generator also notes here the `subtype` the seed picked ([track-types.md](track-types.md#subtypes-issue-108-decision-236)). Values: strings or integers. |
 
 Same generator name, version, seed and options + same catalog → identical spec, byte
 for byte (decision 13).

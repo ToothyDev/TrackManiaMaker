@@ -55,7 +55,7 @@ public sealed class TrackMap
         var shapes = data.LoadBlockShapes();
         var blocks = Blocks.Select(b => shapes.Place(b) is { } units ? new ThumbnailBlock(b.Name, units) : null).OfType<ThumbnailBlock>().ToList();
         var line = TrackBuilder.Line(spec, catalog, prefabs, physics);
-        var text = new ThumbnailText(Medals?.Author, spec.StyleId, spec.Generator?.Seed);
+        var text = new ThumbnailText(Medals?.Author, spec.FullStyleId, spec.Generator?.Seed);
         return TrackThumbnail.Draw(line, profile, catalog.Grid.SizeX, ThumbnailLayers.All, text, data.LoadFont(),
             blocks, physics.CellHeight, catalog.Environment, scale);
     }
