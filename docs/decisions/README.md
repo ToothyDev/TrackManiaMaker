@@ -564,3 +564,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #78 — hops off banked road (2026-12-26)
 
 - [226](226.md) No `launch` for the tilt transitions: the real hop off the bank is ~0.2 m high and lands ~20 m past the block (measured); the model's crest already flies from ~400 km/h; hops under `bumpHeight` still brake and steer
+
+## Issue #65 — wonky long fullspeed tracks (2026-12-26)
+
+- [227](227.md) Long fullspeed tracks: patient spots draw flat turns for the entry speed first, then 100 km/h less, then 250 km/h as a way out (hard braking about halved, walled turns doubled); no hard braking at all → no tracks; ramps on the platform tried, not adopted (generator 0.86.0)
