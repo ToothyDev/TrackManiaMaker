@@ -138,7 +138,7 @@ public static partial class RandomGenerator
             if (area.Stunt is not { } stunt)
                 return null;
             var weight = WeightOf(stunt.Pipe.Id);
-            if (weight <= 0 || !turnBack && !Roll(area, weight))
+            if (weight <= 0 || !turnBack && !Roll(area, patient ? weight * WallTimes : weight))
                 return null;
             // Half the walled turns are a smooth 180° (task 10.5d), a third of those a turnaround (task 10.10) where the car is
             // fast enough for it.

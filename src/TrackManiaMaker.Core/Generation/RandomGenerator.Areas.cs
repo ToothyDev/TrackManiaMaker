@@ -61,9 +61,9 @@ public static partial class RandomGenerator
         /// floor and the run after a walled turn need, and half the layouts are drawn as a smooth 180° or a turnaround
         /// (<see cref="PickWall"/>), its walls run as short as real maps run them.</param>
         private List<(int Width, List<AreaStep> Steps, int Shift)> DrawLayouts(CatalogArea area, double kmh, bool lay, bool straightOnly = false, int entryY = int.MaxValue,
-            int ahead = int.MaxValue)
+            int ahead = int.MaxValue, bool brakes = false)
         {
-            var fit = TurnFit((patient ? Math.Min(kmh, PatientTurnKmh) : kmh) + AreaSpeedHeadroomKmh);
+            var fit = TurnFit((brakes ? Math.Max(Math.Min(kmh, PatientTurnKmh), kmh - Hard) : patient ? Math.Max(Math.Min(kmh, PatientTurnKmh), kmh - Slower) : kmh) + AreaSpeedHeadroomKmh);
             var cramped = ahead < (fit ?? MaxTurnCells) + Areas.AreaLayouts.WalledRoom;
             var widthBefore = WidthBefore();
             // A stunt's lanes are 1–2 cells wide: none right after a wide area, unless the car must turn back (decision 213).
