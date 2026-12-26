@@ -516,15 +516,16 @@ public static partial class SpeedSimulation
                             problems.Add(Broken("jump-short", f, f.NeededKmh));
                         else if (f.Gap && f.LandingPiece is not null && f.LandingAngle > physics.Margins.LandingAngle.Value + 1e-9)
                             problems.Add(Broken("jump-landing", f));
-                        // Off a crest or a launch (decision 216): a crest is braked for in the next round, a launch isn't.
-                        else if (!f.Gap && f.LandingPiece is not null && physics.Margins.FlightLandingAngle is { } steepest && f.LandingAngle > steepest.Value + 1e-9)
+                        // Off a crest or a launch (decisions 216 and 230): a crest is braked for in the next round, a launch isn't.
+                        else if (!f.Gap && f.LandingPiece is not null
+                            && (LandsTooSteeply(physics, f.LandingAngle) || HitsUphillTooHard(physics, f.IntoRoad, f.Uphill)))
                         {
-                            problems.Add(Broken("landing-angle", f));
+                            problems.Add(Broken(LandsTooSteeply(physics, f.LandingAngle) ? "landing-angle" : "uphill-landing", f));
                             if (launch is null)
                                 // (all of the crest at once: held back at one point only, the car takes off at the next)
                                 for (var j = i0; j < n - 1 && pts[j] is { Curvature: < 0, Gap: false, Wall: null }; j++)
                                 {
-                                    var max = FlatEnough(line, physics, j, speed, steepest.Value, out var looked);
+                                    var max = FlatEnough(line, physics, j, speed, out var looked);
                                     read = Math.Max(read, looked);
                                     if (max < speed)
                                         tooFast.Add((j, j, max));

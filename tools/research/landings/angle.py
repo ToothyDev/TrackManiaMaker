@@ -32,8 +32,14 @@ def one(path):
         gap=any(not any(y<=cell(S[t])[1] for y in col.get((cell(S[t])[0],cell(S[t])[2]),[])) for t in range(a,k))
         jump=any(norm([S[t+1][i]-S[t][i] for i in (1,2,3)])>60 or (norm(S[t+1][4:7])<1 and norm(S[t][4:7])>15) for t in range(k-1,k+10))
         after=[blk(S[t]) for t in range(k,k+11)]
+        vh=math.hypot(v[0],v[2]) or 1; up=math.degrees(math.atan2(-(u[0]*v[0]+u[2]*v[2])/vh,u[1]))   # the road's slope the way the car goes, + = uphill
+        out=max(sum(x*y for x,y in zip(S[t][4:7],u)) for t in range(k+1,k+6))                         # fastest away from that road within .5 s
+        a2=next((t for t in range(k+1,min(k+16,len(S)-3)) if S[t][18]==S[t+1][18]==S[t+2][18]==0),None)  # thrown again within 1.5 s
+        b2=a2 and next((t for t in range(a2,len(S)) if S[t][18]),len(S)-1)
+        hop=math.hypot(S[b2][1]-S[a2][1],S[b2][3]-S[a2][3]) if a2 else 0
+        rise=max(S[t][2] for t in range(a2,b2+1))-S[a2][2] if a2 else 0
         plain=not any(re.search('Curve|Corner|Loop|Wall|Turn|Diag|Pipe|Tilt|Turbo|Boost',n) for n in after)
-        rows.append(dict(f=path.split('/')[-1],name=d['name'][:24],t=S[k][0],kmh=sp*3.6,ang=ang,gap=gap,plain=plain,respawn=jump,no4=t4 is None,
+        rows.append(dict(into=into,up=up,out=out,hop=hop,rise=rise,f=path.split('/')[-1],name=d['name'][:24],t=S[k][0],kmh=sp*3.6,ang=ang,gap=gap,plain=plain,respawn=jump,no4=t4 is None,
             brake=any(S[t][8]>0 for t in range(k,k+6)),slip=slipof(S[k]),
             k05=norm(S[k+5][4:7])/sp,k1=norm(S[k+10][4:7])/sp,cos=math.cos(math.radians(ang)),
             slip05=slipof(S[k+5]),air=sum(S[t][18]==0 for t in range(k+1,k+11)),spin=max(norm(S[t][14:17]) for t in range(k+1,k+11)),

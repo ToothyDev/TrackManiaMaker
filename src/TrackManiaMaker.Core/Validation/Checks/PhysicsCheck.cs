@@ -27,6 +27,7 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 ///   with margin (at the <c>jumpSpeed</c> share of its takeoff speed), or not at all;</item>
 /// <item><c>physics.landing-angle</c> — off a crest it can't brake for in time, or off a launch, the car meets the road steeper than
 ///   <c>flightLandingAngle</c> (decision 216);</item>
+/// <item><c>physics.uphill-landing</c> — the same where the car hits climbing road harder than <c>uphillLandingSpeed</c> (decision 230);</item>
 /// <item><c>physics.jump-landing</c> — after a gap the car meets the road steeper than
 ///   <c>landingAngle</c>: a rough landing;</item>
 /// <item><c>physics.jump-blocked</c> — over a gap the car flies into a cell another piece fills, or anywhere on a jump's flight into an area's border wall.</item>
@@ -133,6 +134,18 @@ public static class PhysicsCheck
                     Expected: new() { ["maxLandingDegrees"] = R(max) },
                     Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["landingPiece"] = f.LandingPiece, ["landingDegrees"] = R(f.LandingAngle) },
                     Delta: new() { ["degrees"] = R(f.LandingAngle - max) });
+            }
+            case "uphill-landing":
+            {
+                var f = p.Flight!;
+                var max = physics.Margins.UphillLandingSpeed!.Value;
+                return new ValidationIssue("physics.uphill-landing",
+                    $"Piece {p.PieceIndex} ('{id}'): the car takes off here at {R(f.SpeedKmh)} km/h and hits the climbing road of piece {f.LandingPiece} at {R(f.IntoRoad)} m/s " +
+                    $"straight into it, harder than it may ({R(max)} m/s at most), so it would be thrown up again. Land on level road before the climb, or make the car slower here.",
+                    p.PieceIndex, path,
+                    Expected: new() { ["maxIntoRoadMs"] = R(max) },
+                    Actual: new() { ["takeoffKmh"] = R(f.SpeedKmh), ["landingPiece"] = f.LandingPiece, ["intoRoadMs"] = R(f.IntoRoad), ["landingDegrees"] = R(f.LandingAngle) },
+                    Delta: new() { ["ms"] = R(f.IntoRoad - max) });
             }
             case "gate-overflight":
             {
