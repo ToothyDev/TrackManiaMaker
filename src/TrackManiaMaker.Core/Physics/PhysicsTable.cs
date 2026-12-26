@@ -137,8 +137,14 @@ public sealed record BlockPhysics(
     /// </summary>
     public const string OntoPipeSuffix = "/onto-pipe";
 
+    /// <summary>
+    /// A block's <c>pipeRow</c> values (issue #68, decision 227: a row of quarter pipes into a road loop, keyed by the loop half it
+    /// comes down) are kept in the table under the block's id with this suffix.
+    /// </summary>
+    public const string PipeRowSuffix = "/pipe-row";
+
     /// <summary>The variants a block's table entry can hold, as the JSON field they are written in and the suffix they are kept under.</summary>
-    internal static readonly (string Field, string Suffix)[] Variants = [("down", DownSuffix), ("climb", ClimbSuffix), ("turnaround", TurnaroundSuffix), ("turnaroundRing", TurnaroundRingSuffix), ("pipe", PipeSuffix), ("ontoPipe", OntoPipeSuffix)];
+    internal static readonly (string Field, string Suffix)[] Variants = [("down", DownSuffix), ("climb", ClimbSuffix), ("turnaround", TurnaroundSuffix), ("turnaroundRing", TurnaroundRingSuffix), ("pipe", PipeSuffix), ("ontoPipe", OntoPipeSuffix), ("pipeRow", PipeRowSuffix)];
 
     /// <summary>The catalog block whose physics <paramref name="id"/> (a block id, perhaps with a suffix above) are.</summary>
     public static string BlockOf(string id)

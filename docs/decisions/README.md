@@ -567,4 +567,8 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 ## Issue #65 — wonky long fullspeed tracks (2026-12-26)
 
-- [227](227.md) Long fullspeed tracks: patient spots draw flat turns for the entry speed first, then 100 km/h less, then 250 km/h as a way out (hard braking about halved, walled turns doubled); no hard braking at all → no tracks; ramps on the platform tried, not adopted (generator 0.86.0)
+- [228](228.md) Long fullspeed tracks: patient spots draw flat turns for the entry speed first, then 100 km/h less, then 250 km/h as a way out (hard braking about halved, walled turns doubled); no hard braking at all → no tracks; ramps on the platform tried, not adopted (generator 0.87.0)
+
+## Issue #68 — turnaround row into a road loop (2026-12-26)
+
+- [227](227.md) A pipe row into a road loop is a prefab of its own (`pipe-row-into-loop`, `-from-platform`), not an ending of the area's turnaround (its exit is a road): the turnaround's row, then a loop half whose open top is over the entry lane; always 3 levels down, back 2 lanes beside; entry speed is decision 207's, an estimate (generator 0.86.0)

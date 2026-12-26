@@ -35,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.86.0";
+    public const string Version = "0.87.0";
 
     public const int MinSeconds = 1;
 
@@ -59,7 +59,7 @@ public static partial class RandomGenerator
 
     /// <summary>
     /// On areas a patient spot (decision 205) draws layouts this many times before it takes another part: each
-    /// with flat turns for this much less (km/h) than the car's entry speed (decision 227), so tight ones the driver brakes hard
+    /// with flat turns for this much less (km/h) than the car's entry speed (decision 228), so tight ones the driver brakes hard
     /// for are only a way out where nothing wider fits. None is sized below <see cref="PatientTurnKmh"/> (the headroom comes on top).
     /// </summary>
     private static readonly double[] PatientBraking = [0, 0, 100, double.PositiveInfinity];
