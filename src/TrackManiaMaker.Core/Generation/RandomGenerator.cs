@@ -35,7 +35,7 @@ public static partial class RandomGenerator
     public const string Name = "random";
 
     /// <summary>Raise whenever a change makes the same seed give a different track.</summary>
-    public const string Version = "0.86.0";
+    public const string Version = "0.87.0";
 
     public const int MinSeconds = 1;
 
@@ -219,10 +219,12 @@ public static partial class RandomGenerator
                     var arrows = new SeededRandom(seed + SpotStream * spot + ArrowStream);
                     // And the aiming for a crossing (issue #41).
                     var aims = new SeededRandom(seed + SpotStream * spot + AimStream);
+                    // And whether a fast car coming onto a road takes a run-up to a stunt (issue #77).
+                    var runs = new SeededRandom(seed + SpotStream * spot + RunUpStream);
                     // The room the track needs ahead to go on: to the finish (before a piece is simulated), or past it (after, task 11.6).
                     // (Each remembers what it worked out, so every spot has its own.)
                     var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
-                    var walk = new Walk(catalog, physics, random, rings, arrows, aims, middle, finishParts, seconds, type, laidOut, room, crossings.Kinds, crossings.Straights, crossings.Moves,
+                    var walk = new Walk(catalog, physics, random, rings, arrows, aims, runs, middle, finishParts, seconds, type, laidOut, room, crossings.Kinds, crossings.Straights, crossings.Moves,
                         abandoned: () => Volatile.Read(ref best) < spot || cancel.IsCancellationRequested, cuts: spot < QuickSpots ? 0 : PatientCuts);
                     if (!walk.TryFrom(PickStart(catalog, random, starts, type is null ? 0 : Draw(random, type.StartHeights))))
                         continue;
@@ -329,7 +331,7 @@ public static partial class RandomGenerator
     /// <param name="laidOut">Area layouts already made in this run, by <see cref="LayoutKey"/> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
     /// <param name="cuts">How often the search may cut the track back when its budget is spent (0 = a quick spot, decision 204).</param>
-    private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, SeededRandom aims, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
+    private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, SeededRandom aims, SeededRandom runs, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
         System.Collections.Concurrent.ConcurrentDictionary<LayoutKey, AreaLayout?> laidOut,
         (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room,
         List<CrossingKind> crossings, HashSet<string> straights, Dictionary<(string Type, Incline Incline, Direction Side), List<Move>> moves, Func<bool> abandoned, int cuts)
@@ -454,7 +456,7 @@ public static partial class RandomGenerator
             var jumps = lip || gap
                 ? (ring ? RingOptions(last).Where(Viable).Take(MaxJumpTries) : []).Concat(JumpOptions(last, parts).Where(Viable).Take(MaxJumpTries))
                 : [];
-            var options = lip ? jumps : (gap ? jumps : []).Concat(isLast || leaving ? [] : CrossingOptions(exits).Concat(Planned(last, exits))).Concat(Options(last, parts));
+            var options = lip ? jumps : (isLast || leaving ? [] : RunUpOptions(last, exits)).Concat(gap ? jumps : []).Concat(isLast || leaving ? [] : CrossingOptions(exits).Concat(Planned(last, exits))).Concat(Options(last, parts));
             foreach (var candidate in options)
             {
                 // An earlier start spot found a track (this one's is not needed), or the track is being cut back.
@@ -1210,6 +1212,7 @@ public static partial class RandomGenerator
             exitKmh.Add(0);
             flying.Add(false);
             metres.Add(0);
+            runUps.Add(null);
             counted.Add((0, 0));
             foreach (var cell in c.Placed.Cells)
                 if (!solid.TryAdd(cell, path.Count - 1))
@@ -1262,6 +1265,7 @@ public static partial class RandomGenerator
             exitKmh.RemoveAt(exitKmh.Count - 1);
             flying.RemoveAt(flying.Count - 1);
             metres.RemoveAt(metres.Count - 1);
+            runUps.RemoveAt(runUps.Count - 1);
             counted.RemoveAt(counted.Count - 1);
             return false;
         }

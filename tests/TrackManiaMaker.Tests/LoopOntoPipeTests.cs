@@ -141,9 +141,8 @@ public class LoopOntoPipeTests
     [InlineData(ToPlatform)]
     public void GeneratedTrack_GetsLoopsOntoPipes(string prefab)
     {
-        // (a launch off a platform takes most of the road before it, decision 212: a fast run-up makes them common, 5-7 in 10 seeds)
-        var type = GeneratedTracks.Fullspeed.With((prefab, 40000), ("road-turbo", 10000));
-        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Prefab == prefab), type, budget: 20);
+        // (on a run-up, decision 228)
+        var spec = GeneratedTracks.Find(t => GeneratedTracks.HasRunUpTo(t, prefab), GeneratedTracks.RunUpTo(prefab), budget: 20);
 
         AssertValid(ValidateWithPhysics(spec, prefabs: Prefabs));
     }
