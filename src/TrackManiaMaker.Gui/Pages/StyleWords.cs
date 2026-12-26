@@ -12,6 +12,11 @@ internal static class StyleWords
         ["tech"] = "Tight and technical: many tricky corners, braking and racing lines. Road only, never very fast.",
         ["fullspeed"] = "Flat out: wide platforms, big curves, turbos, loops and wallrides at 300 km/h and more.",
         ["dirt"] = "Sliding around: at least half of the track is on dirt, with dirt hills and waves, and road in between.",
+        ["race"] = "Like Nadeo's Race tracks: road that climbs, banks and winds, a bit of platform, now and then a loop or wallride.",
+        ["speed"] = "Like Nadeo's Speed tracks: fast platforms and road in turn, big curves, hills, turbos and jumps.",
+        ["obstacle"] = "Like Nadeo's Obstacle tracks: nearly half of it on walls and in pipes, turbos to get up there, holes and ramps.",
+        ["amplified"] = "Rare blocks all the time: holes, bumps, ramps, roulettes, loops, wallrides and rings.",
+        ["chaos"] = "The craziest: anything can come at any point, on every surface.",
     };
 
     public static string Name(string? id) => id is null ? "Mixed" : char.ToUpperInvariant(id[0]) + id[1..];

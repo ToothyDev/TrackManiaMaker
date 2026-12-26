@@ -844,12 +844,15 @@ public static partial class RandomGenerator
 
         /// <summary>
         /// The track type's limit on going onto or off a surface (decision 93). When the last one
-        /// leads into the finish (task 8.14), it waits until the run is nearly long enough.
+        /// leads into the finish (task 8.14), it waits until the run is nearly long enough. Where the
+        /// type wants the track to stay, none comes right after another (decision 233).
         /// </summary>
         private bool TransitionsLeft(Candidate c)
         {
             if (type?.MaxTransitions is not { } limit || !limit.IsTransition(c.Block))
                 return true;
+            if (limit.Stay && limit.IsTransition(path[^1].Block))
+                return false;
             var used = TransitionsMade(limit);
             return used < limit.Count && (!limit.LastIntoFinish || used + 1 < limit.Count || times[^1] >= seconds - FinishLeadSeconds);
         }

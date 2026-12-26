@@ -588,3 +588,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #79 — narrower floors (2026-12-26)
 
 - [232](232.md) Platform floors are usually 2 cells wide, not 3 (`widthWeights`; real floors are mostly 1-2); no weight for 1; decision 213's rules follow the usual width: no stunt right after an area wider than 3 (generator 0.91.0)
+
+## Issue #52 — more track types (2026-12-26)
+
+- [233](233.md) Types race, speed and obstacle copy the block mix of Nadeo's campaign tracks (62 of 65 measured in the user's replays), without their dirt (the user, for now); amplified turns real use round, chaos evens it; `maxTransitions.stay` forbids hopping onto the platform and straight off; dirt already matches Nadeo's (the older types' tracks don't change)

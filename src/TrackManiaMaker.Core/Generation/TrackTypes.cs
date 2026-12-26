@@ -55,8 +55,10 @@ public sealed record SurfaceShare(IReadOnlyList<string> ConnectorTypes, double P
 /// type (e.g. road onto the platform and back: a fullspeed track stays on it, decision 93).
 /// <see cref="LastIntoFinish"/>: the last of them is followed by the finish (task 8.14:
 /// full-speed maps leave the platform by launching into the finish).
+/// <see cref="Stay"/>: never two of them in a row, so the track doesn't hop onto the surface and
+/// straight off it again (decision 233).
 /// </summary>
-public sealed record SurfaceTransitions(IReadOnlyList<string> ConnectorTypes, int Count, bool LastIntoFinish = false)
+public sealed record SurfaceTransitions(IReadOnlyList<string> ConnectorTypes, int Count, bool LastIntoFinish = false, bool Stay = false)
 {
     public bool IsTransition(CatalogBlock block) =>
         block.Connectors.Any(c => ConnectorTypes.Contains(c.Type)) && block.Connectors.Any(c => !ConnectorTypes.Contains(c.Type));
@@ -82,7 +84,7 @@ public static class TrackTypeJson
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "types"];
     private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "startRoad", "gaps", "rings", "crossings", "bridges", "weights"];
     private static readonly string[] ShareFields = ["connectorTypes", "percent", "parts"];
-    private static readonly string[] TransitionFields = ["connectorTypes", "count", "lastIntoFinish"];
+    private static readonly string[] TransitionFields = ["connectorTypes", "count", "lastIntoFinish", "stay"];
 
     /// <summary>
     /// The types of an environment: <c>&lt;directory&gt;/&lt;environment&gt;.json</c>. Every weighted
@@ -228,16 +230,17 @@ public static class TrackTypeJson
         var count = Integer(Required(f, "count", path), path + "/count");
         if (count < 0)
             throw new TrackTypeFormatException("track-type.invalid-value", path + "/count", $"count must not be negative, not {count}.");
-        var intoFinish = false;
-        if (f.TryGetValue("lastIntoFinish", out var element2))
-            intoFinish = element2.ValueKind switch
-            {
-                JsonValueKind.True => true,
-                JsonValueKind.False => false,
-                _ => throw new TrackTypeFormatException("track-type.invalid-value", path + "/lastIntoFinish", "Expected true or false."),
-            };
-        return new SurfaceTransitions(types, count, intoFinish);
+        return new SurfaceTransitions(types, count, Flag(f, "lastIntoFinish", path), Flag(f, "stay", path));
     }
+
+    /// <summary>An optional true or false; false when missing.</summary>
+    private static bool Flag(Dictionary<string, JsonElement> f, string name, string path) =>
+        f.TryGetValue(name, out var element) && element.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => throw new TrackTypeFormatException("track-type.invalid-value", $"{path}/{name}", "Expected true or false."),
+        };
 
     private static List<string> ConnectorTypes(Dictionary<string, JsonElement> f, string path)
     {
