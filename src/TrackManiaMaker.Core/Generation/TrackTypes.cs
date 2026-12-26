@@ -56,7 +56,7 @@ public sealed record SurfaceShare(IReadOnlyList<string> ConnectorTypes, double P
 /// <see cref="LastIntoFinish"/>: the last of them is followed by the finish (task 8.14:
 /// full-speed maps leave the platform by launching into the finish).
 /// <see cref="Stay"/>: never two of them in a row, so the track doesn't hop onto the surface and
-/// straight off it again (decision 232).
+/// straight off it again (decision 233).
 /// </summary>
 public sealed record SurfaceTransitions(IReadOnlyList<string> ConnectorTypes, int Count, bool LastIntoFinish = false, bool Stay = false)
 {

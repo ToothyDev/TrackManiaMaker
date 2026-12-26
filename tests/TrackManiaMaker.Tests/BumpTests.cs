@@ -28,7 +28,7 @@ public class BumpTests
         });
     }
 
-    /// <summary>Real drives meet a street bump about once in 20 (decision 219): the types that list them do so far below any other part, but for the two that aren't like real tracks (decision 232).</summary>
+    /// <summary>Real drives meet a street bump about once in 20 (decision 219): the types that list them do so far below any other part, but for the two that aren't like real tracks (decision 233).</summary>
     [Fact]
     public void StreetBumps_AreTheRarestPartsOfTheirTypes()
     {

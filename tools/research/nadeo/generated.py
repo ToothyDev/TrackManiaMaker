@@ -1,4 +1,4 @@
-# The same shares as mix.py, of generated tracks (simulated run), to tune a type's weights by (decision 232).
+# The same shares as mix.py, of generated tracks (simulated run), to tune a type's weights by (decision 233).
 # Usage: generated.py <built trackmaniamaker.dll> <type> <seeds> <seconds> <empty folder for the tracks>
 import collections, json, os, statistics as st, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor

@@ -1,4 +1,4 @@
-# What the user's drives on Nadeo's TMNF campaign tracks (A01-E05) are driven on, by track type (decision 232): share of the distance
+# What the user's drives on Nadeo's TMNF campaign tracks (A01-E05) are driven on, by track type (decision 233): share of the distance
 # on the ground per kind of block, in how many tracks a kind has over 3 %, jumps over a gap off a road or platform end per 1000 cells.
 # Usage: mix.py <folder of the JSON dump, tools/research/dump>
 import collections, glob, json, math, re, statistics as st, sys

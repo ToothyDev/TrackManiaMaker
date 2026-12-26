@@ -1,4 +1,4 @@
-# The weights of the types race, speed, obstacle, amplified and chaos (decision 232): each block's own weight (its use in the user's
+# The weights of the types race, speed, obstacle, amplified and chaos (decision 233): each block's own weight (its use in the user's
 # maps) times a factor for its family, the factors tuned until generated.py shows the shares mix.py measures in Nadeo's tracks.
 # Prints the types as JSON. Usage: weights.py <repository>
 import collections, json, sys
@@ -52,8 +52,8 @@ types = {
     'race': dict(
         description="Like the Race tracks of Nadeo's TMNF campaign (without their dirt stretches): mostly road, flat, banked and sloped, with some platform and now and then a loop or wallride.",
         maxTransitions=stay(4), startHeight=[0, 2, 4, 6, 8], gaps=6.3, rings=10, crossings=8,
-        weights=weigh(dict(straight=16, corner=8, gt2=10, gt3=25, gt45=25, diag=10, slope=9, tilt=7, turbo=8, cp=22, hole=8, ramp=7, roulette=2),
-                      6, 30, area(6000, 3000, 800, 1800, 1000, 1400, 400, 60, 2800))),
+        weights=weigh(dict(straight=14, corner=7, gt2=10, gt3=25, gt45=25, diag=10, slope=9, tilt=6, turbo=8, cp=22, hole=8, ramp=7, roulette=2),
+                      6, 30, area(6000, 3600, 800, 1800, 1000, 1400, 400, 60, 5500))),
     'speed': dict(
         description="Like the Speed tracks of Nadeo's TMNF campaign (without their dirt stretches): fast platform and road in turn, big curves, hills, turbos and jumps; no tight corners, no banked road, no dirt.",
         minSpeed=180, minShare={'connectorTypes': PLATFORM, 'percent': 30}, maxTransitions=stay(6), startHeight=[2, 4, 6, 8, 10, 13],

@@ -1,6 +1,6 @@
 # Track types
 
-**Status: eight types used by `generate --type`: tech, fullspeed and dirt (tasks 8.1–8.5), race, speed and obstacle after Nadeo's campaign tracks, amplified and chaos (issue #52, decision 232).**
+**Status: eight types used by `generate --type`: tech, fullspeed and dirt (tasks 8.1–8.5), race, speed and obstacle after Nadeo's campaign tracks, amplified and chaos (issue #52, decision 233).**
 
 A **track type** is a driving style: tech, fullspeed, dirt, … (brief: "influences which
 prefabs are chosen and how they are parameterized"). It is data, one file per
@@ -25,7 +25,7 @@ code changes.
      type (road ↔ platform). With `lastIntoFinish`, the last of them is followed by the
      finish right away (task 8.14: full-speed maps leave the platform by launching into the
      finish); the generator makes it once the run is nearly long enough. With `stay`, no such piece comes right
-     after another: the track doesn't hop onto the platform and straight off it (decision 232; fullspeed doesn't have it).
+     after another: the track doesn't hop onto the platform and straight off it (decision 233; fullspeed doesn't have it).
    - `startHeight`: levels above the ground the start is placed at (default 0), or several of
      which each start spot draws one.
    - `startRoad` (decision 206): how far (m) the track drives before it heads for the surface of
@@ -150,23 +150,23 @@ in the user's dirt replays; no ramps). Tracks generate in about a second.
 hills, plain dirt road (also high) on the grass where it isn't part of one. A track leaves a patch on the ground through
 `dirt-terrain-border`, whose weight (400) sets the mix: the higher, the more and smaller patches.
 
-### race, speed, obstacle — after the tracks of Nadeo's TMNF campaign (issue #52, decision 232)
+### race, speed, obstacle — after the tracks of Nadeo's TMNF campaign (issue #52, decision 233)
 
 Measured in the user's drives on 62 of the 65 campaign tracks (share of the distance on the ground), and the weights tuned until
 generated 30 s tracks show about the same. Percent, Nadeo without its dirt and scenery → generated:
 
 | | race | speed | obstacle |
 |---|---|---|---|
-| road (flat) | 33 → 38 | 22 → 27 | 16 → 17 |
-| road slopes | 16 → 16 | 13 → 14 | 9 → 10 |
-| banked road | 11 → 15 | 0 → 0 | 1 → 2 |
-| platform | 15 → 8 | 29 → 23 | 10 → 14 |
-| platform slopes | 7 → 4 | 13 → 11 | 4 → 5 |
-| walls and pipes | 7 → 9 | 13 → 18 | 47 → 45 |
-| checkpoints | 5 → 5 | 4 → 2 | 3 → 2 |
-| turbos | 4 → 3 | 6 → 6 | 7 → 6 |
-| holes, ramps | 4 → 4 | 0 → 0 | 3 → 1 |
-| average speed (km/h) | 275 → 249 | 385 → 310 | 291 → 315 |
+| road (flat) | 33 → 37 | 22 → 23 | 16 → 13 |
+| road slopes | 16 → 17 | 13 → 11 | 9 → 8 |
+| banked road | 11 → 13 | 0 → 0 | 1 → 4 |
+| platform | 15 → 12 | 29 → 31 | 10 → 13 |
+| platform slopes | 7 → 5 | 13 → 13 | 4 → 4 |
+| walls and pipes | 7 → 5 | 13 → 14 | 47 → 52 |
+| checkpoints | 5 → 5 | 4 → 3 | 3 → 2 |
+| turbos | 4 → 3 | 6 → 5 | 7 → 4 |
+| holes, ramps | 4 → 3 | 0 → 0 | 3 → 1 |
+| average speed (km/h) | 275 → 256 | 385 → 310 | 291 → 319 |
 
 The simulated driver is careful, so generated speeds are a little low. **speed** has fullspeed's floor of 180 km/h, but road and platform in
 turn (at least 30 % platform) where fullspeed stays on the platform. **gaps:** 6.3, 9.3 and 16.7, as measured.

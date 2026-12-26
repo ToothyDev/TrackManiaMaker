@@ -106,7 +106,7 @@ public class TrackTypeTests
 
     /// <summary>
     /// Only the dirt type has dirt parts (user: the other types never contain drivable dirt; also race and speed, whose Nadeo
-    /// models do, decision 232), and the two types that take everything.
+    /// models do, decision 233), and the two types that take everything.
     /// </summary>
     [Fact]
     public void OnlyTheDirtType_UsesDirt()
@@ -134,7 +134,7 @@ public class TrackTypeTests
 
     /// <summary>
     /// The types after Nadeo's tracks and the two wild ones never hop onto the platform and straight off it (<c>stay</c>, decision
-    /// 232), and keep to their number of transitions.
+    /// 233), and keep to their number of transitions.
     /// </summary>
     [Theory]
     [InlineData("race")]
@@ -157,7 +157,7 @@ public class TrackTypeTests
         }
     }
 
-    /// <summary>Obstacle's walls and pipes (nearly half of Nadeo's Obstacle tracks) come as road stunts or in platform areas (decision 232).</summary>
+    /// <summary>Obstacle's walls and pipes (nearly half of Nadeo's Obstacle tracks) come as road stunts or in platform areas (decision 233).</summary>
     [Fact]
     public void ObstacleTracks_HaveWallridesOrPipes() =>
         Assert.True(GeneratedTracks.First(5, Types.Find("obstacle")).Count(t =>

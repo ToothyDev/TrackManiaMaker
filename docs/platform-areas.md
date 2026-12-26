@@ -71,7 +71,7 @@ wall 5 %, the rest mixed (slopes, pillars, ramps).
 
 - A third piece kind, `area`: `width`, `shift` and a `path` of straight / quarter-turn steps; the floor cells are
   derived from them, not listed (decision 94; the draft's `cells` / `entry` / `exit` / `line` fields were dropped).
-- Widths drawn by the catalog's `widthWeights` (point 2 above; weighted towards 3), at most a cell from the area before (decision 213).
+- Widths drawn by the catalog's `widthWeights` (point 2 above; weighted towards 2, decision 232), at most a cell from the area before (decision 213).
 - A turn's size comes from the car's speed and the grip curve (point 3): no new physics numbers.
 - The validator judges the one planned line; drivers choose their own in a wide area (decision 94).
 - Point 5's wallrides, quarter pipes and slopes became steps on an area's path ([dynamic-prefabs.md](dynamic-prefabs.md)).
