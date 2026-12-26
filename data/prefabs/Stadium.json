@@ -6,6 +6,10 @@
       "id": "loop",
       "description": "Road loop made of two loop halves that touch at the top. Entered from the South, it comes out facing North again, 4 cells to the side (left = +X, right = -X) and 1 cell back. Built by the road-loop layout (task 10.3), with the line the user's replays drive.",
       "weight": 14,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "params": [
         {
           "name": "side",
@@ -38,6 +42,10 @@
       "id": "road-wallride",
       "description": "Road wallride round a radius-3 corner (task 10.5c, decision 151): the road runs straight into a flat road-to-platform piece, turned sideways, in front of the first two road-level quarter pipes of a row; past it there is no floor, the car rides the pipes and the walls on them round the radius-3 corner wall on the pipes' top onto the second row, and back onto the road over the exit road-to-platform piece in front of that row's last two pipes. The walls step down one level per pipe away from the corner. Built by the road-wallride layout rule from the parts below, one variant per choice.",
       "weight": 34,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-wallride",
         "pipe": "platform-quarter-pipe",
@@ -107,6 +115,10 @@
       "id": "road-wallride-r2",
       "description": "Road wallride round a radius-2 corner (decision 152): as road-wallride, with the 2 × 2 corner wall; taken from about 320 km/h (Nadeo's C13-Race: 292), but mostly as fast as radius 3. Built by the road-wallride layout rule.",
       "weight": 16,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-wallride",
         "pipe": "platform-quarter-pipe",
@@ -176,6 +188,10 @@
       "id": "road-wallride-uturn",
       "description": "Road wallride round a smooth 180° (decision 152): as road-wallride, with two radius-3 corner walls side by side at the end of the U; the car comes back on a lane 2 cells beside the one it went in on (no floor between) and leaves over the exit road-to-platform piece. Built by the road-wallride layout rule.",
       "weight": 3,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-wallride",
         "pipe": "platform-quarter-pipe",
@@ -246,6 +262,10 @@
       "id": "road-lane-swap-loop",
       "description": "Road lane-swap pipe loop (task 10.7d, decision 159): the road runs into a flat road-to-pipe piece in front of a road-level quarter pipe with a loop end on it; the car goes up it, over the top and down the second pipe standing one cell back in the lane beside, facing on, and drives on over the road-to-pipe piece past it, climb levels up or down. A lone loop end over each road-to-pipe piece makes the four one roof. Built by the road-lane-swap-loop layout rule.",
       "weight": 7,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-lane-swap-loop",
         "pipe": "platform-quarter-pipe",
@@ -337,6 +357,10 @@
       "id": "road-gap-loop",
       "description": "Road gap loop (task 10.7d, decision 159): climbing, the road runs into a road-to-pipe piece in front of a road-level quarter pipe hit head-on, its column a gap of two levels; the car goes up it, over the top and down a second pipe standing over the entry, through the gap onto a road-to-pipe piece climb levels up past the column. Driven down (climb negative), the road runs over a road-to-pipe piece and a dead-end road in the gap into the pipe standing one cell on, and the car comes down the front column's pipe onto a road-to-pipe piece under it. Built by the road-gap-loop layout rule.",
       "weight": 2,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-gap-loop",
         "pipe": "platform-quarter-pipe",
@@ -392,6 +416,10 @@
       "id": "road-gap-loop-to-platform",
       "description": "Road gap loop up onto a platform (decision 159): the road runs into a road-to-pipe piece in front of a road-level quarter pipe hit head-on, its column walled up to a dead-end road in a one-level gap; the car goes up it, over the top and down a second pipe standing on its own dead-end road over the entry, through the gap onto the platform floor past the column, climb levels up (the platform areas' gap loop, decision 157, entered from a road). The floor is the next piece. Built by the road-gap-loop layout rule with a landing. Driven down (negative climb, task 10.7h, decision 161): the road gap loop driven down with the platform's circuit quarter pipe on the platform floor in front, its column walled up to the dead-end road at the upper road's level, two levels of air, a wall and the loop end; the road-level pipe standing at the upper level one cell on, the platform floor under it; the climb then counts the car's levels (the platform floor lies a level below a road at the same height), up the floor's block levels.",
       "weight": 6,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-gap-loop",
         "pipe": "platform-quarter-pipe",
@@ -602,6 +630,10 @@
       "id": "road-lane-swap-loop-to-platform",
       "description": "Lane-swap pipe loop from a road onto a platform (decision 159): the road runs into the road-to-pipe piece in front of a road-level quarter pipe with a loop end on it; the car goes up it, over the top and down the platform's quarter pipe one cell back in the lane beside, onto the platform floor past it, climb levels up or down (0: the platform at the road's height, no walls). Built by the road-lane-swap-loop layout rule.",
       "weight": 7,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-lane-swap-loop",
         "pipe": "platform-quarter-pipe",
@@ -696,6 +728,10 @@
       "id": "pipe-into-loop",
       "description": "Pipe into a road loop (issue #24, decision 207): the road-to-pipe piece in front of a road-level quarter pipe, hit head-on; the car goes up it, over the loop end on top and down a road loop half that stands over the entry, and comes out on the road heading on, 2 lanes to the side (left = +X, right = -X), climb levels up or (mostly) down. The loop end's top lies 11 levels over the loop half's road, so the wall under it is climb + 3 high; where it is tall enough it shows an arrow to the side. Built by the road-pipe-into-loop layout rule.",
       "weight": 2,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-pipe-into-loop",
         "pipe": "platform-quarter-pipe",
@@ -815,6 +851,10 @@
       "id": "loop-onto-pipe",
       "description": "Road loop onto a pipe (issue #26, decision 210): the car goes up a road loop half, over the loop ends of a row of two pipe columns right behind its open top and down a quarter pipe, and comes out over the road-to-pipe piece on the road heading on, 3 lanes to the side (left = +X, right = -X), climb levels up. The loop ends' top lies 11 levels over the loop half's road, so the wall under them is 3 - climb high. Built by the road-loop-onto-pipe layout rule.",
       "weight": 30,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-loop-onto-pipe",
         "pipe": "platform-quarter-pipe",
@@ -864,6 +904,10 @@
       "id": "loop-onto-pipe-to-platform",
       "description": "Road loop onto a pipe (issue #26, decision 210): the car goes up a road loop half, over the loop ends of a row of two pipe columns right behind its open top and down a quarter pipe, and comes out on the platform's floor heading on, 3 lanes to the side (left = +X, right = -X), climb levels up. The loop ends' top lies 11 levels over the loop half's road, so the wall under them is 3 - climb high. Built by the road-loop-onto-pipe layout rule.",
       "weight": 50,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-loop-onto-pipe",
         "pipe": "platform-quarter-pipe",
@@ -916,6 +960,10 @@
       "id": "pipe-row-into-loop",
       "description": "Pipe row into a road loop (issue #68, decision 227): the 2-long road-to-platform piece beside a row of 7 road-level quarter pipes, loop ends on the far 5 and one more past them; the car rides diagonally up the row as in a turnaround, over the loop ends at its end into the open top of a road loop half standing across it, down that and out on the road heading back, 2 lanes to the side (left = +X, right = -X) and 3 levels down. Built by the road-pipe-row-into-loop layout rule. Block for block Standortfaktor's.",
       "weight": 100,
+      "approach": {
+        "straightCells": 3,
+        "tightCornersOnly": true
+      },
       "layout": {
         "kind": "road-pipe-row-into-loop",
         "pipe": "platform-quarter-pipe",

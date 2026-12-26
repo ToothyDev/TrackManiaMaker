@@ -1,4 +1,5 @@
 using TrackManiaMaker.Core.Geometry;
+using TrackManiaMaker.Core.Prefabs;
 
 namespace TrackManiaMaker.Core.Validation.Checks;
 
@@ -12,6 +13,9 @@ namespace TrackManiaMaker.Core.Validation.Checks;
 /// A <c>departure</c> rule is the same for the road after the prefab, up to the finish
 /// (<c>track.departure</c>, decision 82): a wallride's short exit into a curve the other way
 /// was "clunky".
+/// A rule for tight corners only (decision 235) minds nothing but a flat one-cell corner within
+/// its cells: the car leaves that slow and at an angle. Wide and banked curves, prefabs and the
+/// start are fine.
 /// </summary>
 public static class ApproachCheck
 {
@@ -33,12 +37,14 @@ public static class ApproachCheck
     }
 
     private static void Report(ValidationContext context, int i, string checkId, string where,
-        (int StraightCells, string? CurveTurn) rule, (bool Ok, int Cells, string? Curve) result)
+        ApproachRule rule, (bool Ok, int Cells, string? Curve) result)
     {
         var (ok, cells, curve) = result;
         if (ok)
             return;
-        var needs = rule.CurveTurn is null
+        var needs = rule.TightCornersOnly
+            ? $"{rule.StraightCells} cell(s) of straight road between it and a tight corner"
+            : rule.CurveTurn is null
             ? $"{rule.StraightCells} cell(s) of straight road right {where} it"
             : $"{rule.StraightCells} cell(s) of straight road right {where} it, or a {rule.CurveTurn} curve";
         var has = curve is null ? $"{cells} straight cell(s)" : $"{cells} straight cell(s), then a {curve} turn";
@@ -57,16 +63,16 @@ public static class ApproachCheck
     /// counted, and the curve met (if any).
     /// </summary>
     public static (bool Ok, int Cells, string? Curve) Evaluate(
-        (int StraightCells, string? CurveTurn) rule, IEnumerable<(WorldConnector Entry, WorldConnector Exit)?> before)
+        ApproachRule rule, IEnumerable<(WorldConnector Entry, WorldConnector Exit)?> before)
     {
         var cells = 0;
         foreach (var piece in before)
         {
             if (piece is not { } p)
-                return (false, cells, null);
+                return (rule.TightCornersOnly, cells, null);
             var turn = TrackPath.TurnOf(p.Entry, p.Exit);
             if (turn != "straight")
-                return (turn == rule.CurveTurn, cells, turn);
+                return (rule.TightCornersOnly ? !TrackPath.IsTightCorner(p.Entry, p.Exit) : turn == rule.CurveTurn, cells, turn);
             if ((cells += TrackPath.StraightCells(p.Entry, p.Exit)) >= rule.StraightCells)
                 return (true, cells, null);
         }

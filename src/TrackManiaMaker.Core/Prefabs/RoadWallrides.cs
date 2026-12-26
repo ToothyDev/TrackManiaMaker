@@ -196,7 +196,7 @@ public static class RoadWallrides
             // The wall's physics are its corner's (the lowest corner part): radius 2 and 3 are taken at different speeds.
             LineWalls = wallTo >= wallFrom ? [(wallFrom, wallTo, parts.Corners.MinBy(AreaStunt.Height)!.Id)] : null,
             LineRides = rideTo >= rideFrom ? [(Math.Max(0, rideFrom - 1), Math.Min(line.Count - 1, rideTo + 1))] : null,
-            Departure = room > 0 ? (room, null) : null,
+            Departure = room > 0 ? new ApproachRule(room, null) : null,
         }, null);
     }
 

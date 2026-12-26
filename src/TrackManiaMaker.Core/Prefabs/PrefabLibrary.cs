@@ -73,9 +73,16 @@ public sealed record Prefab
 /// <summary>
 /// How the car must arrive at a prefab (or leave it): after (before) at least
 /// <see cref="StraightCells"/> cells of straight road, or straight out of (into) a curve that
-/// turns the way parameter <see cref="CurveParam"/> says ("left"/"right").
+/// turns the way parameter <see cref="CurveParam"/> says ("left"/"right"). With
+/// <see cref="TightCornersOnly"/> only a tight corner needs those cells (decision 235).
 /// </summary>
-public sealed record PrefabApproach(int StraightCells, string? CurveParam);
+public sealed record PrefabApproach(int StraightCells, string? CurveParam, bool TightCornersOnly = false);
+
+/// <summary>
+/// A <see cref="PrefabApproach"/> for one variant: <paramref name="CurveTurn"/> is the way a curve may turn
+/// ("left"/"right"; null = no curve is enough).
+/// </summary>
+public readonly record struct ApproachRule(int StraightCells, string? CurveTurn, bool TightCornersOnly = false);
 
 /// <summary>
 /// A parameter: its allowed values (all integers or all strings) and the default; <see cref="Weights"/> (task 10.7h, decision
@@ -151,14 +158,12 @@ public sealed record PrefabVariant
     public IReadOnlyList<(int From, int To)>? LineRides { get; init; }
 
     /// <summary>
-    /// The prefab's approach rule for this variant (null = any way): <c>StraightCells</c> of
-    /// straight road before it, unless the curve before it turns <c>CurveTurn</c> ("left" or
-    /// "right"; null = no curve is enough).
+    /// The prefab's approach rule for this variant (null = any way).
     /// </summary>
-    public (int StraightCells, string? CurveTurn)? Approach { get; init; }
+    public ApproachRule? Approach { get; init; }
 
     /// <summary>The same for the road after the exit (decision 82).</summary>
-    public (int StraightCells, string? CurveTurn)? Departure { get; init; }
+    public ApproachRule? Departure { get; init; }
 
     /// <summary>
     /// The variant as placed by a spec piece: its <see cref="Line"/>, in the prefab's own grid, moved to

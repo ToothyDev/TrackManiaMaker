@@ -593,3 +593,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 - [233](233.md) Types race, speed and obstacle copy the block mix of Nadeo's campaign tracks (62 of 65 measured in the user's replays), without their dirt (the user, for now); amplified turns real use round, chaos evens it; `maxTransitions.stay` forbids hopping onto the platform and straight off; dirt already matches Nadeo's (the older types' tracks don't change)
 - [234](234.md) Three sloped blocks were flat at an end in the catalog (`road-hole-slope`, `road-diag-4x3-slope-mirror`, `road-turbo-roulette-down`): the survey's "no slope data" read as flat; a block's shape comes from cars driving over it, not from its neighbours in real maps, which have rough joins (generator 0.92.0)
+
+## Issue #109 — stunts right after a tight corner (2026-12-26)
+
+- [235](235.md) Stunts entered from a road need 3 cells of straight road after a tight one-cell corner (`approach` with `tightCornersOnly`); wide and banked curves, prefabs and the start may be closer; platform entries not covered (generator 0.93.0)
