@@ -34,7 +34,8 @@ public sealed record PieceSpeed(
 /// <see cref="ShortPiece"/>: the piece after a gap that the car doesn't reach with margin — at
 /// <see cref="JumpSpeed"/> of its takeoff speed it would fall short of that piece's road (or it does
 /// even at full speed); <see cref="NeededKmh"/> = the takeoff speed that would do (infinite = none).
-/// <see cref="LandingAngle"/>: how steeply (degrees) the car meets the road it lands on (0 = it doesn't land).
+/// <see cref="LandingAngle"/>: how steeply (degrees) the car meets the road it lands on (0 = it doesn't land);
+/// <see cref="IntoRoad"/>: the part of its speed (m/s) straight into that road, <see cref="Uphill"/> = that road climbs (decision 230).
 /// <see cref="Blocked"/>: the first grid cell on the flight the car would fly into that another piece
 /// fills, and <see cref="BlockedPiece"/> that piece (−1 = unknown); or
 /// a cell an area's border wall can stand in (<see cref="BlockedByWall"/>, <see cref="BlockedPiece"/> = the area).
@@ -69,11 +70,13 @@ public sealed record Flight(
     int BlockedPiece = -1,
     bool BlockedByWall = false,
     int? RingMissed = null,
-    double RingOffset = 0);
+    double RingOffset = 0,
+    double IntoRoad = 0,
+    bool Uphill = false);
 
 /// <summary>
 /// A place where the simulated run breaks a physics rule. <see cref="Kind"/>: <c>landing</c>,
-/// <c>landing-speed</c>, <c>landing-angle</c>, <c>gate-overflight</c>, <c>area-takeoff</c>, <c>curve-speed</c>, <c>min-speed</c>, <c>stuck</c>,
+/// <c>landing-speed</c>, <c>landing-angle</c>, <c>uphill-landing</c>, <c>gate-overflight</c>, <c>area-takeoff</c>, <c>curve-speed</c>, <c>min-speed</c>, <c>stuck</c>,
 /// or for jumps over gaps (task 9.5) <c>jump-short</c>, <c>jump-landing</c>, <c>jump-blocked</c> or
 /// (on the ring's piece, task 9.17) <c>jump-ring</c>. <see cref="Boost"/>: how strong the turbos that vary (roulettes) boosted in
 /// the run that breaks it (issue #36, decision 220); not typical = the typical run doesn't break it.

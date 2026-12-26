@@ -296,6 +296,12 @@
       "source": "user",
       "ref": "decision 216",
       "note": "steepest landing after a crest or launch (deg), looser than over gaps: 95 % of the user's clean landings not over a gap (1364) meet the road at 28.9 or less; trouble rises from ~20 without a clear edge (user's choice)"
+    },
+    "uphillLandingSpeed": {
+      "value": 35,
+      "source": "measured",
+      "ref": "decision 230",
+      "note": "hardest hit straight into climbing road (m/s) after a crest or launch: of the user's landings on road slopes, none up to 33 was thrown up, 6 of 10 from 38 on were lifted or thrown off again"
     }
   },
   "surfaces": {

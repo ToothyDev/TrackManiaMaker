@@ -28,7 +28,7 @@ public static class PhysicsJson
     private static readonly string[] CurveFields = ["points"];
     private static readonly string[] PointFields = ["speed", "value", "source", "ref", "note"];
     private static readonly string[] SharePointFields = ["share", "value", "source", "ref", "note"];
-    private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed", "headroom", "flightLandingAngle"];
+    private static readonly string[] MarginFields = ["curveSpeed", "minSpeed", "landingClearance", "landingAngle", "jumpSpeed", "headroom", "flightLandingAngle", "uphillLandingSpeed"];
     private static readonly string[] BlockFields = ["minEntrySpeed", "maxSpeed", "turbo", "freeWheel", "launch", "ringBelow", "ringAbove", "dip", "hump", "humps", "wallExit", "wallPath", "wallClimb", "wallTime", "takeoffSpin", "exitSlip", "exitImpact", "turboWeakest", "turboStrongest", "down", "climb", "turnaround", "turnaroundRing", "pipe", "ontoPipe", "pipeRow"];
     private static readonly string[] VariantFields = ["minEntrySpeed", "wallExit", "wallPath", "wallTime"];
     private static readonly string[] TurboFields = ["acceleration", "seconds"];
@@ -98,7 +98,8 @@ public static class PhysicsJson
             Value(marginFields, "landingAngle", "/margins", new(v => v is > 0 and < 90, "between 0 and 90 (degrees, exclusive)")),
             Value(marginFields, "jumpSpeed", "/margins", Share),
             OptionalValue(marginFields, "headroom", "/margins", NonNegative),
-            OptionalValue(marginFields, "flightLandingAngle", "/margins", new(v => v is > 0 and < 90, "between 0 and 90 (degrees, exclusive)")));
+            OptionalValue(marginFields, "flightLandingAngle", "/margins", new(v => v is > 0 and < 90, "between 0 and 90 (degrees, exclusive)")),
+            OptionalValue(marginFields, "uphillLandingSpeed", "/margins", new(v => v > 0, "more than 0 (m/s)")));
 
         var blocks = new SortedDictionary<string, BlockPhysics>(StringComparer.Ordinal);
         if (f.TryGetValue("blocks", out var blocksElement))

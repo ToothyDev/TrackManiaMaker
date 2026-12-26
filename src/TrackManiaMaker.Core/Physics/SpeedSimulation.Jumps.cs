@@ -145,15 +145,14 @@ public static partial class SpeedSimulation
         // that spin × its airtime, and hits the road with the part of its velocity across the road. Settling takes the
         // landing clearance plus room for both.
         var clearUntil = pts[end].S + (landing < 0 ? 0 : physics.Margins.LandingClearance);
+        var intoRoad = landing < 0 ? 0 : SpeedIntoRoad(vhEnd, vzEnd, pts[landing].Grade);
         double slip = 0, impact = 0, room = landing < 0 ? 0 : physics.Margins.LandingClearance.Value;
         if (landing >= 0 && physics.Landing is { } settle)
         {
             var takeoff = launch?.Piece ?? start.Piece;
             var spin = TakeoffSpin(line, blocks, physics, settle, takeoff, pts[Math.Min(from + 1, end)].Piece);
             slip = Math.Min(90, spin * path.Time(dEnd) * 180 / Math.PI);
-            var grade = pts[landing].Grade;
-            impact = Math.Max(0, (vhEnd * grade - vzEnd) / Math.Sqrt(1 + grade * grade));
-            impact *= settle.HitShare;
+            impact = intoRoad * settle.HitShare;
             room = settle.Settle(room, slip, impact);
         }
 
@@ -278,7 +277,7 @@ public static partial class SpeedSimulation
         var kmh = PhysicsTable.KmhPerMs;
         var flight = new Flight(launch?.Piece ?? start.Piece, speed * kmh, pts[end].S - start.S, highest,
             landing < 0 ? null : pts[landing].Piece, landing < 0 ? 0 : v[landing] * kmh, curve, gap, room, slip, impact, stunt, gate, gateHeight, speedHit, hitKmh, hitLimit,
-            jump, overGap, shortPiece, neededSpeed * kmh, angle, blocked, blockedPiece, blockedByWall, ringMissed, ringOffset);
+            jump, overGap, shortPiece, neededSpeed * kmh, angle, blocked, blockedPiece, blockedByWall, ringMissed, ringOffset, intoRoad, landing >= 0 && pts[landing].Grade > 0);
         return (flight, end);
     }
 
@@ -286,12 +285,24 @@ public static partial class SpeedSimulation
     private static double LandingDegrees(double horizontal, double vertical, double grade) =>
         (PortableMath.Atan2(-vertical, horizontal) + PortableMath.Atan(grade)) * 180 / Math.PI;
 
+    /// <summary>The part of the car's speed (m/s) straight into the road it lands on.</summary>
+    private static double SpeedIntoRoad(double horizontal, double vertical, double grade) =>
+        Math.Max(0, (horizontal * grade - vertical) / Math.Sqrt(1 + grade * grade));
+
+    /// <summary>Whether a flight not over a gap meets the road steeper than it may (decision 216).</summary>
+    private static bool LandsTooSteeply(PhysicsTable physics, double degrees) =>
+        physics.Margins.FlightLandingAngle is { } steepest && degrees > steepest.Value + 1e-9;
+
+    /// <summary>Whether a flight not over a gap hits climbing road harder than it may (decision 230).</summary>
+    private static bool HitsUphillTooHard(PhysicsTable physics, double intoRoad, bool uphill) =>
+        uphill && physics.Margins.UphillLandingSpeed is { } hardest && intoRoad > hardest.Value + 1e-9;
+
     /// <summary>
     /// The fastest speed (m/s, in steps of 2 % down from <paramref name="speed"/>) at which the car, taking off from the crest at
-    /// point <paramref name="from"/>, meets the road at <paramref name="steepest"/> degrees or less (decision 216); at the least
+    /// point <paramref name="from"/>, meets the road neither too steeply (decision 216) nor, uphill, too hard (decision 230); at the least
     /// the speed that keeps it on the road there. <paramref name="read"/> = the furthest point looked at (the line's end: its length).
     /// </summary>
-    private static double FlatEnough(DrivingLine line, PhysicsTable physics, int from, double speed, double steepest, out int read)
+    private static double FlatEnough(DrivingLine line, PhysicsTable physics, int from, double speed, out int read)
     {
         var pts = line.PointArray;
         read = from + 1;
@@ -308,7 +319,8 @@ public static partial class SpeedSimulation
             if (j == line.PointCount)
                 return at;
             var d = pts[j].S - start.S;
-            if (LandingDegrees(path.HorizontalSpeed(d), path.VerticalSpeed(d), pts[j].Grade) <= steepest)
+            var (vh, vz, grade) = (path.HorizontalSpeed(d), path.VerticalSpeed(d), pts[j].Grade);
+            if (!LandsTooSteeply(physics, LandingDegrees(vh, vz, grade)) && !HitsUphillTooHard(physics, SpeedIntoRoad(vh, vz, grade), grade > 0))
                 return at;
         }
         return grounded;

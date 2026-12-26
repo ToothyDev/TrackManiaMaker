@@ -44,10 +44,11 @@ public sealed record CurvePoint(double SpeedKmh, double Value, string Source, st
 /// speed (task 9.5, decision 124); <see cref="Headroom"/> (m, optional): this much above the road the car's wheels
 /// would touch must be free on a flight (the car's height and how far real flights stray, decision 212);
 /// <see cref="FlightLandingAngle"/> (degrees, optional): the steepest a flight that is not over a gap (a crest, a launch)
-/// may meet the road at (decision 216).
+/// may meet the road at (decision 216); <see cref="UphillLandingSpeed"/> (m/s, optional): the hardest such a flight may hit
+/// road that climbs, as the part of its speed straight into the road (decision 230).
 /// </summary>
 public sealed record PhysicsMargins(PhysicsValue CurveSpeed, PhysicsValue MinSpeed, PhysicsValue LandingClearance, PhysicsValue LandingAngle, PhysicsValue JumpSpeed, PhysicsValue? Headroom = null,
-    PhysicsValue? FlightLandingAngle = null);
+    PhysicsValue? FlightLandingAngle = null, PhysicsValue? UphillLandingSpeed = null);
 
 /// <summary>
 /// Physics facts about one catalog block beyond its shape: a minimum entry speed (loops), a

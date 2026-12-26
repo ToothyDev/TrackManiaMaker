@@ -576,3 +576,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #77 — run-up to a pipe into a road loop (2026-12-26)
 
 - [229](229.md) Fullspeed takes a run-up (straights and turbos, up to 420 m) where it leaves the platform fast enough for `pipe-into-loop`, `loop-onto-pipe` or `-to-platform`, now weighed 100 each in it; untyped tracks unchanged (only 4 of 40 reach 467 km/h) (generator 0.88.0)
+
+## Issue #100 — hard landings on uphill road (2026-12-26)
+
+- [230](230.md) A flight not over a gap may hit climbing road at 35 m/s at most, straight into the road (`uphillLandingSpeed`, `physics.uphill-landing`): harder ones throw the car up, the angle alone doesn't tell, level road is harmless; the model's speed loss stays (generator 0.89.0)

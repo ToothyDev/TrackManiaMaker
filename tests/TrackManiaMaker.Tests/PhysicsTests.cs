@@ -304,6 +304,48 @@ public class PhysicsTests
         Assert.DoesNotContain(PhysicsTestData.ValidateWithPhysics(spec, WithSteepest(flight.LandingAngle + 1)).Errors, e => e.CheckId == "physics.landing-angle");
     }
 
+    /// <summary>Decision 230: a launch that hits the foot of a climb too hard is an error of its own; the same hit on level road is none.</summary>
+    [Fact]
+    public void LaunchOntoAClimb_HitsItTooHard()
+    {
+        var spec = PlatformRun(8, [.. PhysicsTestData.Straights(1), .. Hill, .. PhysicsTestData.Straights(3)]);
+        var flight = Assert.Single(PhysicsTestData.Simulate(spec, WithHardestUphill(null)).Flights, f => f.TakeoffPiece == 14);
+        Assert.True(flight.Uphill);
+
+        var result = PhysicsTestData.ValidateWithPhysics(spec, WithHardestUphill(flight.IntoRoad - 1));
+
+        var error = Assert.Single(result.Errors, e => e.CheckId == "physics.uphill-landing");
+        Assert.Equal(14, error.PieceIndex);
+        Assert.Equal(1, error.Delta!["ms"]!.GetValue<double>(), 0.11);
+        Assert.DoesNotContain(PhysicsTestData.ValidateWithPhysics(spec, WithHardestUphill(flight.IntoRoad + 1)).Errors, e => e.CheckId == "physics.uphill-landing");
+
+        var level = PlatformRun(8, [.. PhysicsTestData.Straights(12)]);
+        var onLevel = Assert.Single(PhysicsTestData.Simulate(level, WithHardestUphill(0.1)).Flights, f => f.TakeoffPiece == 14);
+        Assert.True(onLevel.IntoRoad > 0.1);
+        Assert.False(onLevel.Uphill);
+        Assert.DoesNotContain(PhysicsTestData.ValidateWithPhysics(level, WithHardestUphill(0.1)).Errors, e => e.CheckId == "physics.uphill-landing");
+    }
+
+    /// <summary>Decision 230: a crest whose flight would hit the next climb too hard is braked for, no more than needed.</summary>
+    [Fact]
+    public void Crest_TheCarWouldHitTheNextClimbTooHardAfter_IsBrakedFor()
+    {
+        var spec = PhysicsTestData.Chain([.. PhysicsTestData.Straights(12), .. Hill, .. PhysicsTestData.Straights(1), .. Hill, .. PhysicsTestData.Straights(8), Finish]);
+        var free = PhysicsTestData.Simulate(spec, WithHardestUphill(null)).Flights.First(f => f.Uphill);
+        var hardest = free.IntoRoad - 3;
+
+        var profile = PhysicsTestData.Simulate(spec, WithHardestUphill(hardest));
+
+        Assert.DoesNotContain(profile.Problems, p => p.Kind == "uphill-landing");
+        Assert.All(profile.Flights.Where(f => f.Uphill), f => Assert.InRange(f.IntoRoad, 0, hardest));
+        Assert.InRange(profile.Pieces[free.TakeoffPiece].MinKmh, free.SpeedKmh / 2, free.SpeedKmh - 1);
+    }
+
+    private static PhysicsTable WithHardestUphill(double? ms) => PhysicsTestData.Table with
+    {
+        Margins = PhysicsTestData.Table.Margins with { FlightLandingAngle = null, UphillLandingSpeed = ms is { } m ? new PhysicsValue(m, "estimate") : null },
+    };
+
     private static PhysicsTable WithSteepest(double? degrees) => PhysicsTestData.Table with
     {
         Margins = PhysicsTestData.Table.Margins with { FlightLandingAngle = degrees is { } d ? new PhysicsValue(d, "estimate") : null },

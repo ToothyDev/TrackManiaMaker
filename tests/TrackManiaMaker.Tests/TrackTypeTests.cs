@@ -367,12 +367,12 @@ public class TrackTypeTests
     public void Fullspeed_WeighsRoadLoops() =>
         Assert.True(Fullspeed.Weight("loop") > 0);
 
-    /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113), 2 or 3 rows deep, and the track is valid. Rare (1 seed in 7), so the slopes are weighed up.</summary>
+    /// <summary>Fullspeed slopes some area turns (task 8.16, decision 113), 2 or 3 rows deep, and the track is valid. Rare (1 seed in 7), so the slopes are weighed up (39 of 40 seeds).</summary>
     [Fact]
     public void Fullspeed_SlopesSomeTurns()
     {
         static bool SlopedTurn(AreaStep s) => s.Slope is not null && s.Turn != AreaTurn.Straight;
-        var spec = GeneratedTracks.Find(t => Steps(t).Any(SlopedTurn), Fullspeed.With(("circuit-slope-straight", 1200)));
+        var spec = GeneratedTracks.Find(t => Steps(t).Any(SlopedTurn), Fullspeed.With(("circuit-slope-straight", 4000)));
 
         Assert.All(spec.Pieces.Where(p => p.Path?.Any(SlopedTurn) == true), sloped =>
             Assert.InRange(sloped.Path!.First(s => s.Slope is not null).Rows!.Value, 2, 3));
