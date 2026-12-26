@@ -406,6 +406,32 @@ public class PhysicsTests
     }
 
     /// <summary>
+    /// Decision 235: a stunt's wall holds the car on the stunt, not in a corner of the road beside it. Both tracks are of
+    /// generator 0.92.0, whose car took the corner at 420 (before the loop) and 315 km/h (after it), as if on a straight.
+    /// </summary>
+    [Theory]
+    [InlineData("corner-before-loop.spec.json", 10)]
+    [InlineData("corner-after-loop.spec.json", 18)]
+    public void TightCornerBesideALoop_HasItsGripLimit(string file, int corner)
+    {
+        var spec = ReadSpec(file);
+        Assert.Equal("road-corner", spec.Pieces[corner].Block);
+
+        var result = ValidateWithPhysics(spec, prefabs: TestData.Prefabs);
+
+        Assert.InRange(result.Profile!.Pieces[corner].LimitKmh, 90, 170);
+    }
+
+    /// <summary>Decision 235: the car can't brake for the corner between turbos in front of the loop, so the track is refused.</summary>
+    [Fact]
+    public void TooFastIntoACornerBeforeALoop_IsACurveSpeedError()
+    {
+        var error = Assert.Single(ValidateWithPhysics(ReadSpec("corner-before-loop.spec.json"), prefabs: TestData.Prefabs).Errors);
+
+        Assert.Equal((10, "physics.curve-speed"), (error.PieceIndex, error.CheckId));
+    }
+
+    /// <summary>
     /// Task 9.9, decision 126: braking doesn't cancel a turbo's boost. In `min-speed-test` the
     /// user hit the wall in the corner (piece 5) right after a turbo (piece 4) even while braking;
     /// the model used to brake on the turbo from 190 to 143 km/h and pass it.
