@@ -72,6 +72,11 @@ public static partial class AreaLayouts
                 return $"a banked turbo is 1 to {bankRows - 1} rows across (the bank's slope straights), not {rowsAcross}.";
             if (step.Along is { } cellsAlong && (cellsAlong < 1 || cellsAlong > MaxBankAlong))
                 return $"a banked turbo is 1 to {MaxBankAlong} cells along its row, not {cellsAlong}.";
+            // A banked curve (issue #83, decision 231): the car comes back down off the bank, or first drives up onto it.
+            if (step.RunIn is not null && step.RunOut is not null)
+                return $"a banked turn has a runIn (the bank where it starts) or a runOut (the bank where it ends), not both.";
+            if ((step.RunIn ?? step.RunOut) is { } bankRun && bankRun < bankRows + 1)
+                return $"a banked turn's {(step.RunIn is null ? "runOut" : "runIn")} is at least {bankRows + 1} cells (the lanes the car crosses to clear the bank's {bankRows} rows), not {bankRun}.";
         }
         if (step.Loop == AreaLoop.Gap)
         {
@@ -169,8 +174,8 @@ public static partial class AreaLayouts
                     return $"{name} {run} needs a flat straight step of at least {run} cells {(name == "runIn" ? "before" : "after")} the walled turn.";
             }
         }
-        else if (step.RunIn is not null || step.RunOut is not null)
-            return $"runIn and runOut go with a walled turn (wall).";
+        else if (step.Bank is null && (step.RunIn is not null || step.RunOut is not null))
+            return $"runIn and runOut go with a walled turn (wall) or a banked one (bank).";
         if (step.UTurn == true && step.Wall is null)
             return $"a U-turn (uturn) is a walled turn (wall).";
         if (step.UTurn == true && step.Cells != (step.Radius ?? DefaultWallRadius))
@@ -231,7 +236,7 @@ public static partial class AreaLayouts
         // (sized up front: a wide turn has thousands, and growing the list is most of the cost, task 11.3)
         var pointCount = 1;
         foreach (var step in path)
-            pointCount += step.Turn == AreaTurn.Straight || step.Side is not null ? (int)Math.Round(step.Cells / Step) : (int)Math.Ceiling((step.Cells - 0.5) * Math.PI / 2 / Step);
+            pointCount += (step.Bank is null ? 0 : (int)Math.Round(((step.RunIn ?? 0) + (step.RunOut ?? 0)) / Step)) + step.Turn == AreaTurn.Straight || step.Side is not null ? (int)Math.Round(step.Cells / Step) : (int)Math.Ceiling((step.Cells - 0.5) * Math.PI / 2 / Step);
         var points = new List<(double X, double Z, int Hx, int Hz, int Level)>(pointCount);
         var (px, pz, hx, hz, level) = (0.5, 0.0, 0, 1, 0);
         points.Add((px, pz, hx, hz, level));
@@ -305,6 +310,20 @@ public static partial class AreaLayouts
             (px, pz, hx, hz) = (px + sx * d, pz + sz * d, -hx, -hz);
             points.Add((px, pz, hx, hz, level));
             surfaces.Add(LineRow.Flat(level));
+        }
+        // The line on for n cells while it moves reach cells over towards (tx, tz), as a half cosine (no kink), banded: a
+        // banked curve's way up onto its bank or back down off it (issue #83).
+        void Drift(int n, int reach, int tx, int tz)
+        {
+            var count = (int)Math.Round(n / Step);
+            for (var k = 1; k <= count; k++)
+            {
+                var a = n * k / (double)count;
+                var o = reach * (1 - PortableMath.Cos(Math.PI * k / count)) / 2;
+                points.Add((px + hx * a + tx * o, pz + hz * a + tz * o, hx, hz, level));
+                surfaces.Add(LineRow.Flat(level));
+            }
+            (px, pz) = (px + hx * n + tx * reach, pz + hz * n + tz * reach);
         }
         var stepIndex = -1;
         foreach (var step in path)
@@ -426,6 +445,12 @@ public static partial class AreaLayouts
                 walled[^1] = walled[^1] with { To = points.Count - 1 };
                 continue;
             }
+            if (step.Bank is { } curveRows && step.RunIn is { } climbCells)
+            {
+                // A banked curve whose bank lies along the way in: the car drives up onto it, then turns off it (issue #83).
+                Drift(climbCells, BankClear(curveRows), -sx, -sz);
+                banked.Add(new BankedTurn(px, pz, hx, hz, -sx, -sz, step.Turn == AreaTurn.Left ? right : left, curveRows, step.Floor, step.Checkpoint, step.Across ?? 1, step.Along ?? 1, -1));
+            }
             var radius = step.Cells - 0.5;
             var (cx, cz) = (px + radius * sx, pz + radius * sz);
             var m = (int)Math.Ceiling(radius * Math.PI / 2 / Step);
@@ -486,8 +511,14 @@ public static partial class AreaLayouts
             points.Add((px, pz, hx, hz, level));
             surfaces.Add(LineRow.Flat(level));
             // At the turn's end its outside points the way it started: away from its centre.
-            if (step.Bank is { } bankRows)
-                banked.Add(new BankedTurn(px, pz, hx, hz, ox, oz, step.Turn == AreaTurn.Left ? right : left, bankRows, step.Floor, step.Checkpoint, step.Across ?? 1, step.Along ?? 1));
+            if (step.Bank is { } bankRows && step.RunIn is null)
+            {
+                banked.Add(new BankedTurn(px, pz, hx, hz, ox, oz, step.Turn == AreaTurn.Left ? right : left, bankRows, step.Floor, step.Checkpoint, step.Across ?? 1, step.Along ?? 1,
+                    step.RunOut is null ? 0 : 1));
+                // A banked curve: the car comes back down off the bank onto the floor along its foot (issue #83).
+                if (step.RunOut is { } descentCells)
+                    Drift(descentCells, BankClear(bankRows), -ox, -oz);
+            }
         }
 
         // A sideways slope (decision 110): in the step's rows, the band (and a shoulder of one more
@@ -1042,6 +1073,9 @@ public static partial class AreaLayouts
             if (under.Any(c => strips.ContainsKey(c) || gates.ContainsKey(c)))
                 return "A bank covers a strip or checkpoint.";
             var (aMin, aMax) = (under.Min(c => b.Frame(c).A), under.Max(c => b.Frame(c).A));
+            // Where a banked curve's floor goes on past the bank, the corner at the bank's foot is square, never diagonal (decision 198).
+            if (b.Run != 0 && b.Cell(b.Run > 0 ? aMax + 1 : aMin - 1, first - 1) is var foot)
+                squareCorners.Add(new GridCell(foot.X, levels[under[0]], foot.Z));
             var uphill = Side(b.Ox, b.Oz);
 
             // The rows: a slope start as wide as the floor reaches, then slope straights as wide as the band in them, never

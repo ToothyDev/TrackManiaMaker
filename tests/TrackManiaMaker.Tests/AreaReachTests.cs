@@ -25,6 +25,7 @@ public class AreaReachTests
         ["sideways"] = [new(AreaTurn.Straight, 12, Slope: AreaSlopeWay.Up, Side: AreaSide.Left, Rows: 2), new(AreaTurn.Straight, 14, Slope: AreaSlopeWay.Down, Side: AreaSide.Right, Rows: 3)],
         ["sloped turn"] = [new(AreaTurn.Left, 10, Slope: AreaSlopeWay.Down, Rows: 2), new(AreaTurn.Right, 12, Slope: AreaSlopeWay.Up, Rows: 3)],
         ["bank"] = [new(AreaTurn.Right, 9, Bank: 3), new(AreaTurn.Left, 11, Bank: 4)],
+        ["banked curve"] = [new(AreaTurn.Right, 9, Bank: 3, RunOut: 13), new(AreaTurn.Left, 11, Bank: 4, RunIn: 17)],
     };
 
     [Theory]

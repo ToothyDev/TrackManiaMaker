@@ -76,7 +76,10 @@ public sealed record SpecPiece
 /// crosses them as it turns (a banked turn). A banked turn may name a banked turbo as its
 /// <see cref="Floor"/> or a banked <see cref="Checkpoint"/> (task 8.15): that block replaces the
 /// slope straight the line runs along at the turn's end; a banked turbo may cover <see cref="Along"/>
-/// cells along that row and <see cref="Across"/> rows across the bank (task 8.24, decision 123; both 1 by default). A straight step may lay its <see cref="Slope"/>
+/// cells along that row and <see cref="Across"/> rows across the bank (task 8.24, decision 123; both 1 by default). A banked turn
+/// that isn't the first half of a hairpin is a banked curve (issue #83, decision 231): with <see cref="RunOut"/> the line comes back
+/// down off the bank over that many cells after the turn, onto the floor beside the bank's foot; with <see cref="RunIn"/> the bank
+/// lies where the turn starts instead and the line first moves up onto it over that many cells. A straight step may lay its <see cref="Slope"/>
 /// sideways, on one <see cref="Side"/> (decision 110): <see cref="Rows"/> slope rows beside the
 /// band that the line crosses sideways to a band as wide on their far side, higher or lower.
 /// A turn may be <see cref="Wall"/>ed (task 10.5, decisions 142 and 144): its outside is lined with the

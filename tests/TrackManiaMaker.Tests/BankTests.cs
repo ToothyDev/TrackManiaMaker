@@ -3,6 +3,7 @@ using TrackManiaMaker.Core.Building;
 using TrackManiaMaker.Core.Validation;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Generation;
+using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Prefabs;
 using TrackManiaMaker.Core.Specs;
 using static TrackManiaMaker.Tests.AreaTestData;
@@ -92,9 +93,12 @@ public class BankTests
     {
         var laid = 0;
         foreach (var turn in new[] { AreaTurn.Left, AreaTurn.Right })
-            foreach (var (size, width, rows) in from size in new[] { 6, 9, 14, 20, 27 } from width in new[] { 2, 3, 4, 5 } from rows in new[] { 2, 3, 4, 5 } select (size, width, rows))
+            foreach (var (size, width, rows, curve) in from size in new[] { 6, 9, 14, 20, 27 } from width in new[] { 2, 3, 4, 5 } from rows in new[] { 2, 3, 4, 5 } from curve in new[] { false, true } select (size, width, rows, curve))
             {
-                if (AreaLayouts.Lay(Platform, width, [new AreaStep(AreaTurn.Straight, 1), new AreaStep(turn, size, Bank: rows), new AreaStep(turn, size), new AreaStep(AreaTurn.Straight, 1)]).Layout is not { } layout)
+                // A hairpin, or a curve whose way back down bends about as tight as the turn (decision 231).
+                AreaStep[] turns = curve ? [new AreaStep(turn, size, Bank: rows, RunOut: (int)Math.Ceiling(Math.PI * Math.Sqrt((rows + 1) * size / 2.0)))]
+                    : [new AreaStep(turn, size, Bank: rows), new AreaStep(turn, size)];
+                if (AreaLayouts.Lay(Platform, width, [new AreaStep(AreaTurn.Straight, 1), .. turns, new AreaStep(AreaTurn.Straight, 1)]).Layout is not { } layout)
                     continue;
                 laid++;
                 var bank = Blocks(layout, "circuit-slope-start").Concat(Blocks(layout, "circuit-slope-straight")).ToList();
@@ -107,8 +111,57 @@ public class BankTests
                 var taken = layout.Variant.Blocks.Select(b => (b.X, b.Z)).Concat(layout.Ring.Select(c => (c.X, c.Z))).ToHashSet();
                 Assert.All(cells, c => Assert.All(new[] { (c.X + 1, c.Z), (c.X - 1, c.Z), (c.X, c.Z + 1), (c.X, c.Z - 1) }, n => Assert.Contains(n, taken)));
             }
-        Assert.True(laid > 100, $"only {laid} of 160 banks laid");
+        Assert.True(laid > 260, $"only {laid} of 320 banks laid");
     }
+
+    /// <summary>
+    /// A banked curve (issue #83, decision 231): a quarter turn with the bank along its way out. The line runs up onto the bank
+    /// as it turns and comes back down over the runOut, onto the band a cell further in than the row at the bank's foot: that
+    /// row ends with the bank, so the slope start's side border meets the flat ring, never floor.
+    /// </summary>
+    [Fact]
+    public void BankedCurve_ComesBackDownBesideTheBank()
+    {
+        var layout = Lay(3, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Left, 9, Bank: 3, RunOut: 13), new AreaStep(AreaTurn.Straight, 1));
+
+        // The turn ends at x = 9, z = 9.5; the line leaves 13 cells and a straight further on, 4 cells (rows + 1) further in.
+        Assert.Equal((new GridCell(22, 0, 5), Direction.West), (layout.Shape.Connectors[1].Cell, layout.Shape.Connectors[1].Side));
+        var (start, straight) = (Blocks(layout, "circuit-slope-start"), Blocks(layout, "circuit-slope-straight"));
+        Assert.All(start, b => Assert.Equal((8, 0, Direction.North), (b.Z, b.Y, b.Direction)));
+        Assert.Equal([(9, 1), (10, 3)], straight.Select(b => (b.Z, b.Y)).Distinct().Order());
+        // The bank ends before the band does, with the floor at its foot; the ring closes the corner between them.
+        var end = start.Max(b => b.X);
+        Assert.InRange(end, 18, 21);
+        var floor = Blocks(layout, "circuit-base").Select(b => (b.X, b.Z)).ToHashSet();
+        Assert.Contains((end, 7), floor);
+        Assert.DoesNotContain((end + 1, 7), floor);
+        Assert.Contains((end + 1, 6), floor);
+        Assert.Contains(new GridCell(end + 1, 0, 7), layout.Ring);
+        Assert.Contains(new GridCell(end + 1, 0, 7), layout.Square);
+        Assert.Contains(layout.Variant.Blocks, b => (b.X, b.Z, b.Block.Id) == (end + 1, 8, "circuit-border-slope-start-left"));
+        // Up onto the first straight and back down to the floor, at the entry's level.
+        var levels = layout.Variant.LineRows!.Select(r => r.Level1).ToList();
+        Assert.Equal((0, 3, 0), (levels[0], levels.Max(), levels[^1]));
+    }
+
+    /// <summary>With a runIn the bank lies along the way in: the same curve driven the other way (so turning the other way).</summary>
+    [Fact]
+    public void BankedCurve_WithARunIn_IsTheSameCurveDrivenBackwards()
+    {
+        var forward = Lay(3, new AreaStep(AreaTurn.Left, 9, Bank: 3, RunOut: 13), new AreaStep(AreaTurn.Straight, 2));
+        var backward = Lay(3, new AreaStep(AreaTurn.Straight, 2), new AreaStep(AreaTurn.Right, 9, Bank: 3, RunIn: 13));
+
+        static IEnumerable<(string, int, int)> Counts(AreaLayout l) => l.Variant.Blocks.GroupBy(b => (b.Block.Id, b.Y)).Select(g => (g.Key.Id, g.Key.Y, g.Count())).Order();
+        Assert.Equal(Counts(forward), Counts(backward));
+        Assert.Equal(forward.Variant.LineRows!.Max(r => r.Level1), backward.Variant.LineRows!.Max(r => r.Level1));
+    }
+
+    [Theory]
+    [InlineData(13, 13, "not both")]
+    [InlineData(null, 3, "runOut is at least 4 cells")]
+    [InlineData(3, null, "runIn is at least 4 cells")]
+    public void BankedCurve_HasOneRunLongEnough(int? runIn, int? runOut, string error) =>
+        Assert.Contains(error, Error(3, new AreaStep(AreaTurn.Straight, 1), new AreaStep(AreaTurn.Left, 9, Bank: 3, RunIn: runIn, RunOut: runOut), new AreaStep(AreaTurn.Straight, 1)));
 
     [Theory]
     [InlineData(1, "2 to 6 rows")]
@@ -122,8 +175,8 @@ public class BankTests
         Assert.Contains("must not lie on a bank", AreaLayouts.Lay(Platform, 3, [new AreaStep(AreaTurn.Left, 9, Bank: 3), new AreaStep(AreaTurn.Straight, 2)]).Error);
 
     /// <summary>
-    /// Generated banked hairpins as drivers take them (decision 214): both quarter turns the same size, the band centred on
-    /// the line, a turbo or checkpoint on the first slope straight, and no braking for the turn.
+    /// Generated banked turns as drivers take them (decisions 214, 231): a hairpin of two quarter turns the same size or a curve with
+    /// a run onto or off its bank, both among them, the band centred on the line, a turbo or checkpoint on the first slope straight, and no braking for the turn.
     /// </summary>
     [Fact]
     public void GeneratedBanks_AreLowAndDrivenWithoutBraking()
@@ -133,11 +186,15 @@ public class BankTests
         var banked = GeneratedTracks.First(8, type).SelectMany(t => t.Spec.Pieces.Select((p, i) => (Piece: p, Index: i, t.Spec))
             .Where(x => x.Piece.Path?.Any(s => s.Bank is not null) == true)).ToList();
 
-        Assert.NotEmpty(banked);
+        static bool IsCurve(AreaStep s) => (s.RunIn ?? s.RunOut) is not null;
+        var kinds = banked.Select(x => IsCurve(x.Piece.Path!.First(s => s.Bank is not null))).ToList();
+        Assert.Contains(true, kinds);
+        Assert.Contains(false, kinds);
         Assert.All(banked, x =>
         {
             var turns = x.Piece.Path!.Where(s => s.Turn != AreaTurn.Straight).Take(2).ToList();
-            Assert.Equal((turns[0].Turn, turns[0].Cells), (turns[1].Turn, turns[1].Cells));
+            if (!IsCurve(turns[0]))
+                Assert.Equal((turns[0].Turn, turns[0].Cells), (turns[1].Turn, turns[1].Cells));
             Assert.Equal(0, x.Piece.Shift ?? 0);
             // The line's row above the slope start: the bank's rows less the start and those of the band's outside.
             Assert.InRange(turns[0].Bank!.Value - 1 - (x.Piece.Width!.Value - 1) / 2, 1, turns[0].Floor is null && turns[0].Checkpoint is null ? 2 : 1);
@@ -183,7 +240,8 @@ public class BankTests
     [Fact]
     public void Spec_RoundTripsBanksAndSidewaysSlopes()
     {
-        var path = new[] { new AreaStep(AreaTurn.Left, 9, Bank: 3), new AreaStep(AreaTurn.Left, 9), new AreaStep(AreaTurn.Straight, 12, Slope: AreaSlopeWay.Down, Side: AreaSide.Right, Rows: 2) };
+        var path = new[] { new AreaStep(AreaTurn.Left, 9, Bank: 3), new AreaStep(AreaTurn.Left, 9), new AreaStep(AreaTurn.Right, 9, Bank: 3, RunOut: 13), new AreaStep(AreaTurn.Left, 8, Bank: 2, RunIn: 11),
+            new AreaStep(AreaTurn.Straight, 12, Slope: AreaSlopeWay.Down, Side: AreaSide.Right, Rows: 2) };
         var spec = new TrackSpec { Environment = "Stadium", Pieces = [new SpecPiece { Area = "platform-area", X = 3, Y = 2, Z = 4, Direction = Direction.East, Width = 3, Path = path }] };
 
         var json = SpecJson.WriteString(spec);
@@ -197,6 +255,7 @@ public class BankTests
     [Theory]
     [InlineData("""{"straight":4,"bank":3}""")]
     [InlineData("""{"left":9,"bank":"left"}""")]
+    [InlineData("""{"left":9,"runOut":13}""")]
     [InlineData("""{"straight":8,"side":"left","rows":2}""")]
     [InlineData("""{"straight":8,"slope":"up","side":"left"}""")]
     [InlineData("""{"straight":8,"slope":"up","rows":2}""")]
@@ -252,5 +311,24 @@ public class BankTests
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeStartLeft");
         Assert.Contains(blocks, b => b.Name == "StadiumCircuitBorderSlopeDiagOutLeftTop");
         BuiltBlocks.AssertNoOverlap(blocks, Stadium);
+    }
+
+    /// <summary>The banked curves' demo (issue #83, hand-made): a curve with its bank along the way in, then one with it along the way out, neither braked for.</summary>
+    [Fact]
+    public void CurveDemo_IsValid_AndDrivenWithoutBraking()
+    {
+        var spec = ReadSpec("bank-curve-test.spec.json");
+
+        var result = ValidateWithPhysics(spec, prefabs: FixedWallridePrefabs);
+
+        AssertValid(result, noWarnings: true);
+        var area = spec.Pieces.ToList().FindIndex(p => p.Area is not null);
+        Assert.Equal([(true, false), (false, true)], spec.Pieces[area].Path!.Where(s => s.Bank is not null).Select(s => (s.RunIn is not null, s.RunOut is not null)));
+        Assert.True(result.Profile!.Pieces[area].MinKmh >= result.Profile.Pieces[area].EntryKmh - 1);
+        Assert.DoesNotContain(result.Profile.Flights, f => f.TakeoffPiece == area);
+        var blocks = TrackBuilder.ToBlocks(spec, Stadium, FixedWallridePrefabs);
+        BuiltBlocks.AssertNoOverlap(blocks, Stadium);
+        // Square corners at the bank's foot where the floor goes on (decision 198).
+        Assert.Equal(2, blocks.Count(b => b.Name == "StadiumCircuitBorderCornerIn"));
     }
 }

@@ -121,27 +121,33 @@ public static partial class RandomGenerator
                 {
                     AddStraight(steps, random.Next(3));
                     var size = fit!.Value + TurnWidening[random.Next(TurnWidening.Length)];
-                    // A banked turn (decision 110) is a hairpin: its outside banked where the two
-                    // quarter turns meet, the line crossing the bank as it turns. The line runs low on the bank,
+                    // A banked turn (decision 110) is a hairpin, its outside banked where the two quarter turns meet, the
+                    // line crossing the bank as it turns, or a curve, banked where it ends or starts (decision 231), the
+                    // line's move off or onto the bank bending no tighter than the turn. The line runs low on the bank,
                     // a turbo or checkpoint on the first slope straight, the band centred on it (decision 214).
                     // No braking for it, unlike a patient spot's flat turns: sized for the speed the car reaches in it.
                     var bankFit = TurnFit(kmh + BankSpeedHeadroomKmh);
                     banked = PickBank(area) && bankFit is not null;
                     var bank = banked;
                     var (turbo, gate) = bank ? PickOnBank(area, turn) : (null, null);
-                    int? rows = null;
+                    int? rows = null, runIn = null, runOut = null;
                     if (bank)
                     {
                         size = bankFit!.Value + BankWidening[random.Next(BankWidening.Length)];
                         rows = (turbo ?? gate) is null ? PickCount(BankLineRows) : 1;
                         rows = Math.Min(Areas.AreaLayouts.MaxSideRows, rows.Value + 1 + (width - 1) / 2);
+                        var shape = PickCount(BankShapes);
+                        var run = LaneChangeCells(Areas.AreaLayouts.BankClear(rows.Value), Math.Max(size, width + 1));
+                        (runIn, runOut) = (shape == 3 ? run : null, shape == 2 ? run : null);
                     }
+                    var hairpin = bank && (runIn ?? runOut) is null;
                     var (across, along) = turbo is null ? (null, null) : BankTurboShape(rows!.Value);
-                    steps.Add(new AreaStep(turn, Math.Max(size, width + 1), Floor: turbo, Checkpoint: gate, Bank: rows, Across: across, Along: along));
+                    steps.Add(new AreaStep(turn, Math.Max(size, width + 1), Floor: turbo, Checkpoint: gate, Bank: rows, Across: across, Along: along,
+                        RunIn: runIn, RunOut: runOut));
                     AddStraight(steps, random.Next(3));
-                    if (bank || random.Next(4) == 0)
+                    if (hairpin || (!bank && random.Next(4) == 0))
                     {
-                        steps.Add(new AreaStep(bank ? turn : random.Next(2) == 0 ? AreaTurn.Left : AreaTurn.Right, Math.Max(bank ? size : size + random.Next(3), width + 1)));
+                        steps.Add(new AreaStep(hairpin ? turn : random.Next(2) == 0 ? AreaTurn.Left : AreaTurn.Right, Math.Max(hairpin ? size : size + random.Next(3), width + 1)));
                         AddStraight(steps, random.Next(3));
                     }
                 }

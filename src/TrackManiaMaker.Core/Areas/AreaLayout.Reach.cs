@@ -89,6 +89,9 @@ public static partial class AreaLayouts
             }
             // A quarter turn of radius size − ½: its band's outside where it starts and where it ends (a walled turn's floor is its own).
             var outside = -toLeft * ((toLeft > 0 ? right : left) + ring);
+            // A banked curve's line moves over onto its bank before the turn, or off it after it (issue #83).
+            if (step.Bank is { } climbed && step.RunIn is { } runIn)
+                On(runIn, -toLeft * BankClear(climbed));
             if (step.Wall is null)
                 Cover(0, outside);
             (px, pz) = (px + (2 * step.Cells - 1) * (hx + toLeft * hz), pz + (2 * step.Cells - 1) * (hz - toLeft * hx));
@@ -99,6 +102,8 @@ public static partial class AreaLayouts
                 level += turnWay == AreaSlopeWay.Down ? -SlopeRise(area, step.Rows!.Value) : SlopeRise(area, step.Rows!.Value);
             // A bank rises outwards: its last row stands on the rows below it.
             Levels(level, level + (step.Bank is { } bank ? SlopeRise(area, bank, withEnd: false) : 0));
+            if (step.Bank is { } crossed && step.RunOut is { } runOut)
+                On(runOut, toLeft * BankClear(crossed));
         }
         var exit = Across(-1, 0);
         (minX, maxX, minZ, maxZ) = (Math.Min(minX, exit.X), Math.Max(maxX, exit.X), Math.Min(minZ, exit.Z), Math.Max(maxZ, exit.Z));
