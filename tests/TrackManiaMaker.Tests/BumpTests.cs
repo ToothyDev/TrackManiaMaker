@@ -28,11 +28,11 @@ public class BumpTests
         });
     }
 
-    /// <summary>Real drives meet a street bump about once in 20 (decision 219): the types that list them do so far below any other part.</summary>
+    /// <summary>Real drives meet a street bump about once in 20 (decision 219): the types that list them do so far below any other part, but for the two that aren't like real tracks (decision 232).</summary>
     [Fact]
     public void StreetBumps_AreTheRarestPartsOfTheirTypes()
     {
-        var listed = TestData.Types.Types.Values.Where(t => StreetBumps.Any(id => t.Weight(id) > 0)).ToList();
+        var listed = TestData.Types.Types.Values.Where(t => t.Id is not ("amplified" or "chaos") && StreetBumps.Any(id => t.Weight(id) > 0)).ToList();
         Assert.Equal(["fullspeed", "tech"], listed.Select(t => t.Id).Order(StringComparer.Ordinal));
         Assert.All(listed, t => Assert.True(
             StreetBumps.Sum(t.Weight) * 10 <= t.Weights.Where(w => w.Value > 0 && !StreetBumps.Contains(w.Key)).Min(w => w.Value), t.Id));

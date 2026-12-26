@@ -41,7 +41,7 @@ public class TrackTypeTests
     [Fact]
     public void StadiumTypes_Load()
     {
-        Assert.Equal(["dirt", "fullspeed", "tech"], Types.Types.Keys);
+        Assert.Equal(["amplified", "chaos", "dirt", "fullspeed", "obstacle", "race", "speed", "tech"], Types.Types.Keys);
         Assert.Equal(50, Types.Find("dirt")!.MinShare!.Percent);
         Assert.Equal(250, Types.Find("tech")!.MaxSpeedKmh);
         Assert.Equal(180, Types.Find("fullspeed")!.MinSpeedKmh);
@@ -56,10 +56,15 @@ public class TrackTypeTests
     [Theory]
     [InlineData("tech")]
     [InlineData("fullspeed")]
+    [InlineData("race")]
+    [InlineData("speed")]
+    [InlineData("obstacle")]
+    [InlineData("amplified")]
+    [InlineData("chaos")]
     public void TypedTracks_AreValid_AndUseOnlyTheirParts(string id)
     {
         var type = Types.Find(id)!;
-        foreach (var seed in Seeds(id, id == "fullspeed" ? 3 : 5))
+        foreach (var seed in Seeds(id, id == "tech" ? 5 : 3))
         {
             var spec = Generate(id, seed);
 
@@ -86,23 +91,28 @@ public class TrackTypeTests
         }
     }
 
-    [Fact]
-    public void Fullspeed_NeverDropsBelowItsMinSpeed_OnceReached()
+    [Theory]
+    [InlineData("fullspeed")]
+    [InlineData("speed")]
+    public void FastTypes_NeverDropBelowTheirMinSpeed_OnceReached(string id)
     {
-        foreach (var seed in FullspeedSeeds)
+        foreach (var seed in Seeds(id, 3))
         {
-            var profile = Profile(Generate("fullspeed", seed));
+            var profile = Profile(Generate(id, seed));
             var first = profile.Pieces.First(p => p.MaxKmh >= 180).PieceIndex;
             Assert.All(profile.Pieces.Skip(first + 1).SkipLast(1), p => Assert.True(p.MinKmh >= 180, $"seed {seed}, piece {p.PieceIndex}: {p.MinKmh} km/h"));
         }
     }
 
-    /// <summary>Only the dirt type has dirt parts (user: the other types never contain drivable dirt).</summary>
+    /// <summary>
+    /// Only the dirt type has dirt parts (user: the other types never contain drivable dirt; also race and speed, whose Nadeo
+    /// models do, decision 232), and the two types that take everything.
+    /// </summary>
     [Fact]
     public void OnlyTheDirtType_UsesDirt()
     {
         var dirt = Types.Find("dirt")!.MinShare!;
-        foreach (var type in Types.Types.Values.Where(t => t.Id != "dirt"))
+        foreach (var type in Types.Types.Values.Where(t => t.Id is not ("dirt" or "amplified" or "chaos")))
             Assert.All(type.Weights.Where(w => w.Value > 0 && Stadium.Find(w.Key) is not null),
                 w => Assert.False(dirt.Counts(Stadium.Find(w.Key)!), $"{type.Id}: {w.Key}"));
     }
@@ -121,6 +131,37 @@ public class TrackTypeTests
             Assert.True(onDirt >= 0.5 * profile.Metres, $"seed {seed}: {onDirt:0} of {profile.Metres:0} m");
         }
     }
+
+    /// <summary>
+    /// The types after Nadeo's tracks and the two wild ones never hop onto the platform and straight off it (<c>stay</c>, decision
+    /// 232), and keep to their number of transitions.
+    /// </summary>
+    [Theory]
+    [InlineData("race")]
+    [InlineData("speed")]
+    [InlineData("obstacle")]
+    [InlineData("amplified")]
+    [InlineData("chaos")]
+    public void PlatformStints_AreNeverJustAHop(string id)
+    {
+        var limit = Types.Find(id)!.MaxTransitions!;
+        Assert.True(limit.Stay);
+        bool Transition(SpecPiece p) => p.Block is { } b && limit.IsTransition(Stadium.Find(b)!);
+        // The way onto the platform weighed up, so every type takes it (amplified hardly does) and would hop.
+        var tracks = GeneratedTracks.First(4, Types.Find(id)!.With(("platform-to-road", 5000))).Select(t => t.Spec).ToList();
+        Assert.Contains(tracks, t => t.Pieces.Any(Transition));
+        foreach (var spec in tracks)
+        {
+            Assert.InRange(spec.Pieces.Count(Transition), 0, limit.Count);
+            Assert.DoesNotContain(spec.Pieces.Zip(spec.Pieces.Skip(1)), p => Transition(p.First) && Transition(p.Second));
+        }
+    }
+
+    /// <summary>Obstacle's walls and pipes (nearly half of Nadeo's Obstacle tracks) come as road stunts or in platform areas (decision 232).</summary>
+    [Fact]
+    public void ObstacleTracks_HaveWallridesOrPipes() =>
+        Assert.True(GeneratedTracks.First(5, Types.Find("obstacle")).Count(t =>
+            t.Spec.Pieces.Any(p => p.Prefab is not null) || Steps(t.Spec).Any(s => s.Wall is not null || s.Pipe is not null || s.Loop is not null || s.Turnaround is not null)) >= 3);
 
     /// <summary>
     /// Fullspeed goes onto the platform and off it at most twice each (decisions 93, 108), and
@@ -437,6 +478,7 @@ public class TrackTypeTests
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"extra":1}}}""", "track-type.unknown-field")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":-1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"maxTransitions":{"connectorTypes":["platform-surface"],"count":2,"lastIntoFinish":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1},"maxTransitions":{"connectorTypes":["platform-surface"],"count":2,"stay":"yes"}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":10001}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":0}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","weights":{"road-straight":1.5}}}}""", "track-type.invalid-value")]

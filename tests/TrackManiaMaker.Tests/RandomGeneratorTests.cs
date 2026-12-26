@@ -186,7 +186,7 @@ public class GenerateCommandTests
         var (exitCode, _, error) = RunCli("generate", "--environment", "Stadium", "--seed", "1", "--type", "rally", "--output", Path.Combine(Path.GetTempPath(), "unused.json"));
 
         Assert.Equal(TrackManiaMaker.Cli.CliApp.UsageErrorExitCode, exitCode);
-        Assert.Contains("dirt, fullspeed, tech", error);
+        Assert.Contains(string.Join(", ", TestData.Types.Types.Keys), error);
     }
 
     [Theory]

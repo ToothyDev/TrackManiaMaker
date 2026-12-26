@@ -278,7 +278,7 @@ public static class CliApp
         var environment = new Option<string>("--environment") { Description = "Game environment (from the catalog).", Required = true };
         var seed = new Option<int>("--seed") { Description = "Random seed (0 or more); same seed + inputs = same track.", Required = true };
         var time = new Option<int>("--time") { Description = $"Wanted driving time in seconds (default {DefaultSeconds}).", DefaultValueFactory = _ => DefaultSeconds };
-        var trackType = new Option<string>("--type") { Description = "Track type (from data/track-types/, e.g. tech, fullspeed); default: blocks and prefabs weighted by how often real maps use them." };
+        var trackType = new Option<string>("--type") { Description = "Track type (from data/track-types/, e.g. tech, fullspeed, race); default: blocks and prefabs weighted by how often real maps use them." };
         var output = OutputOption("Where to write the track spec (JSON).");
 
         var command = new Command("generate", "Generate a random track spec.") { environment, seed, time, trackType, output };

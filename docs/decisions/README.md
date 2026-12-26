@@ -584,3 +584,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #83 — banked curves (2026-12-26)
 
 - [231](231.md) A banked turn is a hairpin or a 90° banked curve: `runOut` = the line comes back down off the bank onto the floor beside its foot, `runIn` = the bank along the way in; measured on 25 real passes of 60-155°; top wall 1700 in fullspeed (generator 0.90.0)
+
+## Issue #52 — more track types (2026-12-26)
+
+- [232](232.md) Types race, speed and obstacle copy the block mix of Nadeo's campaign tracks (62 of 65 measured in the user's replays), without their dirt (the user, for now); amplified turns real use round, chaos evens it; `maxTransitions.stay` forbids hopping onto the platform and straight off; dirt already matches Nadeo's (generator still 0.90.0)

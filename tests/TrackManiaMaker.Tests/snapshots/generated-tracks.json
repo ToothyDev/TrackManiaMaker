@@ -1,9 +1,14 @@
 {
   "generatorVersion": "0.90.0",
   "tracks": {
+    "amplified 30 s seed 0": "8399995358f1a554 (32 pieces)",
+    "chaos 30 s seed 0": "a7fe33e74fbf5eae (45 pieces)",
     "dirt 30 s seed 0": "e498d190885370f2 (40 pieces)",
     "fullspeed 30 s seed 0": "9cf1c36d458bc33e (21 pieces)",
     "fullspeed 30 s seed 1": "5fce4ad38b55388f (14 pieces)",
+    "obstacle 30 s seed 0": "e34e775b2e391a9a (52 pieces)",
+    "race 30 s seed 0": "ac06a1201c22415e (35 pieces)",
+    "speed 30 s seed 0": "2ad7185f901da014 (23 pieces)",
     "tech 30 s seed 0": "52c661ec7742147f (38 pieces)",
     "tech 30 s seed 1": "39f13d622bf6bc17 (44 pieces)",
     "untyped 30 s seed 0": "e793a4b2bac79f9b (38 pieces)",

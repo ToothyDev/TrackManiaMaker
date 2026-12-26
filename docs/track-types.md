@@ -1,6 +1,6 @@
 # Track types
 
-**Status: tech, fullspeed and dirt used by `generate --type` (tasks 8.1–8.5). Fullspeed drives on wide platform areas (task 8.5).**
+**Status: eight types used by `generate --type`: tech, fullspeed and dirt (tasks 8.1–8.5), race, speed and obstacle after Nadeo's campaign tracks, amplified and chaos (issue #52, decision 232).**
 
 A **track type** is a driving style: tech, fullspeed, dirt, … (brief: "influences which
 prefabs are chosen and how they are parameterized"). It is data, one file per
@@ -24,7 +24,8 @@ code changes.
    - `maxTransitions`: at most this many pieces join the listed connector types to another
      type (road ↔ platform). With `lastIntoFinish`, the last of them is followed by the
      finish right away (task 8.14: full-speed maps leave the platform by launching into the
-     finish); the generator makes it once the run is nearly long enough.
+     finish); the generator makes it once the run is nearly long enough. With `stay`, no such piece comes right
+     after another: the track doesn't hop onto the platform and straight off it (decision 232; fullspeed doesn't have it).
    - `startHeight`: levels above the ground the start is placed at (default 0), or several of
      which each start spot draws one.
    - `startRoad` (decision 206): how far (m) the track drives before it heads for the surface of
@@ -71,8 +72,8 @@ about drivability.
 
 The weights are in `data/track-types/Stadium.json`; this is what they aim at (tasks 8.1,
 8.3, 8.4, decision 93). Only the dirt type has dirt parts (user: the other types never
-contain drivable dirt). T/Y junctions are left out of all three until
-dead-end branches are solved (task 9.10); the free-wheel block too. A crossing block has no weight: it is only laid
+contain drivable dirt), and amplified and chaos, which take everything. T/Y junctions are left out of all until
+dead-end branches are solved (task 9.10); the free-wheel block of tech, fullspeed, dirt and speed. A crossing block has no weight: it is only laid
 where the track really crosses itself. **crossings:** tech 8, dirt 6, fullspeed 50; **bridges:** dirt 80 (decision 225). They give about what real maps
 have: one-level crossings on 7 of 256 (30 s) and 10 of 256 (45 s) tech tracks and 1 and 7 of 160 dirt
 tracks, 2 of 48 fullspeed tracks (45 s); bridges on 32
@@ -149,6 +150,44 @@ in the user's dirt replays; no ramps). Tracks generate in about a second.
 hills, plain dirt road (also high) on the grass where it isn't part of one. A track leaves a patch on the ground through
 `dirt-terrain-border`, whose weight (400) sets the mix: the higher, the more and smaller patches.
 
+### race, speed, obstacle — after the tracks of Nadeo's TMNF campaign (issue #52, decision 232)
+
+Measured in the user's drives on 62 of the 65 campaign tracks (share of the distance on the ground), and the weights tuned until
+generated 30 s tracks show about the same. Percent, Nadeo without its dirt and scenery → generated:
+
+| | race | speed | obstacle |
+|---|---|---|---|
+| road (flat) | 33 → 38 | 22 → 27 | 16 → 17 |
+| road slopes | 16 → 16 | 13 → 14 | 9 → 10 |
+| banked road | 11 → 15 | 0 → 0 | 1 → 2 |
+| platform | 15 → 8 | 29 → 23 | 10 → 14 |
+| platform slopes | 7 → 4 | 13 → 11 | 4 → 5 |
+| walls and pipes | 7 → 9 | 13 → 18 | 47 → 45 |
+| checkpoints | 5 → 5 | 4 → 2 | 3 → 2 |
+| turbos | 4 → 3 | 6 → 6 | 7 → 6 |
+| holes, ramps | 4 → 4 | 0 → 0 | 3 → 1 |
+| average speed (km/h) | 275 → 249 | 385 → 310 | 291 → 315 |
+
+The simulated driver is careful, so generated speeds are a little low. **speed** has fullspeed's floor of 180 km/h, but road and platform in
+turn (at least 30 % platform) where fullspeed stays on the platform. **gaps:** 6.3, 9.3 and 16.7, as measured.
+
+**No dirt, unlike Nadeo's** (the user, for now: dirt stays a type of its own; may change later): 10 of its 26 other Race tracks and 3 of 8 Speed
+tracks have dirt stretches, 9 % and 8 % of the distance. Nadeo has no dirt category; its 4 Race tracks that are mostly dirt have
+81 % of the distance on it, the dirt type 84 %, so that type stands for them unchanged.
+
+### amplified — rare blocks all the time
+
+Weights turned round: the rarer a block in real maps, the heavier. Holes, ramps, street bumps and roulettes twice that, loops and
+wallrides most of all; dirt less, being only a surface. **gaps 20**, **rings 50**, **crossings** and **bridges 50**.
+
+### chaos — anything at any point
+
+Every family of parts (road, slopes, banked road, dirt, holes, ramps and bumps, turbos, checkpoints) weighs the same, shared equally by its
+blocks; platform and stunts too, and the links between surfaces more, so the track keeps changing surface. Jumps, rings and crossings
+as amplified.
+
+Both pass every check like any track: only the weights are wild. They are the slowest to generate when long (amplified ~40-55 s for a 60-90 s track).
+
 ## File
 
 `data/track-types/<Environment>.json`. The reader is strict: unknown or duplicate
@@ -179,7 +218,7 @@ and connector types not in the catalog are errors.
 | `types.<id>.maxSpeed` | Optional, km/h. |
 | `types.<id>.minSpeed` | Optional, km/h. |
 | `types.<id>.minShare` | Optional: `connectorTypes` (catalog connector types), `percent` (above 0, at most 100), `parts` (optional: block, prefab or area ids that count too). |
-| `types.<id>.maxTransitions` | Optional: `connectorTypes`, `count` (0 or more), `lastIntoFinish` (optional, true/false; default false). |
+| `types.<id>.maxTransitions` | Optional: `connectorTypes`, `count` (0 or more), `lastIntoFinish` and `stay` (optional, true/false; default false). |
 | `types.<id>.startHeight` | Optional: levels above the ground the start is placed at, 0 or more (default 0), or an array of such numbers: one is drawn per start spot, each as likely (repeat one to make it likelier). |
 | `types.<id>.startRoad` | Optional: metres driven before the track heads for the `minShare` surface, 0 or more, or an array of such numbers, drawn like `startHeight` (default 0; decision 206). |
 | `types.<id>.gaps` | Optional: jumps over a gap off a plain road end per 1000 cells driven, a number from 0 to 1000 (default 0; task 9.5, decision 124). |
