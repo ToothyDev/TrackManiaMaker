@@ -99,4 +99,23 @@ public class AirPathTests
         Assert.True(new AirPath(100, 0, 25, 0.03).Steepens(-0.2) < 0);
         Assert.Equal(double.PositiveInfinity, new AirPath(100, 0, 25, 0.03).Steepens(Math.PI / 2));
     }
+
+    /// <summary>The speeds between which only the path tells whether it passes above a point (decision 239) hold the speed at which it does, closely.</summary>
+    [Fact]
+    public void ClearSpeed_HoldsTheSpeedThatClearsAPoint()
+    {
+        foreach (var drag in new[] { 0, 0.03 })
+            foreach (var below in new[] { 0.01, 0.5, 5, 60 })
+                foreach (var d in new[] { 4.0, 30, 150, 400 })
+                {
+                    var (falls, flies) = SpeedSimulation.ClearSpeed(below, d, 25, drag);
+                    bool Clears(double vh) => new AirPath(vh, 0, 25, drag).Height(d) > -below;
+
+                    Assert.False(Clears(falls));
+                    if (double.IsPositiveInfinity(flies))
+                        continue;
+                    Assert.True(Clears(flies));
+                    Assert.True(drag * d / falls > 0.5 || flies < falls * 1.05, $"{falls:0.0} to {flies:0.0} m/s for {below} m below after {d} m");
+                }
+    }
 }

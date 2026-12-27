@@ -299,21 +299,65 @@ public static partial class SpeedSimulation
         ref readonly var start = ref pts[from];
         var cos = 1 / Math.Sqrt(1 + start.Grade * start.Grade);
         var grounded = Math.Sqrt(physics.Gravity * cos / -start.Curvature);
+        var drag = physics.AirDrag?.Value ?? 0;
+        // Slower the car falls sooner: it never lands further on than at a higher speed. So the first, fastest flight is followed, and noted for each
+        // point on its way how fast the car must be to pass above it (decision 239).
+        var clears = ClearSpeeds;
+        var last = -1;
         for (var at = speed; at > grounded; at *= 0.98)
         {
-            var path = new AirPath(at * cos, at * start.Grade * cos, physics.Gravity, physics.AirDrag?.Value ?? 0);
+            var path = new AirPath(at * cos, at * start.Grade * cos, physics.Gravity, drag);
             var j = from + 1;
-            while (j < line.PointCount && start.Height + path.Height(pts[j].S - start.S) > pts[j].Height)
-                j++;
-            read = Math.Max(read, j);
-            if (j == line.PointCount)
-                return at;
+            if (last < 0)
+            {
+                while (j < line.PointCount && start.Height + path.Height(pts[j].S - start.S) > pts[j].Height)
+                    j++;
+                read = Math.Max(read, j);
+                if (j == line.PointCount)
+                    return at;
+                last = j;
+                if (clears is null || clears.Length < last - from)
+                    ClearSpeeds = clears = new (double, double)[Math.Max(last - from, 256)];
+                for (var k = from + 1; k < last; k++)
+                    clears[k - from] = ClearSpeed(start.Height + start.Grade * (pts[k].S - start.S) - pts[k].Height, pts[k].S - start.S, physics.Gravity, drag);
+            }
+            else
+                while (j < last)
+                {
+                    var (falls, flies) = clears![j - from];
+                    if (path.Vh <= falls || path.Vh < flies && !(start.Height + path.Height(pts[j].S - start.S) > pts[j].Height))
+                        break;
+                    j++;
+                }
             var d = pts[j].S - start.S;
             var (vh, vz, grade) = (path.HorizontalSpeed(d), path.VerticalSpeed(d), pts[j].Grade);
             if (!LandsTooSteeply(physics, LandingDegrees(vh, vz, grade)) && !HitsUphillTooHard(physics, SpeedIntoRoad(vh, vz, grade), grade > 0))
                 return at;
         }
         return grounded;
+    }
+
+    // Reused by every crest a thread looks at.
+    [ThreadStatic]
+    private static (double Falls, double Flies)[]? ClearSpeeds;
+
+    /// <summary>
+    /// The horizontal speeds (m/s) up to which a car taking off surely doesn't, and from which it surely does pass above a point <paramref name="d"/> metres on that
+    /// lies <paramref name="below"/> metres under its takeoff direction. Between the two only the path itself tells (<see cref="AirPath.Height"/>).
+    /// </summary>
+    public static (double Falls, double Flies) ClearSpeed(double below, double d, double gravity, double drag)
+    {
+        // (too close to tell from rounded numbers)
+        if (below < 1e-3)
+            return (0, double.PositiveInfinity);
+        // It falls g d²/v² · (1/2 + u/3 + u²/4 + …) by there, u = drag · d / v: at least the first two, at most 1/2 + u / (3 (1 − u)).
+        var k = gravity * d * d / below;
+        var slowest = Math.Sqrt(k / 2);
+        var u = drag * d / slowest;
+        if (u >= 1)
+            return (slowest * (1 - 1e-9), double.PositiveInfinity);
+        var fastest = Math.Sqrt(k * (0.5 + u / (3 * (1 - u))));
+        return (Math.Sqrt(k * (0.5 + drag * d / fastest / 3)) * (1 - 1e-9), fastest * (1 + 1e-9));
     }
 
     /// <summary>
