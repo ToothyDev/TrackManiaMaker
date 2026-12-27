@@ -112,6 +112,9 @@ with its medal times, and send it to the game.
 The window's title shows the program's version, the bottom right corner the generator's: the same style, length and seed give the
 same track only with the same generator version. A build that isn't a release calls itself `0.0.0-dev`.
 
+When a newer version is out, a small note on the main menu says so, with a button to its download page; nothing is downloaded or
+installed by itself. For this the app asks GitHub at every start. Turn it off under **Settings** → **Look for updates**.
+
 Make the portable Windows version (needs the .NET SDK once; the result runs without it):
 
 ```
@@ -159,6 +162,10 @@ dotnet run --project src/TrackManiaMaker.Cli -- <command> [options]
 ```
 
 `--help` works on its own and after any command, e.g. `build --help`. `--version` shows the program's and the generator's version.
+
+When a newer version is out, a command ends with two lines saying so and where to get it. They go to the error output and only
+appear in a terminal, never in scripts or pipes. The app's setting **Look for updates** counts here too; without the app, put
+`{"LookForUpdates": false}` into a file `settings.json` beside the program.
 
 ### `build` – write a map file
 

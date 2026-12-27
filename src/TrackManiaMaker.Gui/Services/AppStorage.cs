@@ -3,8 +3,9 @@ using System.Text.Json.Serialization;
 
 namespace TrackManiaMaker.Gui.Services;
 
-/// <summary>What the user set. <see cref="GameFolder"/>: the game's Challenges folder; null = look for it.</summary>
-public sealed record AppSettings(string? GameFolder = null, bool MovingGlobe = true, string? Style = null, int Seconds = 30);
+/// <summary>What the user set. <see cref="GameFolder"/>: the game's Challenges folder; null = look for it.
+/// <see cref="LookForUpdates"/> also counts for the command line beside the app (its <c>UpdateNotice</c>).</summary>
+public sealed record AppSettings(string? GameFolder = null, bool MovingGlobe = true, string? Style = null, int Seconds = 30, bool LookForUpdates = true);
 
 /// <summary>
 /// The settings file and the tracks the app keeps. The app is portable (decision 202): both are in the folder of the

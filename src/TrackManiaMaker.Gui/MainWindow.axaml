@@ -33,6 +33,19 @@
             </DockPanel>
           </Border>
           <ContentControl x:Name="PageHost" Grid.Column="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+          <!-- Tells of a newer release: only on the main menu, in the corner its page leaves free. -->
+          <Border x:Name="UpdateNote" Grid.Column="1" Classes="panel" Width="390" Margin="24" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsVisible="False">
+            <DockPanel>
+              <Border Classes="bar dialog"><TextBlock Text="Update available" /></Border>
+              <StackPanel Margin="12,14,12,10" Spacing="14">
+                <TextBlock x:Name="UpdateText" Classes="wrap" FontStyle="Italic" Foreground="#DDE6E2" TextAlignment="Center" />
+                <Grid ColumnDefinitions="*,14,*">
+                  <Button x:Name="UpdateGet" Classes="pill" Content="Download" MinWidth="0" />
+                  <Button x:Name="UpdateLater" Grid.Column="2" Classes="pill" Content="Later" MinWidth="0" />
+                </Grid>
+              </StackPanel>
+            </DockPanel>
+          </Border>
         </Grid>
         <!-- In the strip every page leaves free below its panels. -->
         <TextBlock x:Name="GeneratorVersion" Classes="faint" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,26,4" IsHitTestVisible="False" />
