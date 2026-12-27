@@ -12,7 +12,7 @@ case $archive in
   *.zip) 7z x -bso0 -bsp0 -o"$dir" "$archive"; exe=.exe ;;
   *) tar -xzf "$archive" -C "$dir"; exe= ;;
 esac
-cd "$dir"/TrackManiaMaker-*
+cd "$dir/TrackManiaMaker"
 
 cli="./trackmaniamaker$exe"
 shown=$("$cli" --version | tr -d '\r')

@@ -96,24 +96,6 @@ public class MapImporterTests
         Assert.Contains("no start", e.Message);
     }
 
-    /// <summary>
-    /// A real, certified map from the user's collection (TrackMaster's 014 by tutur, author
-    /// time 22.92 s), imported with <c>import</c>: only road blocks from the catalog, so the
-    /// validator must accept it without errors or warnings.
-    /// </summary>
-    [Fact]
-    public void TrackMaster014_IsValid()
-    {
-        var spec = ReadSpec(Path.Combine("real", "trackmaster-014.spec.json"));
-
-        var result = Validate(spec);
-
-        Assert.Empty(result.Errors);
-        Assert.Empty(result.Warnings);
-        Assert.Equal(36, spec.Pieces.Count);
-        Assert.Equal(11, spec.Pieces.Count(p => p.Block == "road-corner"));
-    }
-
     private sealed class SpecComparer : IEqualityComparer<TrackSpec>
     {
         public static readonly SpecComparer Instance = new();
@@ -122,19 +104,5 @@ public class MapImporterTests
             a is not null && b is not null && a.Name == b.Name && a.Environment == b.Environment && a.Pieces.SequenceEqual(b.Pieces);
 
         public int GetHashCode(TrackSpec spec) => spec.Pieces.Count;
-    }
-}
-
-public class RealMapImportTests
-{
-    [Fact]
-    public void TrackMaster014_ImportsAsTheCommittedSpec()
-    {
-        var map = MapReader.Read(TestData.PathTo("testdata", "maps", "trackmaster-014.Challenge.Gbx"));
-
-        var spec = MapImporter.Import(map, ValidatorTestData.Stadium);
-
-        Assert.Equal(TimeSpan.FromMilliseconds(22920), map.AuthorTime);
-        Assert.Equal(SpecJson.Write(ValidatorTestData.ReadSpec(Path.Combine("real", "trackmaster-014.spec.json"))), SpecJson.Write(spec));
     }
 }

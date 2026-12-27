@@ -7,7 +7,8 @@ body:
     id: map
     attributes:
       label: Which map
-      placeholder: e.g. demos/fullspeed-1, or the seed and track type
+      description: Its style, length and seed. The app shows them on the track's page.
+      placeholder: e.g. Fullspeed, 45 seconds, seed 783716
     validations:
       required: true
   - type: textarea

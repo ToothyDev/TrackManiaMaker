@@ -108,6 +108,8 @@ jobs:
 
           Get the `win-x64.zip` for Windows or the `linux-x64.tar.gz` for Linux and unpack it anywhere; nothing needs installing.
           Each holds the app (`TrackManiaMaker.Gui`) and the command line (`trackmaniamaker`). Keep the files together.
+
+          To update, close the app and unpack the new version to the same place, replacing the files. Your tracks and settings stay.
           EOF
           } > notes.md
           case $VERSION in 0.*|*-*) pre=--prerelease ;; *) pre= ;; esac

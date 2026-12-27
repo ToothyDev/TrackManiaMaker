@@ -5,3 +5,7 @@ What changed for people who use the program, newest first. Write new items under
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Added
+
+- Initial release.
