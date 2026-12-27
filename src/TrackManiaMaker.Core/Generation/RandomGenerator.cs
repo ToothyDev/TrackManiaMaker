@@ -58,6 +58,13 @@ public static partial class RandomGenerator
     /// <summary>How many start spots a line tries before giving up.</summary>
     private const int SpotsPerLine = 25;
 
+    /// <summary>
+    /// The first spots of a line that are quick ones, for a track shorter than <see cref="LongFromSeconds"/>: left once <see cref="QuickSimulations"/> are
+    /// spent, not cut back to go on. Going on favours what is easy to add (platform after platform), so where quick spots do find tracks
+    /// they come first: the tracks are as varied as they were (decision 239). For a long track they find next to nothing.
+    /// </summary>
+    private const int QuickSpots = 3, QuickSimulations = 400;
+
     /// <summary>The work a simulation counts as, in tries to place a piece (about what it takes).</summary>
     private const int SimulationWork = 64;
 
@@ -68,11 +75,11 @@ public static partial class RandomGenerator
     private const int Cuts = 300, SimulationsPerCut = 40, CutsPerPiece = 4;
 
     /// <summary>
-    /// From this wanted time (s) on the search is careful: it plans when to leave the platform and has the driver brake for turns (decision 205),
-    /// without which hardly any long fullspeed track is found. A shorter one only where a line's first spot found nothing: such tracks
-    /// have more platform, fewer stunts and no jumps (decision 239).
+    /// From this wanted time (s) on the search is careful from its first spot on: it plans when to leave the platform and has the driver brake for turns
+    /// (decision 205), without which hardly any long fullspeed track is found. For a shorter one only once the quick spots and one that goes on have
+    /// found nothing: such tracks have more platform, fewer stunts and no jumps (decision 239).
     /// </summary>
-    private const int CarefulFromSeconds = 45;
+    private const int LongFromSeconds = 45;
 
     /// <summary>
     /// On areas a careful search (decision 205) draws layouts this many times before it takes another part: each
@@ -255,6 +262,7 @@ public static partial class RandomGenerator
         void Search(int line)
         {
             var spent = 0L;
+            var quickSpots = seconds >= LongFromSeconds ? 0 : QuickSpots;
             long Rank(long work) => work / WorkSlice * Lines + line;
             for (var k = 0; k < SpotsPerLine; k++)
             {
@@ -273,7 +281,8 @@ public static partial class RandomGenerator
                     var runs = new SeededRandom(seed + SpotStream * spot + RunUpStream);
                     var before = spent;
                     walk = new Walk(catalog, physics, random, rings, arrows, aims, runs, middle, finishParts, seconds, type, laidOut, shapes, room, crossings.Kinds, crossings.Straights, crossings.Moves,
-                        abandoned: work => Rank(before + work) > Volatile.Read(ref best) || cancel.IsCancellationRequested, careful: k > 0 || seconds >= CarefulFromSeconds);
+                        abandoned: work => Rank(before + work) > Volatile.Read(ref best) || cancel.IsCancellationRequested,
+                        cuts: k < quickSpots ? 0 : Cuts, careful: k > quickSpots || seconds >= LongFromSeconds);
                     var ok = walk.TryFrom(PickStart(catalog, random, starts, type is null ? 0 : Draw(random, type.StartHeights)));
                     spent += walk.Work;
                     if (!ok)
@@ -394,11 +403,12 @@ public static partial class RandomGenerator
     /// <summary>One depth-first search for a track from one start spot.</summary>
     /// <param name="laidOut">Area layouts already made in this run, by <see cref="LayoutKey"/> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
-    /// <param name="careful">Whether it plans when to leave the platform and has the driver brake for turns (<see cref="CarefulFromSeconds"/>).</param>
+    /// <param name="cuts">How often the search may cut the track back when its budget is spent (0 = a quick spot, decision 204).</param>
+    /// <param name="careful">Whether it plans when to leave the platform and has the driver brake for turns (<see cref="LongFromSeconds"/>).</param>
     private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, SeededRandom aims, SeededRandom runs, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
         System.Collections.Concurrent.ConcurrentDictionary<LayoutKey, AreaLayout?> laidOut, Shapes shapes,
         (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room,
-        List<CrossingKind> crossings, HashSet<string> straights, Dictionary<(string Type, Incline Incline, Direction Side), List<Move>> moves, Func<long, bool> abandoned, bool careful)
+        List<CrossingKind> crossings, HashSet<string> straights, Dictionary<(string Type, Incline Incline, Direction Side), List<Move>> moves, Func<long, bool> abandoned, int cuts, bool careful)
     {
         private readonly List<Candidate> path = [];
         private readonly List<double> times = [];
@@ -409,7 +419,7 @@ public static partial class RandomGenerator
         private readonly List<double> metres = [];
         // The distance (m) driven on the surface the type wants a share of, and in all (without the start), up to and with each piece.
         private readonly List<(double On, double Total)> counted = [];
-        private int simulations = SimulationsPerCut;
+        private int simulations = cuts > 0 ? SimulationsPerCut : QuickSimulations;
         // Each grid cell the pieces so far fill, and which piece fills it (jumps must not fly into them, task 9.5).
         private readonly CellMap solid = new(catalog.Grid);
         // Per column (z × width + x): the levels of the area floor of the pieces so far, and the levels their slope border walls cover beside it (task 8.11).
@@ -423,7 +433,7 @@ public static partial class RandomGenerator
         private readonly double leaveAt = careful && type?.MaxTransitions is { LastIntoFinish: true } ? DrawLeave(random, seconds) : 0;
         // How far (m) this spot drives before it heads for the surface its type wants a share of (decision 206).
         private readonly int startRoad = type is null ? 0 : Draw(random, type.StartRoad);
-        private int cutsLeft = Cuts, cutTo = -1, longest, longestAtCut, fruitlessCuts;
+        private int cutsLeft = cuts, cutTo = -1, longest, longestAtCut, fruitlessCuts;
         /// <summary>A candidate's placement; its cells are only worked out when read (most candidates are never kept).</summary>
         private PlacedBlock Place(CatalogBlock block, PrefabVariant? variant, int x, int y, int z, Direction direction) => shapes.Of(block, variant).Facing(direction).At(x, y, z);
 
@@ -456,8 +466,8 @@ public static partial class RandomGenerator
         }
 
         /// <summary>
-        /// The budget is spent: picks the length the track is cut back to, where <see cref="Extend"/> goes on (decision 204); without
-        /// cuts left the spot is given up. Always false.
+        /// The budget is spent: picks the length the track is cut back to, where <see cref="Extend"/> goes on (decision 204); a
+        /// quick spot, or one without cuts left, is given up. Always false.
         /// </summary>
         private bool Spent()
         {
