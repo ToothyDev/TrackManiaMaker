@@ -28,7 +28,7 @@ internal static class TestData
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        var exitCode = CliApp.BuildRootCommand().Parse(args).Invoke(new InvocationConfiguration { Output = output, Error = error });
+        var exitCode = CliApp.Run(args, new InvocationConfiguration { Output = output, Error = error });
         return (exitCode, output.ToString(), error.ToString());
     }
 }

@@ -67,13 +67,24 @@ public class CliTests
         Assert.Contains("\"estimatedSeconds\"", output);
     }
 
-    [Fact]
-    public void MissingRequiredOption_IsAParseError()
+    [Theory]
+    [InlineData("generate", "--seed", "42")]
+    [InlineData("generate", "--no-such-option")]
+    [InlineData("no-such-command")]
+    [InlineData]
+    public void WhatCantBeUnderstood_IsAUsageError(params string[] args)
     {
-        var parseResult = CliApp.BuildRootCommand().Parse(["generate", "--seed", "42"]);
+        var (exitCode, _, error) = RunCli(args);
 
-        Assert.NotEmpty(parseResult.Errors);
+        Assert.Equal(CliApp.UsageErrorExitCode, exitCode);
+        Assert.NotEmpty(error);
     }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("generate", "--help")]
+    [InlineData("--version")]
+    public void HelpAndVersion_Succeed(params string[] args) => Assert.Equal(0, RunCli(args).ExitCode);
 
     [Fact]
     public void BuildDemo_WritesReadableMap()

@@ -22,7 +22,10 @@ to the game.
 
 Each release has one archive for Windows (`win-x64.zip`) and one for Linux (`linux-x64.tar.gz`) with both the app and
 the command line (`trackmaniamaker`), which need no .NET, plus checksums. `scripts/package.sh <version> <win-x64|linux-x64>` makes the
-same archive in `out/release/` (the Windows one needs `7z`).
+same archive in `out/release/` (the Windows one needs `7z`). The folder inside has the same name in every version, so unpacking a new one
+over the old keeps the user's tracks and settings.
+
+A new or removed library also belongs in [`THIRD-PARTY-NOTICES.txt`](../THIRD-PARTY-NOTICES.txt), which every archive contains.
 
 To make a release: GitHub → Actions → **Release** → Run workflow, with a version such as `1.0.0`. It runs the tests, builds and tries
 both archives and publishes them with the **Unreleased** items of [`CHANGELOG.md`](../CHANGELOG.md) as the text. Then merge the changelog

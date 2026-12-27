@@ -12,7 +12,7 @@ user to upload them again, and never copy them into this repository.
 
 - Extract with `7z x <archive> -o<dir> | tail -n 1` (`apt-get install -y p7zip-full`).
 - Replay files are named `*.Replay.gbx` (lowercase). The collection holds other environments too.
-- The survey (`survey`, README) rebuilds `data/raw/stadium-survey.json`;
+- The survey (`survey`, `docs/cli.md`) rebuilds `data/raw/stadium-survey.json`;
   `python3 scripts/stadium-catalog.py` then rebuilds `data/catalog/Stadium.json`.
 - One-off measurements (decisions 88–91, 93) were done with throw-away scripts or a small C#
   console project referencing `TrackManiaMaker.Core` (`ReplayReader.Read`, `BlockShapes.Place`);

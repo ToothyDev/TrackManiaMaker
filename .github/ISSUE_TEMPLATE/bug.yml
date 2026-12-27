@@ -1,25 +1,40 @@
 name: Bug report
-description: A generated track, map file or command does something wrong.
+description: The app, a generated track or a map file does something wrong.
 type: Bug
 body:
   - type: textarea
-    id: steps
+    id: actual
     attributes:
-      label: How to reproduce
-      description: The command with its seed, track type and options, or the map or spec it ran on.
-      placeholder: "dotnet run --project src/TrackManiaMaker.Cli -- generate --seed 12 --type fullspeed ..."
+      label: What went wrong?
+      description: What you did, and what happened. A screenshot helps.
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Expected
+      label: What did you expect instead?
     validations:
       required: true
-  - type: textarea
-    id: actual
+  - type: input
+    id: track
     attributes:
-      label: Actual
-      description: What happened, in the tool or in game (which piece, what speed).
+      label: Which track?
+      description: If it's about a track, its style, length and seed. The app shows them on the track's page.
+      placeholder: e.g. Race (Banked), 45 seconds, seed 783716
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: It's in the title bar of the app.
+      placeholder: e.g. 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows
+        - Linux
     validations:
       required: true

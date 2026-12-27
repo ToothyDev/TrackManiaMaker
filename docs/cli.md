@@ -178,6 +178,6 @@ sometimes 10 % or more off. It has no effect on driving.
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 2 | Wrong usage (e.g. `build` without a spec and without `--demo`, or no `packlist.dat` in `--packs`) |
+| 2 | Wrong usage (e.g. a missing or unknown option, `build` without a spec and without `--demo`, or no `packlist.dat` in `--packs`) |
 | 3 | Input could not be used: a broken catalog, a file that can't be read, or game files that can't be read |
 | 4 | The track is invalid (`validate`, or `build` refusing an invalid track), or a map can't be imported |

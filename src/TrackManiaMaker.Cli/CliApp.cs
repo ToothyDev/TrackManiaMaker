@@ -30,6 +30,16 @@ public static class CliApp
 
     private static readonly DataFolder Data = DataFolder.Shipped;
 
+    /// <summary>Runs a command line. What can't be understood (a missing or unknown option, no command) is a usage error.</summary>
+    /// <param name="configuration">Where to write to; null = the console.</param>
+    public static int Run(string[] args, InvocationConfiguration? configuration = null)
+    {
+        var parsed = BuildRootCommand().Parse(args);
+        var exitCode = parsed.Invoke(configuration);
+        // The library's own code for these is 1. --help and --version run despite such errors, with 0.
+        return parsed.Action is ParseErrorAction ? UsageErrorExitCode : exitCode;
+    }
+
     public static RootCommand BuildRootCommand()
     {
         var root = new RootCommand($"{AppInfo.Name}: procedural track generator for TrackMania Nations Forever.");

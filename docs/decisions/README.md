@@ -617,3 +617,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #104 — update notification (2026-12-27)
 
 - [240](240.md) A newer release is told of, never installed: the app asks GitHub at every start and shows a note on the main menu (Download, Later), the command line adds two lines on the error output, only in a terminal; one setting turns both off; pre-releases only for who runs one; `0.0.0-dev` never asks
+
+## Preparing 1.0 (2026-12-27)
+
+- [241](241.md) Updating = unpacking over the old version: the archive's folder is always `TrackManiaMaker`, user files (`settings.json`, `Tracks`) are never in it; `THIRD-PARTY-NOTICES.txt` and `licenses/`; exit code 2 for every wrong usage
