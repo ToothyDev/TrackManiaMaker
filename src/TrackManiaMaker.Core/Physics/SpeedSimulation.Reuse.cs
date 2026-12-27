@@ -107,6 +107,29 @@ public static partial class SpeedSimulation
         /// <summary>Whether the car drives onto a turbo whose strength varies (a roulette).</summary>
         public bool BoostVaries => variesFrom < n;
 
+        // The metres of each piece, and how many of the first pieces have them.
+        private double[] metres = [];
+        private int measured;
+
+        /// <summary>The metres the car drives on each piece: they depend on the line only, not on its speed.</summary>
+        public ReadOnlySpan<double> MetresPerPiece()
+        {
+            if (metres.Length < count)
+                Array.Resize(ref metres, Pieces.Length);
+            for (; measured < count; measured++)
+            {
+                var last = measured + 1 < count ? Pieces[measured + 1].First : n - 1;
+                var sum = 0.0;
+                for (var i = Pieces[measured].First; i < last; i++)
+                {
+                    var (d, _) = Step(points[i], points[i + 1]);
+                    sum += d * Stretch[i];
+                }
+                metres[measured] = sum;
+            }
+            return metres.AsSpan(0, count);
+        }
+
         public void ClearCorrections()
         {
             foreach (var (from, to) in Corrections)
@@ -177,6 +200,8 @@ public static partial class SpeedSimulation
             }
             var limits = UpdateLimits(line, oldPoints, oldN, same);
             same = Math.Min(limits, UpdateRides(same));
+            while (measured > 0 && !(measured < count && Pieces[measured].First < same))
+                measured--;
             foreach (var rounds in Rounds)
                 foreach (var round in rounds)
                     (round.Valid, round.BrakesValid) = (Math.Min(round.Valid, same), Math.Min(round.BrakesValid, same));

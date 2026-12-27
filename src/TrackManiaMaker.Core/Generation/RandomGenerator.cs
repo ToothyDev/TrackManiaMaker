@@ -42,33 +42,50 @@ public static partial class RandomGenerator
     /// <summary>A track never gets more pieces than this (the map can't hold many more).</summary>
     public const int MaxPieces = 400;
 
-    /// <summary>How many simulations one start spot may run before the next spot is tried: a dead end is left sooner.</summary>
-    private const int SimulationBudget = 400;
-
     /// <summary>
-    /// How many start spots are tried before giving up: first quick ones, each left at its first dead end
-    /// (<see cref="SimulationBudget"/>), then patient ones that cut the track back and go on (decision 204).
+    /// The search runs in this many lines side by side, each trying one start spot after another, and the line that finds a track with the
+    /// least work wins (decision 239): how much work a spot needs varies a lot, so many at once find one far sooner than one after another.
+    /// The same number on every machine: the track depends on it.
     /// </summary>
-    private const int QuickSpots = 200, PatientSpots = 200, StartAttempts = QuickSpots + PatientSpots;
+    private const int Lines = 8;
 
     /// <summary>
-    /// A patient spot's search: how often it may cut the track back, the simulations it may run between two cuts, and how
+    /// The work of the lines is compared in slices of this much (about 400 simulations): of those that find a track in the same slice the first
+    /// wins, not the fastest, or most tracks would be the simplest to find.
+    /// </summary>
+    private const int WorkSlice = 32_000;
+
+    /// <summary>How many start spots a line tries before giving up.</summary>
+    private const int SpotsPerLine = 25;
+
+    /// <summary>The work a simulation counts as, in tries to place a piece (about what it takes).</summary>
+    private const int SimulationWork = 64;
+
+    /// <summary>
+    /// A start spot's search (decision 204): how often it may cut the track back, the simulations it may run between two cuts, and how
     /// many cuts in a row that bring no longer track make the next ones take one more piece off (the first ones take one).
     /// </summary>
-    private const int PatientCuts = 300, SimulationsPerCut = 40, CutsPerPiece = 4;
+    private const int Cuts = 300, SimulationsPerCut = 40, CutsPerPiece = 4;
 
     /// <summary>
-    /// On areas a patient spot (decision 205) draws layouts this many times before it takes another part: each
-    /// with flat turns for this much less (km/h) than the car's entry speed (decision 228), so tight ones the driver brakes hard
-    /// for are only a way out where nothing wider fits. None is sized below <see cref="PatientTurnKmh"/> (the headroom comes on top).
+    /// From this wanted time (s) on the search is careful: it plans when to leave the platform and has the driver brake for turns (decision 205),
+    /// without which hardly any long fullspeed track is found. A shorter one only where a line's first spot found nothing: such tracks
+    /// have more platform, fewer stunts and no jumps (decision 239).
     /// </summary>
-    private static readonly double[] PatientBraking = [0, 0, 100, double.PositiveInfinity];
-
-    /// <summary>The speed (km/h) a patient spot's tightest flat turns are sized for, plus the headroom (decision 205).</summary>
-    private const int PatientTurnKmh = 250;
+    private const int CarefulFromSeconds = 45;
 
     /// <summary>
-    /// When a patient spot may leave the surface its type has to come back to: at a share of the wanted time drawn from the
+    /// On areas a careful search (decision 205) draws layouts this many times before it takes another part: each
+    /// with flat turns for this much less (km/h) than the car's entry speed (decision 228), so tight ones the driver brakes hard
+    /// for are only a way out where nothing wider fits. None is sized below <see cref="BrakedTurnKmh"/> (the headroom comes on top).
+    /// </summary>
+    private static readonly double[] TurnBraking = [0, 0, 100, double.PositiveInfinity];
+
+    /// <summary>The speed (km/h) the tightest flat turns a driver brakes for are sized for, plus the headroom (decision 205).</summary>
+    private const int BrakedTurnKmh = 250;
+
+    /// <summary>
+    /// When a careful search may leave the surface its type has to come back to: at a share of the wanted time drawn from the
     /// first to the second (percent), or never when it is above the last (no time left to leave and come back).
     /// </summary>
     private const int EarliestLeave = 15, LatestLeaveDrawn = 115, LatestLeave = 65;
@@ -114,6 +131,9 @@ public static partial class RandomGenerator
     /// (s), how much shorter the run may come out (s), and how far (m) the distances of the pieces before it may shift.
     /// </summary>
     private const double LongestPieceSeconds = 6, ShareSlackSeconds = 0.2, ShareSlackMetres = 10;
+
+    /// <summary>The same for the speed a stunt needs: how much faster (km/h) the car may come out at the end of the road so far with the stunt there.</summary>
+    private const double EntrySlackKmh = 15;
 
     /// <summary>Prefabs (all of them stunts) laid right after one another at most (decision 237): of 806 groups of loops in the user's replays 777 are single, 24 are two, 5 three.</summary>
     private const int MaxStuntsInARow = 2;
@@ -226,19 +246,20 @@ public static partial class RandomGenerator
         // The room the track needs ahead to go on: to the finish (before a piece is simulated), or past it (after, task 11.6).
         var room = (ToEnd: RoomAhead(catalog, middle.Concat(finishParts)), On: RoomAhead(catalog, middle));
         var shapes = new Shapes(catalog, physics, room.ToEnd);
-        // The start spots are searched side by side on the machine's cores. Each spot has its own random
-        // streams (from the seed and the spot's number) and the track of the first spot (by number) that
-        // finds one is kept, so the result doesn't depend on how many cores there are or which spot ends first.
-        var found = new Walk?[StartAttempts];
-        var failures = new Exception?[StartAttempts];
-        var (next, best) = (-1, StartAttempts);
-        void Search()
+        // The lines search side by side on the machine's cores. Each spot has its own random streams (from the seed and the spot's number)
+        // and work is counted, not timed, so which line wins doesn't depend on how many cores there are or which one ends first.
+        var found = new Walk?[Lines];
+        var failures = new Exception?[Lines];
+        // The slice of work in which a line found a track first, and that line, as one number.
+        var best = long.MaxValue;
+        void Search(int line)
         {
-            while (true)
+            var spent = 0L;
+            long Rank(long work) => work / WorkSlice * Lines + line;
+            for (var k = 0; k < SpotsPerLine; k++)
             {
-                var spot = Interlocked.Increment(ref next);
-                if (cancel.IsCancellationRequested || spot >= StartAttempts || spot > Volatile.Read(ref best))
-                    return;
+                var spot = k * Lines + line;
+                Walk? walk = null;
                 try
                 {
                     var random = new SeededRandom(seed + SpotStream * spot);
@@ -250,29 +271,39 @@ public static partial class RandomGenerator
                     var aims = new SeededRandom(seed + SpotStream * spot + AimStream);
                     // And whether a fast car coming onto a road takes a run-up to a stunt (issue #77).
                     var runs = new SeededRandom(seed + SpotStream * spot + RunUpStream);
-                    var walk = new Walk(catalog, physics, random, rings, arrows, aims, runs, middle, finishParts, seconds, type, laidOut, shapes, room, crossings.Kinds, crossings.Straights, crossings.Moves,
-                        abandoned: () => Volatile.Read(ref best) < spot || cancel.IsCancellationRequested, cuts: spot < QuickSpots ? 0 : PatientCuts);
-                    if (!walk.TryFrom(PickStart(catalog, random, starts, type is null ? 0 : Draw(random, type.StartHeights))))
+                    var before = spent;
+                    walk = new Walk(catalog, physics, random, rings, arrows, aims, runs, middle, finishParts, seconds, type, laidOut, shapes, room, crossings.Kinds, crossings.Straights, crossings.Moves,
+                        abandoned: work => Rank(before + work) > Volatile.Read(ref best) || cancel.IsCancellationRequested, careful: k > 0 || seconds >= CarefulFromSeconds);
+                    var ok = walk.TryFrom(PickStart(catalog, random, starts, type is null ? 0 : Draw(random, type.StartHeights)));
+                    spent += walk.Work;
+                    if (!ok)
+                    {
+                        if (Rank(spent) > Volatile.Read(ref best) || cancel.IsCancellationRequested)
+                            return;
                         continue;
-                    found[spot] = walk;
+                    }
+                    found[line] = walk;
                 }
                 catch (Exception e)
                 {
-                    failures[spot] = e;
+                    spent += walk?.Work ?? 0;
+                    failures[line] = e;
                 }
-                for (var had = Volatile.Read(ref best); spot < had; had = Volatile.Read(ref best))
-                    Interlocked.CompareExchange(ref best, spot, had);
+                var mine = Rank(spent);
+                for (var had = Volatile.Read(ref best); mine < had; had = Volatile.Read(ref best))
+                    Interlocked.CompareExchange(ref best, mine, had);
+                return;
             }
         }
-        var searchers = Enumerable.Range(0, Math.Clamp(Environment.ProcessorCount, 1, StartAttempts) - 1)
-            .Select(_ => new Thread(Search, SearchStackBytes) { IsBackground = true }).ToList();
+        var searchers = Enumerable.Range(1, Lines - 1).Select(line => new Thread(() => Search(line), SearchStackBytes) { IsBackground = true }).ToList();
         searchers.ForEach(t => t.Start());
-        Search();
+        Search(0);
         searchers.ForEach(t => t.Join());
         cancel.ThrowIfCancellationRequested();
-        if (best < StartAttempts)
+        if (best < long.MaxValue)
         {
-            if (failures[best] is { } failure)
+            var winner = (int)(best % Lines);
+            if (failures[winner] is { } failure)
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
             var spec = new TrackSpec
             {
@@ -285,7 +316,7 @@ public static partial class RandomGenerator
                     Seed = seed,
                     Options = Options(seconds, asked, type),
                 },
-                Pieces = found[best]!.Pieces,
+                Pieces = found[winner]!.Pieces,
             };
             var result = TrackValidator.Validate(spec, catalog, prefabs, physics);
             if (!result.Valid || result.Warnings.Count > 0)
@@ -363,33 +394,36 @@ public static partial class RandomGenerator
     /// <summary>One depth-first search for a track from one start spot.</summary>
     /// <param name="laidOut">Area layouts already made in this run, by <see cref="LayoutKey"/> (null = can't be laid out):
     /// the random draws repeat the same shapes often, and laying one out is costly (task 11.1).</param>
-    /// <param name="cuts">How often the search may cut the track back when its budget is spent (0 = a quick spot, decision 204).</param>
+    /// <param name="careful">Whether it plans when to leave the platform and has the driver brake for turns (<see cref="CarefulFromSeconds"/>).</param>
     private sealed partial class Walk(BlockCatalog catalog, PhysicsTable physics, SeededRandom random, SeededRandom rings, SeededRandom arrows, SeededRandom aims, SeededRandom runs, List<Part> middle, List<Part> finishes, int seconds, TrackType? type,
         System.Collections.Concurrent.ConcurrentDictionary<LayoutKey, AreaLayout?> laidOut, Shapes shapes,
         (Func<(string Type, Incline Incline), int?> ToEnd, Func<(string Type, Incline Incline), int?> On) room,
-        List<CrossingKind> crossings, HashSet<string> straights, Dictionary<(string Type, Incline Incline, Direction Side), List<Move>> moves, Func<bool> abandoned, int cuts)
+        List<CrossingKind> crossings, HashSet<string> straights, Dictionary<(string Type, Incline Incline, Direction Side), List<Move>> moves, Func<long, bool> abandoned, bool careful)
     {
         private readonly List<Candidate> path = [];
         private readonly List<double> times = [];
         private readonly List<double> exitKmh = [];
+        // The speed the car leaves the start at (0 = not known yet): the start isn't simulated on its own.
+        private double startExitKmh;
         private readonly List<bool> flying = [];
         private readonly List<double> metres = [];
         // The distance (m) driven on the surface the type wants a share of, and in all (without the start), up to and with each piece.
         private readonly List<(double On, double Total)> counted = [];
-        private int simulations = cuts > 0 ? SimulationsPerCut : SimulationBudget;
+        private int simulations = SimulationsPerCut;
         // Each grid cell the pieces so far fill, and which piece fills it (jumps must not fly into them, task 9.5).
         private readonly CellMap solid = new(catalog.Grid);
         // Per column (z × width + x): the levels of the area floor of the pieces so far, and the levels their slope border walls cover beside it (task 8.11).
         private readonly List<int>?[] floorAt = new List<int>?[catalog.Grid.SizeX * catalog.Grid.SizeZ];
         private readonly List<(int Low, int Top)>?[] wallsBeside = new List<(int, int)>?[catalog.Grid.SizeX * catalog.Grid.SizeZ];
         private int budget = PlacementBudget;
+        /// <summary>The work this spot took so far, in tries to place a piece (decision 239): the same on every machine.</summary>
+        public long Work { get; private set; }
         // Cutting back (decision 204): the cuts left, the length the track is being cut to (-1 = not being cut), the
         // longest it has been, what that was at the last cut, and the cuts since it last got longer.
-        private readonly bool patient = cuts > 0;
-        private readonly double leaveAt = cuts > 0 && type?.MaxTransitions is { LastIntoFinish: true } ? DrawLeave(random, seconds) : 0;
+        private readonly double leaveAt = careful && type?.MaxTransitions is { LastIntoFinish: true } ? DrawLeave(random, seconds) : 0;
         // How far (m) this spot drives before it heads for the surface its type wants a share of (decision 206).
         private readonly int startRoad = type is null ? 0 : Draw(random, type.StartRoad);
-        private int cutsLeft = cuts, cutTo = -1, longest, longestAtCut, fruitlessCuts;
+        private int cutsLeft = Cuts, cutTo = -1, longest, longestAtCut, fruitlessCuts;
         /// <summary>A candidate's placement; its cells are only worked out when read (most candidates are never kept).</summary>
         private PlacedBlock Place(CatalogBlock block, PrefabVariant? variant, int x, int y, int z, Direction direction) => shapes.Of(block, variant).Facing(direction).At(x, y, z);
 
@@ -422,8 +456,8 @@ public static partial class RandomGenerator
         }
 
         /// <summary>
-        /// The budget is spent. A patient spot (decision 204) picks the length its track is cut back to, where
-        /// <see cref="Extend"/> goes on; a quick one, or one without cuts left, is given up. Always false.
+        /// The budget is spent: picks the length the track is cut back to, where <see cref="Extend"/> goes on (decision 204); without
+        /// cuts left the spot is given up. Always false.
         /// </summary>
         private bool Spent()
         {
@@ -466,8 +500,9 @@ public static partial class RandomGenerator
             var options = lip ? jumps : (isLast || leaving ? [] : RunUpOptions(last, exits)).Concat(gap ? jumps : []).Concat(isLast || leaving ? [] : CrossingOptions(exits).Concat(Planned(last, exits))).Concat(Options(last, parts));
             foreach (var candidate in options)
             {
-                // An earlier start spot found a track (this one's is not needed), or the track is being cut back.
-                if (abandoned() || cutTo >= 0)
+                // Another line found a track with less work (this one's is not needed), or the track is being cut back.
+                Work++;
+                if (abandoned(Work) || cutTo >= 0)
                     return false;
                 // A try that can't fit, found before it was laid out (task 11.4): it costs a placement all the same.
                 if (candidate is null)
@@ -488,6 +523,7 @@ public static partial class RandomGenerator
                 // (it counts as a simulation all the same: the search goes the same way as if it had been run)
                 if (!isLast && Hopeless(candidate))
                     continue;
+                Work += SimulationWork;
                 Push(WithLine(candidate));
                 // The finish can change the racing line before it, so the whole run can end up
                 // shorter than the unfinished one: such a finish doesn't make the time.
@@ -609,10 +645,11 @@ public static partial class RandomGenerator
                 blocks.Add(c.Block);
                 variants.Add(c.Variant);
             }
-            var profile = TrackPhysics.Simulate(blocks, ends, physics, variants: variants,
-                solid: SolidWithHills(), walls: WallEnds());
+            var profile = TrackPhysics.SimulateIf(type?.MinShare is null ? null : shareInReach ??= ShareInReach, blocks, ends, physics, 0, variants, SolidWithHills(), WallEnds());
             ClearWallEnds();
-            if (profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile) || !RoadLeavesTerrain(profile))
+            if (startExitKmh == 0 && profile is not null)
+                startExitKmh = profile.Pieces[0].ExitKmh;
+            if (profile is null || profile.Problems.Count > 0 || !SpeedFitsType(profile) || !ShareFitsType(profile) || !RoadLeavesTerrain(profile))
                 return null;
             flying[^1] = profile.Flights.Any(f => f.LandingPiece is null);
             exitKmh[^1] = profile.Pieces[^1].ExitKmh;
@@ -715,10 +752,10 @@ public static partial class RandomGenerator
             {
                 if (part.Area is { } area)
                 {
-                    // (a patient spot on the area draws more often: most layouts don't fit, and it can't just leave, decision 205)
-                    var draws = patient && exits.Any(e => catalog.Fits(e.Type, area.ConnectorType)) ? PatientBraking.Length : 1;
+                    // (a careful search on the area draws more often: most layouts don't fit, and it can't just leave, decision 205)
+                    var draws = careful && exits.Any(e => catalog.Fits(e.Type, area.ConnectorType)) ? TurnBraking.Length : 1;
                     for (var draw = 0; draw < draws; draw++)
-                        foreach (var option in AreaOptions(last, part, area, exits, braking: PatientBraking[draw]))
+                        foreach (var option in AreaOptions(last, part, area, exits, braking: TurnBraking[draw]))
                             yield return option;
                     continue;
                 }
@@ -972,7 +1009,7 @@ public static partial class RandomGenerator
             return used < limit.Count && (!limit.LastIntoFinish || used + 1 < limit.Count || times[^1] >= seconds - FinishLeadSeconds);
         }
 
-        /// <summary>The run time (s) from which a patient spot may leave its type's surface; infinity = only into the finish.</summary>
+        /// <summary>The run time (s) from which a careful search may leave its type's surface; infinity = only into the finish.</summary>
         private static double DrawLeave(SeededRandom random, int seconds)
         {
             var percent = EarliestLeave + random.Next(LatestLeaveDrawn - EarliestLeave);
@@ -993,19 +1030,19 @@ public static partial class RandomGenerator
             return false;
         }
 
-        /// <summary>A patient spot's run is long enough while on the surface: it leaves it into the finish, whatever transitions are left.</summary>
+        /// <summary>A careful search's run is long enough while on the surface: it leaves it into the finish, whatever transitions are left.</summary>
         private bool LeavesToFinish() =>
-            patient && type?.MaxTransitions is { LastIntoFinish: true } limit && TransitionsMade(limit) < limit.Count && OnSurface(limit);
+            careful && type?.MaxTransitions is { LastIntoFinish: true } limit && TransitionsMade(limit) < limit.Count && OnSurface(limit);
 
         /// <summary>
-        /// A patient spot doesn't strand itself off the surface its last transition must lead into the finish from (decision
+        /// A careful search doesn't strand itself off the surface its last transition must lead into the finish from (decision
         /// 205: nearly every long fullspeed run ended on the road, its transitions used and the platform's share running out).
         /// On it, <paramref name="c"/> stays on it, or leaves it once <see cref="leaveAt"/> is reached and with the
         /// transitions left to come back and end. Ramps are out (each is a transition); gaps are jumped.
         /// </summary>
         private bool KeepsPlan(Candidate c)
         {
-            if (!patient || c.Block.Role == BlockRole.Finish || type?.MaxTransitions is not { LastIntoFinish: true } limit || !OnSurface(limit))
+            if (!careful || c.Block.Role == BlockRole.Finish || type?.MaxTransitions is not { LastIntoFinish: true } limit || !OnSurface(limit))
                 return true;
             var exits = c.Exits;
             if (exits.Any(e => limit.ConnectorTypes.Contains(e.Type)))
@@ -1042,30 +1079,50 @@ public static partial class RandomGenerator
         /// The track type's minimum share of a surface (dirt tracks, decision 93), by driven
         /// distance.
         /// </summary>
-        private bool ShareFitsType(SpeedProfile profile)
+        private bool ShareFitsType(SpeedProfile profile) =>
+            type?.MinShare is null || shareKept || path[^1].Block.Role != BlockRole.Finish && profile.Seconds < ShareCheckedAt;
+
+        /// <summary>
+        /// Whether the track can still keep the share, given the <paramref name="metres"/> the car drives on each piece: known before the
+        /// simulation, which a track that has lost it is spared (decision 239).
+        /// </summary>
+        private bool ShareInReach(ReadOnlySpan<double> metres)
         {
-            if (type?.MinShare is not { } share)
-                return true;
             // While the track grows the share is checked only once it is a quarter of the wanted
             // time long, longer after a road start (a platform track must climb before it gets onto the platform) and without
             // the start (there is no dirt start); the finished track must have it over its whole length.
+            var share = type!.MinShare!;
             var finished = path[^1].Block.Role == BlockRole.Finish;
-            double total = 0, on = 0;
-            foreach (var p in profile.Pieces)
-            {
-                if (!finished && path[p.PieceIndex].Block.Role == BlockRole.Start)
-                    continue;
-                total += p.Metres;
-                if (share.Counts(path[p.PieceIndex].Block))
-                    on += p.Metres;
-            }
+            var (on, total) = Metres(metres, share, withStart: finished);
             counted[^1] = (on, total);
-            return !finished && profile.Seconds < ShareCheckedAt || total <= 0
-                || on * 100 >= share.Percent * total && (!finished || type.AlsoShares.All(HasShare));
-
-            bool HasShare(SurfaceShare also) =>
-                profile.Pieces.Where(p => also.Counts(path[p.PieceIndex].Block)).Sum(p => p.Metres) * 100 >= also.Percent * total;
+            shareKept = total <= 0 || on * 100 >= share.Percent * total;
+            if (finished && shareKept)
+                foreach (var also in type.AlsoShares)
+                {
+                    var (alsoOn, all) = Metres(metres, also, withStart: true);
+                    shareKept &= alsoOn * 100 >= also.Percent * all;
+                }
+            return shareKept || !finished && times[^2] < ShareCheckedAt + ShareSlackSeconds;
         }
+
+        /// <summary>The metres on what <paramref name="share"/> counts, and all.</summary>
+        private (double On, double Total) Metres(ReadOnlySpan<double> metres, SurfaceShare share, bool withStart)
+        {
+            double total = 0, on = 0;
+            for (var k = 0; k < metres.Length; k++)
+            {
+                if (!withStart && path[k].Block.Role == BlockRole.Start)
+                    continue;
+                total += metres[k];
+                if (share.Counts(path[k].Block))
+                    on += metres[k];
+            }
+            return (on, total);
+        }
+
+        // Whether the track simulated last keeps the share, and the check before each simulation (null: made when first needed).
+        private bool shareKept;
+        private Func<ReadOnlySpan<double>, bool>? shareInReach;
 
         /// <summary>
         /// The track type's speed range: never faster than its <c>maxSpeed</c>; once the run has
@@ -1240,10 +1297,13 @@ public static partial class RandomGenerator
         /// <summary>
         /// Whether the simulation of the track with <paramref name="c"/> added is sure to end in a rejection by
         /// <see cref="RoomLeft"/> or <see cref="ShareFitsType"/> (decision 201: most of fullspeed's did), told from the last
-        /// run's time and distances and a type's minimum speed, always in the candidate's favour. Only for types with one.
+        /// run's time and distances and a type's minimum speed (only for types with one), or because the car is too slow for the
+        /// stunt it would go into (decision 239). Always in the candidate's favour.
         /// </summary>
         private bool Hopeless(Candidate c)
         {
+            if (TooSlow(c))
+                return true;
             if (type?.MinSpeedKmh is not { } minKmh || exitKmh[^1] < minKmh || catalog.IsRing(c.Block))
                 return false;
             // The candidate's length at least: straight from road end to road end.
@@ -1257,6 +1317,18 @@ public static partial class RandomGenerator
                 length = Math.Min(length, Math.Sqrt(dx * dx + dz * dz) * physics.CellWidth.Value);
             }
             return ShareLost(c, length) || !RoomPossible(exits, minKmh / PhysicsTable.KmhPerMs);
+        }
+
+        /// <summary>The car is too slow for the stunt <paramref name="c"/>: for the block it enters, or the wall it starts on.</summary>
+        private bool TooSlow(Candidate c)
+        {
+            var kmh = path.Count > 1 ? exitKmh[^1] : startExitKmh;
+            if (kmh <= 0 || c.Jump)
+                return false;
+            var entered = c.Variant is { } v && c.Entry is { } at ? v.Blocks[v.ConnectorBlocks[at.Index]].Block.Id : c.Block.Id;
+            return Needs(entered) || c.Variant?.LineWalls is [(From: 0, _, var wall), ..] && Needs(wall);
+
+            bool Needs(string block) => physics.Block(block)?.MinEntrySpeed is { } needed && needed * physics.Margins.MinSpeed > kmh + EntrySlackKmh;
         }
 
         /// <summary>

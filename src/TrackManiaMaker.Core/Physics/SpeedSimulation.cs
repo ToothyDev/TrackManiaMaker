@@ -80,10 +80,32 @@ public static partial class SpeedSimulation
         IReadOnlyList<string>? entryBlocks = null,
         IReadOnlyDictionary<GridCell, int>? solid = null,
         IReadOnlyDictionary<GridCell, int>? walls = null,
-        IReadOnlyList<bool>? prefabs = null)
+        IReadOnlyList<bool>? prefabs = null) =>
+        RunIf(null, line, blocks, physics, startKmh, entryBlocks, solid, walls, prefabs)!;
+
+    /// <summary>
+    /// <see cref="Run(DrivingLine, IReadOnlyList{CatalogBlock}, PhysicsTable, double, IReadOnlyList{string}?, IReadOnlyDictionary{GridCell, int}?, IReadOnlyDictionary{GridCell, int}?, IReadOnlyList{bool}?)"/>,
+    /// unless <paramref name="worthIt"/>, given the metres the car drives on each piece (known without a simulation), says no: null then.
+    /// </summary>
+    internal static SpeedProfile? RunIf(
+        Func<ReadOnlySpan<double>, bool>? worthIt,
+        DrivingLine line,
+        IReadOnlyList<CatalogBlock> blocks,
+        PhysicsTable physics,
+        double startKmh,
+        IReadOnlyList<string>? entryBlocks,
+        IReadOnlyDictionary<GridCell, int>? solid,
+        IReadOnlyDictionary<GridCell, int>? walls,
+        IReadOnlyList<bool>? prefabs)
     {
         var kept = Kept ??= new KeptRun();
         kept.Update(line, blocks, physics, startKmh, entryBlocks, prefabs);
+        if (worthIt?.Invoke(kept.MetresPerPiece()) == false)
+        {
+            // (the rounds know up to where they still hold: the next run builds on them)
+            kept.Whole = true;
+            return null;
+        }
         var typical = Run(BoostCase.Typical, kept, line, blocks, physics, startKmh, solid, walls);
         if (!kept.BoostVaries)
         {

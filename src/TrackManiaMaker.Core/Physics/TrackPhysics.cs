@@ -101,13 +101,15 @@ public static class TrackPhysics
     /// <param name="solid">Which piece fills each grid cell (<see cref="Solid"/>); null = flights aren't checked for pieces in their way.</param>
     public static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh = 0, IReadOnlyList<PrefabVariant?>? variants = null,
         IReadOnlyDictionary<GridCell, int>? solid = null, IReadOnlyDictionary<GridCell, int>? walls = null) =>
-        Simulate(blocks, ends, physics, startKmh, variants, solid, walls, lists ??= new VariantLists());
+        SimulateIf(null, blocks, ends, physics, startKmh, variants, solid, walls)!;
 
-    private static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh,
-        IReadOnlyList<PrefabVariant?>? variants, IReadOnlyDictionary<GridCell, int>? solid, IReadOnlyDictionary<GridCell, int>? walls, VariantLists l)
+    /// <summary>The same, unless <paramref name="worthIt"/>, given the metres the car drives on each piece, says no: null then.</summary>
+    internal static SpeedProfile? SimulateIf(Func<ReadOnlySpan<double>, bool>? worthIt, IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh,
+        IReadOnlyList<PrefabVariant?>? variants, IReadOnlyDictionary<GridCell, int>? solid, IReadOnlyDictionary<GridCell, int>? walls)
     {
         if (blocks.Count < 2 || ends.Count != blocks.Count)
             throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
+        var l = lists ??= new VariantLists();
         if (l.Pieces.Length < blocks.Count)
             l.Pieces = new DrivingLine.LinePiece[Math.Max(blocks.Count, 2 * l.Pieces.Length)];
         for (var i = 0; i < blocks.Count; i++)
@@ -116,7 +118,7 @@ public static class TrackPhysics
             l.Pieces[i] = new DrivingLine.LinePiece(blocks[i], ends[i].Entry, ends[i].Exit, v?.Line, v?.LineEffects, v?.LineKnots, v?.LineGates, v?.LineRows, v?.LineWalls, v?.LineRides);
         }
         var line = DrivingLine.FromPieces(l.Pieces.AsSpan(0, blocks.Count), physics, reusePoints: true);
-        return SpeedSimulation.Run(line, blocks, physics, startKmh, EntryBlocks(blocks, variants, ends, l.EntryBlocks), solid, walls, Fill(l.Prefabs, variants, static v => v is { Line: null }));
+        return SpeedSimulation.RunIf(worthIt, line, blocks, physics, startKmh, EntryBlocks(blocks, variants, ends, l.EntryBlocks), solid, walls, Fill(l.Prefabs, variants, static v => v is { Line: null }));
     }
 
     // The per-piece lists below are made for every simulated track (the generator simulates thousands): each thread
