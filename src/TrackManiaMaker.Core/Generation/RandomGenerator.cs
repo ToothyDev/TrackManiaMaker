@@ -979,17 +979,39 @@ public static partial class RandomGenerator
         /// </summary>
         private Func<Part, bool>? Preference(WorldConnector[] exits)
         {
-            if (type?.MinShare is not { } share || type.MaxTransitions is not { } limit || !limit.ConnectorTypes.Intersect(share.ConnectorTypes).Any()
-                || times[^1] >= seconds * ShareLeadFraction)
+            if (type?.MinShare is not { } share)
                 return null;
-            var types = share.ConnectorTypes;
-            bool LeadsOnto(Part p) => p.Area is { } a ? types.Contains(a.ConnectorType) : p.Shapes.Any(s => share.Counts(s.Shape));
-            if (!path.Skip(1).Any(c => share.Counts(c.Block)))
-                return counted[^1].Total < startRoad ? p => !LeadsOnto(p) : LeadsOnto;
-            if (exits.Any(e => types.Contains(e.Type)))
-                return p => p.Area is { } a ? types.Contains(a.ConnectorType)
-                    : p.Shapes.Count > 0 && p.Shapes.All(s => s.Shape.Connectors.All(c => types.Contains(c.Type)));
+            // Of several surfaces the next one's turn comes once the track has enough of one for its whole length (decision 239).
+            var several = type.AlsoShares.Count > 0;
+            if (type.MaxTransitions is { } limit && limit.ConnectorTypes.Intersect(share.ConnectorTypes).Any() && times[^1] < seconds * ShareLeadFraction && !(several && Enough(share)))
+            {
+                if (!path.Skip(1).Any(c => share.Counts(c.Block)))
+                    return counted[^1].Total < startRoad ? p => !LeadsOnto(p, share) : p => LeadsOnto(p, share);
+                return exits.Any(e => share.ConnectorTypes.Contains(e.Type)) ? p => StaysOn(p, share) : null;
+            }
+            if (several && Enough(share))
+                foreach (var also in type.AlsoShares)
+                    if (!Enough(also))
+                        return exits.Any(e => also.ConnectorTypes.Contains(e.Type)) ? p => StaysOn(p, also) : p => LeadsOnto(p, also);
             return null;
+        }
+
+        private static bool LeadsOnto(Part p, SurfaceShare share) => p.Area is { } a ? share.ConnectorTypes.Contains(a.ConnectorType) : p.Shapes.Any(s => share.Counts(s.Shape));
+
+        private static bool StaysOn(Part p, SurfaceShare share) => p.Area is { } a ? share.ConnectorTypes.Contains(a.ConnectorType)
+            : p.Shapes.Count > 0 && p.Shapes.All(s => s.Shape.Connectors.All(c => share.ConnectorTypes.Contains(c.Type)));
+
+        /// <summary>Whether the track so far has the share for its whole length, driven on as fast as until now.</summary>
+        private bool Enough(SurfaceShare share)
+        {
+            double on = 0, total = 0;
+            for (var k = 1; k < path.Count; k++)
+            {
+                total += metres[k];
+                if (share.Counts(path[k].Block))
+                    on += metres[k];
+            }
+            return on * 100 >= share.Percent * total * Math.Max(1, seconds / Math.Max(1, times[^1]));
         }
 
         /// <summary>
