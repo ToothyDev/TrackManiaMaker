@@ -46,11 +46,25 @@ public sealed record BlockCatalog
     /// </summary>
     public bool Fits(string a, string b)
     {
-        foreach (var (x, y) in ConnectorPairs)
-            if (a == x || a == y)
-                return (a == x && b == y) || (a == y && b == x);
-        return a == b;
+        // (asked for every road end tried: the pairs by either type, the first pair of each; the pairs' list tells a changed copy of the catalog)
+        if (partners is not { } known || !ReferenceEquals(known.Of, ConnectorPairs))
+        {
+            var found = new Dictionary<string, string>();
+            foreach (var (x, y) in ConnectorPairs)
+            {
+                var (hasX, hasY) = (found.ContainsKey(x), found.ContainsKey(y));
+                if (!hasX)
+                    found[x] = y;
+                if (!hasY)
+                    found[y] = x;
+            }
+            partners = known = new Partners(ConnectorPairs, found);
+        }
+        return known.ByType.TryGetValue(a, out var partner) ? b == partner : a == b;
     }
+
+    private sealed record Partners(IReadOnlyList<(string A, string B)> Of, Dictionary<string, string> ByType);
+    private Partners? partners;
 
     /// <summary>
     /// Whether a road end of this type leads into the air (a ramp's lip, task 9.5): an ordinary block

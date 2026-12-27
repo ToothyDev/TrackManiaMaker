@@ -109,8 +109,13 @@ public static class PortableMath
         if (double.IsPositiveInfinity(x))
             return x;
         // x = 2^k × (1 + f), with 1 + f between √½ and √2.
-        var k = Math.ILogB(x);
-        var m = Math.ScaleB(x, -k);
+        // (read off the number's bits; the smallest numbers, which have no exponent of their own, scaled up first)
+        var k = 0;
+        if (x < 2.2250738585072014e-308)
+            (x, k) = (x * 18014398509481984.0, -54);
+        var bits = BitConverter.DoubleToInt64Bits(x);
+        k += (int)(bits >> 52) - 1023;
+        var m = BitConverter.Int64BitsToDouble(bits & 0xFFFFFFFFFFFFF | 1023L << 52);
         if (m > 1.4142135623730951)
             (m, k) = (m / 2, k + 1);
         var f = m - 1;

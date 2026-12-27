@@ -106,9 +106,16 @@ public static class TrackPhysics
     private static SpeedProfile Simulate(IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh,
         IReadOnlyList<PrefabVariant?>? variants, IReadOnlyDictionary<GridCell, int>? solid, IReadOnlyDictionary<GridCell, int>? walls, VariantLists l)
     {
-        var line = DrivingLine.FromEnds(blocks, ends, physics, Fill(l.Lines, variants, static v => v?.Line), Fill(l.Effects, variants, static v => v?.LineEffects),
-            Fill(l.Knots, variants, static v => v?.LineKnots), Fill(l.Gates, variants, static v => v?.LineGates), Fill(l.Rows, variants, static v => v?.LineRows),
-            Fill(l.Walls, variants, static v => v?.LineWalls), Fill(l.Rides, variants, static v => v?.LineRides), reusePoints: true);
+        if (blocks.Count < 2 || ends.Count != blocks.Count)
+            throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
+        if (l.Pieces.Length < blocks.Count)
+            l.Pieces = new DrivingLine.LinePiece[Math.Max(blocks.Count, 2 * l.Pieces.Length)];
+        for (var i = 0; i < blocks.Count; i++)
+        {
+            var v = variants?[i];
+            l.Pieces[i] = new DrivingLine.LinePiece(blocks[i], ends[i].Entry, ends[i].Exit, v?.Line, v?.LineEffects, v?.LineKnots, v?.LineGates, v?.LineRows, v?.LineWalls, v?.LineRides);
+        }
+        var line = DrivingLine.FromPieces(l.Pieces.AsSpan(0, blocks.Count), physics, reusePoints: true);
         return SpeedSimulation.Run(line, blocks, physics, startKmh, EntryBlocks(blocks, variants, ends, l.EntryBlocks), solid, walls, Fill(l.Prefabs, variants, static v => v is { Line: null }));
     }
 
@@ -118,6 +125,7 @@ public static class TrackPhysics
 
     private sealed class VariantLists
     {
+        public DrivingLine.LinePiece[] Pieces = [];
         public readonly List<bool> Prefabs = [];
         public readonly List<IReadOnlyList<(double X, double Z)>?> Lines = [];
         public readonly List<IReadOnlyList<(int Point, string Block)>?> Effects = [];

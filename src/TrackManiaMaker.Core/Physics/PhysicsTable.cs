@@ -272,19 +272,32 @@ public sealed record PhysicsTable
     public required PhysicsMargins Margins { get; init; }
 
     /// <summary>Extra facts per catalog block id.</summary>
-    public required IReadOnlyDictionary<string, BlockPhysics> Blocks { get; init; }
+    public required IReadOnlyDictionary<string, BlockPhysics> Blocks { get => blocks; init => (blocks, blockById) = (value, Hashed(value)); }
+
+    /// <summary>The extra facts of one block; null = none.</summary>
+    public BlockPhysics? Block(string id) => blockById.GetValueOrDefault(id);
+
+    // The tables as they were given (sorted by id, so they are written in a fixed order), and hashed copies to look things up in: the simulation asks all the time.
+    private readonly IReadOnlyDictionary<string, BlockPhysics> blocks = null!;
+    private readonly IReadOnlyDictionary<string, MaterialPhysics> materials = new Dictionary<string, MaterialPhysics>();
+    private readonly IReadOnlyDictionary<string, SurfacePhysics> surfaces = new Dictionary<string, SurfacePhysics>();
+    private readonly Dictionary<string, BlockPhysics> blockById = null!;
+    private readonly Dictionary<string, MaterialPhysics> materialById = [];
+    private readonly Dictionary<string, SurfacePhysics> surfaceByType = [];
+
+    private static Dictionary<string, T> Hashed<T>(IReadOnlyDictionary<string, T> table) => new(table, StringComparer.Ordinal);
 
     /// <summary>Per catalog block id: what its road is made of (decision 223); none listed = the table's own acceleration and grip.</summary>
-    public IReadOnlyDictionary<string, MaterialPhysics> Materials { get; init; } = new Dictionary<string, MaterialPhysics>();
+    public IReadOnlyDictionary<string, MaterialPhysics> Materials { get => materials; init => (materials, materialById) = (value, Hashed(value)); }
 
     /// <summary>Full-throttle acceleration on a block's road.</summary>
-    public PhysicsCurve AccelerationOn(string blockId) => Materials.GetValueOrDefault(blockId)?.Acceleration ?? Acceleration;
+    public PhysicsCurve AccelerationOn(string blockId) => materialById.GetValueOrDefault(blockId)?.Acceleration ?? Acceleration;
 
     /// <summary>Cornering grip on a block's road.</summary>
-    public PhysicsCurve CornerGripOn(string blockId) => Materials.GetValueOrDefault(blockId)?.CornerGrip ?? CornerGrip;
+    public PhysicsCurve CornerGripOn(string blockId) => materialById.GetValueOrDefault(blockId)?.CornerGrip ?? CornerGrip;
 
     /// <summary>Acceleration lost while cornering on a block's road, by the share of its grip used; null = none.</summary>
-    public PhysicsCurve? CorneringLossOn(string blockId) => Materials.GetValueOrDefault(blockId)?.CorneringLoss;
+    public PhysicsCurve? CorneringLossOn(string blockId) => materialById.GetValueOrDefault(blockId)?.CorneringLoss;
 
     /// <summary>What a turbo block does; needed when a block has a turbo.</summary>
     public TurboPhysics? Turbo { get; init; }
@@ -293,13 +306,13 @@ public sealed record PhysicsTable
     public LandingPhysics? Landing { get; init; }
 
     /// <summary>Per connector type: where the road surface is at such a road end (none listed = on the cell floor).</summary>
-    public IReadOnlyDictionary<string, SurfacePhysics> Surfaces { get; init; } = new Dictionary<string, SurfacePhysics>();
+    public IReadOnlyDictionary<string, SurfacePhysics> Surfaces { get => surfaces; init => (surfaces, surfaceByType) = (value, Hashed(value)); }
 
     /// <summary>Height (m) of the road surface at a road end of this type above its cell's floor.</summary>
-    public double SurfaceHeight(string type) => Surfaces.TryGetValue(type, out var s) ? s.Height.Value : 0;
+    public double SurfaceHeight(string type) => surfaceByType.TryGetValue(type, out var s) ? s.Height.Value : 0;
 
     /// <summary>Grade (rise per metre) at a sloped road end of this type.</summary>
-    public double SurfaceGrade(string type) => Surfaces.TryGetValue(type, out var s) && s.SlopeGrade is { } g ? g.Value : SlopeGrade.Value;
+    public double SurfaceGrade(string type) => surfaceByType.TryGetValue(type, out var s) && s.SlopeGrade is { } g ? g.Value : SlopeGrade.Value;
 
     public const double KmhPerMs = 3.6;
 }

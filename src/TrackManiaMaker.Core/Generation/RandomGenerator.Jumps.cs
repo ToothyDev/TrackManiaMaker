@@ -47,10 +47,10 @@ public static partial class RandomGenerator
         {
             var order = parts.ToList();
             WeightedShuffle(order);
-            double g = physics.Gravity, cellWidth = physics.CellWidth, drag = physics.AirDrag?.Value ?? 0;
+            double cellWidth = physics.CellWidth;
             var margin = physics.Margins.JumpSpeed.Value;
             var steepest = physics.Margins.LandingAngle.Value + JumpEstimateSlack;
-            var exits = TrackPath.Exits(last.Placed, last.Entry).ToList();
+            var exits = last.Exits;
             // After a ring (task 9.17) the car is still on the flight from the piece before it.
             var from = Takeoff(last);
             var speed = from.Kmh / PhysicsTable.KmhPerMs;
@@ -67,11 +67,11 @@ public static partial class RandomGenerator
                 var drawn = part.Area is { } area
                     ? DrawLayouts(area, exitKmh[^1], exits.Any(e => catalog.IntoAir(e.Type) || catalog.Fits(e.Type, area.ConnectorType)), straightOnly: true, entryY: MaxOrUnbounded(exits.Select(e => e.Cell.Y)))
                     : [];
-                List<(CatalogBlock? Block, PrefabVariant? Variant, int Drawn)> shapes = part.Area is null
+                List<(CatalogBlock? Block, PrefabVariant? Variant, int Drawn)> landable = part.Area is null
                     ? [.. part.Shapes.Select(s => ((CatalogBlock?)s.Shape, s.Variant, -1))]
                     : [.. Enumerable.Range(0, drawn.Count).Select(j => ((CatalogBlock?)null, (PrefabVariant?)null, j))];
-                foreach (var (block, variant, number) in shapes)
-                for (var x = 0; x < exits.Count; x++)
+                foreach (var (block, variant, number) in landable)
+                for (var x = 0; x < exits.Length; x++)
                 {
                     var exit = exits[x];
                     // (a launching block throws the car up when left through its upper road end, decision 105)
@@ -86,7 +86,7 @@ public static partial class RandomGenerator
                     {
                         if (entry.Side != facing || (!air && !catalog.Fits(takeoff.Type, entry.Type)))
                             continue;
-                        var slot = kind * exits.Count + x;
+                        var slot = kind * exits.Length + x;
                         while (reached.Count <= slot)
                             reached.Add(null);
                         var known = reached[slot] ??= new byte[Spots];
@@ -110,14 +110,12 @@ public static partial class RandomGenerator
                     {
                         var d = before + cells * cellWidth;
                         var h1 = DrivingLine.EndHeight(entry, physics);
-                        if (speed * margin < SpeedSimulation.JumpSpeed(h0, g0, d, h1, g, drag) - 1e-9)
+                        if (speed * margin < shapes.JumpSpeed(h0, g0, d, h1) - 1e-9)
                             return false;
-                        // Where it comes down to the entry's height, and how steeply.
+                        // It comes down to the entry's height (past the gap) before it falls too steeply.
                         var air = AirPath.Of(speed, g0, physics);
-                        var x = Math.Max(air.Down(h1 - h0), d);
-                        var slope = air.VerticalSpeed(x) / air.HorizontalSpeed(x);
-                        var angle = (PortableMath.Atan(-slope) - PortableMath.Atan(DrivingLine.EndGrade(entry, physics))) * 180 / Math.PI;
-                        return angle <= steepest;
+                        var last = air.Steepens(steepest * Math.PI / 180 + PortableMath.Atan(DrivingLine.EndGrade(entry, physics)));
+                        return d <= last && (double.IsPositiveInfinity(last) || air.Height(last) <= h1 - h0);
                     }
 
                 }
@@ -140,10 +138,10 @@ public static partial class RandomGenerator
                         if (layout is null)
                             continue;
                         (block, variant) = (layout.Shape, layout.Variant);
-                        entry = Place(block, 0, 0, 0, direction).Connectors[entry.Index];
+                        entry = shapes.Of(block, variant).Facing(direction).Connectors[entry.Index];
                     }
                     var piece = PieceOf(part, block, variant, layout, target.X - entry.Cell.X, target.Y + dy - entry.Cell.Y, target.Z - entry.Cell.Z, direction);
-                    var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
+                    var placed = Place(block, variant, piece.X, piece.Y, piece.Z, piece.Direction);
                     yield return Shaped(block, variant, layout, piece, placed, placed.Connectors[entry.Index], jump: true);
                 }
             }
@@ -199,7 +197,7 @@ public static partial class RandomGenerator
             var found = new List<(Direction, WorldConnector, int)>();
             foreach (var direction in block.Directions)
             {
-                var atOrigin = Place(block, 0, 0, 0, direction);
+                var atOrigin = Place(block, variant, 0, 0, 0, direction);
                 foreach (var entry in atOrigin.Connectors)
                 {
                     if (!Enterable(block, entry))
@@ -258,12 +256,12 @@ public static partial class RandomGenerator
             {
                 if (!physics.Blocks.TryGetValue(block.Id, out var bp) || bp is not { RingBelow: { } below, RingAbove: { } above })
                     continue;
-                foreach (var exit in TrackPath.Exits(last.Placed, last.Entry))
+                foreach (var exit in last.Exits)
                 {
                     var (h0, g0) = TakeoffEnd(last, exit);
                     foreach (var direction in block.Directions)
                     {
-                        var atOrigin = Place(block, 0, 0, 0, direction);
+                        var atOrigin = Place(block, null, 0, 0, 0, direction);
                         foreach (var entry in atOrigin.Connectors.Where(c => c.CanEnter && c.Side == Placement.Opposite(exit.Side)))
                         {
                             var target = exit.Target;
@@ -289,7 +287,7 @@ public static partial class RandomGenerator
                                     Z = target.Z - entry.Cell.Z,
                                     Direction = direction,
                                 };
-                                var placed = Place(block, piece.X, piece.Y, piece.Z, piece.Direction);
+                                var placed = Place(block, null, piece.X, piece.Y, piece.Z, piece.Direction);
                                 options.Add(new Candidate(block, null, piece, placed, placed.Connectors[entry.Index], Jump: true));
                             }
                         }

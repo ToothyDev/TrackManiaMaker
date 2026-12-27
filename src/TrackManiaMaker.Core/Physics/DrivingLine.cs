@@ -64,17 +64,11 @@ public sealed partial class DrivingLine
     /// <summary>Turns wider than this radius (m) count as straight.</summary>
     public const double StraightRadius = 10_000;
 
-    private DrivingLine(LinePoint[] points, int count, IReadOnlyList<PieceKind> kinds, IReadOnlyList<int> firstPoint, IReadOnlyList<(int Piece, int First, int Last)> gates,
-        IReadOnlyList<bool> areas, IReadOnlyList<bool> leavesHigher, IReadOnlyList<bool> shifts)
+    private DrivingLine(LinePoint[] points, int count, PieceKind[] kinds, int[] firstPoint, bool[] areas, bool[] leavesHigher, bool[] shifts)
     {
-        Shifts = shifts;
         (PointArray, PointCount) = (points, count);
         Points = points.Length == count ? points : new ArraySegment<LinePoint>(points, 0, count);
-        Kinds = kinds;
-        FirstPoint = firstPoint;
-        Gates = gates;
-        Areas = areas;
-        LeavesHigher = leavesHigher;
+        (KindArray, FirstPointArray, AreaArray, HigherArray, ShiftArray) = (kinds, firstPoint, areas, leavesHigher, shifts);
     }
 
     public IReadOnlyList<LinePoint> Points { get; }
@@ -83,6 +77,13 @@ public sealed partial class DrivingLine
     internal LinePoint[] PointArray { get; }
     internal int PointCount { get; }
 
+    /// <summary>The lists per piece below as arrays, for the speed passes.</summary>
+    internal PieceKind[] KindArray { get; }
+    internal int[] FirstPointArray { get; }
+    internal bool[] AreaArray { get; }
+    internal bool[] HigherArray { get; }
+    internal bool[] ShiftArray { get; }
+
     /// <summary>
     /// The first <c>Count</c> points are copies of the line <c>From</c>'s (the last racing line made on this thread, task 11.4):
     /// the speed simulation need not compare them (task 11.5).
@@ -90,31 +91,32 @@ public sealed partial class DrivingLine
     internal (LinePoint[]? From, int Count) SameAs { get; private init; }
 
     /// <summary>Per piece: curve, gate or plain road.</summary>
-    public IReadOnlyList<PieceKind> Kinds { get; }
+    public IReadOnlyList<PieceKind> Kinds => KindArray;
 
     /// <summary>Per piece: index of its first point (its entry). The last piece ends at the last point.</summary>
-    public IReadOnlyList<int> FirstPoint { get; }
+    public IReadOnlyList<int> FirstPoint => FirstPointArray;
 
     /// <summary>
     /// The gates the car passes, in driving order: the piece and the first and last point under
     /// the gate — a whole checkpoint or finish piece, or a checkpoint inside an area (decision 104).
     /// </summary>
-    public IReadOnlyList<(int Piece, int First, int Last)> Gates { get; }
+    public IReadOnlyList<(int Piece, int First, int Last)> Gates => GateArray;
+    internal (int Piece, int First, int Last)[] GateArray { get; private init; } = [];
 
     /// <summary>Per piece: an area (it brings its own line, decision 94).</summary>
-    public IReadOnlyList<bool> Areas { get; }
+    public IReadOnlyList<bool> Areas => AreaArray;
 
     /// <summary>
     /// Per piece: the car leaves it through a road end whose surface is higher than the one it
     /// came in through (e.g. platform to road; decision 105: such a block may launch the car).
     /// </summary>
-    public IReadOnlyList<bool> LeavesHigher { get; }
+    public IReadOnlyList<bool> LeavesHigher => HigherArray;
 
     /// <summary>
     /// Per piece: plain road that shifts sideways (a diagonal): the car steers through it, so a
     /// flight must not pass over it or land just before it, like a curve (task 8.14).
     /// </summary>
-    public IReadOnlyList<bool> Shifts { get; }
+    public IReadOnlyList<bool> Shifts => ShiftArray;
 
     /// <summary>
     /// The jumps (task 9.5), in driving order: the piece the car jumps from, the first point of the
@@ -189,74 +191,88 @@ public sealed partial class DrivingLine
     {
         if (blocks.Count < 2 || ends.Count != blocks.Count)
             throw new ArgumentException("A driving line needs at least 2 pieces and the road ends of each.");
+        var pieces = new LinePiece[blocks.Count];
+        for (var i = 0; i < pieces.Length; i++)
+            pieces[i] = new LinePiece(blocks[i], ends[i].Entry, ends[i].Exit, lines?[i], effects?[i], knots?[i], gates?[i], rows?[i], walls?[i], rides?[i]);
+        return FromPieces(pieces, physics, reusePoints);
+    }
 
-        // Each piece's road first, so the centre line's list is made at about its final size
-        // (the generator simulates thousands of tracks; growing it cost more than filling it, task 11.3).
-        bool IsArea(int i) => lines?[i] is not null && ends[i] is { Entry: not null, Exit: not null };
-        var segments = new SegmentShape[blocks.Count];
-        var estimate = 1;
+    /// <summary>What one piece brings to the line (see <see cref="FromEnds"/>).</summary>
+    internal readonly record struct LinePiece(CatalogBlock Block, WorldConnector? Entry, WorldConnector? Exit, IReadOnlyList<(double X, double Z)>? Line, IReadOnlyList<(int Point, string Block)>? Effects,
+        IReadOnlyList<(int Point, int Level, Incline Incline)>? Knots, IReadOnlyList<(int From, int To, string Block)>? Gates, IReadOnlyList<LineRow>? Rows,
+        IReadOnlyList<(int From, int To, string Block)>? Walls, IReadOnlyList<(int From, int To)>? Rides)
+    {
+        /// <summary>It has its own line: an area.</summary>
+        public bool IsArea => Line is not null && Entry is not null && Exit is not null;
+
+        /// <summary>Whether two pieces are made of the very same parts.</summary>
+        public bool Same(in LinePiece o) => ReferenceEquals(Block, o.Block) && ReferenceEquals(Entry, o.Entry) && ReferenceEquals(Exit, o.Exit) && ReferenceEquals(Line, o.Line)
+            && ReferenceEquals(Effects, o.Effects) && ReferenceEquals(Knots, o.Knots) && ReferenceEquals(Gates, o.Gates) && ReferenceEquals(Rows, o.Rows)
+            && ReferenceEquals(Walls, o.Walls) && ReferenceEquals(Rides, o.Rides);
+    }
+
+    /// <summary>
+    /// <see cref="FromEnds"/>. The generator simulates its track again for every piece it tries: the pieces that lead as in the last call on this
+    /// thread are taken over from it, so a call costs what is new (decision 239).
+    /// </summary>
+    internal static DrivingLine FromPieces(ReadOnlySpan<LinePiece> pieces, PhysicsTable physics, bool reusePoints)
+    {
         var memo = Memo is { } kept && ReferenceEquals(kept.Physics, physics) ? kept : Memo = new PieceMemo(physics);
         memo.Trim();
-        for (var i = 0; i < blocks.Count; i++)
-        {
-            var key = new SegmentKey(ends[i].Entry, ends[i].Exit, lines?[i], knots?[i], rows?[i], blocks[i].Id);
-            if (!memo.Segments.TryGetValue(key, out var segment))
-            {
-                var area = IsArea(i);
-                segment = area
-                    ? AreaSegment(ends[i].Entry!, ends[i].Exit!, lines![i]!, knots?[i], rows?[i], physics)
-                    : Segment(ends[i].Entry, ends[i].Exit, physics);
-                // A bump (task 9.21, decision 133): its road dips between its road ends; a wavy one rises (decision 221).
-                if (!area && ends[i] is { Entry: not null, Exit: not null } && physics.Blocks.TryGetValue(blocks[i].Id, out var bumpPhysics) && (bumpPhysics.Dip ?? bumpPhysics.Hump) is { } height)
-                    segment = segment with { Dip = bumpPhysics.Hump is null ? height : -height, Waves = (int)(bumpPhysics.Humps?.Value ?? 1) };
-                memo.Segments[key] = segment;
-            }
-            segments[i] = segment;
-            estimate += Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
-        }
         // The centre line is written straight into the last call's (kept per thread, like the racing line's state): a piece whose
         // points are the same array as last time at the same place is skipped, others are compared and copied.
         var r = Acquire(physics);
-        r.EnsureCentre(estimate + estimate / 8);
-        var fill = new Fill { Sync = true };
-        var kinds = new List<PieceKind>(blocks.Count);
-        var firstPoint = new List<int>(blocks.Count);
-        var gatePoints = new List<(int Piece, int First, int Last)>();
-        var areas = new List<bool>(blocks.Count);
-        var leavesHigher = new List<bool>(blocks.Count);
-        var shifts = new List<bool>(blocks.Count);
-        var jumps = new List<(int Piece, int First, int Entry)>();
-        var rings = new List<(int Piece, int First, int Last, double Below, double Above)>();
-        for (var i = 0; i < blocks.Count; i++)
+        var same = r.SamePieces(pieces, physics);
+        // (the last of them again: whether the car jumps from it depends on the next piece)
+        var start = Math.Max(0, same - 1);
+        r.EnsurePieces(pieces.Length, start);
+        var fill = new Fill { Sync = true, Pos = start > 0 ? r.First[start] : 0 };
+        for (var i = start; i < pieces.Length; i++)
         {
-            var ring = physics.Blocks.TryGetValue(blocks[i].Id, out var ringPhysics) && ringPhysics is { RingBelow: not null, RingAbove: not null };
-            var area = IsArea(i);
-            var segment = segments[i];
-            areas.Add(area);
-            shifts.Add(segment.Shifts);
-            leavesHigher.Add(ends[i] is { Entry: { } inEnd, Exit: { } outEnd } && Height(outEnd, physics) > Height(inEnd, physics) + 1e-6);
-            kinds.Add(segment.Radius > 0 || segment.Complex ? PieceKind.Curve
-                : blocks[i].Role is BlockRole.Checkpoint or BlockRole.Finish ? PieceKind.Gate
-                : PieceKind.Road);
-            firstPoint.Add(fill.Pos);
+            ref readonly var piece = ref pieces[i];
+            var blockPhysics = physics.Block(piece.Block.Id);
+            var ring = blockPhysics is { RingBelow: not null, RingAbove: not null };
+            var area = piece.IsArea;
+            SegmentShape segment;
+            if (i < same)
+                segment = r.Segments[i];
+            else
+            {
+                var key = new SegmentKey(piece.Entry, piece.Exit, piece.Line, piece.Knots, piece.Rows, piece.Block.Id);
+                if (!memo.Segments.TryGetValue(key, out segment!))
+                {
+                    segment = area
+                        ? AreaSegment(piece.Entry!, piece.Exit!, piece.Line!, piece.Knots, piece.Rows, physics)
+                        : Segment(piece.Entry, piece.Exit, physics);
+                    // A bump (task 9.21, decision 133): its road dips between its road ends; a wavy one rises (decision 221).
+                    if (!area && piece is { Entry: not null, Exit: not null } && blockPhysics is not null && (blockPhysics.Dip ?? blockPhysics.Hump) is { } height)
+                        segment = segment with { Dip = blockPhysics.Hump is null ? height : -height, Waves = (int)(blockPhysics.Humps?.Value ?? 1) };
+                    memo.Segments[key] = segment;
+                }
+            }
+            (r.Pieces[i], r.Segments[i], r.Areas[i], r.Shifts[i], r.First[i]) = (piece, segment, area, segment.Shifts, fill.Pos);
+            r.Higher[i] = piece is { Entry: { } inEnd, Exit: { } outEnd } && Height(outEnd, physics) > Height(inEnd, physics) + 1e-6;
+            r.Kinds[i] = segment.Radius > 0 || segment.Complex ? PieceKind.Curve
+                : piece.Block.Role is BlockRole.Checkpoint or BlockRole.Finish ? PieceKind.Gate
+                : PieceKind.Road;
 
             var n = Math.Max(1, (int)Math.Ceiling(segment.Length / Step - 1e-9));
-            var last = i + 1 == blocks.Count;
+            var last = i + 1 == pieces.Length;
             var lastStep = n - (last ? 0 : 1); // (the last piece's end point is its own, the others end where the next piece begins)
-            if (gates?[i] is { } pieceGates && segment.Poly is not null)
+            if (piece.Gates is { } pieceGates && segment.Poly is not null)
                 foreach (var (from, to, _) in pieceGates)
-                    gatePoints.Add((i, fill.Pos + Math.Clamp(segment.StepFrom(from, n), 0, n - 1),
+                    r.Gates.Add((i, fill.Pos + Math.Clamp(segment.StepFrom(from, n), 0, n - 1),
                         fill.Pos + Math.Clamp(segment.StepUpTo(to, n), 0, lastStep)));
             else if (ring)
-                rings.Add((i, fill.Pos, fill.Pos + lastStep, ringPhysics!.RingBelow!.Value, ringPhysics.RingAbove!.Value));
-            else if (kinds[i] == PieceKind.Gate)
-                gatePoints.Add((i, fill.Pos, fill.Pos + lastStep));
-            var pointsKey = new PointsKey(segment, i, last, ring, effects?[i], walls?[i], rides?[i]);
+                r.Rings.Add((i, fill.Pos, fill.Pos + lastStep, blockPhysics!.RingBelow!.Value, blockPhysics.RingAbove!.Value));
+            else if (r.Kinds[i] == PieceKind.Gate)
+                r.Gates.Add((i, fill.Pos, fill.Pos + lastStep));
+            var pointsKey = new PointsKey(segment, i, last, ring, piece.Effects, piece.Walls, piece.Rides);
             if (!memo.Points.TryGetValue(pointsKey, out var piecePoints))
-                memo.Points[pointsKey] = piecePoints = PiecePoints(segment, i, n, last, ring, effects?[i], walls?[i], rides?[i]);
+                memo.Points[pointsKey] = piecePoints = PiecePoints(segment, i, n, last, ring, piece.Effects, piece.Walls, piece.Rides);
             r.PutPiece(ref fill, i, piecePoints);
 
-            if (!last && ends[i].Exit is { } exit && ends[i + 1].Entry is { } entry && IsGap(exit, entry, physics))
+            if (!last && piece.Exit is { } exit && pieces[i + 1].Entry is { } entry && IsGap(exit, entry, physics))
             {
                 var (ax, az) = Point(exit, physics.CellWidth);
                 var (bx, bz) = Point(entry, physics.CellWidth);
@@ -265,15 +281,21 @@ public sealed partial class DrivingLine
                 // (right after a ring the car is in the air already: no gap point where there is no gap)
                 var m = ring && length <= 1e-9 ? 0 : Math.Max(1, (int)Math.Ceiling(length / Step - 1e-9));
                 var slope = length > 1e-9 ? (h1 - h0) / length : 0;
-                jumps.Add((i, fill.Pos, fill.Pos + m));
+                r.Jumps.Add((i, fill.Pos, fill.Pos + m));
                 for (var k = 0; k < m; k++)
                     r.Put(ref fill, new CentrePoint(i, ax + (bx - ax) * k / m, az + (bz - az) * k / m, h0 + (h1 - h0) * k / m,
                         k == 0 ? Grade(exit, physics) : slope, 0, Gap: true));
             }
         }
-        r.PiecesN = blocks.Count;
         var (points, sameAs) = Race(r, fill.Sync ? Math.Min(fill.Pos, r.N) : fill.Same, fill.Pos, reusePoints);
-        return new DrivingLine(points, fill.Pos, kinds, firstPoint, gatePoints, areas, leavesHigher, shifts) { Jumps = jumps, Rings = rings, SameAs = sameAs };
+        r.Keep(pieces.Length, physics);
+        return new DrivingLine(points, fill.Pos, r.Kinds[..pieces.Length], r.First[..pieces.Length], r.Areas[..pieces.Length], r.Higher[..pieces.Length], r.Shifts[..pieces.Length])
+        {
+            GateArray = r.Gates.ToArray(),
+            Jumps = r.Jumps.Count == 0 ? [] : r.Jumps.ToArray(),
+            Rings = r.Rings.Count == 0 ? [] : r.Rings.ToArray(),
+            SameAs = sameAs,
+        };
     }
 
     /// <summary>
@@ -419,8 +441,9 @@ public sealed partial class DrivingLine
             if (valid >= m)
                 from = m;
             else
-                while (from < valid && from < r.M && his[from] < valid)
-                    from++;
+                // (the windows' ends only grow along the line: looked for from the back, near which the change is)
+                for (from = Math.Min(valid, r.M); from > 0 && his[from - 1] >= valid;)
+                    from--;
             int lo = 0, hi = 0;
             double sumX = 0, sumZ = 0;
             if (from > 0 && from < m)
@@ -503,15 +526,65 @@ public sealed partial class DrivingLine
 
     private sealed class RaceState(double window, double offset, int pad)
     {
+        /// <summary>The last call's pieces and what they came to (the first <see cref="piecesN"/>; nothing kept of a call that failed).</summary>
+        public LinePiece[] Pieces = [];
+        public SegmentShape[] Segments = [];
+        public PieceKind[] Kinds = [];
+        public int[] First = [];
+        public bool[] Areas = [], Higher = [], Shifts = [];
+        public readonly List<(int Piece, int First, int Last)> Gates = [];
+        public readonly List<(int Piece, int First, int Entry)> Jumps = [];
+        public readonly List<(int Piece, int First, int Last, double Below, double Above)> Rings = [];
         /// <summary>The piece arrays (and where they began) the kept centre line was made of, to skip copying them again.</summary>
-        private CentrePoint[]?[] pieceArr = new CentrePoint[]?[16];
-        private int[] pieceStart = new int[16];
-        public int PiecesN { get; set; }
+        private CentrePoint[]?[] pieceArr = [];
+        private int[] pieceStart = [];
+        private int piecesN;
+        private PhysicsTable? physics;
 
-        public void EnsureCentre(int size)
+        /// <summary>How many of <paramref name="pieces"/> lead as in the last call (its last piece, and theirs, end the line and don't count).</summary>
+        public int SamePieces(ReadOnlySpan<LinePiece> pieces, PhysicsTable table)
         {
-            if (Centre.Length < size)
-                Array.Resize(ref centreStore, Math.Max(size, Centre.Length * 2));
+            var same = 0;
+            if (ReferenceEquals(physics, table) && N > 0)
+                while (same < piecesN - 1 && same < pieces.Length - 1 && pieces[same].Same(Pieces[same]))
+                    same++;
+            return same;
+        }
+
+        /// <summary>Room for <paramref name="count"/> pieces, those before <paramref name="from"/> kept.</summary>
+        public void EnsurePieces(int count, int from)
+        {
+            if (Pieces.Length < count)
+            {
+                var size = Math.Max(count, Math.Max(16, Pieces.Length * 2));
+                Array.Resize(ref Pieces, size);
+                Array.Resize(ref Segments, size);
+                Array.Resize(ref Kinds, size);
+                Array.Resize(ref First, size);
+                Array.Resize(ref Areas, size);
+                Array.Resize(ref Higher, size);
+                Array.Resize(ref Shifts, size);
+                Array.Resize(ref pieceArr, size);
+                Array.Resize(ref pieceStart, size);
+            }
+            Cut(Gates, from, static g => g.Piece);
+            Cut(Jumps, from, static j => j.Piece);
+            Cut(Rings, from, static g => g.Piece);
+            (writtenN, piecesN) = (piecesN, 0);
+        }
+
+        /// <summary>The call went through: the next one may take over its first <paramref name="count"/> pieces.</summary>
+        public void Keep(int count, PhysicsTable table) => (piecesN, physics) = (count, table);
+
+        // The last call's pieces while this one is under way.
+        private int writtenN;
+
+        private static void Cut<T>(List<T> list, int from, Func<T, int> piece)
+        {
+            var n = list.Count;
+            while (n > 0 && piece(list[n - 1]) >= from)
+                n--;
+            list.RemoveRange(n, list.Count - n);
         }
 
         private CentrePoint[] centreStore = [];
@@ -544,15 +617,10 @@ public sealed partial class DrivingLine
 
         public void PutPiece(ref Fill f, int i, CentrePoint[] pts)
         {
-            if (f.Sync && i < PiecesN && ReferenceEquals(pieceArr[i], pts) && pieceStart[i] == f.Pos && f.Pos + pts.Length <= N)
+            if (f.Sync && i < writtenN && ReferenceEquals(pieceArr[i], pts) && pieceStart[i] == f.Pos && f.Pos + pts.Length <= N)
             {
                 f.Pos += pts.Length;
                 return;
-            }
-            if (i >= pieceArr.Length)
-            {
-                Array.Resize(ref pieceArr, pieceArr.Length * 2);
-                Array.Resize(ref pieceStart, pieceStart.Length * 2);
             }
             pieceArr[i] = pts;
             pieceStart[i] = f.Pos;

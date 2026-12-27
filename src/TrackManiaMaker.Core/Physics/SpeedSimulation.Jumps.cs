@@ -5,25 +5,6 @@ namespace TrackManiaMaker.Core.Physics;
 
 public static partial class SpeedSimulation
 {
-    /// <summary>Whether the car leaves this piece through its upper road end and the block has a launch.</summary>
-    private static bool Launches(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int piece) =>
-        line.LeavesHigher[piece] && physics.Blocks.TryGetValue(blocks[piece].Id, out var bp) && bp.Launch is not null;
-
-    /// <summary>The grade (rise per metre) a piece's launch adds to the one the car takes off at (the piece must launch, <see cref="Launches"/>).</summary>
-    private static double LaunchGrade(IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int piece) => physics.Blocks[blocks[piece].Id].Launch!.Value;
-
-    /// <summary>
-    /// The launch at point <paramref name="i"/>, if it is the joint where the car leaves a block
-    /// with a launch through its upper road end: the grade it takes off at and that block.
-    /// </summary>
-    private static (double Grade, int Piece)? LaunchAt(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int i)
-    {
-        var piece = line.PointArray[i].Piece - 1;
-        if (piece < 0 || line.FirstPoint[piece + 1] != i || !Launches(line, blocks, physics, piece))
-            return null;
-        return (line.PointArray[i].Grade + LaunchGrade(blocks, physics, piece), piece);
-    }
-
     /// <summary>The cells a flight looks up while it is followed (each thread's own; the flight keeps an exactly sized copy).</summary>
     [ThreadStatic] private static List<(bool Wall, GridCell Cell, int Found)>? LookupScratch;
 
@@ -166,20 +147,20 @@ public static partial class SpeedSimulation
         // (a launch takes off at the next piece's entry, so that piece counts too)
         var after = launch is null ? start.Piece + 1 : start.Piece;
         var next = after;
-        for (; next < line.Kinds.Count; next++)
+        for (; next < line.KindArray.Length; next++)
         {
-            read = Math.Max(read, line.FirstPoint[next]);
-            var pieceStart = pts[line.FirstPoint[next]].S;
+            read = Math.Max(read, line.FirstPointArray[next]);
+            var pieceStart = pts[line.FirstPointArray[next]].S;
             if (pieceStart >= settleUntil)
                 break;
-            if (line.Kinds[next] == PieceKind.Curve || (line.Shifts[next] && pieceStart < clearUntil))
+            if (line.KindArray[next] == PieceKind.Curve || (line.ShiftArray[next] && pieceStart < clearUntil))
             {
                 // (a prefab ridden as a stunt, e.g. a loop, may also count as a curve next)
-                (curve, gap, stunt) = (next, pieceStart - pts[end].S, pts[line.FirstPoint[next]].Wall is not null);
+                (curve, gap, stunt) = (next, pieceStart - pts[end].S, pts[line.FirstPointArray[next]].Wall is not null);
                 break;
             }
         }
-        if (next == line.Kinds.Count)
+        if (next == line.KindArray.Length)
             read = n;
         if (landing >= 0)
             for (var j = from + 1; ; j++)
@@ -230,7 +211,7 @@ public static partial class SpeedSimulation
         // Gates flown over: the car is higher than the gate above every point under it (a gate piece, decision 104: or a checkpoint in an area).
         int? gate = null;
         var gateHeight = 0.0;
-        foreach (var (piece, first, last) in line.Gates)
+        foreach (var (piece, first, last) in line.GateArray)
         {
             if (first < from || (first == from && launch is null))
                 continue;
@@ -335,11 +316,11 @@ public static partial class SpeedSimulation
     {
         double? own = null;
         foreach (var piece in new[] { takeoff, next })
-            if (physics.Blocks.TryGetValue(blocks[piece].Id, out var bp) && bp.TakeoffSpin is { } s)
+            if (physics.Block(blocks[piece].Id)?.TakeoffSpin is { } s)
                 own = Math.Max(own ?? 0, s);
         if (own is { } spin)
             return spin;
-        return line.Kinds[takeoff] == PieceKind.Curve ? settle.CurveSpin : line.Shifts[takeoff] ? settle.DiagonalSpin : settle.RoadSpin;
+        return line.KindArray[takeoff] == PieceKind.Curve ? settle.CurveSpin : line.ShiftArray[takeoff] ? settle.DiagonalSpin : settle.RoadSpin;
     }
 
     /// <summary>

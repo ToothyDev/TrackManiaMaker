@@ -67,7 +67,7 @@ public static partial class RandomGenerator
         private sealed record Reached(Reached? Before, Candidate? Piece, WorldConnector Exit, int Depth, bool Gate);
 
         /// <summary>The next piece of the way to a crossing, when the track aims for one and is on it (or has just found one).</summary>
-        private IEnumerable<Candidate> Planned(Candidate last, List<WorldConnector> exits)
+        private IEnumerable<Candidate> Planned(Candidate last, WorldConnector[] exits)
         {
             if (times[^1] < AimAt || path.Any(c => c.Crosses is not null) || shared.Count > 0 || flying[^1])
                 yield break;
@@ -99,7 +99,7 @@ public static partial class RandomGenerator
         /// The way of the fewest blocks from the track's end to a crossing with an earlier piece, as far as the grid tells (the
         /// physics judges each piece as it is laid): breadth first, common blocks first; null when there is none near.
         /// </summary>
-        private List<Candidate>? WayToCrossing(Candidate last, List<WorldConnector> exits)
+        private List<Candidate>? WayToCrossing(Candidate last, WorldConnector[] exits)
         {
             // (a type that lays areas crosses there, AreasToCrossing: looking on its few roads too made it a seventh slower for no crossing in 48 tracks)
             if (middle.Any(p => p.Area is not null) || !path.Skip(1).Any(c => straights.Contains(c.Block.Id)))
@@ -135,14 +135,14 @@ public static partial class RandomGenerator
                     var gate = at.Gate || move.Block.Role == BlockRole.Checkpoint;
                     if (!InMap(exit.Target) || !FitsPlacement(move.Block, y) || !seen.Add((exit.Cell, exit.Side, exit.Type, exit.Incline, gate)))
                         continue;
-                    var placed = Place(move.Block, x, y, z, move.Direction);
+                    var placed = Place(move.Block, null, x, y, z, move.Direction);
                     if (placed.Cells.Any(c => !InMap(c) || solid.ContainsKey(c) || OnWay(at, c)))
                         continue;
                     var piece = new Reached(at, Shaped(move.Block, null, null, PieceOf(move.Part, move.Block, null, null, x, y, z, move.Direction), placed, placed.Connectors[move.Entry]),
                         exit, at.Depth + 1, gate);
                     // It must run straight on past the crossing.
                     if (CrossingAt(exit, gate, aimed: true) is var (_, first, second) && !first.Placed.Cells.Any(c => OnWay(piece, c))
-                        && LeadsOn(second) && !TrackPath.Exits(second.Placed, second.Entry).Any(e => OnWay(piece, e.Target)))
+                        && LeadsOn(second) && !second.Exits.Any(e => OnWay(piece, e.Target)))
                         return [.. Way(piece)];
                     if (piece.Depth < AimPieces && !solid.ContainsKey(exit.Target))
                         queue.Enqueue(piece);
@@ -221,7 +221,7 @@ public static partial class RandomGenerator
                     return null;
                 way.Add(first);
                 steps = steps[1..];
-                (last, exit) = (first, TrackPath.Exits(first.Placed, first.Entry).First());
+                (last, exit) = (first, first.Exits[0]);
             }
             laid++;
             if (Lay(last, steps, exit) is not { } crossing || gate && crossing.Placed.Cells.ToHashSet().Overlaps(way[0].Placed.Cells))
@@ -233,9 +233,12 @@ public static partial class RandomGenerator
             {
                 if (LayOut(area, width, path, 0) is not { } layout)
                     return null;
-                var options = new List<Candidate>();
-                Attach(after, part, layout.Shape, layout.Variant, layout, from, options, []);
-                return options.FirstOrDefault(Fits);
+                var ways = new List<Way>();
+                shapes.AddWays(part, 0, layout.Shape, layout.Variant, from, ways);
+                foreach (var way in ways)
+                    if (Joins(after.Exits, Array.IndexOf(after.Exits, from), way) && Placed(part, way, from, layout) is { } option && Fits(option))
+                        return option;
+                return null;
             }
         }
 
