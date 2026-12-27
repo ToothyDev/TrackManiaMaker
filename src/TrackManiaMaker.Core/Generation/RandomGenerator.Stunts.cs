@@ -121,6 +121,9 @@ public static partial class RandomGenerator
     /// <summary>The straight cells a lane-swap loop's area has before and after it (task 10.7a).</summary>
     private const int MinLoopStraight = 1, MaxLoopStraight = 4;
 
+    /// <summary>A type's <see cref="TrackType.UTurns"/> is rolled in steps of one in this many.</summary>
+    private const int UTurnChances = 10_000;
+
     private sealed partial class Walk
     {
         /// <summary>
@@ -140,9 +143,9 @@ public static partial class RandomGenerator
             var weight = WeightOf(stunt.Pipe.Id);
             if (weight <= 0 || !turnBack && !Roll(area, weight))
                 return null;
-            // Half the walled turns are a smooth 180° (task 10.5d), a third of those a turnaround (task 10.10) where the car is
-            // fast enough for it.
-            var uturn = turnBack || random.Next(2) == 1;
+            // Half the walled turns are a smooth 180° (task 10.5d), or as many as the type says (decision 238), a third of those
+            // a turnaround (task 10.10) where the car is fast enough for it.
+            var uturn = turnBack || (type?.UTurns is { } share ? random.Next(UTurnChances) < share / 100 * UTurnChances : random.Next(2) == 1);
             if (uturn && stunt.Top is not null && random.Next(TurnaroundRarity) == 0)
             {
                 if (!FastEnough(stunt.Pipe.Id + BlockPhysics.TurnaroundSuffix, kmh))

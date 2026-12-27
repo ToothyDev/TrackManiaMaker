@@ -50,7 +50,7 @@ Each item names where its details live; the reasons behind the rules are in [`do
   included. Same seed = same track. Without `--type`, blocks and prefabs are picked weighted by how often real maps use
   them.
 - ✅ **Track types** (`generate --type`, [docs/track-types.md](docs/track-types.md), `data/track-types/Stadium.json`): **tech** (road
-  only: tight corners, small curves, banked road, never faster than 250 km/h), **fullspeed** (starts up high and drops onto
+  only: tight corners, small curves, banked road, never faster than 330 km/h), **fullspeed** (starts up high and drops onto
   wide platform areas it crosses in big curves at 300-650 km/h, with turbos, checkpoints, stunts and big road curves; at
   least 65 % of the distance on the platform, never below 180 km/h once up to speed, and the last time off it launches
   straight into the finish), **dirt** (at least half the driven distance on dirt), **race**, **speed** and **obstacle** (block mix
@@ -74,10 +74,10 @@ Each item names where its details live; the reasons behind the rules are in [`do
   `road-gap-loop` with their `-from-platform` / `-to-platform` variants, `pipe-into-loop` and `-from-platform` (up a pipe,
   down half a road loop), `loop-onto-pipe` and `-to-platform` (up half a road loop, down a pipe),
   `pipe-row-into-loop` and `-from-platform` (up a row of pipes, down half a road loop, heading back). Tracks without a type lay them about as often as
-  the user's replays have them; fullspeed lays the road loop and, after a fast run-up off the platform, `pipe-into-loop` and
-  `loop-onto-pipe`(`-to-platform`); race and speed some, obstacle, amplified and chaos many; tech and dirt none.
+  the user's replays have them; fullspeed lays the wallrides and lane-swap and gap loops often, the road loop now and
+  then and, after a fast run-up off the platform, `pipe-into-loop` and `loop-onto-pipe`(`-to-platform`); race and speed some, obstacle, amplified and chaos many; tech and dirt none.
 - ✅ **Ramps, jumps, rings and bumps**: road and platform ramps throw the car into the air, and a track can jump over a gap
-  onto road further on, as often as the user's replays of that style do; about one jump in ten flies through a ring
+  onto road further on, as often as the user's replays of that style do; about one jump in ten (four in ten in fullspeed) flies through a ring
   checkpoint. Street bumps (flat, sloped, banked) dip the road about 1.8 m, so at speed the car hops out of them; tracks
   without a type use them now and then, tech and fullspeed tracks rarely, as real maps do. Platform bumps are never generated.
 - ✅ **Crossings**: a track can cross itself: an X crossing on road or dirt road (a straight driven earlier turns into the

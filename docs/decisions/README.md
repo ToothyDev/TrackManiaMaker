@@ -605,3 +605,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #112 — braking inside loops (2026-12-26)
 
 - [237](237.md) The car never brakes on a stunt's wall (0 of 830 loop rides, 2 of 467 walled turns in the replays do): it keeps its `wallExit` share, and slows down before the stunt (not below its minimum entry speed) or after it (generator 0.95.0)
+
+## Issue #50 — systematic differences to real maps (2026-12-26)
+
+- [238](238.md) Tech and fullspeed weighted after the user's real maps again (167 fullspeed, 10 tech): fullspeed gets twice the stunts, turbos and checkpoints, U-turn wallrides (type field `uTurns`), stunts from the road, hardly any banked road or GT3/GT4; tech up to 330 km/h, more checkpoints and downhill; not built: tubes, ramps into pipes, thin platform; average speed still below real (generator 0.96.0)

@@ -28,6 +28,7 @@ public sealed class TrackTypeFormatException(string checkId, string path, string
 /// <see cref="Rings"/>: the percentage of jumps that fly through a ring checkpoint (task 9.17, decision 132); 0 = none.
 /// <see cref="Crossings"/>: the percentage of start spots whose track may cross itself on one level, and aims to (issue #41, decision 225); 0 = none.
 /// <see cref="Bridges"/>: the percentage that aims to cross itself at a bridge block; 0 = only by chance.
+/// <see cref="UTurns"/>: the percentage of walled turns drawn as a U-turn (a smooth 180° or a turnaround) instead of a corner (issue #50, decision 238); null = half.
 /// <see cref="AlsoShares"/>, <see cref="AlsoTransitions"/>: the rules of further surfaces (a speed track with platform and dirt, decision 236).
 /// The search heads for the first share only; the others are checked on the finished track.
 /// <see cref="Subtypes"/>: the kinds of track the type comes in, one per track (issue #108, decision 236); none = always the type itself.
@@ -35,6 +36,8 @@ public sealed class TrackTypeFormatException(string checkId, string path, string
 public sealed record TrackType(string Id, string Description, IReadOnlyDictionary<string, int> Weights, double? MaxSpeedKmh, double? MinSpeedKmh,
     SurfaceShare? MinShare = null, SurfaceTransitions? MaxTransitions = null, double Gaps = 0, double Rings = 0, double Crossings = 0, double Bridges = 0)
 {
+    public double? UTurns { get; init; }
+
     public IReadOnlyList<int> StartHeights { get; init; } = [];
 
     public IReadOnlyList<int> StartRoad { get; init; } = [];
@@ -125,7 +128,7 @@ public static class TrackTypeJson
     public const int MaxWeight = 10000;
 
     private static readonly string[] TopLevelFields = ["formatVersion", "environment", "types"];
-    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "startRoad", "gaps", "rings", "crossings", "bridges", "weights", "subtypes"];
+    private static readonly string[] TypeFields = ["description", "minSpeed", "maxSpeed", "minShare", "maxTransitions", "startHeight", "startRoad", "gaps", "rings", "crossings", "bridges", "uTurns", "weights", "subtypes"];
     private static readonly string[] SubtypeFields = [.. TypeFields.Except(["subtypes"]), "odds"];
     private static readonly string[] ShareFields = ["connectorTypes", "percent", "parts"];
     private static readonly string[] TransitionFields = ["connectorTypes", "count", "lastIntoFinish", "stay"];
@@ -253,6 +256,7 @@ public static class TrackTypeJson
             Own("gaps", 1000, "per 1000 cells", parent?.Gaps), Own("rings", 100, "percent of jumps", parent?.Rings),
             Own("crossings", 100, "percent of tracks", parent?.Crossings), Own("bridges", 100, "percent of tracks", parent?.Bridges))
         {
+            UTurns = f.ContainsKey("uTurns") ? Bounded(f, "uTurns", path, 100, "percent of walled turns") : parent?.UTurns,
             StartHeights = parent is not null && !f.ContainsKey("startHeight") ? parent.StartHeights : Choices(f, "startHeight", path),
             AlsoShares = [.. shares.Skip(1)],
             AlsoTransitions = [.. limits.Skip(1)],

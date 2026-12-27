@@ -28,14 +28,14 @@ public class BumpTests
         });
     }
 
-    /// <summary>Real drives meet a street bump about once in 20 (decision 219): the types that list them do so far below any other part, but for obstacle (below) and the two that aren't like real tracks (decision 233).</summary>
+    /// <summary>Real drives meet a street bump about once in 20 (decision 219): the types that list them do so below any other part, but for obstacle (below) and the two that aren't like real tracks (decision 233).</summary>
     [Fact]
     public void StreetBumps_AreTheRarestPartsOfTheirTypes()
     {
         var listed = TestData.Types.Types.Values.Where(t => t.Id is not ("amplified" or "chaos" or "obstacle") && StreetBumps.Any(id => t.Weight(id) > 0)).ToList();
         Assert.Equal(["fullspeed", "tech"], listed.Select(t => t.Id).Order(StringComparer.Ordinal));
         Assert.All(listed, t => Assert.True(
-            StreetBumps.Sum(t.Weight) * 10 <= t.Weights.Where(w => w.Value > 0 && !StreetBumps.Contains(w.Key)).Min(w => w.Value), t.Id));
+            StreetBumps.Max(t.Weight) * 2 <= t.Weights.Where(w => w.Value > 0 && !StreetBumps.Contains(w.Key)).Min(w => w.Value), t.Id));
     }
 
     /// <summary>Nadeo's 8 Obstacle tracks have one street bump, a flat one (decision 233): one per 27 km. It is on a hazards track, so that subtype lays them, in about one 30 s track of three (one Obstacle track in 10); every other obstacle is likelier.</summary>

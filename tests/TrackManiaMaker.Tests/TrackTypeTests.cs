@@ -43,14 +43,16 @@ public class TrackTypeTests
     {
         Assert.Equal(["amplified", "chaos", "dirt", "fullspeed", "obstacle", "race", "speed", "tech"], Types.Types.Keys);
         Assert.Equal(50, Types.Find("dirt")!.MinShare!.Percent);
-        Assert.Equal(250, Types.Find("tech")!.MaxSpeedKmh);
+        Assert.Equal(330, Types.Find("tech")!.MaxSpeedKmh);
         Assert.Equal(180, Types.Find("fullspeed")!.MinSpeedKmh);
         Assert.Equal(0, Types.Find("fullspeed")!.Weight("road-corner"));
         Assert.True(Types.Find("fullspeed")!.Weight("platform-area") > 0);
         Assert.True(Types.Find("fullspeed")!.StartHeights.Count > 1);
         Assert.True(Types.Find("fullspeed")!.StartRoad.Count > 1);
-        Assert.Empty(Types.Find("tech")!.StartHeights);
-        Assert.Null(Types.Find("fullspeed")!.MinShare!.Parts); // walled turns are part of the areas (task 10.5)
+        Assert.True(Types.Find("tech")!.StartHeights.Count > 1);
+        Assert.Contains("road-wallride", Types.Find("fullspeed")!.MinShare!.Parts!); // a road's wallrides count as the areas' own do (decision 238)
+        Assert.True(Types.Find("fullspeed")!.UTurns > 50);
+        Assert.Null(Types.Find("race")!.UTurns);
     }
 
     [Theory]
@@ -84,7 +86,7 @@ public class TrackTypeTests
         foreach (var seed in FullspeedSeeds.Where(s => GeneratedTracks.Get(s, 30, Types.Find("tech")) is not null))
         {
             var tech = Profile(Generate("tech", seed));
-            Assert.All(tech.Pieces, p => Assert.True(p.MaxKmh <= 250, $"seed {seed}: {p.MaxKmh} km/h"));
+            Assert.All(tech.Pieces, p => Assert.True(p.MaxKmh <= 330, $"seed {seed}: {p.MaxKmh} km/h"));
             Assert.True(Average(Generate("tech", seed)) < Average(Generate("fullspeed", seed)), $"seed {seed}");
         }
     }
@@ -292,6 +294,17 @@ public class TrackTypeTests
     }
 
     /// <summary>
+    /// A type's share of U-turns (decision 238): at 100 % no walled turn is a plain corner, at 0 % corners are laid.
+    /// </summary>
+    [Fact]
+    public void UTurns_SayHowManyWalledTurnsTurnBack()
+    {
+        static bool Corner(AreaStep s) => s is { Wall: not null, Pipe: null, UTurn: null };
+        Assert.All(GeneratedTracks.First(6, Fullspeed with { UTurns = 100 }), t => Assert.DoesNotContain(Steps(t.Spec), Corner));
+        AssertValid(GeneratedTracks.Find(t => Steps(t).Any(Corner), Fullspeed with { UTurns = 0 }));
+    }
+
+    /// <summary>
     /// Fullspeed lays rows of quarter pipes beside some straights (task 10.6, decision 155): each on a flat straight step of an
     /// area without a walled turn, on the outside of a turn next to it (or in a straight area); the tracks are valid.
     /// </summary>
@@ -488,6 +501,7 @@ public class TrackTypeTests
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","startRoad":-1,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","minShare":{"connectorTypes":["a"],"percent":50,"parts":[]},"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","crossings":101,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
+    [InlineData("""{"formatVersion":1,"environment":"Stadium","types":{"t":{"description":"d","uTurns":101,"weights":{"road-straight":1}}}}""", "track-type.invalid-value")]
     public void Reader_RejectsBadFiles(string json, string checkId) =>
         Assert.Equal(checkId, Assert.Throws<TrackTypeFormatException>(() => TrackTypeJson.Read(json)).CheckId);
 
