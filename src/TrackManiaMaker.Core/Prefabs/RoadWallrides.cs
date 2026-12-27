@@ -174,9 +174,16 @@ public static class RoadWallrides
         // The shape: the blocks, and the air the car drives through (every cell under its line, up to the wall's top).
         var top = level + wall - 1;
         var cells = blocks.SelectMany(k => k.Cells).ToHashSet();
+        (int X, int Z)? column = null;
         foreach (var (x, z) in line.SkipLast(1)) // (the last point is on the exit's cell side)
+        {
+            var under = ((int)Math.Floor(x), (int)Math.Floor(z));
+            if (under == column)
+                continue;
+            column = under;
             for (var y = 0; y <= top; y++)
-                cells.Add(new GridCell((int)Math.Floor(x), y, (int)Math.Floor(z)));
+                cells.Add(new GridCell(under.Item1, y, under.Item2));
+        }
         var exitRoad = new GridCell(exitCell.X, 0, exitCell.Z);
         // Normalised: the smallest x and z 0.
         var (minX, minZ) = (cells.Min(c => c.X), cells.Min(c => c.Z));
