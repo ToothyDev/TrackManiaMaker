@@ -621,3 +621,4 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Preparing 1.0 (2026-12-27)
 
 - [241](241.md) Updating = unpacking over the old version: the archive's folder is always `TrackManiaMaker`, user files (`settings.json`, `Tracks`) are never in it; `THIRD-PARTY-NOTICES.txt` and `licenses/`; exit code 2 for every wrong usage
+- [242](242.md) No other authors' maps in the repository: "TrackMaster's 014" (map, replay, spec) removed, not purged from the history; tests use the user's own calibration replay and reference map

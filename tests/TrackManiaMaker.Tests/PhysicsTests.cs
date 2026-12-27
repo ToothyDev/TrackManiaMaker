@@ -674,7 +674,7 @@ public class PhysicsTests
     [Fact]
     public void MeasuredNumbers_ChangeTheResult_WithoutCodeChanges()
     {
-        var spec = ReadSpec(Path.Combine("real", "trackmaster-014.spec.json"));
+        var spec = ReadSpec("tech-test.spec.json");
         var grippier = PhysicsTestData.Table with { CornerGrip = new PhysicsCurve([new CurvePoint(0, 150, "measured", "a replay")]) };
 
         Assert.True(PhysicsTestData.Simulate(spec, grippier).Seconds < PhysicsTestData.Simulate(spec).Seconds - 1);
@@ -692,17 +692,14 @@ public class PhysicsTests
     }
 
     /// <summary>
-    /// The user's certified map (TrackMaster's 014, author time 22.92 s) passes the physics
-    /// checks, and the estimated time for a careful driver (90 % of the grip limit) is a bit
-    /// slower than the author's, not faster and not far off (decision 75).
+    /// The estimated time of the user's reference map is near the author time the user drove on it (5.55 s, decision 75).
     /// </summary>
     [Fact]
-    public void TrackMaster014_PassesPhysics_WithATimeNearTheAuthorTime()
+    public void ReferenceMap_TakesAboutItsAuthorTime()
     {
-        var result = PhysicsTestData.ValidateWithPhysics(ReadSpec(Path.Combine("real", "trackmaster-014.spec.json")));
+        var author = TrackManiaMaker.Core.Maps.MapReader.Read(MapIoTests.Reference).AuthorTime!.Value.TotalSeconds;
 
-        AssertValid(result);
-        Assert.InRange(result.Profile!.Seconds, 22.92, 22.92 * 1.25);
+        Assert.InRange(PhysicsTestData.Simulate(ReadSpec("reference-stadium.spec.json")).Seconds, author * 0.9, author * 1.1);
     }
 
     [Theory]

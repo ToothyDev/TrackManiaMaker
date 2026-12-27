@@ -104,16 +104,14 @@ public class RealReplayTests
         Assert.InRange(ReplayAnalysis.Slip(replay.Samples.First(s => s.SpeedKmh > 50)), 0, 5);
     }
 
-    /// <summary>The user drove TrackMaster's 014 in 23.64 s; the careful simulated run is close.</summary>
+    /// <summary>A replay brings its map: the calibration track, built from this spec, imports as the spec again.</summary>
     [Fact]
-    public void TrackMasterReplay_MatchesTheSimulation()
+    public void PhysicsTestReplay_BringsItsMap()
     {
-        var replay = ReplayReader.Read(Replay("trackmaster-014.Replay.Gbx"));
+        var replay = ReplayReader.Read(Replay("physics-test.Replay.Gbx"));
+
         var spec = TrackManiaMaker.Core.Maps.MapImporter.Import(replay.Map!, ValidatorTestData.Stadium);
 
-        var simulated = TrackManiaMaker.Core.Physics.TrackPhysics.Simulate(spec, ValidatorTestData.Stadium, PhysicsTestData.Table)!.Seconds;
-
-        Assert.Equal(23.64, replay.RaceTime!.Value.TotalSeconds, 2);
-        Assert.InRange(simulated, 23.64 * 0.9, 23.64 * 1.1);
+        Assert.Equal(ValidatorTestData.ReadSpec("physics-test.spec.json").Pieces, spec.Pieces);
     }
 }

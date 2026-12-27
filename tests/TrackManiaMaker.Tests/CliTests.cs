@@ -59,7 +59,7 @@ public class CliTests
     [Fact]
     public void Validate_IncludesPhysics()
     {
-        var spec = PathTo("testdata", "specs", "real", "trackmaster-014.spec.json");
+        var spec = PathTo("testdata", "specs", "curves-test.spec.json");
 
         var (exitCode, output, _) = RunCli("validate", spec);
 
