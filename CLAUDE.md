@@ -23,6 +23,7 @@ data, not code).
 | Finished tasks (before issues) | `docs/archive/plan-done.md` (`grep -n` the task id); old backlog ids and open questions → issue numbers in its header |
 | Labels and issue types | `docs/decisions/197.md` |
 | Formats | `docs/spec-format.md`, `catalog-format.md`, `prefab-format.md`, `physics-format.md` |
+| CLI commands; building and releasing | `docs/cli.md`; `docs/releasing.md` |
 | Generator topics | `docs/track-types.md`, `platform-areas.md`, `dynamic-prefabs.md` |
 | Goals and non-goals | `docs/brief.md` |
 | The user's maps and replays | the `data-repo` skill |
@@ -58,7 +59,7 @@ is still missing, run it with `CLAUDE_CODE_REMOTE=true`) and sync git (`scripts/
 4. Work found along the way that is out of scope → a new issue with labels and an issue type (Bug, Feature or Task; decision 197); split an
    issue that turns out too big the same way. **Ask the user before opening any issue they didn't ask for
    themselves** (everywhere in this file and in the skills): say what it would be about and wait for their yes. If what the tool can do or how it is used changed,
-   update `README.md` too.
+   update `docs/cli.md` or the matching doc too; `README.md` stays short: only what a new user needs.
    **Changelog, only once 1.0 is released** (a `v1.0.0` tag exists): also add a line under Unreleased in
    `CHANGELOG.md`. Before that, leave it alone.
    **Backend and app stay in step:** any functionality added or changed in the backend (a track type, a
