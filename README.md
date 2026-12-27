@@ -57,7 +57,7 @@ Each item names where its details live; the reasons behind the rules are in [`do
   measured in Nadeo's campaign tracks), **amplified** (rare blocks all the time) and **chaos** (anything at any point). A type is data: how often each block,
   prefab or stunt is picked, plus optional speed and surface rules. As Nadeo's tracks aren't all alike, race, speed and obstacle come in **subtypes**
   (`race/platform`, `race/banked`, `race/hills`, `race/dirt`, `speed/no-stunts`, `speed/stunts`, `speed/dirt`, `obstacle/stunts`,
-  `obstacle/hazards`, `obstacle/platform`): the seed picks one per track, or you do. A 30 s track takes about 1 to 2 s to generate on 4 cores, a 90 s one 1 to 20 s, depending on the type (start spots are searched side by side; the track is the same on any number of cores, decision 239).
+  `obstacle/hazards`, `obstacle/platform`): the seed picks one per track, or you do. A 30 s track takes about 1 to 2 s to generate on 4 cores, a 90 s one 1 to 25 s, depending on the type (start spots are searched side by side; the track is the same on any number of cores, decision 239).
 - ✅ **Platform areas** ([docs/spec-format.md](docs/spec-format.md#areas), [docs/platform-areas.md](docs/platform-areas.md)): one piece of
   wide open platform floor laid along a driving line (a width and a path of straight runs and quarter turns), ringed by the
   circuit border pieces with smooth walls at turns. A step of the path can carry turbos (a cell, a few cells, or a strip
