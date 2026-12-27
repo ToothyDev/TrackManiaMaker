@@ -143,7 +143,7 @@ public static partial class RandomGenerator
             var weight = WeightOf(stunt.Pipe.Id);
             if (weight <= 0 || !turnBack && !Roll(area, weight))
                 return null;
-            // Half the walled turns are a smooth 180° (task 10.5d), or as many as the type says (decision 235), a third of those
+            // Half the walled turns are a smooth 180° (task 10.5d), or as many as the type says (decision 238), a third of those
             // a turnaround (task 10.10) where the car is fast enough for it.
             var uturn = turnBack || (type?.UTurns is { } share ? random.Next(UTurnChances) < share / 100 * UTurnChances : random.Next(2) == 1);
             if (uturn && stunt.Top is not null && random.Next(TurnaroundRarity) == 0)

@@ -238,4 +238,26 @@ public class TerrainTests
         var flat = Ground(out_).Select(b => (b.X, b.Z)).ToHashSet();
         Assert.Contains(out_.Pieces, p => p.Block is "dirt-straight" or "dirt-corner" && !flat.Contains((p.X, p.Z)));
     }
+
+    /// <summary>Road is laid across dirt patches, but only for short stretches, as in Nadeo's tracks (decision 236).</summary>
+    [Theory]
+    [InlineData("race/dirt")]
+    [InlineData("speed/dirt")]
+    public void GeneratedRoad_LeavesTheDirtSoon(string type)
+    {
+        foreach (var (seed, spec) in GeneratedTracks.First(5, TestData.Types.Find(type)))
+        {
+            var flat = Ground(spec).Where(b => b.Name == Terrain.Flat).Select(b => (b.X, b.Y + 1, b.Z)).ToHashSet();
+            var metres = 0.0;
+            foreach (var run in ValidateWithPhysics(spec, prefabs: TestData.Prefabs).Profile!.Pieces)
+            {
+                var piece = spec.Pieces[run.PieceIndex];
+                var block = piece.Block is { } id ? Stadium.Find(id)! : null;
+                var onDirt = block is { Terrain: null }
+                    && Placement.Place(block, piece).Cells.Any(c => flat.Contains((c.X, c.Y, c.Z)));
+                metres = onDirt ? metres + run.Metres : 0;
+                Assert.True(metres <= RandomGenerator.MaxRoadOnTerrainMetres, $"seed {seed}: {metres:0} m of road on dirt up to piece {run.PieceIndex}");
+            }
+        }
+    }
 }

@@ -50,6 +50,10 @@ public class GeneratedTrackSnapshotTests
         foreach (var (type, count) in new[] { ("tech", 2), ("dirt", 1), ("fullspeed", 2), ("race", 1), ("speed", 1), ("obstacle", 1), ("amplified", 1), ("chaos", 1) })
             foreach (var (seed, spec) in GeneratedTracks.First(count, TestData.Types.Find(type)))
                 specs.Add(($"{type} 30 s seed {seed}", spec));
+        // The seed's pick is in the tracks above; here each subtype asked for (issue #108).
+        foreach (var type in TestData.Types.Types.Values.SelectMany(t => t.Subtypes).Select(s => s.Type))
+            foreach (var (seed, spec) in GeneratedTracks.First(1, type))
+                specs.Add(($"{type.FullId} 30 s seed {seed}", spec));
         return new(specs.ToDictionary(s => s.Name,
             s => $"{Convert.ToHexStringLower(SHA256.HashData(SpecJson.Write(s.Spec)))[..16]} ({s.Spec.Pieces.Count} pieces)"), StringComparer.Ordinal);
     }

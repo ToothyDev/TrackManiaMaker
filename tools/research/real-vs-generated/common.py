@@ -1,4 +1,4 @@
-# The user's drives and generated tracks in one form (decision 235), for compare.py and fit.py. Folders beside the scripts' working
+# The user's drives and generated tracks in one form (decision 238), for compare.py. Folders beside the scripts' working
 # directory: json/ = the user's maps and replays (tools/research/dump), app/ = a build of the command line (for its data/).
 import collections, glob, json, math, re
 

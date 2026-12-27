@@ -296,7 +296,7 @@ public static class TrackThumbnail
         canvas.DrawText("TM MAKER", 8, 18, SKTextAlign.Left, big, white);
         if (text.AuthorMs is { } ms)
             canvas.DrawText(FormatTime(ms), Size - 8, 18, SKTextAlign.Right, big, white);
-        var detail = string.Join("   ", new[] { text.TrackType?.ToUpperInvariant(), text.Seed is { } seed ? $"#{seed}" : null }.OfType<string>());
+        var detail = string.Join("   ", new[] { text.TrackType?.ToUpperInvariant().Replace('/', ' '), text.Seed is { } seed ? $"#{seed}" : null }.OfType<string>());
         white.Color = SKColors.White.WithAlpha(190);
         if (detail.Length > 0)
             canvas.DrawText(detail, 9, 29, SKTextAlign.Left, small, white);

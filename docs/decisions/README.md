@@ -593,3 +593,19 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 
 - [233](233.md) Types race, speed and obstacle copy the block mix of Nadeo's campaign tracks (62 of 65 measured in the user's replays), without their dirt (the user, for now); amplified turns real use round, chaos evens it; `maxTransitions.stay` forbids hopping onto the platform and straight off; dirt already matches Nadeo's (the older types' tracks don't change)
 - [234](234.md) Three sloped blocks were flat at an end in the catalog (`road-hole-slope`, `road-diag-4x3-slope-mirror`, `road-turbo-roulette-down`): the survey's "no slope data" read as flat; a block's shape comes from cars driving over it, not from its neighbours in real maps, which have rough joins (generator 0.92.0)
+
+## Issue #109 — stunts right after a tight corner (2026-12-26)
+
+- [235](235.md) A corner right before or after a stunt keeps its grip limit: the simulation had switched it off within 96 m of a road stunt's wall (one-cell corner at 420 km/h); no fixed distance rule needed (generator 0.93.0)
+
+## Issue #108 — track subtypes (2026-12-26)
+
+- [236](236.md) Race, speed and obstacle have subtypes in Nadeo's proportions (race: platform, banked, hills, dirt; speed: no-stunts, stunts, dirt; obstacle: stunts, hazards, platform); the seed picks one per track or the player does (`race/banked`); dirt is back in race and speed; `minShare` and `maxTransitions` may be lists; at most 330 m of road in a row on a dirt patch (Nadeo: 71 of 73 stretches)
+
+## Issue #112 — braking inside loops (2026-12-26)
+
+- [237](237.md) The car never brakes on a stunt's wall (0 of 830 loop rides, 2 of 467 walled turns in the replays do): it keeps its `wallExit` share, and slows down before the stunt (not below its minimum entry speed) or after it (generator 0.95.0)
+
+## Issue #50 — systematic differences to real maps (2026-12-26)
+
+- [238](238.md) Tech and fullspeed weighted after the user's real maps again (167 fullspeed, 10 tech): fullspeed gets twice the stunts, turbos and checkpoints, U-turn wallrides (type field `uTurns`), stunts from the road, hardly any banked road or GT3/GT4; tech up to 330 km/h, more checkpoints and downhill; not built: tubes, ramps into pipes, thin platform; average speed still below real (generator 0.96.0)

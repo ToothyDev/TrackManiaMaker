@@ -1,3 +1,4 @@
+using TrackManiaMaker.Core.Areas;
 using TrackManiaMaker.Core.Catalog;
 using TrackManiaMaker.Core.Geometry;
 using TrackManiaMaker.Core.Physics;
@@ -54,6 +55,17 @@ public static class PhysicsTestData
 
     public static SpeedProfile Simulate(TrackSpec spec, PhysicsTable? table = null) =>
         TrackPhysics.Simulate(spec, Stadium, table ?? Table) ?? throw new InvalidOperationException("not drivable");
+
+    /// <summary>The run over the first <paramref name="pieces"/> pieces of a track (prefabs and areas too), which needs no finish; null when they don't join.</summary>
+    public static SpeedProfile? SimulateStart(TrackSpec spec, int pieces)
+    {
+        var start = spec with { Pieces = [.. spec.Pieces.Take(pieces)] };
+        var variants = start.Pieces.Select(p => p.Prefab is { } id ? TestData.Prefabs.Find(id)!.Resolve(p.Params).Variant!.Placed(p)
+            : p.Area is not null ? AreaLayouts.Resolve(p, Stadium).Variant : null).ToList();
+        var blocks = start.Pieces.Select((p, i) => (CatalogBlock?)(variants[i]?.Shape ?? Stadium.Find(p.Block!)!)).ToList();
+        var context = new ValidationContext(start, Stadium, blocks, variants, Table);
+        return TrackPhysics.Simulate([.. blocks.Select(b => b!)], context.Placed, context.Path, Table, variants);
+    }
 
     public static ValidationResult ValidateWithPhysics(TrackSpec spec, PhysicsTable? table = null, PrefabLibrary? prefabs = null) =>
         TrackValidator.Validate(spec, Stadium, prefabs, table ?? Table);
@@ -403,6 +415,85 @@ public class PhysicsTests
         var pieces = result.Profile!.Pieces;
         Assert.True(pieces[20].MinKmh < pieces[20].EntryKmh - 30, "brakes in the curve before the crest");
         Assert.All(result.Profile.Flights, f => Assert.Null(f.SpeedHit));
+    }
+
+    /// <summary>
+    /// Decision 235: a stunt's wall holds the car on the stunt, not in a corner of the road beside it. Both tracks are of
+    /// generator 0.92.0, whose car took the corner at 420 (before the loop) and 315 km/h (after it), as if on a straight.
+    /// </summary>
+    [Theory]
+    [InlineData("corner-before-loop.spec.json", 10)]
+    [InlineData("corner-after-loop.spec.json", 18)]
+    public void TightCornerBesideALoop_HasItsGripLimit(string file, int corner)
+    {
+        var spec = ReadSpec(file);
+        Assert.Equal("road-corner", spec.Pieces[corner].Block);
+
+        var result = ValidateWithPhysics(spec, prefabs: TestData.Prefabs);
+
+        Assert.InRange(result.Profile!.Pieces[corner].LimitKmh, 90, 170);
+    }
+
+    /// <summary>
+    /// Decision 235: the car can't brake for the corner between turbos in front of the loop, so the track is refused. Nor can it
+    /// for the curve right after the loop (piece 14, decision 237).
+    /// </summary>
+    [Fact]
+    public void TooFastIntoACornerBeforeALoop_IsACurveSpeedError()
+    {
+        var errors = ValidateWithPhysics(ReadSpec("corner-before-loop.spec.json"), prefabs: TestData.Prefabs).Errors;
+
+        Assert.Equal([(10, "physics.curve-speed"), (14, "physics.curve-speed")], errors.Select(e => (Assert.IsType<int>(e.PieceIndex), e.CheckId)));
+    }
+
+    /// <summary>
+    /// Decision 237: the car doesn't brake on a stunt. The driver may slow down before the loop, but not below the speed it needs, so
+    /// the car leaves it far too fast for the corner behind it (it used to brake from 360 to 110 km/h upside down).
+    /// </summary>
+    [Fact]
+    public void TightCornerRightAfterALoop_IsACurveSpeedError()
+    {
+        var result = ValidateWithPhysics(ReadSpec("corner-after-loop.spec.json"), prefabs: TestData.Prefabs);
+
+        var error = Assert.Single(result.Errors);
+        Assert.Equal((18, "physics.curve-speed"), (error.PieceIndex, error.CheckId));
+        var loop = result.Profile!.Pieces[17];
+        Assert.InRange(loop.ExitKmh / loop.EntryKmh, 0.75, 1);
+        // (with nothing behind the loop the car goes in at full speed)
+        var spec = ReadSpec("corner-after-loop.spec.json");
+        var free = SimulateStart(spec, 18)!;
+        Assert.True(loop.EntryKmh < free.Pieces[17].EntryKmh - 1);
+    }
+
+    /// <summary>Decision 237: whatever follows, the car keeps its measured share of the speed on every loop and pipe loop the generator lays.</summary>
+    [Fact]
+    public void GeneratedLoops_AreNeverBrakedOn()
+    {
+        var prefabs = GeneratedTracks.Boost("loop", "road-lane-swap-loop");
+        var rides = 0;
+        for (var seed = 0; seed < 8; seed++)
+        {
+            if (GeneratedTracks.Get(seed, prefabs: prefabs) is not { } spec)
+                continue;
+            var pieces = ValidateWithPhysics(spec, prefabs: prefabs).Profile!.Pieces;
+            for (var i = 0; i < spec.Pieces.Count; i++)
+                if (spec.Pieces[i].Prefab is "loop" or "road-lane-swap-loop")
+                {
+                    rides++;
+                    Assert.True(pieces[i].ExitKmh > 0.7 * pieces[i].EntryKmh, $"seed {seed}, piece {i}: {pieces[i].EntryKmh} → {pieces[i].ExitKmh}");
+                }
+        }
+        Assert.True(rides >= 3, $"only {rides} loops");
+    }
+
+    /// <summary>Decision 237: a car too fast for what comes next isn't slowed by stacking loops; at most two stunts follow one another.</summary>
+    [Fact]
+    public void GeneratedStunts_AreAtMostTwoInARow()
+    {
+        var type = TestData.Types.Find("speed")!.With(("loop", 2000));
+        foreach (var (seed, spec) in GeneratedTracks.First(8, type))
+            for (var i = 2; i < spec.Pieces.Count; i++)
+                Assert.False(spec.Pieces.Skip(i - 2).Take(3).All(p => p.Prefab is not null), $"seed {seed}: three stunts up to piece {i}");
     }
 
     /// <summary>

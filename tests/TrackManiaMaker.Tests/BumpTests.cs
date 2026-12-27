@@ -38,14 +38,14 @@ public class BumpTests
             StreetBumps.Max(t.Weight) * 2 <= t.Weights.Where(w => w.Value > 0 && !StreetBumps.Contains(w.Key)).Min(w => w.Value), t.Id));
     }
 
-    /// <summary>Nadeo's 8 Obstacle tracks have one street bump, a flat one (decision 233): one per 27 km, about one generated 30 s track in 10; every other kind of obstacle is likelier.</summary>
+    /// <summary>Nadeo's 8 Obstacle tracks have one street bump, a flat one (decision 233): one per 27 km. It is on a hazards track, so that subtype lays them, in about one 30 s track of three (one Obstacle track in 10); every other obstacle is likelier.</summary>
     [Fact]
     public void StreetBumps_InObstacle_AreTheRarestObstacle()
     {
-        var obstacle = TestData.Types.Find("obstacle")!;
+        var obstacle = TestData.Types.Find("obstacle/hazards")!;
         Assert.Equal("road-bump", Assert.Single(StreetBumps, id => obstacle.Weight(id) > 0));
         var others = obstacle.Weights.Where(w => w.Value > 0 && (w.Key.Contains("hole") || w.Key.Contains("ramp") || w.Key.Contains("stretch"))).ToList();
-        Assert.All(others, w => Assert.True(obstacle.Weight("road-bump") * 2 <= w.Value, w.Key));
+        Assert.All(others, w => Assert.True(obstacle.Weight("road-bump") < w.Value, w.Key));
     }
 
     [Fact]

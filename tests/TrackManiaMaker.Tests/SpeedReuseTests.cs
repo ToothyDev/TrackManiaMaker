@@ -46,6 +46,25 @@ public class SpeedReuseTests
         Assert.True(simulated > order.Count / 2, $"{simulated} of {order.Count} simulated");
     }
 
+    /// <summary>The same on stunts' walls, where the car can't brake (decision 237): a loop's speed depends on what comes after it.</summary>
+    [Theory]
+    [InlineData("corner-before-loop.spec.json")]
+    [InlineData("corner-after-loop.spec.json")]
+    [InlineData("road-wallride-demo.spec.json")]
+    [InlineData("wallride-demo.spec.json")]
+    [InlineData("pipe-loop-variants-demo.spec.json")]
+    public void Simulate_ReusingLastRuns_SameAsAfreshOnStunts(string file)
+    {
+        var track = ReadSpec(file);
+        var order = Enumerable.Range(2, track.Pieces.Count - 1).SelectMany(k => new[] { k, Math.Max(2, k - 3), k }).ToList();
+
+        var reused = OnNewThread(() => order.Select(k => PhysicsTestData.SimulateStart(track, k)).ToList());
+
+        Assert.True(reused.Count(r => r is not null) > order.Count / 2);
+        for (var i = 0; i < order.Count; i++)
+            Same(OnNewThread(() => PhysicsTestData.SimulateStart(track, order[i])), reused[i]);
+    }
+
     private static TrackSpec Take(TrackSpec track, int pieces) => track with { Pieces = [.. track.Pieces.Take(pieces)] };
 
     private static SpeedProfile? Simulate(TrackSpec spec) => TrackPhysics.Simulate(spec, Stadium, Physics);

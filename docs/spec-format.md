@@ -46,7 +46,7 @@ variants/sub-variants: the builder picks those from the neighbours, like the edi
 | `name` | yes | string | Which generator, e.g. `"random"`. |
 | `version` | yes | string | Generator version. Raised whenever a change makes the same seed produce a different track. |
 | `seed` | yes | integer | `0` to `2147483647`. |
-| `options` | no | object | The other generator inputs (e.g. `{"length": 20}`), so the run can be repeated exactly. Values: strings or integers. |
+| `options` | no | object | The other generator inputs (e.g. `{"length": 20}`), so the run can be repeated exactly; the random generator also notes here the `subtype` the seed picked ([track-types.md](track-types.md#subtypes-issue-108-decision-236)). Values: strings or integers. |
 
 Same generator name, version, seed and options + same catalog → identical spec, byte
 for byte (decision 13).
@@ -273,7 +273,7 @@ wall; where the car jumps into or out of an area, the end-row cell it crosses an
 neighbours get no border pieces, decision 125; reported for every flight, not only over
 gaps, decision 212). A ring checkpoint the flight misses is
 `physics.jump-ring`, on the ring's piece (task 9.17, decision 132): the message says how far
-above or below its opening the car passes.
+above or below its opening the car passes, or that it falls down before the ring.
 
 ## Not covered (on purpose)
 

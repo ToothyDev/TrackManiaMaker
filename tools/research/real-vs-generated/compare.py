@@ -1,4 +1,4 @@
-# What the user's fullspeed and tech maps have and generated tracks don't, and the other way round (decision 235).
+# What the user's fullspeed and tech maps have and generated tracks don't, and the other way round (decision 238).
 # Usage: compare.py <fullspeed|tech> <folder of generated tracks as Program.cs writes them> [blocks]
 # A generated car rides the walls at the height of the floor, so its walls count by their quarter pipe; only the wall turns differ (see 'steps').
 import collections, json, statistics as st, sys
