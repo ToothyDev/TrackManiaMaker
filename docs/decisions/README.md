@@ -613,3 +613,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #53 — overarching speed improvements (2026-12-27)
 
 - [239](239.md) Generation speed: eight search lines side by side, the winner decided by counted work (same track on any machine), three quick spots per line before cutting back (keeps short tracks varied), careful from 45 s on; only what changed is simulated and placed again; faster loading and thumbnail; `tools/bench/bench.py` compares builds (generator 0.97.0; supersedes the search order of 200, 204 and 205)
+
+## Issue #104 — update notification (2026-12-27)
+
+- [240](240.md) A newer release is told of, never installed: the app asks GitHub at every start and shows a note on the main menu (Download, Later), the command line adds two lines on the error output, only in a terminal; one setting turns both off; pre-releases only for who runs one; `0.0.0-dev` never asks

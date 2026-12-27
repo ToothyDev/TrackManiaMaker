@@ -15,6 +15,14 @@
           <Button x:Name="GlobeOn" Grid.Column="1" Classes="choice" Content="On" HorizontalAlignment="Stretch" />
           <Button x:Name="GlobeOff" Grid.Column="3" Classes="choice" Content="Off" HorizontalAlignment="Stretch" />
         </Grid>
+        <StackPanel Spacing="6">
+          <Grid ColumnDefinitions="*,130,16,130">
+            <TextBlock Text="Look for updates" VerticalAlignment="Center" />
+            <Button x:Name="UpdatesOn" Grid.Column="1" Classes="choice" Content="On" HorizontalAlignment="Stretch" />
+            <Button x:Name="UpdatesOff" Grid.Column="3" Classes="choice" Content="Off" HorizontalAlignment="Stretch" />
+          </Grid>
+          <TextBlock Classes="faint small wrap" Text="Asks GitHub for a newer version at every start. Nothing is installed by itself." />
+        </StackPanel>
       </StackPanel>
     </DockPanel>
   </Border>

@@ -139,6 +139,51 @@ public sealed class GuiWindowTests : IDisposable
         }, CancellationToken.None);
     }
 
+    /// <summary>A newer release is told of on the main menu only, until it is put off or turned off (issue #104).</summary>
+    [Fact]
+    public async Task A_newer_release_is_told_of_on_the_main_menu()
+    {
+        await Session.Dispatch(async () =>
+        {
+            var asked = 0;
+            Task<Update?> Newer()
+            {
+                asked++;
+                return Task.FromResult<Update?>(new Update(new ReleaseVersion(1, 2, 0)));
+            }
+            var workshop = new TrackWorkshop(DataFolder.FromResources(typeof(App).Assembly));
+            var storage = new AppStorage(Path.Combine(folder, "app"));
+            storage.SaveSettings(new AppSettings(MovingGlobe: false));
+            var window = new MainWindow(workshop, storage, Newer);
+            window.Show();
+            await Until(() => HasButton(window, "Download"));
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text?.Contains("1.2.0 is out") == true);
+            Shot(window, "update");
+            Click(window, "New Track");
+            Assert.False(HasButton(window, "Download"));
+            Click(window, "Back");
+            Assert.True(HasButton(window, "Download"));
+            Click(window, "Later");
+            Assert.False(HasButton(window, "Download"));
+
+            Click(window, "Settings");
+            Shot(window, "update-settings");
+            window.UpdateLayout();
+            window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "UpdatesOff").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(storage.LoadSettings().LookForUpdates);
+            window.Close();
+
+            window = new MainWindow(workshop, storage, Newer);
+            window.Show();
+            window.UpdateLayout();
+            Assert.False(HasButton(window, "Download"));
+            Assert.Equal(1, asked);
+            window.Close();
+            // A result makes Dispatch wait for the whole body; without one it returns at the first await.
+            return true;
+        }, CancellationToken.None);
+    }
+
     private static Button? Find(MainWindow window, string text)
     {
         window.UpdateLayout();

@@ -15,10 +15,12 @@ public sealed partial class SettingsPage : MenuPage
         Choose.Click += (_, _) => window.Do(async () => { await window.PickGameFolder(); Shown(); });
         GlobeOn.Click += (_, _) => Globe(true);
         GlobeOff.Click += (_, _) => Globe(false);
+        UpdatesOn.Click += (_, _) => Updates(true);
+        UpdatesOff.Click += (_, _) => Updates(false);
     }
 
     public override string Title => "Settings";
-    public override string Subtitle => "Folders and display";
+    public override string Subtitle => "Folders, display and updates";
     public override IImage Icon => Icons.Settings;
 
     public override void Shown()
@@ -30,6 +32,15 @@ public sealed partial class SettingsPage : MenuPage
             : $"Maps are saved in its folder {GameFolder.Subfolder}.";
         GlobeOn.Classes.Set("chosen", window.Settings.MovingGlobe);
         GlobeOff.Classes.Set("chosen", !window.Settings.MovingGlobe);
+        UpdatesOn.Classes.Set("chosen", window.Settings.LookForUpdates);
+        UpdatesOff.Classes.Set("chosen", !window.Settings.LookForUpdates);
+    }
+
+    private void Updates(bool look)
+    {
+        window.Save(window.Settings with { LookForUpdates = look });
+        window.Do(window.LookForUpdate);
+        Shown();
     }
 
     private void Globe(bool moving)

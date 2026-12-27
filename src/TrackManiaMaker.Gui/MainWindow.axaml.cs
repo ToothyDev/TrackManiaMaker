@@ -21,15 +21,19 @@ public sealed partial class MainWindow : Window
 
     private readonly AppStorage storage;
     private readonly Stack<MenuPage> pages = new();
+    private readonly Func<Task<Update?>>? findUpdate;
     private Action? escape;
+    private Update? update;
 
     public TrackWorkshop Workshop { get; }
     public TrackLibrary Library { get; }
     public AppSettings Settings { get; private set; }
     public MenuPage Page => pages.Peek();
 
-    public MainWindow(TrackWorkshop workshop, AppStorage storage)
+    /// <param name="findUpdate">Finds a newer release, asked once the window is open; null = never look.</param>
+    public MainWindow(TrackWorkshop workshop, AppStorage storage, Func<Task<Update?>>? findUpdate = null)
     {
+        this.findUpdate = findUpdate;
         (Workshop, this.storage, Settings) = (workshop, storage, storage.LoadSettings());
         Library = new TrackLibrary(storage.TracksFolder);
         InitializeComponent();
@@ -53,7 +57,10 @@ public sealed partial class MainWindow : Window
         {
             if (!storage.Writable)
                 Do(() => Tell("TrackManiaMaker", "This folder is write-protected, so tracks and settings can't be kept.\nMove the whole TrackManiaMaker folder somewhere else, for example to your desktop."));
+            Do(LookForUpdate);
         };
+        UpdateGet.Click += (_, _) => Do(OpenUpdatePage);
+        UpdateLater.Click += (_, _) => ShowUpdate(null);
         Go(new HomePage(this));
     }
 
@@ -90,6 +97,31 @@ public sealed partial class MainWindow : Window
         {
             Do(() => Tell("Settings", $"The settings can't be saved:\n{e.Message}"));
         }
+    }
+
+    /// <summary>Looks for a newer release, if the user lets it, and tells of it on the main menu.</summary>
+    public async Task LookForUpdate()
+    {
+        if (!Settings.LookForUpdates)
+            ShowUpdate(null);
+        else if (findUpdate is not null && await findUpdate() is { } found && Settings.LookForUpdates)
+            ShowUpdate(found);
+    }
+
+    private void ShowUpdate(Update? found)
+    {
+        update = found;
+        UpdateText.Text = found is null ? "" : $"{AppInfo.Name} {found.Version} is out.\nYou have {AppInfo.Version}.";
+        UpdateNote.IsVisible = found is not null && pages.Count == 1;
+    }
+
+    private async Task OpenUpdatePage()
+    {
+        if (update is not { } found)
+            return;
+        ShowUpdate(null);
+        if (!await Launcher.LaunchUriAsync(new Uri(found.Page)))
+            await Tell("Update", $"The browser can't be opened. The new version is at\n{found.Page}");
     }
 
     /// <summary>Runs what a button does; anything that goes wrong is shown, never lost.</summary>
@@ -196,6 +228,7 @@ public sealed partial class MainWindow : Window
     public void ShowPage()
     {
         PageHost.Content = Page;
+        UpdateNote.IsVisible = update is not null && pages.Count == 1;
         Page.Shown();
         (PageTitle.Text, PageSubtitle.Text, PageIcon.Source) = (Page.Title, Page.Subtitle, Page.Icon);
         Fill(TopMenu, Page.Entries);
