@@ -39,7 +39,7 @@ public static partial class SpeedSimulation
         var blockedPiece = -1;
         var blockedByWall = false;
         double cellWidth = physics.CellWidth, cellHeight = physics.CellHeight;
-        GridCell CellAt(int j, double z) => GridCell.At(pts[j].X, z, pts[j].Z, cellWidth, cellHeight);
+        int Level(double z) => (int)Math.Floor(z / cellHeight);
         // Looks the cell up in the grid (walls or pieces), notes what it found for a later run, and returns whose it is (-1 = nobody's).
         int Look(bool wall, IReadOnlyDictionary<GridCell, int> grid, GridCell cell)
         {
@@ -53,21 +53,30 @@ public static partial class SpeedSimulation
         // by the rules below; over a gap only the next piece is.
         var slower = path.Scaled(physics.Margins.JumpSpeed.Value);
         var headroom = physics.Margins.Headroom?.Value ?? 0;
+        // (the last cells found free, and for which piece: the points lie closer than the cells, so most of them only see the same again)
+        (GridCell Low, int High, int Piece, bool Gap, bool Pieces) free = (default, -1, -1, false, false);
         void CheckWay(int j, double z)
         {
             var road = pts[j].Height;
             if (blocked is not null || (z <= road && !pts[j].Gap))
                 return;
-            var low = CellAt(j, Math.Min(z, Math.Max(road, start.Height + slower.Height(pts[j].S - start.S))));
-            var high = CellAt(j, z + headroom);
-            for (var cell = low; cell.Y <= high.Y && blocked is null; cell = cell with { Y = cell.Y + 1 })
+            // (the slower path only matters where it may be in a lower cell than the full speed's)
+            var low = GridCell.At(pts[j].X, z, pts[j].Z, cellWidth, cellHeight);
+            if (Level(Math.Min(z, road)) != low.Y)
+                low = low with { Y = Level(Math.Min(z, Math.Max(road, start.Height + slower.Height(pts[j].S - start.S)))) };
+            var high = Level(z + headroom);
+            var pieces = !pts[j].Gap || pts[j - 1].Gap;
+            if (low.X == free.Low.X && low.Z == free.Low.Z && low.Y >= free.Low.Y && high <= free.High && pts[j].Piece == free.Piece && pts[j].Gap == free.Gap && pieces == free.Pieces)
+                return;
+            for (var cell = low; cell.Y <= high && blocked is null; cell = cell with { Y = cell.Y + 1 })
             {
                 if (walls is not null && Look(true, walls, cell) is >= 0 and var area)
                     (blocked, blockedPiece, blockedByWall) = (cell, area, true);
-                else if (solid is not null && (!pts[j].Gap || pts[j - 1].Gap) && Look(false, solid, cell) is >= 0 and var other
+                else if (solid is not null && pieces && Look(false, solid, cell) is >= 0 and var other
                     && (pts[j].Gap ? other != pts[j].Piece : other < (launch?.Piece ?? start.Piece) - 1 || other > pts[j].Piece + 1))
                     (blocked, blockedPiece) = (cell, other);
             }
+            free = (low, high, pts[j].Piece, pts[j].Gap, pieces);
         }
         for (var j = from + 1; j < n; j++)
         {
