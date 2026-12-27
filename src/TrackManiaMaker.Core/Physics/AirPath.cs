@@ -48,11 +48,12 @@ public readonly record struct AirPath(double Vh, double Vz, double Gravity, doub
     /// <summary>Vertical speed <paramref name="s"/> metres on (up = positive).</summary>
     public double VerticalSpeed(double s)
     {
-        var t = Time(s);
         if (Drag <= 0)
-            return Vz - Gravity * t;
+            return Vz - Gravity * Time(s);
+        // (past the farthest it glides it only falls, at the speed the drag holds it at)
         var vt = Gravity / Drag;
-        return double.IsPositiveInfinity(t) ? -vt : (Vz + vt) * (1 - Drag * s / Vh) - vt;
+        var left = 1 - Drag * s / Vh;
+        return left <= 0 ? -vt : (Vz + vt) * left - vt;
     }
 
     /// <summary>Speed <paramref name="s"/> metres on.</summary>
@@ -60,6 +61,23 @@ public readonly record struct AirPath(double Vh, double Vz, double Gravity, doub
     {
         var (vh, vz) = (HorizontalSpeed(s), VerticalSpeed(s));
         return Math.Sqrt(vh * vh + vz * vz);
+    }
+
+    /// <summary>
+    /// How far on the path falls at <paramref name="angle"/> (radians below level): it only gets steeper with the distance. Negative: it falls steeper from the
+    /// takeoff on; infinite: it never does (only straight down is steeper).
+    /// </summary>
+    public double Steepens(double angle)
+    {
+        if (angle >= Math.PI / 2)
+            return double.PositiveInfinity;
+        var fall = PortableMath.Sin(angle) / PortableMath.Cos(angle);
+        // vertical speed = −fall · horizontal speed, both as they are s metres on
+        if (Drag <= 0)
+            return (Vz + fall * Vh) / Gravity * Vh;
+        var vt = Gravity / Drag;
+        var beyond = Vz + vt + fall * Vh;
+        return beyond <= 0 ? double.NegativeInfinity : (1 - vt / beyond) * Vh / Drag;
     }
 
     /// <summary>The same takeoff at <paramref name="share"/> of the speed.</summary>

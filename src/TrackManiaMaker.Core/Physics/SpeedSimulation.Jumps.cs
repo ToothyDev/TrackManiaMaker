@@ -5,25 +5,6 @@ namespace TrackManiaMaker.Core.Physics;
 
 public static partial class SpeedSimulation
 {
-    /// <summary>Whether the car leaves this piece through its upper road end and the block has a launch.</summary>
-    private static bool Launches(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int piece) =>
-        line.LeavesHigher[piece] && physics.Blocks.TryGetValue(blocks[piece].Id, out var bp) && bp.Launch is not null;
-
-    /// <summary>The grade (rise per metre) a piece's launch adds to the one the car takes off at (the piece must launch, <see cref="Launches"/>).</summary>
-    private static double LaunchGrade(IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int piece) => physics.Blocks[blocks[piece].Id].Launch!.Value;
-
-    /// <summary>
-    /// The launch at point <paramref name="i"/>, if it is the joint where the car leaves a block
-    /// with a launch through its upper road end: the grade it takes off at and that block.
-    /// </summary>
-    private static (double Grade, int Piece)? LaunchAt(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics, int i)
-    {
-        var piece = line.PointArray[i].Piece - 1;
-        if (piece < 0 || line.FirstPoint[piece + 1] != i || !Launches(line, blocks, physics, piece))
-            return null;
-        return (line.PointArray[i].Grade + LaunchGrade(blocks, physics, piece), piece);
-    }
-
     /// <summary>The cells a flight looks up while it is followed (each thread's own; the flight keeps an exactly sized copy).</summary>
     [ThreadStatic] private static List<(bool Wall, GridCell Cell, int Found)>? LookupScratch;
 
@@ -58,7 +39,7 @@ public static partial class SpeedSimulation
         var blockedPiece = -1;
         var blockedByWall = false;
         double cellWidth = physics.CellWidth, cellHeight = physics.CellHeight;
-        GridCell CellAt(int j, double z) => GridCell.At(pts[j].X, z, pts[j].Z, cellWidth, cellHeight);
+        int Level(double z) => (int)Math.Floor(z / cellHeight);
         // Looks the cell up in the grid (walls or pieces), notes what it found for a later run, and returns whose it is (-1 = nobody's).
         int Look(bool wall, IReadOnlyDictionary<GridCell, int> grid, GridCell cell)
         {
@@ -72,21 +53,30 @@ public static partial class SpeedSimulation
         // by the rules below; over a gap only the next piece is.
         var slower = path.Scaled(physics.Margins.JumpSpeed.Value);
         var headroom = physics.Margins.Headroom?.Value ?? 0;
+        // (the last cells found free, and for which piece: the points lie closer than the cells, so most of them only see the same again)
+        (GridCell Low, int High, int Piece, bool Gap, bool Pieces) free = (default, -1, -1, false, false);
         void CheckWay(int j, double z)
         {
             var road = pts[j].Height;
             if (blocked is not null || (z <= road && !pts[j].Gap))
                 return;
-            var low = CellAt(j, Math.Min(z, Math.Max(road, start.Height + slower.Height(pts[j].S - start.S))));
-            var high = CellAt(j, z + headroom);
-            for (var cell = low; cell.Y <= high.Y && blocked is null; cell = cell with { Y = cell.Y + 1 })
+            // (the slower path only matters where it may be in a lower cell than the full speed's)
+            var low = GridCell.At(pts[j].X, z, pts[j].Z, cellWidth, cellHeight);
+            if (Level(Math.Min(z, road)) != low.Y)
+                low = low with { Y = Level(Math.Min(z, Math.Max(road, start.Height + slower.Height(pts[j].S - start.S)))) };
+            var high = Level(z + headroom);
+            var pieces = !pts[j].Gap || pts[j - 1].Gap;
+            if (low.X == free.Low.X && low.Z == free.Low.Z && low.Y >= free.Low.Y && high <= free.High && pts[j].Piece == free.Piece && pts[j].Gap == free.Gap && pieces == free.Pieces)
+                return;
+            for (var cell = low; cell.Y <= high && blocked is null; cell = cell with { Y = cell.Y + 1 })
             {
                 if (walls is not null && Look(true, walls, cell) is >= 0 and var area)
                     (blocked, blockedPiece, blockedByWall) = (cell, area, true);
-                else if (solid is not null && (!pts[j].Gap || pts[j - 1].Gap) && Look(false, solid, cell) is >= 0 and var other
+                else if (solid is not null && pieces && Look(false, solid, cell) is >= 0 and var other
                     && (pts[j].Gap ? other != pts[j].Piece : other < (launch?.Piece ?? start.Piece) - 1 || other > pts[j].Piece + 1))
                     (blocked, blockedPiece) = (cell, other);
             }
+            free = (low, high, pts[j].Piece, pts[j].Gap, pieces);
         }
         for (var j = from + 1; j < n; j++)
         {
@@ -166,20 +156,20 @@ public static partial class SpeedSimulation
         // (a launch takes off at the next piece's entry, so that piece counts too)
         var after = launch is null ? start.Piece + 1 : start.Piece;
         var next = after;
-        for (; next < line.Kinds.Count; next++)
+        for (; next < line.KindArray.Length; next++)
         {
-            read = Math.Max(read, line.FirstPoint[next]);
-            var pieceStart = pts[line.FirstPoint[next]].S;
+            read = Math.Max(read, line.FirstPointArray[next]);
+            var pieceStart = pts[line.FirstPointArray[next]].S;
             if (pieceStart >= settleUntil)
                 break;
-            if (line.Kinds[next] == PieceKind.Curve || (line.Shifts[next] && pieceStart < clearUntil))
+            if (line.KindArray[next] == PieceKind.Curve || (line.ShiftArray[next] && pieceStart < clearUntil))
             {
                 // (a prefab ridden as a stunt, e.g. a loop, may also count as a curve next)
-                (curve, gap, stunt) = (next, pieceStart - pts[end].S, pts[line.FirstPoint[next]].Wall is not null);
+                (curve, gap, stunt) = (next, pieceStart - pts[end].S, pts[line.FirstPointArray[next]].Wall is not null);
                 break;
             }
         }
-        if (next == line.Kinds.Count)
+        if (next == line.KindArray.Length)
             read = n;
         if (landing >= 0)
             for (var j = from + 1; ; j++)
@@ -230,7 +220,7 @@ public static partial class SpeedSimulation
         // Gates flown over: the car is higher than the gate above every point under it (a gate piece, decision 104: or a checkpoint in an area).
         int? gate = null;
         var gateHeight = 0.0;
-        foreach (var (piece, first, last) in line.Gates)
+        foreach (var (piece, first, last) in line.GateArray)
         {
             if (first < from || (first == from && launch is null))
                 continue;
@@ -309,21 +299,65 @@ public static partial class SpeedSimulation
         ref readonly var start = ref pts[from];
         var cos = 1 / Math.Sqrt(1 + start.Grade * start.Grade);
         var grounded = Math.Sqrt(physics.Gravity * cos / -start.Curvature);
+        var drag = physics.AirDrag?.Value ?? 0;
+        // Slower the car falls sooner: it never lands further on than at a higher speed. So the first, fastest flight is followed, and noted for each
+        // point on its way how fast the car must be to pass above it (decision 239).
+        var clears = ClearSpeeds;
+        var last = -1;
         for (var at = speed; at > grounded; at *= 0.98)
         {
-            var path = new AirPath(at * cos, at * start.Grade * cos, physics.Gravity, physics.AirDrag?.Value ?? 0);
+            var path = new AirPath(at * cos, at * start.Grade * cos, physics.Gravity, drag);
             var j = from + 1;
-            while (j < line.PointCount && start.Height + path.Height(pts[j].S - start.S) > pts[j].Height)
-                j++;
-            read = Math.Max(read, j);
-            if (j == line.PointCount)
-                return at;
+            if (last < 0)
+            {
+                while (j < line.PointCount && start.Height + path.Height(pts[j].S - start.S) > pts[j].Height)
+                    j++;
+                read = Math.Max(read, j);
+                if (j == line.PointCount)
+                    return at;
+                last = j;
+                if (clears is null || clears.Length < last - from)
+                    ClearSpeeds = clears = new (double, double)[Math.Max(last - from, 256)];
+                for (var k = from + 1; k < last; k++)
+                    clears[k - from] = ClearSpeed(start.Height + start.Grade * (pts[k].S - start.S) - pts[k].Height, pts[k].S - start.S, physics.Gravity, drag);
+            }
+            else
+                while (j < last)
+                {
+                    var (falls, flies) = clears![j - from];
+                    if (path.Vh <= falls || path.Vh < flies && !(start.Height + path.Height(pts[j].S - start.S) > pts[j].Height))
+                        break;
+                    j++;
+                }
             var d = pts[j].S - start.S;
             var (vh, vz, grade) = (path.HorizontalSpeed(d), path.VerticalSpeed(d), pts[j].Grade);
             if (!LandsTooSteeply(physics, LandingDegrees(vh, vz, grade)) && !HitsUphillTooHard(physics, SpeedIntoRoad(vh, vz, grade), grade > 0))
                 return at;
         }
         return grounded;
+    }
+
+    // Reused by every crest a thread looks at.
+    [ThreadStatic]
+    private static (double Falls, double Flies)[]? ClearSpeeds;
+
+    /// <summary>
+    /// The horizontal speeds (m/s) up to which a car taking off surely doesn't, and from which it surely does pass above a point <paramref name="d"/> metres on that
+    /// lies <paramref name="below"/> metres under its takeoff direction. Between the two only the path itself tells (<see cref="AirPath.Height"/>).
+    /// </summary>
+    public static (double Falls, double Flies) ClearSpeed(double below, double d, double gravity, double drag)
+    {
+        // (too close to tell from rounded numbers)
+        if (below < 1e-3)
+            return (0, double.PositiveInfinity);
+        // It falls g d²/v² · (1/2 + u/3 + u²/4 + …) by there, u = drag · d / v: at least the first two, at most 1/2 + u / (3 (1 − u)).
+        var k = gravity * d * d / below;
+        var slowest = Math.Sqrt(k / 2);
+        var u = drag * d / slowest;
+        if (u >= 1)
+            return (slowest * (1 - 1e-9), double.PositiveInfinity);
+        var fastest = Math.Sqrt(k * (0.5 + u / (3 * (1 - u))));
+        return (Math.Sqrt(k * (0.5 + drag * d / fastest / 3)) * (1 - 1e-9), fastest * (1 + 1e-9));
     }
 
     /// <summary>
@@ -335,11 +369,11 @@ public static partial class SpeedSimulation
     {
         double? own = null;
         foreach (var piece in new[] { takeoff, next })
-            if (physics.Blocks.TryGetValue(blocks[piece].Id, out var bp) && bp.TakeoffSpin is { } s)
+            if (physics.Block(blocks[piece].Id)?.TakeoffSpin is { } s)
                 own = Math.Max(own ?? 0, s);
         if (own is { } spin)
             return spin;
-        return line.Kinds[takeoff] == PieceKind.Curve ? settle.CurveSpin : line.Shifts[takeoff] ? settle.DiagonalSpin : settle.RoadSpin;
+        return line.KindArray[takeoff] == PieceKind.Curve ? settle.CurveSpin : line.ShiftArray[takeoff] ? settle.DiagonalSpin : settle.RoadSpin;
     }
 
     /// <summary>

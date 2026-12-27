@@ -78,11 +78,11 @@ public static partial class RandomGenerator
                 foreach (var direction in kind.First.Directions)
                 {
                     var (x, y, z) = (old.Piece.X, old.Piece.Y, old.Piece.Z);
-                    var first = Place(kind.First, x, y, z, direction);
+                    var first = Place(kind.First, null, x, y, z, direction);
                     var entry = first.Connectors.FirstOrDefault(c => c.Side == old.Entry.Side);
                     if (entry is null || entry.Cell != old.Entry.Cell || entry.Type != old.Entry.Type)
                         continue;
-                    var second = Place(kind.Second, x, y, z, direction);
+                    var second = Place(kind.Second, null, x, y, z, direction);
                     var into = second.Connectors.FirstOrDefault(c => c.Side == Placement.Opposite(exit.Side));
                     if (into is null || into.Cell != exit.Target || !catalog.Fits(exit.Type, into.Type)
                         || first.Cells.Any(c => !InMap(c) || solid.TryGetValue(c, out var owner) && owner != at)
@@ -146,6 +146,6 @@ public static partial class RandomGenerator
 
         /// <summary>The track so far ends in the middle of a crossing with an earlier area: it goes straight on through it, never off it by a jump.</summary>
         private bool EndsInCrossing(Candidate last) =>
-            last.Layout is not null && TrackPath.Exits(last.Placed, last.Entry).Any(e => shared.Contains(e.Cell));
+            last.Layout is not null && last.Exits.Any(e => shared.Contains(e.Cell));
     }
 }

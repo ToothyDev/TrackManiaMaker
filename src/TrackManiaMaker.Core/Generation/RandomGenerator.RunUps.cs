@@ -40,17 +40,17 @@ public static partial class RandomGenerator
         /// soon as the car has landed and is fast enough, else a flat straight or a turbo, up to <see cref="MaxRunUp"/>. The other parts still
         /// follow, so the search can give a run-up up. No random number is drawn for a type without fast stunts.
         /// </summary>
-        private IEnumerable<Candidate> RunUpOptions(Candidate last, List<WorldConnector> exits)
+        private IEnumerable<Candidate?> RunUpOptions(Candidate last, WorldConnector[] exits)
         {
-            if (fastStunts.Count == 0 || path.Count < 2 || exits.Count == 0)
+            if (fastStunts.Count == 0 || path.Count < 2 || exits.Length == 0)
                 yield break;
             var limit = type!.MaxTransitions!;
             if (limit.IsTransition(last.Block))
             {
                 runUps[^1] = null;
                 var road = exits.Where(e => !limit.ConnectorTypes.Contains(e.Type)).ToList();
-                bool Attaches(CatalogBlock shape) => AtOrigin(shape, shape.Directions[0]).Connectors.Any(c => Enterable(shape, c) && road.Any(e => catalog.Fits(e.Type, c.Type)));
-                var fit = fastStunts.Where(s => exitKmh[^1] >= s.Kmh && Attaches(s.Part.Shapes[0].Shape)).ToList();
+                bool Attaches(CatalogBlock shape, Prefabs.PrefabVariant? variant) => shapes.Of(shape, variant).Facing(shape.Directions[0]).Connectors.Any(c => Enterable(shape, c) && road.Any(e => catalog.Fits(e.Type, c.Type)));
+                var fit = fastStunts.Where(s => exitKmh[^1] >= s.Kmh && Attaches(s.Part.Shapes[0].Shape, s.Part.Shapes[0].Variant)).ToList();
                 var weight = fit.Sum(s => s.Part.Weight);
                 if (weight > 0 && runs.Next(weight + WeightOf(last.Piece.Block ?? last.Piece.Prefab!)) < weight)
                     runUps[^1] = 0;
@@ -60,15 +60,12 @@ public static partial class RandomGenerator
             if (runUps[^1] is not { } driven)
                 yield break;
 
-            List<Candidate> Of(Part part)
+            IEnumerable<Candidate?> Of(Part part)
             {
-                var options = new List<Candidate>();
-                var weights = new List<int>();
-                foreach (var (block, variant) in part.Shapes)
-                    foreach (var exit in exits)
-                        Attach(last, part, block, variant, null, exit, options, weights);
-                WeightedShuffle(options, weights, runs);
-                return options;
+                var options = new List<(Way Way, WorldConnector Exit)>();
+                Attach(part, exits, options);
+                WeightedShuffle(options, [.. options.Select(o => o.Way.Weight)], runs);
+                return options.Select(o => Placed(part, o.Way, o.Exit));
             }
             if (!flying[^1])
             {

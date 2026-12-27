@@ -73,4 +73,49 @@ public class AirPathTests
         Assert.Equal(-5, AirPath.Of(dragged, 0.1, 25, 0.03).Height(150), 6);
         Assert.Equal(double.PositiveInfinity, SpeedSimulation.JumpSpeed(10, 0, 100, 10, 25, 0.03));
     }
+
+    /// <summary>From where on the car comes down steeper than a landing's slope: the search leaves out landings nearer than the ones it can roll onto (decision 239).</summary>
+    [Theory]
+    [InlineData(0.03, 0.2)]
+    [InlineData(0.03, -0.1)]
+    [InlineData(0, 0.2)]
+    [InlineData(0, 0)]
+    public void Steepens_IsWhereThePathReachesAnAngle(double drag, double angle)
+    {
+        var path = new AirPath(100, 15, 25, drag);
+
+        var s = path.Steepens(angle);
+
+        double Falls(double at) => Math.Atan2(-path.VerticalSpeed(at), path.HorizontalSpeed(at));
+        Assert.True(s > 0);
+        Assert.Equal(angle, Falls(s), 6);
+        Assert.True(Falls(s - 1) < angle && Falls(s + 1) > angle);
+    }
+
+    [Fact]
+    public void Steepens_FromTheTakeoffOn_OrNever()
+    {
+        // Leaves level: steeper than 0.2 up from the start on.
+        Assert.True(new AirPath(100, 0, 25, 0.03).Steepens(-0.2) < 0);
+        Assert.Equal(double.PositiveInfinity, new AirPath(100, 0, 25, 0.03).Steepens(Math.PI / 2));
+    }
+
+    /// <summary>The speeds between which only the path tells whether it passes above a point (decision 239) hold the speed at which it does, closely.</summary>
+    [Fact]
+    public void ClearSpeed_HoldsTheSpeedThatClearsAPoint()
+    {
+        foreach (var drag in new[] { 0, 0.03 })
+            foreach (var below in new[] { 0.01, 0.5, 5, 60 })
+                foreach (var d in new[] { 4.0, 30, 150, 400 })
+                {
+                    var (falls, flies) = SpeedSimulation.ClearSpeed(below, d, 25, drag);
+                    bool Clears(double vh) => new AirPath(vh, 0, 25, drag).Height(d) > -below;
+
+                    Assert.False(Clears(falls));
+                    if (double.IsPositiveInfinity(flies))
+                        continue;
+                    Assert.True(Clears(flies));
+                    Assert.True(drag * d / falls > 0.5 || flies < falls * 1.05, $"{falls:0.0} to {flies:0.0} m/s for {below} m below after {d} m");
+                }
+    }
 }

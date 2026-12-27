@@ -80,44 +80,15 @@ public static partial class SpeedSimulation
         IReadOnlyList<string>? entryBlocks = null,
         IReadOnlyDictionary<GridCell, int>? solid = null,
         IReadOnlyDictionary<GridCell, int>? walls = null,
-        IReadOnlyList<bool>? prefabs = null)
-    {
-        var kept = Kept ??= [new(), new(), new()];
-        var typical = Run(BoostCase.Typical, kept[(int)BoostCase.Typical], line, blocks, physics, startKmh, entryBlocks, solid, walls, prefabs);
-        if (!BoostVaries(line, blocks, physics))
-        {
-            // A kept run is only good for the very next line: its points may be written over after that.
-            kept[(int)BoostCase.Weakest].Forget();
-            kept[(int)BoostCase.Strongest].Forget();
-            return typical;
-        }
-        // Each rule break once: as the typical run breaks it, else the weakest, else the strongest.
-        var problems = typical.Problems.ToList();
-        foreach (var boost in (BoostCase[])[BoostCase.Weakest, BoostCase.Strongest])
-            foreach (var p in Run(boost, kept[(int)boost], line, blocks, physics, startKmh, entryBlocks, solid, walls, prefabs).Problems)
-                if (!problems.Any(q => q.Boost != boost && q.PieceIndex == p.PieceIndex && q.Kind == p.Kind))
-                    problems.Add(p with { Boost = boost });
-        return typical with { Problems = [.. problems.OrderBy(p => p.PieceIndex).ThenBy(p => p.Kind, StringComparer.Ordinal)] };
-    }
+        IReadOnlyList<bool>? prefabs = null) =>
+        RunIf(null, line, blocks, physics, startKmh, entryBlocks, solid, walls, prefabs)!;
 
-    /// <summary>Whether the car drives onto a turbo whose strength varies (a roulette).</summary>
-    private static bool BoostVaries(DrivingLine line, IReadOnlyList<CatalogBlock> blocks, PhysicsTable physics)
-    {
-        bool Varies(string id) => physics.Blocks.TryGetValue(id, out var b) && b.TurboWeakest is not null;
-        for (var piece = 0; piece < blocks.Count; piece++)
-            if (Varies(blocks[piece].Id))
-                return true;
-        var pts = line.PointArray;
-        for (var i = 0; i < line.PointCount; i++)
-            if (pts[i].Effect is { } id && Varies(id))
-                return true;
-        return false;
-    }
-
-    /// <summary>One run, with the turbos that vary boosting as in <paramref name="boostCase"/>.</summary>
-    private static SpeedProfile Run(
-        BoostCase boostCase,
-        KeptRuns keptRuns,
+    /// <summary>
+    /// <see cref="Run(DrivingLine, IReadOnlyList{CatalogBlock}, PhysicsTable, double, IReadOnlyList{string}?, IReadOnlyDictionary{GridCell, int}?, IReadOnlyDictionary{GridCell, int}?, IReadOnlyList{bool}?)"/>,
+    /// unless <paramref name="worthIt"/>, given the metres the car drives on each piece (known without a simulation), says no: null then.
+    /// </summary>
+    internal static SpeedProfile? RunIf(
+        Func<ReadOnlySpan<double>, bool>? worthIt,
         DrivingLine line,
         IReadOnlyList<CatalogBlock> blocks,
         PhysicsTable physics,
@@ -127,6 +98,41 @@ public static partial class SpeedSimulation
         IReadOnlyDictionary<GridCell, int>? walls,
         IReadOnlyList<bool>? prefabs)
     {
+        var kept = Kept ??= new KeptRun();
+        kept.Update(line, blocks, physics, startKmh, entryBlocks, prefabs);
+        if (worthIt?.Invoke(kept.MetresPerPiece()) == false)
+        {
+            // (the rounds know up to where they still hold: the next run builds on them)
+            kept.Whole = true;
+            return null;
+        }
+        var typical = Run(BoostCase.Typical, kept, line, blocks, physics, startKmh, solid, walls);
+        if (!kept.BoostVaries)
+        {
+            kept.Whole = true;
+            return typical;
+        }
+        // Each rule break once: as the typical run breaks it, else the weakest, else the strongest.
+        var problems = typical.Problems.ToList();
+        foreach (var boost in (BoostCase[])[BoostCase.Weakest, BoostCase.Strongest])
+            foreach (var p in Run(boost, kept, line, blocks, physics, startKmh, solid, walls).Problems)
+                if (!problems.Any(q => q.Boost != boost && q.PieceIndex == p.PieceIndex && q.Kind == p.Kind))
+                    problems.Add(p with { Boost = boost });
+        kept.Whole = true;
+        return typical with { Problems = [.. problems.OrderBy(p => p.PieceIndex).ThenBy(p => p.Kind, StringComparer.Ordinal)] };
+    }
+
+    /// <summary>One run, with the turbos that vary boosting as in <paramref name="boostCase"/>.</summary>
+    private static SpeedProfile Run(
+        BoostCase boostCase,
+        KeptRun kept,
+        DrivingLine line,
+        IReadOnlyList<CatalogBlock> blocks,
+        PhysicsTable physics,
+        double startKmh,
+        IReadOnlyDictionary<GridCell, int>? solid,
+        IReadOnlyDictionary<GridCell, int>? walls)
+    {
         var pts = line.PointArray;
         var n = line.PointCount;
         double g = physics.Gravity;
@@ -134,280 +140,94 @@ public static partial class SpeedSimulation
         double Brake(double ms) => physics.Braking.At(ms * PhysicsTable.KmhPerMs);
         var vMax = physics.MaxSpeed / PhysicsTable.KmhPerMs;
         var margin = physics.Margins.CurveSpeed.Value;
-        // A block's measured top speed (km/h) as the speed limit (m/s) of its points: with the curve-speed margin.
-        double BlockLimit(double maxKmh) => Math.Min(vMax, margin * maxKmh / PhysicsTable.KmhPerMs);
-        // This run's inputs and passes are kept for the next run on this thread, which reuses what comes out the same (task 11.5).
-        var (prior, run) = (keptRuns.Last, keptRuns.Spare ?? new RunState());
-        (keptRuns.Last, keptRuns.Spare) = (null, null); // (should this run fail, nothing half made is reused)
-        run.Ensure(n);
-        (run.Physics, run.StartKmh, run.N) = (physics, startKmh, n);
-
-        // A piece that ends at a jump (a ramp's lip, task 9.5): the car takes off at its exit, so its
-        // modelled rise (a smooth curve up to the lip, which bends over at the end) starts no crest flight.
-        var jumpsFrom = new bool[blocks.Count];
-        foreach (var j in line.Jumps)
-            jumpsFrom[j.Piece] = true;
-        // What the passes read, to tell where the last run's work still holds.
-        (run.Points, run.SameAs) = (pts, line.SameAs);
-        run.Pieces.Clear();
-        for (var piece = 0; piece < blocks.Count; piece++)
-            run.Pieces.Add(new PieceInput(blocks[piece], line.Kinds[piece], line.FirstPoint[piece], line.Areas[piece], line.Shifts[piece],
-                line.LeavesHigher[piece], jumpsFrom[piece], entryBlocks?[piece], prefabs?[piece]));
-        run.Gates.Clear();
-        run.Gates.AddRange(line.Gates);
-        run.Rings.Clear();
-        run.Rings.AddRange(line.Rings);
-        var samePoints = run.SamePoints(prior);
-
-        // Speed limit at every point (m/s). Each piece's measured top speed is looked up once, and
-        // the grip formula solved once per radius: a curve's points mostly share one (task 11.1).
-        var limit = run.Limit;
-        var pieceMax = new double?[blocks.Count];
-        for (var k = 0; k < blocks.Count; k++)
-            pieceMax[k] = physics.Blocks.TryGetValue(blocks[k].Id, out var bp) && bp.MaxSpeed is { } m ? (double)m : null;
-        // Dirt has its own acceleration and grip (decision 223): each piece's, looked up once.
-        var accelerations = new PhysicsCurve[blocks.Count];
-        var grips = new PhysicsCurve[blocks.Count];
-        var losses = new PhysicsCurve?[blocks.Count];
-        for (var k = 0; k < blocks.Count; k++)
-        {
-            (accelerations[k], grips[k]) = (physics.AccelerationOn(blocks[k].Id), physics.CornerGripOn(blocks[k].Id));
-            // (not where a measured top speed replaces the grip formula: the share of the grip used isn't known there)
-            losses[k] = pieceMax[k] is null ? physics.CorneringLossOn(blocks[k].Id) : null;
-        }
-        var (lastRadius, lastCurveSpeed, lastGrip) = (double.NaN, 0.0, physics.CornerGrip);
-        // A walled turn (task 10.5): the wall holds the car, so no grip limit on it, nor where the
-        // racing line bends into it and out of it on the same piece (the car rides the pipes' foot there), nor where
-        // it comes over from its lane and goes back (it drifts across, task 10.5d). A wall run that starts at its piece's
-        // entry or ends at its exit (a road pipe loop, task 10.7d) holds the car on the next or previous piece as well.
-        // Not on a curve of its own there (decision 235): a corner right before or after a stunt is taken at its grip like any other.
-        bool OwnCurve(int piece) => line.Kinds[piece] == PieceKind.Curve;
-        var reach = physics.LineSmoothing.Value * DrivingLine.SmoothingPasses;
-        // A point's limit depends only on the points up to reach metres away (and the next one): where they all lie before
-        // the first point that differs from the last run's (in either run), it is the last run's (task 11.5).
-        var keptLimits = 0;
-        if (samePoints > 0)
-        {
-            var differs = Math.Min(samePoints < n ? pts[samePoints].S : double.PositiveInfinity,
-                samePoints < prior!.N ? prior.Points[samePoints].S : double.PositiveInfinity);
-            while (keptLimits + 1 < samePoints && differs - pts[keptLimits].S > reach)
-                keptLimits++;
-            Array.Copy(prior.Limit, limit, keptLimits);
-        }
-        // (a wall or curve further back than reach from the first point worked out counts as none)
-        var (lastWall0, lastCurve0) = (-1, -1);
-        for (var j = keptLimits - 1; j >= 0 && pts[keptLimits].S - pts[j].S <= reach && (lastWall0 < 0 || lastCurve0 < 0); j--)
-        {
-            if (lastWall0 < 0 && pts[j].Wall is not null)
-                lastWall0 = j;
-            if (lastCurve0 < 0 && line.Kinds[pts[j].Piece] == PieceKind.Curve)
-                lastCurve0 = j;
-        }
-        var nearWall = run.NearWall;
-        for (int i = keptLimits, lastWall = lastWall0; i < n; i++)
-        {
-            if (pts[i].Wall is not null)
-                lastWall = i;
-            nearWall[i] = pts[i].Ride || lastWall >= 0 && (pts[lastWall].Piece == pts[i].Piece || !OwnCurve(pts[i].Piece) && lastWall + 1 < n && pts[lastWall + 1].Piece != pts[lastWall].Piece)
-                && pts[i].S - pts[lastWall].S <= reach;
-        }
-        for (int i = n - 1, nextWall = -1; i >= keptLimits; i--)
-        {
-            if (pts[i].Wall is not null)
-                nextWall = i;
-            nearWall[i] |= nextWall >= 0 && (pts[nextWall].Piece == pts[i].Piece || !OwnCurve(pts[i].Piece) && nextWall > 0 && pts[nextWall - 1].Piece != pts[nextWall].Piece)
-                && pts[nextWall].S - pts[i].S <= reach;
-        }
-        for (var i = keptLimits; i < n; i++)
-        {
-            ref readonly var p = ref pts[i];
-            var l = vMax;
-            // A block's measured top speed replaces the grip formula there (banked curves hold the
-            // car far better than flat grip, decision 90).
-            if (pieceMax[p.Piece] is { } max)
-                l = BlockLimit(max);
-            else if (p.TurnRadius > 0 && !nearWall[i])
-            {
-                if (p.TurnRadius != lastRadius || !ReferenceEquals(grips[p.Piece], lastGrip))
-                    (lastRadius, lastCurveSpeed, lastGrip) = (p.TurnRadius, KnownCurveSpeed(grips[p.Piece], p.TurnRadius), grips[p.Piece]);
-                l = Math.Min(l, margin * lastCurveSpeed);
-            }
-            limit[i] = l;
-        }
-
-        // The racing line starts a curve's bend on the plain road before it (and ends it after):
-        // there the nearest curve's own limit applies, so a banked corner's measured top speed
-        // reaches onto its neighbours instead of the flat grip formula (task 7.9: in the replays
-        // drivers are as fast on the block before a banked corner as in it).
-        // It only ever raises the limit there (decision 211): where the line barely bends yet, the grip formula allows more
-        // than the curve itself, and a launch before a curve must not count as braked for it.
-        var (before, after) = (run.Before, run.After);
-        for (int i = keptLimits, lastCurve = lastCurve0; i < n; i++)
-            before[i] = lastCurve = line.Kinds[pts[i].Piece] == PieceKind.Curve ? i : lastCurve;
-        for (int i = n - 1, nextCurve = -1; i >= keptLimits; i--)
-            after[i] = nextCurve = line.Kinds[pts[i].Piece] == PieceKind.Curve ? i : nextCurve;
-        for (var i = keptLimits; i < n; i++)
-        {
-            ref readonly var p = ref pts[i];
-            if (p.TurnRadius <= 0 || pieceMax[p.Piece] is not null || line.Kinds[p.Piece] == PieceKind.Curve || nearWall[i])
-                continue;
-            var (b, a) = (before[i], after[i]);
-            var nearest = b < 0 ? a : a < 0 ? b : p.S - pts[b].S <= pts[a].S - p.S ? b : a;
-            if (nearest >= 0 && Math.Abs(pts[nearest].S - p.S) <= reach && pieceMax[pts[nearest].Piece] is { } max)
-                limit[i] = Math.Max(limit[i], BlockLimit(max));
-        }
-
+        var (inputs, pieceCount) = (kept.Pieces, blocks.Count);
+        var (kinds, firstPoint) = (line.KindArray, line.FirstPointArray);
+        var (limit, stretch, slower, hold, keepUp) = (kept.Limit, kept.Stretch, kept.Slower, kept.Hold, kept.KeepUp);
+        var rounds = kept.Rounds[(int)boostCase];
         // The launches (decision 105): the driver doesn't brake before or in a launching block for
         // what lies beyond it (task 8.14; the bend of the next piece reaches back into it, but the
         // car is in the air there), unless the car turns out too slow to fly there.
-        // Per piece, whether it launches the car (looked up once, not at every point, task 11.3).
-        var launches = new bool[blocks.Count];
-        for (var piece = 0; piece < blocks.Count; piece++)
-            launches[piece] = Launches(line, blocks, physics, piece);
-        var barriers = new bool[blocks.Count];
-        for (var piece = 0; piece + 1 < blocks.Count; piece++)
-            barriers[piece] = launches[piece];
-        // A pipe loop's line only carries the car across its cells (task 10.7a): where its block has a measured path
-        // (wallPath), each step of the run counts that much longer for the time (the car goes up and over the top).
-        // The path grows by wallClimb metres per metre the run climbs or drops (task 10.7j: a lane swap's).
-        var stretch = run.Stretch;
-        Array.Fill(stretch, 1.0, 0, n);
-        // And each step of a ride takes wallTime times longer than its speed gives (task 10.3b: a road loop's dips at the top).
-        var slower = run.Slower;
-        Array.Fill(slower, 1.0, 0, n);
-        for (var i = 0; i < n; i++)
-        {
-            if (!WallRun(pts, n, i, out var end) || physics.Blocks.GetValueOrDefault(pts[i].Wall!) is not { } runPhysics)
-                continue;
-            if (runPhysics.WallTime is { } runTime)
-                for (var k = i; k < end; k++)
-                    slower[k] = runTime.Value;
-            if (runPhysics.WallPath is not { } runPath)
-                continue;
-            // Spread over the run's sloped length, the length its steps are counted along: a loop that climbs
-            // (a gap loop, 5–8 levels over 2 cells) takes wallPath in all, not wallPath × slope (task 10.7g).
-            var runLength = 0.0;
-            for (var k = i; k < end; k++)
-                runLength += Step(pts[k], pts[k + 1]).Distance;
-            var path = runPath.Value + (runPhysics.WallClimb?.Value ?? 0) * Math.Abs(pts[end].Height - pts[i].Height);
-            if (runLength > 0)
-                for (var k = i; k < end; k++)
-                    stretch[k] = Math.Max(1, path / runLength);
-        }
-        // On a stunt's wall the driver doesn't brake (decision 237): how many times the next point's speed the car has at a point there
-        // (it loses wallExit evenly, in v², along the run); 0 = off the wall, where it can brake.
-        var hold = run.Hold;
-        Array.Clear(hold, 0, n);
-        // Nor does it brake before a stunt below the speed the stunt must be entered at (m/s); 0 = no such speed.
-        var keepUp = run.KeepUp;
-        Array.Clear(keepUp, 0, n);
-        double Needed(double minKmh) => minKmh * physics.Margins.MinSpeed / PhysicsTable.KmhPerMs;
-        for (var i = 0; i < n; i++)
-        {
-            if (!WallRun(pts, n, i, out var end))
-                continue;
-            var runPhysics = physics.Blocks.GetValueOrDefault(pts[i].Wall!);
-            if (runPhysics?.MinEntrySpeed is { } wallMin)
-                keepUp[i] = Needed(wallMin);
-            var length = pts[end].S - pts[i].S;
-            if (length <= 0)
-                continue;
-            var keep = runPhysics?.WallExit?.Value ?? 1;
-            for (var k = i; k < end; k++)
-                hold[k] = WallShare((pts[k].S - pts[i].S) / length, keep) / WallShare((pts[k + 1].S - pts[i].S) / length, keep);
-            if (end + 1 < n && pts[end + 1].Wall is not null)
-                hold[end] = 1;
-        }
-        for (var piece = 0; piece < blocks.Count; piece++)
-            if (EntryMin(piece) is { } entryMin)
-                keepUp[line.FirstPoint[piece]] = Math.Max(keepUp[line.FirstPoint[piece]], Needed(entryMin));
+        var barriers = kept.Barriers;
+        for (var piece = 0; piece < pieceCount; piece++)
+            barriers[piece] = piece + 1 < pieceCount && inputs[piece].Launch is not null;
         // Points where the car can't brake: in the air, or settling after a landing (flights that
         // reached road too fast; the driver then brakes before the takeoff instead, task 8.14).
-        var noBrake = run.NoBrake;
-        Array.Clear(noBrake, 0, n);
-        // The fastest the driver goes over a crest that would make the car land too steeply (decision 216).
-        var crestMax = run.CrestMax;
-        Array.Fill(crestMax, double.PositiveInfinity, 0, n);
-        var sameInputs = run.SameLimits(prior, samePoints, keptLimits);
+        // And the fastest the driver goes over a crest that would make the car land too steeply (decision 216).
+        var (noBrake, crestMax) = (kept.NoBrake, kept.CrestMax);
+        kept.ClearCorrections();
 
         double[] back = [];
         RoundState rs = null!;
-        var same = 0;
+        var (same, firstBrake) = (0, 0);
         for (var round = 0; ; round++)
         {
-            // The round works in the last run's round's storage, which still holds what that found (task 11.5).
-            var reused = prior is not null && round < prior.RoundCount;
-            rs = run.Take(prior, round, reused, n);
-            run.RoundCount = round + 1;
-            // Up to which point this round's inputs are the last run's (its braking points too).
-            same = reused ? sameInputs : 0;
-            for (var piece = 0; piece < blocks.Count && same > 0; piece++)
-                if (piece >= rs.Barrier.Count || rs.Barrier[piece] != barriers[piece])
-                    same = Math.Min(same, line.FirstPoint[piece]);
-            rs.Barrier.Clear();
-            for (var piece = 0; piece < blocks.Count; piece++)
-                rs.Barrier.Add(barriers[piece]);
-            for (var i = 0; i < same; i++)
-                if (noBrake[i] != rs.NoBrake[i] || Bits(crestMax[i]) != Bits(rs.CrestMax[i]))
-                    same = i;
-            Array.Copy(noBrake, rs.NoBrake, n);
-            Array.Copy(crestMax, rs.CrestMax, n);
-            rs.N = n;
+            // The round works in the storage of the last run that came this far, which still holds what that found (task 11.5), and up to
+            // which point its inputs are this one's (its braking points too).
+            if (rounds.Count <= round)
+                rounds.Add(new RoundState());
+            rs = rounds[round];
+            rs.Ensure(n, pieceCount);
+            same = rs.Valid;
+            for (var piece = 0; piece < pieceCount && same > 0; piece++)
+                if (piece >= rs.Barriers || rs.Barrier[piece] != barriers[piece])
+                {
+                    same = Math.Min(same, firstPoint[piece]);
+                    break;
+                }
+            Array.Copy(barriers, rs.Barrier, pieceCount);
+            rs.Barriers = pieceCount;
+            var sameBrakes = Math.Min(same, rs.BrakesValid);
+            (rs.Valid, rs.BrakesValid) = (0, 0); // (should this run fail, nothing half made is reused)
 
             // Backward pass: the fastest speed at each point from which the car can still brake
             // down to every later limit (assuming the wheels stay on the road). Each point's value depends only on the
             // next one's and its own inputs: where it meets the last run's value and nothing before differs, the rest
             // still holds the last run's values, which are this run's.
             back = rs.Back;
-            var was = back[n - 1];
+            var backBefore = kept.BackBefore;
+            backBefore[n - 1] = back[n - 1];
             back[n - 1] = limit[n - 1];
-            var equal = n - 1 < same && Bits(back[n - 1]) == Bits(was);
-            var backSame = equal ? n : n - 1;
-            for (var i = n - 2; i >= 0 && !(i + 1 < same && equal); i--)
+            var equal = n - 1 < sameBrakes && Bits(back[n - 1]) == Bits(backBefore[n - 1]);
+            firstBrake = equal ? n : n - 1;
+            for (var i = n - 2; i >= 0 && !(i + 1 < sameBrakes && equal); i--)
             {
-                was = back[i];
+                backBefore[i] = back[i];
                 back[i] = BackAt(i);
-                equal = i < same && Bits(back[i]) == Bits(was);
+                equal = i < sameBrakes && Bits(back[i]) == Bits(backBefore[i]);
                 if (!equal)
-                    backSame = i;
+                    firstBrake = i;
             }
-            same = Math.Min(same, backSame);
             var result = Forward();
+            (rs.Valid, rs.BrakesValid) = (int.MaxValue, int.MaxValue);
+            // A crest flight (not a launch) that reached road too fast or too steeply: the driver brakes before it.
+            var corrects = result.Grounded.Count == 0 && round < MaxRounds;
+            if (rs.Corrected(corrects) is var differs and < int.MaxValue)
+                for (var later = round + 1; later < rounds.Count; later++)
+                    rounds[later].BrakesValid = Math.Min(rounds[later].BrakesValid, differs);
             if (result.Grounded.Count > 0)
             {
                 foreach (var grounded in result.Grounded)
                     barriers[grounded] = false;
                 continue;
             }
-            // A crest flight (not a launch) that reached road too fast or too steeply: the driver brakes before it.
             var more = false;
-            if (round < MaxRounds)
+            if (corrects)
                 foreach (var (from, to, max) in result.TooFast)
                 {
+                    kept.Corrections.Add((from, to));
                     for (var j = from + 1; j <= to; j++)
                         more |= !noBrake[j] && (noBrake[j] = true);
                     if (max < crestMax[from])
                         (crestMax[from], more) = (max, true);
                 }
             if (!more)
-            {
-                (keptRuns.Last, keptRuns.Spare) = (run, prior);
                 return result.Profile;
-            }
-        }
-
-        // The speed (km/h) a piece's entry block must be entered at, if it has one. A piece whose wall run starts at its entry on
-        // the same block (a road loop) has it judged there.
-        double? EntryMin(int piece)
-        {
-            var id = entryBlocks?[piece] ?? blocks[piece].Id;
-            return pts[line.FirstPoint[piece]].Wall != id && physics.Blocks.TryGetValue(id, out var bp) && bp.MinEntrySpeed is { } min ? (double)min : null;
         }
 
         // What a car cornering on dirt loses of its acceleration: it slides (decision 223).
         double CorneringLoss(in LinePoint p, double speed) =>
-            losses[p.Piece] is { } loss && p.TurnRadius > 0
-                ? loss.At(speed * speed / p.TurnRadius / grips[p.Piece].At(speed * PhysicsTable.KmhPerMs))
+            inputs[p.Piece].Loss is { } loss && p.TurnRadius > 0
+                ? loss.At(speed * speed / p.TurnRadius / inputs[p.Piece].Grip.At(speed * PhysicsTable.KmhPerMs))
                 : 0;
 
         double BackAt(int i)
@@ -451,6 +271,7 @@ public static partial class SpeedSimulation
             var piece0 = -1;
             var effect0 = 0;
             var gate0 = 0;
+            var gates = line.GateArray;
             // The walled turn the car is on (task 10.5): its speed going in, where it starts and ends (m), and the share kept.
             (double V0, double S0, double S1, double Keep)? onWall = null;
             // The furthest point the steps so far read (the start speed reads the backward pass's first value).
@@ -459,7 +280,7 @@ public static partial class SpeedSimulation
             // Resume the last run's pass at the last step it can be taken over from (task 11.5): the flights over gaps
             // before it must still find the same grid cells filled.
             var resumedAt = 0;
-            var step = same > 0 ? rs.ResumeAt(same) : -1;
+            var step = rs.ResumeAt(same, firstBrake, kept.BackBefore);
             for (var f = 0; step >= 0 && f < rs.Saved[step].Flights; f++)
                 if (rs.Lookups[f] is { } lookups && !lookups.Holds(solid, walls))
                 {
@@ -496,7 +317,7 @@ public static partial class SpeedSimulation
                 {
                     if (blocks[piece].Role == BlockRole.Checkpoint)
                         coast = null;
-                    if (piece != p.Piece || !physics.Blocks.TryGetValue(blocks[piece].Id, out var effect))
+                    if (piece != p.Piece || inputs[piece].Physics is not { } effect)
                         continue;
                     if (effect.TurboAt(boostCase) is { } strength && physics.Turbo is { } turbo)
                         (boost, boostUntil) = (strength, time + turbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
@@ -506,24 +327,24 @@ public static partial class SpeedSimulation
                 piece0 = Math.Max(piece0, p.Piece);
                 // A block along an area's line (a turbo strip, decision 97); a flight may have skipped some.
                 for (; effect0 <= i0; effect0++)
-                    if (pts[effect0].Effect is { } id && physics.Blocks.TryGetValue(id, out var along)
+                    if (pts[effect0].Effect is { } id && physics.Block(id) is { } along
                         && along.TurboAt(boostCase) is { } alongStrength && physics.Turbo is { } alongTurbo)
                         (boost, boostUntil) = (alongStrength, time + alongTurbo.Seconds.At(speed * PhysicsTable.KmhPerMs));
                 // A checkpoint inside an area (decision 104) turns the engine back on too; a flight may have skipped it.
-                for (; gate0 < line.Gates.Count && line.Gates[gate0].First <= i0; gate0++)
-                    if (line.Kinds[line.Gates[gate0].Piece] != PieceKind.Gate)
+                for (; gate0 < gates.Length && gates[gate0].First <= i0; gate0++)
+                    if (kinds[gates[gate0].Piece] != PieceKind.Gate)
                         coast = null;
 
                 // A launch (decision 105): leaving a block through its upper road end at its launch grade;
                 // inside such a block the measured launch replaces the crest of the modelled rise.
-                var launch = LaunchAt(line, blocks, physics, i0);
+                var launch = p.Piece > 0 && firstPoint[p.Piece] == i0 && inputs[p.Piece - 1].Launch is { } launched ? (p.Grade + launched, p.Piece - 1) : default((double Grade, int Piece)?);
                 // A gap (task 9.5): the car takes off at the piece's exit, at the exit's grade (and
                 // the block's launch, if it has one).
                 var jump = p.Gap && (i0 == 0 || !pts[i0 - 1].Gap);
                 if (jump)
-                    launch = (p.Grade + (launches[p.Piece] ? LaunchGrade(blocks, physics, p.Piece) : 0), p.Piece);
+                    launch = (p.Grade + (inputs[p.Piece].Launch ?? 0), p.Piece);
                 // (On a wall or a pipe loop the wall holds the car: a loop's climb starts no crest flight, task 10.7a.)
-                if (launch is not null || (i0 > 0 && !p.Gap && p.Wall is null && !jumpsFrom[p.Piece] && !launches[p.Piece]
+                if (launch is not null || (i0 > 0 && !p.Gap && p.Wall is null && !inputs[p.Piece].JumpFrom && inputs[p.Piece].Launch is null
                     && p.Curvature < 0 && speed * speed * -p.Curvature > g / Math.Sqrt(1 + p.Grade * p.Grade)))
                 {
                     var flight = Fly(line, blocks, physics, i0, speed, airborne, v, limit, back, out var flightRead, out var lookups, launch, jump, solid, walls);
@@ -557,7 +378,7 @@ public static partial class SpeedSimulation
                         }
                         if (f.GateMissed is not null)
                             problems.Add(Broken("gate-overflight", f));
-                        if (line.Areas[f.TakeoffPiece] && !f.Jump)
+                        if (inputs[f.TakeoffPiece].Area && !f.Jump)
                             problems.Add(Broken("area-takeoff", f));
                         if (f.ShortPiece is not null)
                             problems.Add(Broken("jump-short", f, f.NeededKmh));
@@ -596,7 +417,7 @@ public static partial class SpeedSimulation
                 if (WallRun(pts, n, i0, out var end))
                 {
                     read = Math.Max(read, end + 1);
-                    var wallPhysics = physics.Blocks.GetValueOrDefault(p.Wall!);
+                    var wallPhysics = physics.Block(p.Wall!);
                     onWall = (speed, p.S, pts[end].S, wallPhysics?.WallExit?.Value ?? 1);
                     if (wallPhysics?.MinEntrySpeed is { } wallMin && speed * PhysicsTable.KmhPerMs < wallMin * physics.Margins.MinSpeed - ToleranceKmh)
                         problems.Add(new PhysicsProblem("min-speed", p.Piece, speed * PhysicsTable.KmhPerMs, wallMin * physics.Margins.MinSpeed));
@@ -620,7 +441,7 @@ public static partial class SpeedSimulation
                 var boosted = time < boostUntil ? boost * physics.Turbo!.Acceleration.At(speed * PhysicsTable.KmhPerMs) : 0;
                 var engine = time < boostUntil ? boosted
                     : coast is { } c ? -c
-                    : accelerations[p.Piece].At(speed * PhysicsTable.KmhPerMs) - CorneringLoss(p, speed);
+                    : inputs[p.Piece].Acceleration.At(speed * PhysicsTable.KmhPerMs) - CorneringLoss(p, speed);
                 var accel = engine - gs * s;
                 var next = Math.Sqrt(Math.Max(0, speed * speed + 2 * accel * dist));
                 if (next > back[i0 + 1])
@@ -639,7 +460,7 @@ public static partial class SpeedSimulation
 
             // Rule checks per piece. The pieces before the point this pass resumed at (and before the first changed
             // input), which no flight hits otherwise than last time, come out as in the last run (task 11.5).
-            var hit = new bool[blocks.Count];
+            var hit = new bool[pieceCount];
             foreach (var f in flights)
             {
                 if (f.CurveHit is { } curveHit)
@@ -647,32 +468,32 @@ public static partial class SpeedSimulation
                 if (f.SpeedHit is { } speedHit)
                     hit[speedHit] = true;
             }
-            var kept = 0;
+            var taken = 0;
             if (step >= 0)
-                while (kept + 1 < blocks.Count && kept + 1 < rs.PieceSpeeds.Count && line.FirstPoint[kept + 1] <= resumedAt
-                    && line.FirstPoint[kept + 1] < same && hit[kept] == rs.Hit[kept])
-                    kept++;
-            var pieces = new List<PieceSpeed>(blocks.Count);
+                while (taken + 1 < pieceCount && taken + 1 < rs.PieceSpeeds.Count && firstPoint[taken + 1] <= resumedAt
+                    && firstPoint[taken + 1] < same && hit[taken] == rs.Hit[taken])
+                    taken++;
+            var pieces = new List<PieceSpeed>(pieceCount);
             double totalSeconds = 0, totalMetres = 0;
             var forwardProblems = problems.Count;
-            pieces.AddRange(CollectionsMarshal.AsSpan(rs.PieceSpeeds)[..kept]);
-            if (kept > 0)
+            pieces.AddRange(CollectionsMarshal.AsSpan(rs.PieceSpeeds)[..taken]);
+            if (taken > 0)
             {
-                (totalSeconds, totalMetres, var keptProblems) = rs.PieceTotals[kept - 1];
+                (totalSeconds, totalMetres, var keptProblems) = rs.PieceTotals[taken - 1];
                 problems.AddRange(CollectionsMarshal.AsSpan(rs.PieceProblems)[..keptProblems]);
             }
-            rs.PieceTotals.RemoveRange(kept, rs.PieceTotals.Count - kept);
+            rs.PieceTotals.RemoveRange(taken, rs.PieceTotals.Count - taken);
             (rs.PieceSpeeds, rs.Hit) = (pieces, hit);
-            for (var piece = kept; piece < blocks.Count; piece++)
+            for (var piece = taken; piece < pieceCount; piece++)
             {
-                var first = line.FirstPoint[piece];
-                var last = piece + 1 < blocks.Count ? line.FirstPoint[piece + 1] : n - 1;
+                var first = firstPoint[piece];
+                var last = piece + 1 < pieceCount ? firstPoint[piece + 1] : n - 1;
                 double seconds = 0, metres = 0, air = 0, min = double.MaxValue, max = 0, lim = double.MaxValue;
                 for (var i = first; i <= last; i++)
                 {
                     min = Math.Min(min, v[i]);
                     max = Math.Max(max, v[i]);
-                    if (i < last || piece + 1 == blocks.Count)
+                    if (i < last || piece + 1 == pieceCount)
                         lim = Math.Min(lim, limit[i]);
                     if (i == last)
                         break;
@@ -689,16 +510,19 @@ public static partial class SpeedSimulation
                 pieces.Add(new PieceSpeed(piece, v[first] * kmh, v[last] * kmh, min * kmh, max * kmh,
                     Math.Min(lim, vMax) * kmh, seconds, metres, air));
 
-                if (line.Kinds[piece] == PieceKind.Curve && !flights.Any(f => f.CurveHit == piece || f.SpeedHit == piece))
+                if (kinds[piece] == PieceKind.Curve && !hit[piece])
                 {
                     double Allowed(int i) => boostOver[i] ? limit[i] / margin : limit[i];
-                    var worst = Enumerable.Range(first, Math.Max(1, last - first)).MaxBy(i => v[i] - Allowed(i));
+                    var worst = first;
+                    for (var i = first + 1; i < last; i++)
+                        if (v[i] - Allowed(i) > v[worst] - Allowed(worst))
+                            worst = i;
                     // A prefab's limit is only a rough guess (the wallride is modelled as a flat curve):
                     // where a boost keeps the car above it, it isn't judged (decision 126).
-                    if ((v[worst] - Allowed(worst)) * kmh > ToleranceKmh && !(boostOver[worst] && prefabs?[piece] == true))
+                    if ((v[worst] - Allowed(worst)) * kmh > ToleranceKmh && !(boostOver[worst] && inputs[piece].Prefab))
                         problems.Add(new PhysicsProblem("curve-speed", piece, v[worst] * kmh, Allowed(worst) * kmh));
                 }
-                if (EntryMin(piece) is { } minEntry)
+                if (inputs[piece].EntryMin is { } minEntry)
                 {
                     var needed = minEntry * physics.Margins.MinSpeed;
                     if (v[first] * kmh < needed - ToleranceKmh)
@@ -721,17 +545,19 @@ public static partial class SpeedSimulation
 
             // A ride that ends in the air (a gap loop up, decision 183) lands the car on the road after it as measured: no curve,
             // diagonal or stunt before it has settled.
-            for (var i = 0; i + 1 < n && (stuckAt < 0 || i < stuckAt); i++)
+            // (looked for on the rides: the last point on one of its wall's blocks)
+            foreach (var (rideFrom, rideTo) in kept.WallRuns)
+            for (var i = rideFrom; i <= rideTo && i + 1 < n && (stuckAt < 0 || i < stuckAt); i++)
             {
                 if (pts[i].Wall is not { } ride || (pts[i + 1].Wall == ride && pts[i + 1].Piece == pts[i].Piece)
-                    || physics.Landing is not { } settle || !physics.Blocks.TryGetValue(ride, out var rp) || rp.ExitSlip is not { } exitSlip)
+                    || physics.Landing is not { } settle || physics.Block(ride) is not { ExitSlip: { } exitSlip } rp)
                     continue;
                 var exitImpact = rp.ExitImpact!.Value;
                 var room = settle.Settle(physics.Margins.LandingClearance, exitSlip, exitImpact);
                 for (var j = i + 1; j < n && pts[j].S < pts[i].S + room; j++)
                 {
-                    var starts = pts[j].Piece != pts[j - 1].Piece && (line.Kinds[pts[j].Piece] == PieceKind.Curve
-                        || (line.Shifts[pts[j].Piece] && pts[j].S - pts[i].S < physics.Margins.LandingClearance));
+                    var starts = pts[j].Piece != pts[j - 1].Piece && (kinds[pts[j].Piece] == PieceKind.Curve
+                        || (inputs[pts[j].Piece].Shift && pts[j].S - pts[i].S < physics.Margins.LandingClearance));
                     var stunt = pts[j].Wall is { } w && (pts[j - 1].Wall != w || pts[j - 1].Piece != pts[j].Piece);
                     if (!starts && !stunt)
                         continue;

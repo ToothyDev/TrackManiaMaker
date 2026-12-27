@@ -271,15 +271,12 @@ public static partial class PrefabJson
             Takes(RoadWallrides.Params);
             build = when => RoadWallrides.Build(id, parts, when);
         }
-        var variants = new List<PrefabVariant>();
-        foreach (var when in combinations)
-        {
-            var (variant, error) = build(when);
-            if (variant is null)
-                throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(when)}: {error}", id);
-            variants.Add(variant);
-        }
-        return variants;
+        // Side by side: the road wallrides have hundreds of variants, built at every start of the program (decision 239).
+        var all = combinations.ToArray();
+        var built = new (PrefabVariant? Variant, string? Error)[all.Length];
+        Parallel.For(0, all.Length, i => built[i] = build(all[i]));
+        return [.. built.Select((b, i) => b.Variant
+            ?? throw new PrefabFormatException("prefab.invalid-value", path, $"No variant for {Describe(all[i])}: {b.Error}", id))];
     }
 
     /// <summary>An <c>approach</c> or <c>departure</c> rule (decisions 81, 82), or null when absent.</summary>

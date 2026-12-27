@@ -199,7 +199,7 @@ public static class AreaBorders
     /// road end, which a jump always flies through (jumps go straight, <see cref="TrackPath.JumpsTo"/>),
     /// and its two neighbours in the row; the rest of the row stays walled (user, session 32).
     /// </summary>
-    private static IEnumerable<GridCell> Ends(AreaLayout layout, bool entryJump, bool exitJump)
+    internal static IEnumerable<GridCell> Ends(AreaLayout layout, bool entryJump, bool exitJump)
     {
         var entryGap = Placement.Neighbour(layout.Shape.Connectors[0].Cell, layout.Shape.Connectors[0].Side);
         var exitGap = Placement.Neighbour(layout.Shape.Connectors[1].Cell, layout.Shape.Connectors[1].Side);

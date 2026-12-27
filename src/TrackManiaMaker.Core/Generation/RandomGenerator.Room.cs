@@ -79,7 +79,8 @@ public static partial class RandomGenerator
                     best = Math.Min(best, way.On is { } on ? room.TryGetValue(on, out var more) ? way.Ahead + more : int.MaxValue : way.Ahead);
             return best == int.MaxValue ? null : best;
         }
-        var needed = new Dictionary<(string Type, Incline Incline), int?>();
+        // (all start spots ask the same one: what it works out doesn't depend on which asks first)
+        var needed = new System.Collections.Concurrent.ConcurrentDictionary<(string Type, Incline Incline), int?>();
         return end => needed.TryGetValue(end, out var cells) ? cells : needed[end] = Needed(end);
     }
 

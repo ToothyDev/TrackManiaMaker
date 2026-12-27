@@ -352,13 +352,13 @@ public class TrackTypeTests
         AssertValid(climbing);
     }
 
-    /// <summary>Fullspeed with gap loops made common: no lane-swap loops, the gap loop's pipe weighed like the area itself.</summary>
-    private static TrackType GapLoops => Fullspeed.With(("platform-loop-end", 0), ("platform-quarter-pipe", 3000));
+    /// <summary>Fullspeed with gap loops made common: no lane-swap loops or pipe rows, the gap loop's pipe weighed three times the area itself.</summary>
+    private static TrackType GapLoops => Fullspeed.With(("platform-loop-end", 0), ("circuit-quarter-pipe", 0), ("platform-quarter-pipe", 10000));
 
     /// <summary>
     /// Fullspeed lays gap loops too (task 10.7b, decision 157): a 2-cell straight step of a 1-wide straight area climbing 5 to 8,
     /// a straight before and after it; the tracks are valid (so entered fast enough). Some show the up arrow (task L2, decision
-    /// 190), only where there is room for one. Searched with gap loops made common (<see cref="GapLoops"/>: 8 of seeds 0–9 have one).
+    /// 190), only where there is room for one. Searched with gap loops made common (<see cref="GapLoops"/>: 13 of seeds 0–19 have one, 7 with the arrow).
     /// </summary>
     [Fact]
     public void Fullspeed_LaysGapLoops()

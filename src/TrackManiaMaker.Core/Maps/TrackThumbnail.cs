@@ -109,10 +109,10 @@ public static class TrackThumbnail
     /// </summary>
     public static byte[] Encode(SKBitmap picture)
     {
-        using var stored = new SKBitmap(Size, Size, SKColorType.Rgba8888, SKAlphaType.Opaque);
+        using var stored = new SKBitmap(Size, Size, picture.ColorType, picture.AlphaType);
+        // (row by row: setting single pixels takes Skia a canvas each)
         for (var y = 0; y < Size; y++)
-            for (var x = 0; x < Size; x++)
-                stored.SetPixel(x, Size - 1 - y, picture.GetPixel(x, y));
+            picture.GetPixelSpan().Slice(y * picture.RowBytes, Size * picture.BytesPerPixel).CopyTo(stored.GetPixelSpan()[((Size - 1 - y) * stored.RowBytes)..]);
         using var image = SKImage.FromBitmap(stored);
         using var data = image.Encode(SKEncodedImageFormat.Jpeg, 90);
         return data.ToArray();

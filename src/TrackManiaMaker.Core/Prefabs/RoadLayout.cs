@@ -19,18 +19,23 @@ internal static class RoadLayout
     /// The variant's shape, named <paramref name="id"/>: <paramref name="cells"/> (sorted), the road end the car drives in
     /// through and the one it leaves by, each as cell, side and type.
     /// </summary>
-    public static CatalogBlock Shape(string id, IEnumerable<GridCell> cells, (GridCell Cell, Direction Side, string Type) entry, (GridCell Cell, Direction Side, string Type) exit) => new()
+    public static CatalogBlock Shape(string id, IEnumerable<GridCell> cells, (GridCell Cell, Direction Side, string Type) entry, (GridCell Cell, Direction Side, string Type) exit)
     {
-        Id = id,
-        GameName = id,
-        Role = BlockRole.Normal,
-        Directions = Enum.GetValues<Direction>(),
-        Cells = [.. cells.OrderBy(c => c.Y).ThenBy(c => c.Z).ThenBy(c => c.X)],
-        Connectors =
-        [
-            new CatalogConnector(entry.Cell, entry.Side, entry.Type, ConnectorFlow.In),
-            new CatalogConnector(exit.Cell, exit.Side, exit.Type, ConnectorFlow.Out),
-        ],
-        Sources = [],
-    };
+        var sorted = cells.ToArray();
+        Array.Sort(sorted, static (a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.X.CompareTo(b.X));
+        return new()
+        {
+            Id = id,
+            GameName = id,
+            Role = BlockRole.Normal,
+            Directions = Enum.GetValues<Direction>(),
+            Cells = sorted,
+            Connectors =
+            [
+                new CatalogConnector(entry.Cell, entry.Side, entry.Type, ConnectorFlow.In),
+                new CatalogConnector(exit.Cell, exit.Side, exit.Type, ConnectorFlow.Out),
+            ],
+            Sources = [],
+        };
+    }
 }

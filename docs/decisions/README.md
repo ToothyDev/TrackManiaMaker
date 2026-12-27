@@ -609,3 +609,7 @@ replaces an older one, mark the old line `— replaced by N` and say so in both 
 ## Issue #50 — systematic differences to real maps (2026-12-26)
 
 - [238](238.md) Tech and fullspeed weighted after the user's real maps again (167 fullspeed, 10 tech): fullspeed gets twice the stunts, turbos and checkpoints, U-turn wallrides (type field `uTurns`), stunts from the road, hardly any banked road or GT3/GT4; tech up to 330 km/h, more checkpoints and downhill; not built: tubes, ramps into pipes, thin platform; average speed still below real (generator 0.96.0)
+
+## Issue #53 — overarching speed improvements (2026-12-27)
+
+- [239](239.md) Generation speed: eight search lines side by side, the winner decided by counted work (same track on any machine), three quick spots per line before cutting back (keeps short tracks varied), careful from 45 s on; only what changed is simulated and placed again; faster loading and thumbnail; `tools/bench/bench.py` compares builds (generator 0.97.0; supersedes the search order of 200, 204 and 205)

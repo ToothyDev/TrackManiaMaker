@@ -136,30 +136,53 @@ public sealed class TerrainSolver
     /// <summary>A diagonal next to a low side: its height doesn't matter for the shape.</summary>
     private static bool BesideLow(int low, int i) => i % 2 == 1 && (low & (1 << (i - 1) | 1 << (i + 1) % 8)) != 0;
 
-    /// <summary>Raises every cell to one step below its highest neighbour: one pass forwards and one back reach every cell.</summary>
+    /// <summary>
+    /// Raises every cell to one step below its highest neighbour: one pass forwards and one back reach every cell. Only as far round the needed cells
+    /// as their slopes reach: beyond is bare ground.
+    /// </summary>
     private void Slope()
     {
-        var (width, depth) = (stride, grid.SizeZ + 2);
-        for (var z = 0; z < depth; z++)
-            for (var x = 0; x < width; x++)
+        var highest = 0;
+        var (minX, maxX, minZ, maxZ) = (int.MaxValue, int.MinValue, int.MaxValue, int.MinValue);
+        foreach (var (_, need, l) in needs)
+        {
+            highest = Math.Max(highest, l);
+            (minX, maxX, minZ, maxZ) = (Math.Min(minX, need.X), Math.Max(maxX, need.X), Math.Min(minZ, need.Z), Math.Max(maxZ, need.Z));
+        }
+        // (in the array's cells, whose first row and column lie outside the map; the needed cells' neighbours are as high as they are)
+        var (fromX, toX) = (Math.Max(0, minX + 1 - highest), Math.Min(stride - 1, maxX + 1 + highest));
+        var (fromZ, toZ) = (Math.Max(0, minZ + 1 - highest), Math.Min(grid.SizeZ + 1, maxZ + 1 + highest));
+        for (var z = fromZ; z <= toZ; z++)
+        {
+            var left = 0;
+            for (var x = fromX; x <= toX; x++)
             {
-                var at = z * width + x;
-                var highest = x > 0 ? level[at - 1] : 0;
-                if (z > 0)
-                    for (var dx = x > 0 ? -1 : 0; dx <= (x < width - 1 ? 1 : 0); dx++)
-                        highest = Math.Max(highest, level[at - width + dx]);
-                Raise(at, highest - 1);
+                var at = z * stride + x;
+                var next = Math.Max(level[at], Math.Max(left, z == 0 ? 0 : HighestOfThree(at - stride, x)) - 1);
+                level[at] = left = next;
             }
-        for (var z = depth - 1; z >= 0; z--)
-            for (var x = width - 1; x >= 0; x--)
+        }
+        for (var z = toZ; z >= fromZ; z--)
+        {
+            var right = 0;
+            for (var x = toX; x >= fromX; x--)
             {
-                var at = z * width + x;
-                var highest = x < width - 1 ? level[at + 1] : 0;
-                if (z < depth - 1)
-                    for (var dx = x > 0 ? -1 : 0; dx <= (x < width - 1 ? 1 : 0); dx++)
-                        highest = Math.Max(highest, level[at + width + dx]);
-                Raise(at, highest - 1);
+                var at = z * stride + x;
+                var next = Math.Max(level[at], Math.Max(right, z == grid.SizeZ + 1 ? 0 : HighestOfThree(at + stride, x)) - 1);
+                level[at] = right = next;
             }
+        }
+    }
+
+    /// <summary>The highest of a cell and its neighbours in its row, <paramref name="x"/> its place in the array's row.</summary>
+    private int HighestOfThree(int at, int x)
+    {
+        var highest = level[at];
+        if (x > 0)
+            highest = Math.Max(highest, level[at - 1]);
+        if (x < stride - 1)
+            highest = Math.Max(highest, level[at + 1]);
+        return highest;
     }
 
     /// <summary>Flat ground under what stands at ground level and would stand on a patch's border, until nothing does.</summary>

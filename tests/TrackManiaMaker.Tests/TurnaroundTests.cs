@@ -163,11 +163,12 @@ public class TurnaroundTests
         Assert.False(ValidateWithPhysics(low, prefabs: Prefabs).Valid);
     }
 
-    /// <summary>Fullspeed drops some turnarounds onto a ramp (issue #25), its lane back long enough to land on. Rare, so the pipe is weighed up.</summary>
+    /// <summary>Fullspeed drops some turnarounds onto a ramp (issue #25), its lane back long enough to land on. Rare, so the pipe is weighed up and other stunts left out (4 of seeds 0–29).</summary>
     [Fact]
     public void Fullspeed_LaysRamps()
     {
-        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Path?.Any(s => s.Ramp == true) == true), GeneratedTracks.Fullspeed.With(("circuit-quarter-pipe", 6000)), budget: 80);
+        var spec = GeneratedTracks.Find(t => t.Pieces.Any(p => p.Path?.Any(s => s.Ramp == true) == true), GeneratedTracks.Fullspeed.With(("circuit-quarter-pipe", 10000),
+            ("circuit-border-slope-straight-top", 0), ("platform-loop-end", 0), ("platform-quarter-pipe", 0)), budget: 80);
         AssertValid(ValidateWithPhysics(spec, prefabs: Prefabs));
     }
 
