@@ -66,9 +66,12 @@ internal static class GeneratedTracks
         return type with { Weights = all, Subtypes = [.. type.Subtypes.Select(s => s with { Type = s.Type.With(weights) })] };
     }
 
-    /// <summary>Fullspeed with run-ups (decision 229) to <paramref name="prefab"/> alone, and the platform left for the road more often.</summary>
+    /// <summary>
+    /// Fullspeed with run-ups (decision 229) to <paramref name="prefab"/> alone, the platform left for the road more often and hardly any of it
+    /// required (4 to 6 of seeds 0–19 have one; with fullspeed's own share 1 to 6, in twice the time).
+    /// </summary>
     public static TrackType RunUpTo(string prefab) =>
-        Fullspeed.With(("pipe-into-loop", 0), ("loop-onto-pipe", 0), ("loop-onto-pipe-to-platform", 0))
+        (Fullspeed with { StartRoad = [0], MinShare = Fullspeed.MinShare! with { Percent = 10 } }).With(("pipe-into-loop", 0), ("loop-onto-pipe", 0), ("loop-onto-pipe-to-platform", 0))
             .With([.. RoadStunts.Select(id => (id, 0))]).With((prefab, 4000), ("platform-to-road", 3000));
 
     /// <summary>Fullspeed's other stunts on or from the road (decision 238), which would take the run-ups' place.</summary>
@@ -90,7 +93,7 @@ internal static class GeneratedTracks
 
     /// <summary>What a track depends on besides seed and time: a changed type or prefab weight is another track.</summary>
     private static string Key(TrackType? type, PrefabLibrary prefabs) =>
-        (type is null ? "untyped" : $"{type.FullId}|{string.Join(",", type.StartHeights)}|{string.Join(",", type.StartRoad)}|{type.Gaps}|{type.Rings}|{type.Crossings}|{type.Bridges}|{type.UTurns}|{type.MaxTransitions?.Count}|{type.MaxTransitions?.Stay}|{type.MinSpeedKmh}|{type.MaxSpeedKmh}|"
+        (type is null ? "untyped" : $"{type.FullId}|{string.Join(",", type.StartHeights)}|{string.Join(",", type.StartRoad)}|{type.Gaps}|{type.Rings}|{type.Crossings}|{type.Bridges}|{type.UTurns}|{type.MaxTransitions?.Count}|{type.MaxTransitions?.Stay}|{type.MinShare?.Percent}|{type.MinSpeedKmh}|{type.MaxSpeedKmh}|"
             + string.Join(",", type.Weights.OrderBy(w => w.Key, StringComparer.Ordinal).Select(w => $"{w.Key}={w.Value}"))
             + string.Concat(type.Subtypes.Select(s => $"|{s.Odds} of {Key(s.Type, prefabs)}")))
         + "|" + string.Join(",", prefabs.Prefabs.Select(p => $"{p.Id}={p.Weight}"));

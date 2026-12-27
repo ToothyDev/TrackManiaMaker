@@ -73,4 +73,30 @@ public class AirPathTests
         Assert.Equal(-5, AirPath.Of(dragged, 0.1, 25, 0.03).Height(150), 6);
         Assert.Equal(double.PositiveInfinity, SpeedSimulation.JumpSpeed(10, 0, 100, 10, 25, 0.03));
     }
+
+    /// <summary>From where on the car comes down steeper than a landing's slope: the search leaves out landings nearer than the ones it can roll onto (decision 239).</summary>
+    [Theory]
+    [InlineData(0.03, 0.2)]
+    [InlineData(0.03, -0.1)]
+    [InlineData(0, 0.2)]
+    [InlineData(0, 0)]
+    public void Steepens_IsWhereThePathReachesAnAngle(double drag, double angle)
+    {
+        var path = new AirPath(100, 15, 25, drag);
+
+        var s = path.Steepens(angle);
+
+        double Falls(double at) => Math.Atan2(-path.VerticalSpeed(at), path.HorizontalSpeed(at));
+        Assert.True(s > 0);
+        Assert.Equal(angle, Falls(s), 6);
+        Assert.True(Falls(s - 1) < angle && Falls(s + 1) > angle);
+    }
+
+    [Fact]
+    public void Steepens_FromTheTakeoffOn_OrNever()
+    {
+        // Leaves level: steeper than 0.2 up from the start on.
+        Assert.True(new AirPath(100, 0, 25, 0.03).Steepens(-0.2) < 0);
+        Assert.Equal(double.PositiveInfinity, new AirPath(100, 0, 25, 0.03).Steepens(Math.PI / 2));
+    }
 }

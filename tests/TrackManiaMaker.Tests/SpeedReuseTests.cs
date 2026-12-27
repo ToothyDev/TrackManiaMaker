@@ -65,6 +65,39 @@ public class SpeedReuseTests
             Same(OnNewThread(() => PhysicsTestData.SimulateStart(track, order[i])), reused[i]);
     }
 
+    /// <summary>
+    /// A run the generator doesn't find worth simulating (decision 239) is told the metres of each piece as they are driven, and leaves nothing behind
+    /// that would change the next run.
+    /// </summary>
+    [Theory]
+    [InlineData("corner-after-loop.spec.json")]
+    [InlineData("wallride-demo.spec.json")]
+    public void SimulateIf_NotWorthIt_LeavesTheNextRunAsAfresh(string file)
+    {
+        var track = ReadSpec(file);
+        var order = Enumerable.Range(2, track.Pieces.Count - 1).SelectMany(k => new[] { (k, false), (Math.Max(2, k - 2), true), (k, false), (k, true) }).ToList();
+        double[] metres = [];
+
+        var reused = OnNewThread(() => order.Select(o => PhysicsTestData.SimulateStartIf(track, o.Item1, m =>
+        {
+            metres = m.ToArray();
+            return o.Item2;
+        }) is { } run ? (Run: run, Metres: metres) : default).ToList());
+
+        Assert.True(reused.Count(r => r.Run is not null) > order.Count / 4);
+        for (var i = 0; i < order.Count; i++)
+        {
+            if (!order[i].Item2)
+            {
+                Assert.Null(reused[i].Run);
+                continue;
+            }
+            Same(OnNewThread(() => PhysicsTestData.SimulateStartIf(track, order[i].Item1, _ => true)), reused[i].Run);
+            if (reused[i].Run is { } run)
+                Assert.Equal(run.Pieces.Select(p => p.Metres), reused[i].Metres);
+        }
+    }
+
     private static TrackSpec Take(TrackSpec track, int pieces) => track with { Pieces = [.. track.Pieces.Take(pieces)] };
 
     private static SpeedProfile? Simulate(TrackSpec spec) => TrackPhysics.Simulate(spec, Stadium, Physics);

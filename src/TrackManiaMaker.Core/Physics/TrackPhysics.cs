@@ -104,7 +104,7 @@ public static class TrackPhysics
         SimulateIf(null, blocks, ends, physics, startKmh, variants, solid, walls)!;
 
     /// <summary>The same, unless <paramref name="worthIt"/>, given the metres the car drives on each piece, says no: null then.</summary>
-    internal static SpeedProfile? SimulateIf(Func<ReadOnlySpan<double>, bool>? worthIt, IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh,
+    public static SpeedProfile? SimulateIf(Func<ReadOnlySpan<double>, bool>? worthIt, IReadOnlyList<CatalogBlock> blocks, IReadOnlyList<(WorldConnector? Entry, WorldConnector? Exit)> ends, PhysicsTable physics, double startKmh,
         IReadOnlyList<PrefabVariant?>? variants, IReadOnlyDictionary<GridCell, int>? solid, IReadOnlyDictionary<GridCell, int>? walls)
     {
         if (blocks.Count < 2 || ends.Count != blocks.Count)

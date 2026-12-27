@@ -59,12 +59,27 @@ public static class PhysicsTestData
     /// <summary>The run over the first <paramref name="pieces"/> pieces of a track (prefabs and areas too), which needs no finish; null when they don't join.</summary>
     public static SpeedProfile? SimulateStart(TrackSpec spec, int pieces)
     {
+        var (blocks, variants, context) = Start(spec, pieces);
+        return TrackPhysics.Simulate(blocks, context.Placed, context.Path, Table, variants);
+    }
+
+    /// <summary>The same as the generator runs it: only if <paramref name="worthIt"/>, given the metres driven on each piece, says so (else null).</summary>
+    public static SpeedProfile? SimulateStartIf(TrackSpec spec, int pieces, Func<ReadOnlySpan<double>, bool> worthIt)
+    {
+        var (blocks, variants, context) = Start(spec, pieces);
+        if (context.Path.Links.Any(l => l is null))
+            return null;
+        var ends = blocks.Select((_, i) => (i > 0 ? context.Path.Links[i - 1]!.Entry : (WorldConnector?)null, i < pieces - 1 ? context.Path.Links[i]!.Exit : (WorldConnector?)null)).ToList();
+        return TrackPhysics.SimulateIf(worthIt, blocks, ends, Table, 0, variants, TrackPhysics.Solid(context.Placed), null);
+    }
+
+    private static (List<CatalogBlock> Blocks, List<PrefabVariant?> Variants, ValidationContext Context) Start(TrackSpec spec, int pieces)
+    {
         var start = spec with { Pieces = [.. spec.Pieces.Take(pieces)] };
         var variants = start.Pieces.Select(p => p.Prefab is { } id ? TestData.Prefabs.Find(id)!.Resolve(p.Params).Variant!.Placed(p)
             : p.Area is not null ? AreaLayouts.Resolve(p, Stadium).Variant : null).ToList();
-        var blocks = start.Pieces.Select((p, i) => (CatalogBlock?)(variants[i]?.Shape ?? Stadium.Find(p.Block!)!)).ToList();
-        var context = new ValidationContext(start, Stadium, blocks, variants, Table);
-        return TrackPhysics.Simulate([.. blocks.Select(b => b!)], context.Placed, context.Path, Table, variants);
+        var blocks = start.Pieces.Select((p, i) => variants[i]?.Shape ?? Stadium.Find(p.Block!)!).ToList();
+        return (blocks, variants, new ValidationContext(start, Stadium, [.. blocks], variants, Table));
     }
 
     public static ValidationResult ValidateWithPhysics(TrackSpec spec, PhysicsTable? table = null, PrefabLibrary? prefabs = null) =>
